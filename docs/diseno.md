@@ -18,7 +18,24 @@ Tono: horror con formularios. El miedo no viene solo de la anomalía, sino de qu
 
 ## 3. El grupo
 
-Personajes **provisionales**: nombres y funciones de combate sirven de base, pero los escribe Javi más adelante. No hay personalidad definitiva inventada por la IA. Cada ficha se cerrará con cinco líneas: función en combate, herida, voz (una línea de diálogo de ejemplo), secreto y relación con el grupo.
+Los personajes los escribe Javi. Cada ficha se cierra con cinco líneas: función en combate, herida, voz (líneas de diálogo de ejemplo), secreto y relación con el grupo. Lo que Javi no haya escrito queda en blanco, pendiente de su pluma: no se inventa personalidad por él.
+
+### Fluxor — personaje de Javi (2026-12-29)
+
+- **Función en combate**: investigador de batalla, equilibrio entre fuerza, carisma, inteligencia, agilidad, defensa y cordura.
+- **Herida**: antes de entrar al cuerpo estuvo encerrado como si fuera un SCP porque tardó en hablar 15 años.
+- **Voz** (líneas literales de Javi):
+  - «Vamos, esto no va a quedar así, te aseguro que llegaré al fondo del asunto»
+  - «Joder, eso ha dolido, no volverás a tocarme»
+  - «¿De dónde salen esas voces? Me niego a que se me vaya la quijotera»
+- **Secreto**: aún no definido por Javi.
+- **Relaciones con el grupo**: aún no definidas por Javi.
+
+> **Nota de diseño (idea a decidir por Javi, no decisión)**: Fluxor trae la **cordura** como estadística con peso propio y las **voces** que escucha. Podría convertirse en mecánica ligada a las anomalías —por ejemplo, que las voces avisen de un protocolo o lo falseen según su cordura—, pero queda como idea abierta hasta que Javi la cierre.
+
+### Provisionales
+
+Vera, Tomás y Nico siguen siendo base provisional de combate hasta que Javi los escriba o los sustituya:
 
 - **Vera** — inspectora veterana. Pistola, sello oficial y cero paciencia. En combate impone el protocolo: marca enemigos y les aplica reglas (debilita, retrasa, sella habilidades).
 - **Tomás** — archivero de campo. Lleva el expediente encima y lee lo que otros no ven: revela debilidades y la regla oculta de cada anomalía.
