@@ -19,15 +19,19 @@ Caja de diálogo clásica, tres NPCs con rutinas y frases del capítulo 1, inter
 
 ## Hito 4 — Combate por turnos con Protocolo
 
-Escena de combate: grupo de tres contra una anomalía, menú clásico, orden por velocidad, una regla de protocolo funcionando («Nunca repitas»), barra de Contención.
+Escena de combate: grupo de tres contra una anomalía, menú clásico, orden por velocidad, una regla de protocolo funcionando («Nunca repitas»), barra de Contención, elección contener/eliminar en enemigos comunes. Las claves del protocolo se encuentran explorando; primera ruptura avisa, segunda castiga.
 **Hecho cuando:** Javi gana un combate cumpliendo el protocolo y pierde o sufre rompiéndolo a propósito.
 
 ## Hito 5 — Archivo inundado y el Relojero
 
-Mazmorra corta, enemigos menores, jefe Anomalía 001 con sus dos finales (contención o muerte) y gancho del expediente futuro.
+Mazmorra corta con las claves del protocolo repartidas, enemigos menores, jefe Anomalía 001 el Relojero (Sin expediente) con la elección contener/eliminar que pida la historia y gancho del expediente futuro.
 **Hecho cuando:** Javi termina el capítulo 1 entero, de tren a tren, en 30-45 minutos.
 
 ## Hito 6 — Demo pública
 
 GitHub Pages con build automática, enlace jugable en móvil y PC.
 **Hecho cuando:** el enlace abre y se juega sin instalar nada.
+
+## Después de la slice
+
+El juego crece por capítulos, sin rehacer la arquitectura: cada capítulo nuevo añade pueblo/mazmorra, anomalías con su clase (Archivable / Sellada / Sin expediente) y reglas de protocolo nuevas. Los personajes definitivos los escribe Javi con la plantilla de cinco líneas del diseño.

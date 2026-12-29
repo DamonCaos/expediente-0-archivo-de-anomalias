@@ -6,11 +6,19 @@ RPG por turnos estilo FF6/Wild Arms: vista cenital, pixel art, pueblos, mazmorra
 
 ## 2. El mundo
 
-**Vesperia**: reino de farolas de gas, trenes, niebla y oficinas que nunca duermen. La **Fundación del Archivo** cataloga todo lo que no debería existir. Cada anomalía recibe número, clase (Segura / Inestable / Keter, por guiño al género) y protocolo de contención. El lema grabado en la puerta del Archivo Central: «Lo que está archivado, no puede tocarte». Es mentira, y todo el mundo dentro lo sabe.
+**Vesperia**: reino de farolas de gas, trenes, niebla y oficinas que nunca duermen. La **Fundación del Archivo** cataloga todo lo que no debería existir. Cada anomalía recibe número, clase y protocolo de contención. Las clases son propias del Archivo y se definen por el papeleo que exigen, no solo por el peligro:
+
+- **Archivable**: procedimiento estándar. El expediente basta para contenerla.
+- **Sellada**: el procedimiento existe, pero nadie debe leerlo entero; se aplica por partes, con sellos.
+- **Sin expediente**: oficialmente no existe. No hay procedimiento: improvisar o morir.
+
+La clase dice cómo se juega contra la anomalía, no solo cuánto peligro hay. El lema grabado en la puerta del Archivo Central: «Lo que está archivado, no puede tocarte». Es mentira, y todo el mundo dentro lo sabe.
 
 Tono: horror con formularios. El miedo no viene solo de la anomalía, sino de que el procedimiento oficial a veces es absurdo, insuficiente o directamente falso.
 
 ## 3. El grupo
+
+Personajes **provisionales**: nombres y funciones de combate sirven de base, pero los escribe Javi más adelante. No hay personalidad definitiva inventada por la IA. Cada ficha se cerrará con cinco líneas: función en combate, herida, voz (una línea de diálogo de ejemplo), secreto y relación con el grupo.
 
 - **Vera** — inspectora veterana. Pistola, sello oficial y cero paciencia. En combate impone el protocolo: marca enemigos y les aplica reglas (debilita, retrasa, sella habilidades).
 - **Tomás** — archivero de campo. Lleva el expediente encima y lee lo que otros no ven: revela debilidades y la regla oculta de cada anomalía.
@@ -21,7 +29,7 @@ Tono: horror con formularios. El miedo no viene solo de la anomalía, sino de qu
 Cada anomalía tiene una **regla obligatoria**, absurda y concreta. Ejemplos:
 
 - «No mires directamente»: atacar dos turnos seguidos al mismo objetivo lo enfurece; hay que alternar.
-- «Responde solo con números»: las habilidades con nombre propio fallan; solo valen ataques básicos y objetos.
+- «Responde solo con números»: el orden de actuación debe seguir la numeración del expediente; actuar fuera de orden la enfurece.
 - «Nunca repitas»: la misma persona no puede usar la misma acción dos turnos seguidos.
 - «Silencio en la sala»: el primer personaje que actúe cada ronda recibe daño si usa una habilidad ruidosa.
 - «Papel antes que plomo»: antes de poder dañarla, Vera debe sellarla con su habilidad de protocolo.
@@ -30,9 +38,20 @@ Reglas del sistema:
 
 - Cumplir el protocolo debilita a la anomalía (pierde defensa/ataque) y carga la barra de **Contención**.
 - Romperlo la enfurece: gana ataque y puede usar su habilidad especial.
-- Con la Contención llena, Vera puede ejecutar **Contención total**: fin del combate sin matar a la anomalía, con mejor recompensa (expediente completo).
-- Matarla también es válido, pero da menos recompensa y a veces consecuencias narrativas.
+- Con la Contención llena, Vera puede ejecutar **Contención total**: fin del combate sin matar a la anomalía.
 - Tomás puede gastar su turno en **Leer expediente** para revelar la regla si aún es oculta.
+
+### Cómo se aprende el protocolo: híbrido
+
+- **En la vertical slice / capítulo 1**: las claves para conocer el protocolo están repartidas por el pueblo, la mazmorra y el laberinto; explorar tiene recompensa y se llega al Relojero, al final, sabiendo las reglas porque se han encontrado.
+- **En el juego completo**: mezcla de leer claves en el entorno y aprender rompiendo la regla. Norma de justicia: **la primera ruptura avisa, la segunda castiga**. La regla se aprende jugando, sin castigo injusto ni trampa.
+- Norma de diseño: reglas que cambian el orden, el objetivo o el ritmo; nunca reglas que apaguen menús enteros durante todo el combate.
+
+### Contener o eliminar: elección mezclada
+
+- **Enemigos comunes**: merecerá la pena elegir. Contener da expediente, historia y aprobación del Archivo. Eliminar da botín único y una salida rápida pero arriesgada, con sanción del Archivo y pérdida de la información que la anomalía guardaba.
+- **Jefes / bosses**: la elección depende de la historia. Algunos serán realmente decidibles, con consecuencias distintas y válidas.
+- Algún jefe tendrá una salida incorrecta: contener o matar mal acaba el juego y hay que repetir. Será un game over con sentido narrativo, avisado con justicia mediante claves previas, nunca una trampa sin información.
 
 ## 5. Capítulo 1 — Brumalta (vertical slice, 30-45 min)
 
@@ -41,7 +60,7 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 1. **Llegada en tren.** Tutorial de movimiento y diálogo. El revisor dice la misma frase dos veces, palabra por palabra.
 2. **Investigación en el pueblo.** NPCs con rutinas idénticas; tres pistas: el reloj de la plaza marca siempre las 6:66, la panadera hornea para un funeral que nunca llega, un niño dibuja al grupo antes de conocerlos.
 3. **El archivo municipal inundado.** Primera mazmorra: salas con agua, documentos flotando, enemigos menores (archiveros ahogados, sellos vivientes). Primeros combates con protocolo sencillo.
-4. **Jefe: Anomalía 001, el Relojero.** Cose los días para que nadie envejezca… ni salga. Protocolo: «Nunca repitas» + cada tres turnos rebobina un turno del grupo. Contención o muerte, dos finales de capítulo.
+4. **Jefe: Anomalía 001, el Relojero (Sin expediente).** Cose los días para que nadie envejezca… ni salga. Las claves de su protocolo están repartidas por Brumalta y el archivo inundado. Protocolo: «Nunca repitas» + cada tres turnos rebobina un turno del grupo. Contención o eliminación según lo que la historia pida, con finales de capítulo distintos.
 5. **Gancho final.** De vuelta en el tren, Tomás encuentra en el archivo del pueblo un expediente ya redactado: el del propio grupo, fechado dentro de diez años, con la clase tachada.
 
 ## 6. Sistemas
@@ -53,11 +72,13 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 - **Guardado**: puntos de guardado (máquinas de escribir del Archivo) + guardado en localStorage.
 - **Progresión**: niveles, estadísticas (PV, ataque, defensa, velocidad, cordura), habilidades desbloqueadas por capítulo.
 
-## 7. Alcance de la vertical slice
+## 7. Alcance y ambición
 
-Dentro: capítulo 1 completo, un pueblo, una mazmorra, un jefe, tres personajes, combate con protocolo, guardado.
+La ambición es un juego algo grande, por capítulos: no el nuevo Final Fantasy, pero algo chulo. La vertical slice es el **capítulo 1** de ese juego, no un juego cerrado de 45 minutos, y la arquitectura debe aguantar crecer por capítulos sin rehacerla (ver `docs/arquitectura.md`).
 
-Fuera (a propósito): mapa del mundo, más capítulos, tiendas completas, minijuegos, voces, arte final, música original. Todo eso se decide después de jugar la slice.
+Dentro de la slice: capítulo 1 completo, un pueblo, una mazmorra, un jefe, tres personajes, combate con protocolo, guardado.
+
+Fuera de la slice (a propósito, no del juego): mapa del mundo, más capítulos, tiendas completas, minijuegos, voces, arte final, música original. Todo eso se decide después de jugar la slice, capítulo a capítulo.
 
 ## 8. Referencias
 

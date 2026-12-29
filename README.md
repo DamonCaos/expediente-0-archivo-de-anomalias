@@ -1,6 +1,6 @@
 # EXPEDIENTE 0 · Archivo de anomalías
 
-RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) con terror burocrático tipo SCP en fantasía oscura. Vista cenital, pixel art, grupo de tres agentes y una mecánica central: **el Protocolo**.
+RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) con terror burocrático en fantasía oscura. Vista cenital, pixel art, grupo de tres agentes y una mecánica central: **el Protocolo**. Juego por capítulos: la vertical slice en curso es el capítulo 1, Brumalta. Las anomalías se clasifican por papeleo: **Archivable**, **Sellada** y **Sin expediente**.
 
 > «Lo que está archivado, no puede tocarte.» — Lema de la Fundación del Archivo. Es mentira.
 

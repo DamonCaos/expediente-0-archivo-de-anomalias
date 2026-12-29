@@ -35,3 +35,7 @@ Claude y Muse no trabajan a la vez sobre lo mismo. Reparto previsto:
 - Muse: base, diseño, revisión franca y prompts precisos.
 - Claude: implementación de sistemas grandes en ramas propias, con el mismo criterio: rama nueva, commits pequeños, tests en verde, sin merge sin aprobación de Javi.
 - Este documento y `docs/diseno.md` son la fuente de verdad compartida; quien cambie una decisión, la actualiza aquí en el mismo commit.
+
+## Crecimiento por capítulos
+
+El juego es algo grande por capítulos y la vertical slice es el capítulo 1. La arquitectura debe aguantar crecer sin rehacerse: contenido nuevo (pueblos, mazmorras, anomalías, diálogos) entra como datos en `src/datos/` y escenas reutilizables, no como sistemas nuevos por capítulo. Las clases de anomalía (Archivable / Sellada / Sin expediente) y las reglas de protocolo son datos configurables, no código duro por enemigo.
