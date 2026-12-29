@@ -1,0 +1,63 @@
+import Phaser from 'phaser';
+
+/**
+ * Escena de arranque (hito 1): título y aviso honesto de estado.
+ * Los gráficos son generados por código, sin assets externos.
+ * En el hito 2, «pulsa para empezar» pasará a la escena del pueblo.
+ */
+export class EscenaArranque extends Phaser.Scene {
+  constructor() {
+    super('arranque');
+  }
+
+  create(): void {
+    const { width, height } = this.scale;
+
+    // Fondo: niebla de Vesperia con farolas de gas, dibujado por código.
+    const fondo = this.add.graphics();
+    fondo.fillGradientStyle(0x0b0e14, 0x0b0e14, 0x1a2233, 0x1a2233, 1);
+    fondo.fillRect(0, 0, width, height);
+    for (const x of [60, 150, 330, 420]) {
+      fondo.fillStyle(0x2a2f3a, 1);
+      fondo.fillRect(x, height - 90, 3, 70);
+      fondo.fillStyle(0xffc46b, 0.9);
+      fondo.fillCircle(x + 1, height - 95, 5);
+      fondo.fillStyle(0xffc46b, 0.15);
+      fondo.fillCircle(x + 1, height - 95, 16);
+    }
+    fondo.fillStyle(0x11151f, 1);
+    fondo.fillRect(0, height - 22, width, 22);
+
+    this.add
+      .text(width / 2, 70, 'EXPEDIENTE 0', {
+        fontFamily: 'monospace',
+        fontSize: '36px',
+        color: '#e8e3d3',
+      })
+      .setOrigin(0.5);
+    this.add
+      .text(width / 2, 102, 'Archivo de anomalías', {
+        fontFamily: 'monospace',
+        fontSize: '14px',
+        color: '#9aa5b5',
+      })
+      .setOrigin(0.5);
+    this.add
+      .text(width / 2, 132, '«Lo que está archivado, no puede tocarte.»', {
+        fontFamily: 'monospace',
+        fontSize: '11px',
+        color: '#c9a86a',
+      })
+      .setOrigin(0.5);
+
+    const aviso = this.add
+      .text(width / 2, height - 60, 'Hito 1: diseño y base. Aún no jugable.\nPulsa para empezar (próximamente: Brumalta)', {
+        fontFamily: 'monospace',
+        fontSize: '11px',
+        color: '#e8e3d3',
+        align: 'center',
+      })
+      .setOrigin(0.5);
+    this.tweens.add({ targets: aviso, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
+  }
+}

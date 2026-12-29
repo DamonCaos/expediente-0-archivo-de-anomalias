@@ -1,0 +1,33 @@
+# Hoja de ruta — EXPEDIENTE 0
+
+Cada hito termina con algo que Javi puede probar y juzgar. Sin prueba jugable, no hay «hecho».
+
+## Hito 1 — Diseño y base ✅ (este commit)
+
+Diseño, arquitectura, base Phaser con escena de arranque y lógica de combate con tests.
+**Hecho cuando:** el repo existe, `npm test` pasa y la escena de arranque muestra el título.
+
+## Hito 2 — Brumalta caminable
+
+Tilemap del pueblo (placeholder propio), Vera caminando en 4 direcciones, colisiones con edificios y límites, cámara que sigue.
+**Hecho cuando:** Javi camina por el pueblo sin atravesar paredes y sin salirse del mapa.
+
+## Hito 3 — Diálogo y NPCs
+
+Caja de diálogo clásica, tres NPCs con rutinas y frases del capítulo 1, interacción con tecla/botón.
+**Hecho cuando:** Javi habla con la panadera, el revisor y el niño, y las tres pistas quedan claras jugando.
+
+## Hito 4 — Combate por turnos con Protocolo
+
+Escena de combate: grupo de tres contra una anomalía, menú clásico, orden por velocidad, una regla de protocolo funcionando («Nunca repitas»), barra de Contención.
+**Hecho cuando:** Javi gana un combate cumpliendo el protocolo y pierde o sufre rompiéndolo a propósito.
+
+## Hito 5 — Archivo inundado y el Relojero
+
+Mazmorra corta, enemigos menores, jefe Anomalía 001 con sus dos finales (contención o muerte) y gancho del expediente futuro.
+**Hecho cuando:** Javi termina el capítulo 1 entero, de tren a tren, en 30-45 minutos.
+
+## Hito 6 — Demo pública
+
+GitHub Pages con build automática, enlace jugable en móvil y PC.
+**Hecho cuando:** el enlace abre y se juega sin instalar nada.
