@@ -17,9 +17,9 @@ Tilemap del pueblo (placeholder propio), Vera caminando en 4 direcciones, colisi
 Caja de diálogo clásica, tres NPCs con rutinas y frases del capítulo 1, interacción con tecla/botón.
 **Hecho cuando:** Javi habla con la panadera, el revisor y el niño, y las tres pistas quedan claras jugando.
 
-## Hito 4 — Combate por turnos con Protocolo
+## Hito 4 — Combate clásico por turnos con Protocolo encima
 
-Escena de combate: grupo de tres contra una anomalía, menú clásico, orden por velocidad, una regla de protocolo funcionando («Nunca repitas»), barra de Contención, elección contener/eliminar en enemigos comunes. Las claves del protocolo se encuentran explorando; primera ruptura avisa, segunda castiga.
+Escena de combate: grupo de tres contra una anomalía, menú clásico completo (Atacar / Habilidades / Magias / Objetos / Huir), estadísticas clásicas (PV, PM o equivalente, fuerza, defensa, agilidad, inteligencia, carisma, cordura), orden por agilidad, experiencia y subida de nivel, equipo básico, una regla de protocolo funcionando («Nunca repitas») como capa especial sobre el núcleo clásico, barra de Contención, elección contener/eliminar en enemigos comunes. Las claves del protocolo se encuentran explorando; primera ruptura avisa, segunda castiga.
 **Hecho cuando:** Javi gana un combate cumpliendo el protocolo y pierde o sufre rompiéndolo a propósito.
 
 ## Hito 5 — Archivo inundado y el Relojero

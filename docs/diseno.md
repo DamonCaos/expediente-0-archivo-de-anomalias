@@ -2,7 +2,7 @@
 
 ## 1. Concepto
 
-RPG por turnos estilo FF6/Wild Arms: vista cenital, pixel art, pueblos, mazmorras, grupo de tres y combate por turnos con menú clásico. El tono es terror burocrático tipo SCP trasladado a fantasía oscura: cada monstruo tiene número, clase y un procedimiento oficial que hay que cumplir.
+RPG por turnos estilo FF6/Wild Arms: vista cenital, pixel art, pueblos, mazmorras, grupo de tres y combate clásico con Atacar, Habilidades, Magias, Objetos y Huir, niveles, equipo y encuentros. Encima de ese núcleo va la capa especial del Archivo: el Protocolo y contener/eliminar. El tono es terror burocrático tipo SCP trasladado a fantasía oscura: cada monstruo tiene número, clase y un procedimiento oficial que hay que cumplir.
 
 ## 2. El mundo
 
@@ -41,7 +41,19 @@ Vera, Tomás y Nico siguen siendo base provisional de combate hasta que Javi los
 - **Tomás** — archivero de campo. Lleva el expediente encima y lee lo que otros no ven: revela debilidades y la regla oculta de cada anomalía.
 - **Nico** — técnico novato. Cables, baterías y miedo. Repara, electrifica, cura con aparatos y a veces arregla lo que no debía tocar.
 
-## 4. Mecánica central: el Protocolo
+## 4. Combate: núcleo clásico de RPG, con el Protocolo encima
+
+Aclaración de Javi (2026-12-30): el combate debe parecerse también a los RPG clásicos tipo Final Fantasy / Wild Arms. El Protocolo y la elección contener/eliminar son una **capa especial encima de ese núcleo clásico, no un sustituto**: la mayoría de turnos serán RPG clásico y el Protocolo modificará decisiones concretas.
+
+### Núcleo clásico
+
+- **Menú por personaje**: Atacar / Habilidades / Magias / Objetos / Huir (y Defender si encaja). Atacar es el golpe básico con el arma equipada; Habilidades son técnicas propias de cada personaje; Magias consumen PM (o el recurso equivalente que se cierre: tinta, carga, cordura…) y cubren daño elemental, curación, estados y apoyo; Objetos usa el inventario compartido; Huir puede fallar según agilidad y tipo de encuentro.
+- **Estadísticas clásicas**: PV, PM (o equivalente), fuerza, defensa, agilidad, inteligencia, carisma y cordura. La agilidad decide el orden de turno; fuerza e inteligencia alimentan daño físico y mágico; defensa reduce daño; carisma afecta a diálogo, precios y ciertas habilidades de imposición/negociación; cordura es la estadística propia del Archivo (voces, miedo, protocolos).
+- **Encuentros**: enemigos visibles en mazmorra en el capítulo 1; el juego completo puede mezclar visibles y aleatorios según zona, siempre con aviso justo antes de jefes.
+- **Progresión clásica**: experiencia y subida de nivel tras los combates, estadísticas que crecen por personaje, habilidades y magias desbloqueadas por nivel/capítulo, equipo (arma, protección, accesorio/sello) comprable o encontrable, objetos consumibles y dinero/recursos del Archivo.
+- **Estados y elementos** al estilo clásico: veneno, parálisis, sueño, ceguera, miedo… y debilidades/resistencias elementales que Tomás puede revelar leyendo el expediente.
+
+### El Protocolo
 
 Cada anomalía tiene una **regla obligatoria**, absurda y concreta. Ejemplos:
 
@@ -84,10 +96,10 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 
 - **Exploración**: vista cenital, tilemaps, colisiones, interacción con NPCs y objetos, encuentros visibles en mazmorra (sin aleatorios en el capítulo 1).
 - **Diálogo**: caja clásica inferior, nombre del hablante, retratos placeholder generados por código hasta tener arte propio.
-- **Combate por turnos**: orden por velocidad, menú Atacar / Habilidad / Objeto / Huir, barra de Contención, registro de texto del combate.
-- **Inventario**: objetos consumibles (tinta, vendas, baterías), equipamiento simple por personaje.
+- **Combate por turnos clásico**: orden por agilidad, menú Atacar / Habilidades / Magias / Objetos / Huir, barra de Contención como capa especial, registro de texto del combate. La mayoría de turnos son RPG clásico; el Protocolo modifica decisiones concretas, no sustituye el menú.
+- **Inventario y equipo**: objetos consumibles (tinta, vendas, baterías), equipo por personaje (arma, protección, accesorio/sello) con mejoras por capítulo y tiendas cuando el capítulo las pida.
 - **Guardado**: puntos de guardado (máquinas de escribir del Archivo) + guardado en localStorage.
-- **Progresión**: niveles, estadísticas (PV, ataque, defensa, velocidad, cordura), habilidades desbloqueadas por capítulo.
+- **Progresión**: experiencia y subida de nivel, estadísticas clásicas (PV, PM o equivalente, fuerza, defensa, agilidad, inteligencia, carisma, cordura), habilidades y magias desbloqueadas por nivel/capítulo.
 
 ## 7. Alcance y ambición
 

@@ -1,6 +1,6 @@
 # EXPEDIENTE 0 · Archivo de anomalías
 
-RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) con terror burocrático en fantasía oscura. Vista cenital, pixel art, grupo de tres agentes y una mecánica central: **el Protocolo**. Juego por capítulos: la vertical slice en curso es el capítulo 1, Brumalta. Las anomalías se clasifican por papeleo: **Archivable**, **Sellada** y **Sin expediente**.
+RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) con terror burocrático en fantasía oscura. Vista cenital, pixel art, grupo de tres agentes, combate clásico con Atacar, Habilidades, Magias, Objetos y Huir, niveles y equipo, y encima de ese núcleo una capa especial: **el Protocolo** y contener/eliminar. Juego por capítulos: la vertical slice en curso es el capítulo 1, Brumalta. Las anomalías se clasifican por papeleo: **Archivable**, **Sellada** y **Sin expediente**.
 
 > «Lo que está archivado, no puede tocarte.» — Lema de la Fundación del Archivo. Es mentira.
 
@@ -38,7 +38,7 @@ index.html       página contenedora
 1. Diseño y base (este commit)
 2. Pueblo de Brumalta caminable con colisiones
 3. Diálogo y NPCs
-4. Combate por turnos con Protocolo
+4. Combate clásico por turnos con Protocolo encima
 5. Archivo inundado y jefe: el Relojero
 6. Demo pública en GitHub Pages
 
