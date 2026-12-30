@@ -4,11 +4,14 @@ import {
   RESULTADOS_LAYOUT, ajustarTexto, anchoEstimado, caracteresQueCaben,
   fraccionExperiencia, grupoSinSolapes, lineasResumenResultados, lineasSubidaStats,
   menuPuebloCabe, paginaMenu, partirEnLineas, resultadosSinSolapes,
-  textoCeldaPueblo, unaLinea,
+  textoBotin, textoCeldaPueblo, unaLinea,
 } from './paneles';
 import { estadisticasDe, partidaNueva } from '../progreso/progreso';
-import { CATALOGO_EQUIPO } from '../datos/equipo';
-import { OBJETOS } from '../datos/objetos';
+import { ESPECIES } from '../datos/anomalias';
+import { ENCUENTROS } from '../datos/encuentros';
+import { CATALOGO_EQUIPO, piezaPorId } from '../datos/equipo';
+import { OBJETOS, objetoPorId } from '../datos/objetos';
+import { nombreDe } from '../datos/personajes';
 import { CLAVES, MAPA_BRUMALTA, NPCS, TAM_TILE } from '../datos/brumalta';
 
 describe('paneles del pueblo (playtest con capturas de Javi)', () => {
@@ -153,7 +156,7 @@ describe('pantalla de resultados tras combate', () => {
       resultado: 'victoria', experienciaRecibida: 54,
       dineroRecibido: 32, dineroPerdido: 0, dineroTotal: 124,
     });
-    expect(experiencia).toBe('Experiencia +54 por personaje');
+    expect(experiencia).toBe('Experiencia +54 para cada superviviente');
     expect(dinero).toBe('Dinero +32 monedas (total 124)');
     for (const linea of [experiencia, dinero]) {
       expect(anchoEstimado(linea, 11)).toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
@@ -196,5 +199,32 @@ describe('pantalla de resultados tras combate', () => {
         }
       }
     }
+  });
+});
+
+describe('botín de los resultados', () => {
+  /** Todas las formas de elegir una cosa de cada lista. */
+  const combinar = (listas: string[][]): string[][] =>
+    listas.reduce<string[][]>((acc, l) => acc.flatMap((a) => l.map((x) => [...a, x])), [[]]);
+
+  it('nunca se corta, sea lo que sea lo que suelte cada anomalía', () => {
+    for (const { anomalias } of Object.values(ENCUENTROS)) {
+      const suelta = (id: string) => {
+        const { nombre, botin } = ESPECIES[id];
+        const piezas = botin.piezas.map((p) => piezaPorId(p)!).map((p) => `${p.nombre} (${nombreDe(p.personajeId)})`);
+        return [`Expediente: ${nombre} (99)`, objetoPorId(botin.objeto)!.nombre,
+          piezas.reduce((a, b) => (a.length > b.length ? a : b))];
+      };
+      for (const botin of combinar(anomalias.map(suelta))) {
+        const texto = textoBotin([...new Set(botin)]);
+        expect(texto).not.toContain('…');
+        expect(texto.split('\n').every((l) => anchoEstimado(l, 9) <= PANEL_CONTENIDO_ANCHO)).toBe(true);
+      }
+    }
+  });
+
+  it('lo repetido se cuenta en vez de repetirse, y sin nada no dice nada', () => {
+    expect(textoBotin(['Poción', 'Tónico de cordura', 'Poción'])).toBe('Botín: Poción ×2 · Tónico de cordura');
+    expect(textoBotin([])).toBe('');
   });
 });

@@ -171,7 +171,7 @@ export function anchoEstimado(texto: string, tamanoFuente: number): number {
 
 /** Texto del panel de mensajes: 12 px con 4 de separación. */
 export const FUENTE_MENSAJE = 12;
-const LINEAS_MENSAJE = 4;
+export const LINEAS_MENSAJE = 4;
 
 /**
  * Junta lo que pasa en una misma orden en el menor número de cajas, sin
@@ -206,3 +206,9 @@ export function paginarMensajes(mensajes: string[]): string[] {
 export function tiempoLecturaMensaje(texto: string): number {
   return Math.min(6000, Math.max(2400, 1600 + texto.length * 45));
 }
+
+/** Lo que se para cada orden de rutina: lo que dura verla. Queda en el parte. */
+export const tiempoRutina = (texto: string): number => Math.min(1700, 850 + texto.length * 9);
+
+/** Botón «Parte», en la barra de arriba, entre el Protocolo y la Contención. */
+export const cajaParte = (vista: Vista): Caja => ({ x: vista.der - 194, y: vista.arr + 2, ancho: 54, alto: 18 });

@@ -99,6 +99,7 @@ Reglas del sistema (implementadas el 2026-12-30; los números, en `src/datos/` y
 - **Aviso justo** (cambia el 2026-12-30): si la regla no se conocía al ordenar la ronda, la primera ruptura vacía la barra y la enseña, y en esa ronda nadie responde a las demás órdenes, que ya estaban dadas. Desde la siguiente ronda es una decisión informada y se paga. Antes, tres órdenes iguales sin saber nada ya traían dos castigos.
 - **Lo imposible no cuenta.** Una orden que no se puede cumplir (sin PM, sin voz, sin objeto, sin a quién) no gasta nada, no carga ni vacía la barra y no es un gesto para ninguna regla. Fallar un golpe a ciegas sí cuenta: la orden era posible.
 - **Contener pide dos cosas**: la barra llena y una anomalía **debilitada** (35 % de vida o menos; su barra se pone dorada al pasar la marca). Sella a una, gasta la barra entera y el combate sigue con las demás. Uno por ronda.
+- **Mensajes**: las noticias (rupturas, bajas, sellos, estados nuevos, descubrimientos, la barra llena) se paran a leer; la rutina se acumula en la misma caja y pasa sola. Todo queda en el **Parte**, que se abre con R o con su botón.
 - **Un objeto prometido está apartado**: con un botiquín no se puede ordenar curar a tres. Al volver atrás se devuelve.
 - **Defender** corta la mirada, no hace ruido y deja el daño en la mitad hasta el siguiente turno: es la salida cuando todo lo demás rompería la regla.
 

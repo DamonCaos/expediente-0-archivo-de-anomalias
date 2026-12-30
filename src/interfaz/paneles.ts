@@ -217,8 +217,9 @@ export function grupoSinSolapes(lineasPie: number): boolean {
  * 2026-12-30 (primera captura de Javi): el subtítulo («Expediente
  * cerrado con sello y firma.») y el resumen («Experiencia +54… Dinero
  * +32…») compartían la misma Y y se superponían como texto fantasma.
- * Ahora: título 12, subtítulo 34, experiencia 50, dinero 65, botín 80,
- * filas desde 96 y botón 226..258. Sin textos duplicados detrás.
+ * Ahora: título 12, subtítulo 33, experiencia 47, dinero 62, botín 77 (dos
+ * líneas: con tres anomalías no cabía en una y se cortaba), filas desde
+ * 100 y botón 226..258. Sin textos duplicados detrás.
  *
  * Las estadísticas que suben van en su propia columna, dos por línea:
  * en dos líneas seguidas se cortaban y nunca se veía subir la agilidad,
@@ -226,12 +227,14 @@ export function grupoSinSolapes(lineasPie: number): boolean {
  */
 export const RESULTADOS_LAYOUT = {
   tituloY: 12,
-  subtituloY: 34,
-  experienciaY: 50,
-  dineroY: 65,
-  botinY: 80,
-  filaY: 96,
-  filaAlto: 42,
+  subtituloY: 33,
+  experienciaY: 47,
+  dineroY: 62,
+  botinY: 77,
+  botinFuente: 9,
+  botinLineas: 2,
+  filaY: 100,
+  filaAlto: 41,
   filaExp: 13,
   filaBarra: 32,
   filaSubida: 0,
@@ -254,7 +257,7 @@ export function resultadosSinSolapes(): boolean {
     [L.subtituloY, L.subtituloY + 11],
     [L.experienciaY, L.experienciaY + 12],
     [L.dineroY, L.dineroY + 12],
-    [L.botinY, L.botinY + 11],
+    [L.botinY, L.botinY + L.botinLineas * 10],
     [L.filaY, L.filaY + 3 * L.filaAlto],
     [L.botonY - L.botonAlto / 2, L.botonY + L.botonAlto / 2],
   ];
@@ -280,7 +283,7 @@ export function lineasResumenResultados(r: ResumenResultados): [string, string] 
   const ancho = PANEL_CONTENIDO_ANCHO;
   if (r.resultado === 'victoria') {
     return [
-      unaLinea(`Experiencia +${r.experienciaRecibida} por personaje`, ancho, 11),
+      unaLinea(`Experiencia +${r.experienciaRecibida} para cada superviviente`, ancho, 11),
       unaLinea(`Dinero +${r.dineroRecibido} monedas (total ${r.dineroTotal})`, ancho, 11),
     ];
   }
@@ -291,6 +294,15 @@ export function lineasResumenResultados(r: ResumenResultados): [string, string] 
     ];
   }
   return ['Huir también es una decisión.', 'Sin experiencia ni dinero esta vez.'];
+}
+
+/** Todo lo encontrado, sin cortar nada: lo repetido se cuenta. */
+export function textoBotin(botin: string[]): string {
+  if (!botin.length) return '';
+  const veces = new Map<string, number>();
+  for (const cosa of botin) veces.set(cosa, (veces.get(cosa) ?? 0) + 1);
+  const texto = `Botín: ${[...veces].map(([cosa, n]) => (n > 1 ? `${cosa} ×${n}` : cosa)).join(' · ')}`;
+  return ajustarTexto(texto, PANEL_CONTENIDO_ANCHO, RESULTADOS_LAYOUT.botinFuente, RESULTADOS_LAYOUT.botinLineas);
 }
 
 /** Fracción de progreso de experiencia dentro del nivel actual (0..1). */

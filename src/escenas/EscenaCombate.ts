@@ -7,13 +7,15 @@ import {
   UMBRAL_SELLADO, afinidadConocida, avisaRuptura, buscar, cerrarRonda, crearCombate, debilitada, ejecutarOrden, enPie, vivos,
 } from '../combate/motor';
 import { disponibles, ordenesLegales, planificarRonda } from '../combate/ordenes';
+import { esNoticia, paginasParte, ultimasLineas, type Apunte } from '../combate/parte';
 import type { Combatiente, Encuentro, EstadoMotor, Orden } from '../combate/tipos';
 import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
 import { PROTOCOLOS } from '../datos/protocolos';
 import {
-  FUENTE_MENSAJE, celdasMenu, detalleAnomalia, etiquetasEstado, geometriaCombate, lineasEstado, paginarMensajes, puestosCombate, tiempoLecturaMensaje,
+  FUENTE_MENSAJE, LINEAS_MENSAJE, cajaParte, celdasMenu, detalleAnomalia, etiquetasEstado, geometriaCombate, lineasEstado,
+  paginarMensajes, puestosCombate, tiempoLecturaMensaje, tiempoRutina,
   type Caja, type GeometriaCombate, type PuestosCombate,
 } from '../combate/interfaz';
 import {
@@ -24,11 +26,12 @@ import {
 import { sesion } from '../progreso/guardado';
 import {
   PROFUNDIDAD_PANEL, RESULTADOS_LAYOUT, fraccionExperiencia,
-  lineasResumenResultados, lineasSubidaStats, unaLinea,
+  lineasResumenResultados, lineasSubidaStats, textoBotin, unaLinea, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X,
 } from '../interfaz/paneles';
 import { textoAprendido } from '../interfaz/archivo';
 import { porPulsacion } from '../entrada/teclado';
 import type { Casilla } from '../datos/brumalta';
+import { MenuPanel } from './menu';
 import { alCambiarTamano, vistaDeEscena } from './vistaEscena';
 
 /**
@@ -102,6 +105,9 @@ export class EscenaCombate extends Phaser.Scene {
   private atras: (() => void) | null = null;
   private celdasMenu: { fondo: Phaser.GameObjects.Rectangle; texto: Phaser.GameObjects.Text; ancho: number }[] = [];
   private ordenes: Orden[] = [];
+  /** Todo lo que ha pasado, para releerlo con «Parte». */
+  private apuntes: Apunte[] = [];
+  private parte!: MenuPanel;
   private colaGrupo: string[] = [];
   private ocupado = false;
   private terminado = false;
@@ -137,6 +143,8 @@ export class EscenaCombate extends Phaser.Scene {
       this.partida.probados,
     );
     this.ordenes = [];
+    this.apuntes = [];
+    this.parte = new MenuPanel(this, () => this.geo.vista);
     this.ocupado = false;
     this.terminado = false;
     this.avanceMensaje = null;
@@ -182,6 +190,7 @@ export class EscenaCombate extends Phaser.Scene {
    * en `estado`, aquí no hay nada que perder.
    */
   private montar(): void {
+    this.parte.cerrar();
     this.tweens.killAll();
     this.children.removeAll(true);
     this.sprites.clear();
@@ -272,6 +281,15 @@ export class EscenaCombate extends Phaser.Scene {
     this.add.rectangle(vista.der - 70, vista.arr + 11, 128, 14, 0x232838).setStrokeStyle(1, 0xc9a86a);
     this.barraContencion = this.add.rectangle(vista.der - 133, vista.arr + 11, 0, 12, 0x7a5f2e).setOrigin(0, 0.5);
     this.textoContencion = this.add.text(vista.der - 70, vista.arr + 11, '', { ...FUENTE, fontSize: '9px' }).setOrigin(0.5);
+
+    const p = cajaParte(vista);
+    const botonParte = this.add.rectangle(p.x + p.ancho / 2, p.y + p.alto / 2, p.ancho, p.alto, 0x1a2130)
+      .setStrokeStyle(1, 0x4a5468).setInteractive({ useHandCursor: true });
+    this.add.text(p.x + p.ancho / 2, p.y + p.alto / 2, 'R Parte', { ...FUENTE, fontSize: '9px' }).setOrigin(0.5);
+    let tocado = false;
+    botonParte.on('pointerdown', () => { tocado = true; });
+    botonParte.on('pointerout', () => { tocado = false; });
+    botonParte.on('pointerup', () => { if (tocado) this.abrirParte(); tocado = false; });
 
     // Caja inferior clásica: mensaje/menú a la izquierda, estado a la derecha.
     const caja = (c: Caja, borde: number) =>
@@ -367,15 +385,16 @@ export class EscenaCombate extends Phaser.Scene {
    * de lectura generoso según su longitud. Antes todo el bloque de
    * mensajes pasaba en 1500 ms fijos y se perdía información.
    */
-  private mostrarMensajeYEsperar(texto: string, autoAvance = true): Promise<void> {
+  private mostrarMensajeYEsperar(texto: string, rutina = false): Promise<void> {
     this.repintarPanel = () => {
       this.mostrarMensaje(texto);
-      this.indicadorAvance.setVisible(true);
+      this.indicadorAvance.setVisible(!rutina);
     };
     this.repintarPanel();
     return new Promise((resolve) => {
       let resuelto = false;
-      const listoEn = this.time.now + 300;
+      const gracia = rutina ? 150 : 300;
+      const listoEn = this.time.now + gracia;
       const terminar = () => {
         // Gracia inicial: ni el toque ni la tecla que eligió la orden
         // anterior (o su repetición al mantenerla) se comen el mensaje.
@@ -389,11 +408,49 @@ export class EscenaCombate extends Phaser.Scene {
       this.avanceMensaje = terminar;
       // Pequeña gracia inicial para que el toque que eligió la orden
       // anterior no se coma este mensaje sin leerlo.
-      this.time.delayedCall(300, () => {
+      this.time.delayedCall(gracia, () => {
         if (!resuelto) this.input.once('pointerdown', terminar);
       });
-      if (autoAvance) this.time.delayedCall(tiempoLecturaMensaje(texto), terminar);
+      this.time.delayedCall(rutina ? tiempoRutina(texto.split('\n').slice(-2).join(' ')) : tiempoLecturaMensaje(texto), terminar);
     });
+  }
+
+  /**
+   * Cuenta lo que acaba de pasar. Las noticias se paran a leer, solas; la
+   * rutina se va acumulando en la misma caja y pasa sin pedir nada. Todo
+   * queda en el parte.
+   */
+  private async contar(mensajes: string[], noticia: boolean, racha: string[]): Promise<void> {
+    if (!mensajes.length) return;
+    this.apuntes.push({ ronda: this.estado.ronda, texto: mensajes.join(' ') });
+    if (!noticia) {
+      racha.push(mensajes.join(' '));
+      await this.mostrarMensajeYEsperar(ultimasLineas(racha, this.geo.menu.ancho - 20, FUENTE_MENSAJE, LINEAS_MENSAJE), true);
+      return;
+    }
+    racha.length = 0;
+    for (const caja of paginarMensajes(mensajes)) {
+      await this.mostrarMensajeYEsperar(caja);
+      if (!this.scene.isActive()) return;
+    }
+  }
+
+  /** El parte del combate, por páginas y empezando por lo último. */
+  private abrirParte(pagina = Number.POSITIVE_INFINITY): void {
+    if (this.ocupado || this.terminado || this.avanceMensaje) return;
+    const paginas = paginasParte(this.apuntes, PANEL_CONTENIDO_ANCHO, 10, 14);
+    const n = Math.min(pagina, paginas.length - 1);
+    const texto = (y: number, contenido: string, tamano: number, color: string) => this.add.text(PANEL_CONTENIDO_X, y, contenido, {
+      ...FUENTE, fontSize: `${tamano}px`, color, lineSpacing: 1,
+    }).setDepth(PROFUNDIDAD_PANEL + 2);
+    this.parte.montar(() => [
+      texto(PANEL.y + 8, `Parte del combate · ${n + 1} de ${paginas.length}`, 13, '#c9a86a'),
+      texto(PANEL.y + 30, paginas[n] || 'Aún no ha pasado nada.', 10, '#e8e3d3'),
+    ], [
+      { texto: 'Cerrar', activo: true, cancela: true, accion: () => this.parte.cerrar() },
+      { texto: '← Antes', activo: n > 0, accion: () => this.abrirParte(n - 1) },
+      { texto: 'Después →', activo: n < paginas.length - 1, accion: () => this.abrirParte(n + 1) },
+    ], [0, 1, 2].map((i) => ({ x: PANEL_CONTENIDO_X + i * 146, y: PANEL.y + PANEL.alto - 34, ancho: 140, alto: 28 })));
   }
 
   // ---------- Menús ----------
@@ -494,6 +551,7 @@ export class EscenaCombate extends Phaser.Scene {
   private registrarTeclado(): void {
     const kb = this.input.keyboard!;
     const mover = (delta: number) => {
+      if (this.parte.abierto) { this.parte.mover(Math.sign(delta)); return; }
       if (!this.items.length || this.ocupado) return;
       for (let n = 0; n < this.items.length; n++) {
         this.cursor = (this.cursor + delta + this.items.length) % this.items.length;
@@ -510,13 +568,16 @@ export class EscenaCombate extends Phaser.Scene {
       for (const n of nombres) kb.on(`keydown-${n}`, porPulsacion(() => mover(delta())));
     }
     const confirmar = () => {
+      if (this.parte.abierto) { this.parte.confirmar(); return; }
       if (this.avanceResultados) { this.avanceResultados(); return; }
       if (this.avanceMensaje) { this.avanceMensaje(); return; }
       if (this.terminado) { this.volverAlPueblo(); return; }
       if (this.items.length && !this.ocupado) this.items[this.cursor]?.alElegir();
     };
     for (const n of ['E', 'ENTER', 'SPACE']) kb.on(`keydown-${n}`, porPulsacion(confirmar));
+    kb.on('keydown-R', porPulsacion(() => { if (this.parte.abierto) this.parte.cerrar(); else this.abrirParte(); }));
     const cancelar = () => {
+      if (this.parte.abierto) { this.parte.cancelar(); return; }
       if (this.ocupado) return;
       const volver = this.items.find((i) => i.cancela);
       if (volver) volver.alElegir();
@@ -674,6 +735,7 @@ export class EscenaCombate extends Phaser.Scene {
 
   private async ejecutarRonda(): Promise<void> {
     this.ocupado = true;
+    const racha: string[] = [];
     for (const orden of planificarRonda(this.estado, this.ordenes)) {
       if (this.estado.resultado !== 'en-curso') break;
       const actor = buscar(this.estado, orden.actorId);
@@ -681,15 +743,12 @@ export class EscenaCombate extends Phaser.Scene {
       const pvAntes = new Map([...this.estado.grupo, ...this.estado.enemigos].map((c) => [c.id, c.pv]));
       this.resaltar(orden.actorId);
       const { estado, mensajes } = ejecutarOrden(this.estado, orden);
+      const noticia = esNoticia(this.estado, estado);
       this.estado = estado;
       this.refrescar();
       this.animarGolpe(orden, pvAntes);
-      // Una caja por orden, si cabe, al ritmo del jugador: toque/tecla para
-      // avanzar, o avance solo tras tiempo de lectura suficiente.
-      for (const caja of paginarMensajes(mensajes)) {
-        await this.mostrarMensajeYEsperar(caja);
-        if (!this.scene.isActive()) return;
-      }
+      await this.contar(mensajes, noticia, racha);
+      if (!this.scene.isActive()) return;
     }
 
     this.resaltar('');
@@ -798,12 +857,9 @@ export class EscenaCombate extends Phaser.Scene {
     this.add.text(24, L.dineroY, lineaDinero, {
       ...FUENTE, fontSize: '11px', color: '#e8e3d3',
     }).setDepth(D + 2);
-    if (aplicado.botin.length) {
-      this.add.text(24, L.botinY,
-        unaLinea(`Botín: ${aplicado.botin.join(' · ')}`, 432, 10), {
-          ...FUENTE, fontSize: '10px', color: '#c9a86a',
-        }).setDepth(D + 2);
-    }
+    this.add.text(24, L.botinY, textoBotin(aplicado.botin), {
+      ...FUENTE, fontSize: `${L.botinFuente}px`, color: '#c9a86a',
+    }).setDepth(D + 2);
 
     aplicado.detalleGrupo.forEach((detalle, i) => {
       const y = L.filaY + i * L.filaAlto;
