@@ -9,6 +9,7 @@ import { nombreDe } from '../datos/personajes';
 import type { DatosCombate } from './EscenaCombate';
 import { alCambiarTamano, puntoDiseno, vistaDeEscena } from './vistaEscena';
 import { porPulsacion } from '../entrada/teclado';
+import { alTocarFuera } from '../entrada/toque';
 import { Estela, SEPARACION_FILA, colaInicial } from '../mapa/estela';
 import {
   PRECIO_POSADA, almacenLocal, borrarPartida, cargarPartida, comprarEquipo, comprarObjeto,
@@ -393,6 +394,8 @@ export class EscenaPueblo extends Phaser.Scene {
         this.accion();
         return;
       }
+      // Ya hay un pulgar en el joystick: el segundo dedo no se lo quita.
+      if (this.joy.activo) return;
       // El joystick nace donde cae el pulgar: tercio izquierdo, media altura abajo.
       const { x, y } = puntoDiseno(p, this.vista);
       if (x < this.vista.izq + Math.max(150, this.vista.ancho / 3) && y > this.vista.aba - 120) {
@@ -509,16 +512,7 @@ export class EscenaPueblo extends Phaser.Scene {
     this.cursorMenu = Math.max(0, items.findIndex((i) => i.activo));
     const D = PROFUNDIDAD_PANEL;
     const hijos: Phaser.GameObjects.GameObject[] = [];
-    // Bloqueador a pantalla completa: traga toques para que no lleguen al
-    // joystick/botón E de debajo, y cierra si el toque cae fuera del panel.
-    const bloqueador = this.add.rectangle(240, 135, 3000, 3000, 0x000000, 0.55)
-      .setDepth(D).setInteractive();
-    bloqueador.on('pointerup', (p: Phaser.Input.Pointer) => {
-      const { x, y } = puntoDiseno(p, this.vista);
-      const fuera = x < PANEL.x || x > PANEL.x + PANEL.ancho || y < PANEL.y || y > PANEL.y + PANEL.alto;
-      if (fuera) this.cerrarMenu();
-    });
-    hijos.push(bloqueador);
+    hijos.push(this.crearBloqueador());
     hijos.push(this.add.rectangle(
       PANEL.x + PANEL.ancho / 2, PANEL.y + PANEL.alto / 2, PANEL.ancho, PANEL.alto, 0x0b0e14, 1,
     ).setStrokeStyle(2, 0xc9a86a).setDepth(D + 1));
@@ -561,6 +555,23 @@ export class EscenaPueblo extends Phaser.Scene {
     this.objetosMenu = hijos;
     this.soloInterfaz(hijos);
     this.pintarMenu();
+  }
+
+  /**
+   * Fondo a pantalla completa: traga toques para que no lleguen al joystick
+   * ni al botón E de debajo, y cierra el menú si se toca fuera del panel.
+   */
+  private crearBloqueador(): Phaser.GameObjects.Rectangle {
+    const bloqueador = this.add.rectangle(240, 135, 3000, 3000, 0x000000, 0.55)
+      .setDepth(PROFUNDIDAD_PANEL).setInteractive();
+    const toque = alTocarFuera(PANEL, () => this.cerrarMenu());
+    for (const [evento, avisar] of [['pointerdown', toque.pulsar], ['pointerup', toque.soltar]] as const) {
+      bloqueador.on(evento, (p: Phaser.Input.Pointer) => {
+        const { x, y } = puntoDiseno(p, this.vista);
+        avisar(p.id, x, y);
+      });
+    }
+    return bloqueador;
   }
 
   private pintarMenu(presionada = false): void {
@@ -707,14 +718,7 @@ export class EscenaPueblo extends Phaser.Scene {
     this.enPantallaGrupo = true;
     const D = PROFUNDIDAD_PANEL;
     const hijos: Phaser.GameObjects.GameObject[] = [];
-    const bloqueador = this.add.rectangle(240, 135, 3000, 3000, 0x000000, 0.55)
-      .setDepth(D).setInteractive();
-    bloqueador.on('pointerup', (p: Phaser.Input.Pointer) => {
-      const { x, y } = puntoDiseno(p, this.vista);
-      const fuera = x < PANEL.x || x > PANEL.x + PANEL.ancho || y < PANEL.y || y > PANEL.y + PANEL.alto;
-      if (fuera) this.cerrarMenu();
-    });
-    hijos.push(bloqueador);
+    hijos.push(this.crearBloqueador());
     hijos.push(this.add.rectangle(
       PANEL.x + PANEL.ancho / 2, PANEL.y + PANEL.alto / 2, PANEL.ancho, PANEL.alto, 0x0b0e14, 1,
     ).setStrokeStyle(2, 0xc9a86a).setDepth(D + 1));

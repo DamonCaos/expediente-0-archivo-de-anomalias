@@ -22,6 +22,9 @@ const config: Phaser.Types.Core.GameConfig = {
   scale: {
     mode: Phaser.Scale.EXPAND,
   },
+  // Dos dedos: con uno, que es lo que trae Phaser, el botón E no responde
+  // mientras el otro pulgar sigue en el joystick.
+  input: { activePointers: 2 },
   physics: {
     default: 'arcade',
     arcade: { debug: false },

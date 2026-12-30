@@ -846,8 +846,11 @@ export class EscenaCombate extends Phaser.Scene {
     this.add.text(240, L.botonY, 'Continuar', {
       ...FUENTE, fontSize: '13px', color: '#14100c',
     }).setOrigin(0.5).setDepth(D + 3);
-    boton.on('pointerdown', () => boton.setFillStyle(0xffc46b, 1));
-    boton.on('pointerup', terminar);
+    // Solo si el toque empezó aquí: el que pasó el último mensaje, si se
+    // levantaba tarde, se saltaba los resultados.
+    let tocado = false;
+    boton.on('pointerdown', () => { tocado = true; boton.setFillStyle(0xffc46b, 1); });
+    boton.on('pointerup', () => { if (tocado) terminar(); });
   }
 
   private animarGolpe(orden: Orden, pvAntes: Map<string, number>): void {

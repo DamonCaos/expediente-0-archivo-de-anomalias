@@ -18,7 +18,7 @@ src/datos/            catálogos de combate, equipo y mapa de Brumalta
 src/arte/             dibujos provisionales de las anomalías, por código
 src/progreso/         niveles, equipo, economía y guardado (puro, con tests)
 src/mapa/             fila del grupo por el mapa (puro, con tests)
-src/entrada/          una pulsación, una acción (puro, con tests)
+src/entrada/          una pulsación, una acción; tocar fuera cierra el panel (puro, con tests)
 src/interfaz/         geometría de paneles (puro, con tests) de la pantalla adaptable, y pantalla completa
 index.html            contenedor
 ```
