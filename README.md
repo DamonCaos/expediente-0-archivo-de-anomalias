@@ -62,3 +62,11 @@ Detalle y criterio de «hecho» de cada hito en `docs/hoja-de-ruta.md`.
 ## Autor
 
 Proyecto personal de Javi (DamonCaos), desarrollado en abierto, commit a commit.
+
+## Assets de arte disponibles (sin integrar aún)
+
+En `public/assets/brumalta/` hay una selección curada del pack Starter Village
+(TheTogi, ver `public/assets/CREDITOS-ARTE.md`): pueblo nocturno, personajes
+en cuatro direcciones y enemigos, lista para rehacer Brumalta con tinte oscuro
+y niebla. Aún **no** está integrada en las escenas; el arte actual sigue siendo
+placeholder por código. No subir packs enteros al repo.

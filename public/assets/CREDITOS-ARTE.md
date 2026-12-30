@@ -1,0 +1,46 @@
+# Créditos de arte
+
+## Starter Village (TheTogi) — `public/assets/brumalta/`
+
+Selección curada y mínima del pack **Starter Village — Top-Down RPG Pixel Art Pack**
+(versión 32×32) para usarla dentro de este juego: pueblo nocturno de Brumalta,
+personajes en cuatro direcciones y enemigos/ambiente. **No es el pack completo**
+ni debe tratarse como tal.
+
+- Autor: **Art by TheTogi** — https://thetogi.itch.io/starter-village-top-down-rpg-pack
+- Licencia del pack: uso en juegos y proyectos personales y comerciales,
+  modificar/recolorear permitido; **no** revender ni redistribuir los assets
+  en sí (originales o modificados), ni usarlos para entrenar modelos de IA,
+  ni en proyectos NFT/cripto. Crédito apreciado, no obligatorio.
+- En este repositorio público los ficheros están **solo como parte del juego
+  jugable**. El arte **no** está cubierto por la licencia del código de este
+  repo y **no puede sacarse de aquí y compartirse por separado**. Quien quiera
+  usarlo en otro proyecto debe descargar su propia copia del pack.
+
+### Qué hay y cómo se carga
+
+Vite copia `public/` tal cual a `dist/` y el `base` es relativo, así que en
+Phaser se cargan con rutas tipo `assets/brumalta/pueblo/house_night_red.png`.
+
+- `pueblo/` — tilesets de suelo/camino/agua, casas nocturnas, posada,
+  panadería, capilla, almacén, pozo, puestos de mercado, farola de calle
+  animada, árboles, vallas, props y cementerio/mausoleo (candidato a archivo
+  municipal).
+- `personajes/<nombre>/` — tiras `idle_<dir>.png` y `walk_<dir>.png` en
+  4 direcciones (down/left/right/up); héroe, cazador y caballero traen además
+  `attack_<dir>.png`. En la escala 32×32 del pack las tiras miden 64 px de
+  alto (idle/attack 192×64, walk 288×64 en el héroe): verificar el ancho de
+  frame al integrar.
+- `enemigos/` — conde y bruja del pantano (idle/walk 4 direcciones). El pack
+  no trae monstruos como tal; el espantapájaros y el cementerio están en
+  `pueblo/`.
+
+Candidatos sugeridos, a decidir al integrar: Fluxor ← cazador o héroe,
+Pristel ← sacerdotisa, Crawly ← bruja del bosque; NPCs: posadero, aldeana
+(panadera), niño, anciano (revisor), mercader.
+
+## Fuera del repo por licencia
+
+Los packs de mazmorra/enemigos y Tiny RPG que Javi tiene en local **no** se
+han subido: sus ZIP no traen licencia y no se publican hasta confirmarla en
+la página de origen.
