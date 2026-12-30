@@ -437,9 +437,8 @@ export class EscenaPueblo extends Phaser.Scene {
       const texto = this.add.text(x + MENU_PUEBLO.margenTexto, y + 5, '', {
         fontFamily: 'monospace', fontSize: `${MENU_PUEBLO.tituloFuente}px`, color: '#e8e3d3',
       }).setScrollFactor(0).setDepth(D + 3);
-      const detalle = this.add.text(x + MENU_PUEBLO.margenTexto, y + 21, '', {
-        fontFamily: 'monospace', fontSize: `${MENU_PUEBLO.detalleFuente}px`,
-        color: '#9aa5b5', lineSpacing: 2,
+      const detalle = this.add.text(x + MENU_PUEBLO.margenTexto, y + 20, '', {
+        fontFamily: 'monospace', fontSize: `${MENU_PUEBLO.detalleFuente}px`, color: '#9aa5b5',
       }).setScrollFactor(0).setDepth(D + 3);
       let tocada = false;
       fondo.on('pointerdown', () => {

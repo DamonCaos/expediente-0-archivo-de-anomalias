@@ -142,8 +142,8 @@ export class EscenaCombate extends Phaser.Scene {
     // Campo de batalla hasta el panel inferior (PANEL_Y), que creció para
     // que el menú táctil y el HUD quepan sin recortes en móvil.
     this.add.rectangle(240, PANEL_Y / 2, 480, PANEL_Y, 0x141a26);
-    this.add.circle(420, 34, 16, 0xe8e3d3, 0.85);
-    this.add.circle(413, 30, 14, 0x141a26, 0.55);
+    this.add.circle(290, 44, 16, 0xe8e3d3, 0.85);
+    this.add.circle(283, 40, 14, 0x141a26, 0.55);
     // Siluetas de casas y archivo.
     const g = this.add.graphics();
     g.fillStyle(0x0d1119);
@@ -382,7 +382,7 @@ export class EscenaCombate extends Phaser.Scene {
       celda.texto.setText(item.detalle
         ? `${unaLinea(titulo, CELDA_ANCHO - 10, 10)}\n${unaLinea(item.detalle, CELDA_ANCHO - 10, 10)}`
         : unaLinea(titulo, CELDA_ANCHO - 10, 11));
-      celda.texto.setFontSize(item.detalle ? '10px' : '11px');
+      celda.texto.setFontSize(item.detalle ? '9px' : '11px');
       celda.texto.setColor(elegida ? '#14100c' : !item.activo ? '#5a6274' : item.repite ? '#d98a7a' : '#e8e3d3');
       celda.fondo.setFillStyle(
         elegida ? (presionada ? 0xffc46b : 0xc9a86a) : 0x1a2130,
