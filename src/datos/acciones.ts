@@ -12,7 +12,7 @@ const LISTA: Accion[] = [
 
   // Fluxor
   { clave: 'golpe-certero', nombre: 'Golpe certero', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'plomo, fuerte', descripcion: 'Ataque físico fuerte de investigador de batalla.', efectos: [{ tipo: 'dano-fisico', potencia: 2.2, elemento: 'plomo' }], ruido: true },
-  { clave: 'inspeccionar', nombre: 'Inspeccionar', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'regla y puntos flacos', descripcion: 'Lee a la anomalía: descubre su Protocolo y qué teme, y carga Contención.', efectos: [{ tipo: 'leer-expediente' }], carga: 30 },
+  { clave: 'inspeccionar', nombre: 'Inspeccionar', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'regla y puntos flacos', descripcion: 'Descubre su Protocolo y qué teme. Carga más Contención.', efectos: [{ tipo: 'leer-expediente' }], carga: 30 },
   { clave: 'sello', nombre: 'Sello del Archivo', tipo: 'magia', costePm: 4, objetivo: 'enemigo', breve: 'lacre, carga', descripcion: 'Daño de sello oficial y carga más Contención.', efectos: [{ tipo: 'dano-magico', potencia: 1.3, elemento: 'lacre' }], carga: 30 },
 
   // Pristel
@@ -25,6 +25,14 @@ const LISTA: Accion[] = [
   { clave: 'alquimia', nombre: 'Frasco alquímico', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'fuego', descripcion: 'Fuego alquímico sin gastar PM.', efectos: [{ tipo: 'dano-magico', potencia: 1.2, elemento: 'fuego' }], ruido: true },
   { clave: 'umbra', nombre: 'Umbra', tipo: 'magia', costePm: 6, objetivo: 'enemigo', breve: 'umbra, alta', descripcion: 'Magia oscura de daño alto.', efectos: [{ tipo: 'dano-magico', potencia: 2, elemento: 'umbra' }] },
   { clave: 'pudrir', nombre: 'Pudrir', tipo: 'magia', costePm: 4, objetivo: 'enemigo', breve: 'umbra, −defensa', descripcion: 'Daño y baja la defensa enemiga.', efectos: [{ tipo: 'dano-magico', potencia: 1.1, elemento: 'umbra' }, { tipo: 'bajar-defensa', cantidad: 3 }] },
+
+  // Aprendidas al subir de nivel (campo `aprende` de cada personaje)
+  { clave: 'bengala', nombre: 'Bengala', tipo: 'habilidad', costePm: 3, objetivo: 'enemigo', breve: 'fuego, ciega', descripcion: 'Fuego a la cara: ciega 3 turnos.', efectos: [{ tipo: 'dano-magico', potencia: 1.2, elemento: 'fuego' }, { tipo: 'poner-estado', estado: 'ceguera', turnos: 3 }], ruido: true },
+  { clave: 'poner-en-tramite', nombre: 'Poner en trámite', tipo: 'magia', costePm: 6, objetivo: 'enemigo', breve: 'pierde un turno', descripcion: 'La anomalía pierde un turno. Solo cuela una vez con cada una.', efectos: [{ tipo: 'poner-estado', estado: 'tramite', turnos: 1 }], carga: 30 },
+  { clave: 'alta-medica', nombre: 'Alta médica', tipo: 'magia', costePm: 6, objetivo: 'grupo', breve: 'cura estados', descripcion: 'Quita los estados a todo el grupo y cura algo.', efectos: [{ tipo: 'quitar-estados' }, { tipo: 'curar-pv', base: 8, porInteligencia: 0.3 }] },
+  { clave: 'sedante', nombre: 'Sedante', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'la deja sin artes', descripcion: 'Sin daño: durante 3 turnos la anomalía solo puede atacar.', efectos: [{ tipo: 'poner-estado', estado: 'mudez', turnos: 3 }] },
+  { clave: 'tinta-negra', nombre: 'Tinta negra', tipo: 'magia', costePm: 5, objetivo: 'enemigo', breve: 'tinta, envenena', descripcion: 'Envenena 4 turnos. El veneno nunca remata.', efectos: [{ tipo: 'dano-magico', potencia: 0.8, elemento: 'tinta' }, { tipo: 'poner-estado', estado: 'veneno', turnos: 4 }] },
+  { clave: 'pacto-de-umbra', nombre: 'Pacto de umbra', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'umbra por cordura', descripcion: 'Daño muy alto sin PM. Cuesta 18 de cordura.', efectos: [{ tipo: 'pagar-cordura', cantidad: 18 }, { tipo: 'dano-magico', potencia: 2.4, elemento: 'umbra' }] },
 
   // Aprendidas de los expedientes (campo `poderes` de cada anomalía)
   { clave: 'precinto', nombre: 'Precinto', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'plomo, no remata', descripcion: 'Golpe fuerte que nunca remata: deja a la anomalía lista para sellar.', efectos: [{ tipo: 'dano-fisico', potencia: 2.4, elemento: 'plomo', sinMatar: true }], ruido: true },

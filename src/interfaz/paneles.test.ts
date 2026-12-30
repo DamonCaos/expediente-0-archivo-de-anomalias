@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL,
+  CELDAS_PUEBLO, GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL,
   RESULTADOS_LAYOUT, ajustarTexto, anchoEstimado, caracteresQueCaben,
   fraccionExperiencia, grupoSinSolapes, lineasResumenResultados, lineasSubidaStats,
-  menuPuebloCabe, partirEnLineas, resultadosSinSolapes,
+  menuPuebloCabe, paginaMenu, partirEnLineas, resultadosSinSolapes,
   textoCeldaPueblo, unaLinea,
 } from './paneles';
 import {
@@ -50,6 +50,29 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
 
   it('todos los menús del pueblo caben en el panel (tienda 5, equipo 4, objetos 3)', () => {
     for (const total of [2, 3, 4, 5, 6]) expect(menuPuebloCabe(total)).toBe(true);
+    expect(menuPuebloCabe(CELDAS_PUEBLO)).toBe(true);
+    expect(menuPuebloCabe(CELDAS_PUEBLO + 1)).toBe(false);
+  });
+
+  it('un menú largo va por páginas, sin perder nada y con «Volver» siempre aparte', () => {
+    const menu = (n: number) => [...Array.from({ length: n }, (_, i) => `t${i}`), 'Volver'];
+    expect(paginaMenu(menu(5), 0)).toEqual({ visibles: menu(5), paginas: 1 });
+    for (const n of [6, 8, 9, 13]) {
+      const { paginas } = paginaMenu(menu(n), 0);
+      const vistas = Array.from({ length: paginas }, (_, i) => paginaMenu(menu(n), i).visibles);
+      expect(vistas.flat()).toEqual(menu(n).slice(0, -1));
+      // Con «Más» y «Volver», cada página cabe.
+      for (const v of vistas) expect(v.length + 2).toBeLessThanOrEqual(CELDAS_PUEBLO);
+      expect(vistas[paginas - 1].length).toBeGreaterThan(0);
+    }
+  });
+
+  it('los cuatro botones de Grupo caben a lo ancho', () => {
+    const { botonAncho, botonSeparacion } = GRUPO_LAYOUT;
+    expect(4 * botonAncho + 3 * botonSeparacion).toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
+    for (const detalle of ['Equipo, técnicas', 'Expedientes', 'Empezar de cero']) {
+      expect(anchoEstimado(detalle, 9)).toBeLessThanOrEqual(botonAncho - 12);
+    }
   });
 
   it('la pantalla de Grupo no solapa contenido y botones', () => {

@@ -77,6 +77,8 @@ export type Efecto =
   | { tipo: 'defenderse' }
   | { tipo: 'poner-estado'; estado: Estado; turnos: number }
   | { tipo: 'quitar-estados' }
+  /** Lo paga quien la usa; a cero, locura. */
+  | { tipo: 'pagar-cordura'; cantidad: number }
   /** Enseña la ficha de la anomalía, qué teme y el Protocolo. */
   | { tipo: 'leer-expediente' };
 
@@ -132,7 +134,10 @@ export interface Personaje {
   base: Estadisticas;
   /** Lo que sube por nivel. */
   crecimiento: Estadisticas;
+  /** Lo que sabe desde el principio. */
   acciones: string[];
+  /** Lo que aprende al llegar a cada nivel, en orden. */
+  aprende: { nivel: number; accion: string }[];
 }
 
 /** Ficha de un tipo de anomalía: de una salen todas las que haga falta. */

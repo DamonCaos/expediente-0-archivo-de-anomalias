@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { MAX_ANOMALIAS } from '../combate/interfaz';
 import type { Elemento } from '../combate/tipos';
-import { fichasArchivo } from '../interfaz/archivo';
-import { menuPuebloCabe, textoCeldaPueblo } from '../interfaz/paneles';
-import { partidaNueva, piezaPorId } from '../progreso/progreso';
+import { fichasArchivo, fichasTecnicas, proximaTecnica } from '../interfaz/archivo';
+import { textoCeldaPueblo } from '../interfaz/paneles';
+import { combatientesDesdePartida, partidaNueva, piezaPorId } from '../progreso/progreso';
 import { ACCIONES, ACCIONES_COMUNES } from './acciones';
 import { ESPECIES } from './anomalias';
 import { ELEMENTOS } from './elementos';
@@ -44,7 +44,52 @@ describe('los catálogos de combate encajan entre sí', () => {
     }
   });
 
-  it('el Archivo cabe en su panel y no corta nada, al principio y con todo aprendido', () => {
+  it('del nivel 2 al 7 cada subida enseña algo, y nada se aprende dos veces', () => {
+    const niveles = PERSONAJES.flatMap((p) => p.aprende.map((a) => a.nivel)).sort((a, b) => a - b);
+    expect(niveles).toEqual([2, 3, 4, 5, 6, 7]);
+    const todas = [
+      ...PERSONAJES.flatMap((p) => [...p.acciones, ...p.aprende.map((a) => a.accion)]),
+      ...Object.values(ESPECIES).flatMap((e) => e.poderes.map((p) => p.accion)),
+    ];
+    for (const clave of todas) expect(ACCIONES).toHaveProperty(clave);
+    expect(new Set(todas).size).toBe(todas.length);
+    for (const p of PERSONAJES) expect(p.aprende).toEqual([...p.aprende].sort((a, b) => a.nivel - b.nivel));
+  });
+
+  /** Todo sabido: el peor caso para los menús. */
+  const maestra = () => {
+    const partida = partidaNueva();
+    for (const p of partida.grupo) p.nivel = 40;
+    partida.expedientes = Object.fromEntries(Object.keys(ESPECIES).map((id) => [id, 99]));
+    return partida;
+  };
+
+  it('con todo aprendido, cada menú del combate sigue teniendo celdas para el dedo', () => {
+    for (const c of combatientesDesdePartida(maestra())) {
+      for (const tipo of ['habilidad', 'magia']) {
+        const cuantas = c.acciones.filter((clave) => ACCIONES[clave].tipo === tipo).length;
+        expect(cuantas, `${c.nombre} ${tipo}`).toBeGreaterThan(0);
+        expect(cuantas, `${c.nombre} ${tipo}`).toBeLessThanOrEqual(5); // y «Volver»
+      }
+    }
+  });
+
+  it('la lista de técnicas dice qué hace cada una sin cortarse, y qué falta por aprender', () => {
+    for (const partida of [partidaNueva(), maestra()]) {
+      for (const p of PERSONAJES) {
+        const fichas = fichasTecnicas(partida, p.id);
+        for (const f of fichas) {
+          const celda = textoCeldaPueblo(f.texto, f.detalle);
+          expect(celda.titulo + celda.detalle, f.texto).not.toContain('…');
+        }
+        expect(fichas.filter((f) => f.pendiente)).toHaveLength(partida.grupo[0].nivel === 1 ? 2 : 0);
+      }
+    }
+    expect(proximaTecnica(partidaNueva().grupo[0])).toBe('Nv 1 · al 2, Bengala');
+    expect(proximaTecnica(maestra().grupo[0])).toBe('Nv 40 · sabe todo lo que hay');
+  });
+
+  it('el Archivo no corta nada, al principio y con todo aprendido', () => {
     const nueva = partidaNueva();
     const todo = {
       expedientes: { archivero: 4, 'sello-viviente': 99 },
@@ -54,7 +99,6 @@ describe('los catálogos de combate encajan entre sí', () => {
     const casiTodo = { ...todo, expedientes: { archivero: 1, 'sello-viviente': 1 } };
     for (const partida of [nueva, todo, casiTodo]) {
       const fichas = fichasArchivo(partida);
-      expect(menuPuebloCabe(fichas.length + 1)).toBe(true); // y «Volver»
       for (const f of fichas) {
         const celda = textoCeldaPueblo(f.texto, f.detalle);
         expect(celda.titulo + celda.detalle).not.toContain('…');

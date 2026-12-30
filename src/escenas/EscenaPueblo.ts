@@ -16,10 +16,11 @@ import {
   experienciaParaNivel, guardarPartida, piezaPorId, registrarClave, type Partida,
 } from '../progreso/progreso';
 import {
-  GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X,
-  PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, ajustarTexto, cajaDialogo, posicionCeldaPueblo, textoCeldaPueblo, unaLinea,
+  GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X, PROFUNDIDAD_HUD,
+  PROFUNDIDAD_PANEL, ajustarTexto, cajaDialogo, paginaMenu, posicionCeldaPueblo, textoCeldaPueblo,
+  unaLinea,
 } from '../interfaz/paneles';
-import { fichasArchivo } from '../interfaz/archivo';
+import { fichasArchivo, fichasTecnicas, proximaTecnica } from '../interfaz/archivo';
 import { alternarPantallaCompleta, puedePantallaCompleta } from '../interfaz/pantalla';
 import { limitesCamara, zoomMapa, type Vista } from '../interfaz/vista';
 
@@ -489,8 +490,17 @@ export class EscenaPueblo extends Phaser.Scene {
    * Capa PROFUNDIDAD_PANEL: ningún sprite del pueblo se pinta encima.
    * Tocar fuera del panel cierra el menú; los botones confirman al soltar.
    */
-  private mostrarMenu(titulo: string, subtitulo: string, items: ItemMenuPueblo[]): void {
+  private mostrarMenu(titulo: string, subtitulo: string, todos: ItemMenuPueblo[], pagina = 0): void {
     this.cerrarMenu();
+    const { visibles, paginas } = paginaMenu(todos, pagina);
+    const items = paginas === 1 ? visibles : [
+      ...visibles,
+      {
+        texto: 'Más →', detalle: `Página ${pagina + 1} de ${paginas}`, activo: true,
+        accion: () => this.mostrarMenu(titulo, subtitulo, todos, (pagina + 1) % paginas),
+      },
+      todos[todos.length - 1],
+    ];
     this.menuAbierto = true;
     this.enPantallaGrupo = false;
     this.itemsMenu = items;
@@ -729,12 +739,13 @@ export class EscenaPueblo extends Phaser.Scene {
 
     this.itemsMenu = [
       { texto: 'Cerrar', activo: true, cancela: true, accion: () => this.cerrarMenu() },
-      { texto: 'Archivo', detalle: 'Expedientes y reglas', activo: true, accion: () => this.abrirArchivo() },
-      { texto: 'Borrar partida', detalle: 'Empezar de cero', activo: true, accion: () => this.confirmarBorrar() },
+      { texto: 'Agentes', detalle: 'Técnicas', activo: true, accion: () => this.abrirAgentes() },
+      { texto: 'Archivo', detalle: 'Expedientes', activo: true, accion: () => this.abrirArchivo() },
+      { texto: 'Borrar', detalle: 'Empezar de cero', activo: true, accion: () => this.confirmarBorrar() },
     ];
     this.cursorMenu = 0;
     this.celdasMenu = this.itemsMenu.map((item, i) => {
-      const x = PANEL_CONTENIDO_X + i * (GRUPO_LAYOUT.botonAncho + 8);
+      const x = PANEL_CONTENIDO_X + i * (GRUPO_LAYOUT.botonAncho + GRUPO_LAYOUT.botonSeparacion);
       const fondo = this.add.rectangle(
         x + GRUPO_LAYOUT.botonAncho / 2, GRUPO_LAYOUT.botonesY,
         GRUPO_LAYOUT.botonAncho, GRUPO_LAYOUT.botonAlto, 0x1a2130, 1,
@@ -771,6 +782,23 @@ export class EscenaPueblo extends Phaser.Scene {
       celda.fondo.setFillStyle(elegida ? (presionada ? 0xffc46b : 0xc9a86a) : 0x1a2130, 1);
       celda.fondo.setStrokeStyle(elegida ? 2 : 1, elegida ? 0xffc46b : 0x4a5468);
     });
+  }
+
+  private abrirAgentes(): void {
+    this.mostrarMenu('Agentes', 'Qué sabe hacer cada cual y qué aprenderá.', [
+      ...this.partida.grupo.map((p) => ({
+        texto: nombreDe(p.id), detalle: proximaTecnica(p), activo: true, accion: () => this.abrirTecnicas(p.id),
+      })),
+      { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirEstado() },
+    ]);
+  }
+
+  private abrirTecnicas(personajeId: string): void {
+    this.mostrarMenu(`Técnicas de ${nombreDe(personajeId)}`, 'Se aprenden al subir de nivel y con los expedientes.', [
+      ...fichasTecnicas(this.partida, personajeId)
+        .map((f) => ({ ...f, activo: false, info: !f.pendiente, accion: () => {} })),
+      { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirAgentes() },
+    ]);
   }
 
   /** Lo aprendido: expedientes, poderes que faltan y reglas conocidas. */

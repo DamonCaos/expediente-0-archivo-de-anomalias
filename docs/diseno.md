@@ -154,6 +154,18 @@ los enemigos también serán más difíciles—. Implementado en
   Pristel sanadora (+7 PV, +3,5 PM, +4 cordura, +1,7 inteligencia) y
   Crawly mago (+6,5 PV, +4 PM, +2 inteligencia). La cordura crece como
   una estadística más.
+- **Técnicas por nivel** (2026-12-30): del 2 al 7, cada subida enseña algo a
+  alguien, para que subir cambie lo que puedes hacer y no solo los números.
+  Se ven en Grupo › Agentes, con lo que falta por aprender.
+
+  | Nivel | Quién | Técnica | Qué hace |
+  |---|---|---|---|
+  | 2 | Fluxor | Bengala | fuego y ceguera; hace ruido |
+  | 3 | Pristel | Alta médica | quita estados a todo el grupo y cura algo |
+  | 4 | Crawly | Tinta negra | tinta y veneno, que nunca remata |
+  | 5 | Fluxor | Poner en trámite | la anomalía pierde un turno, una vez por combate |
+  | 6 | Pristel | Sedante | tres turnos sin artes: solo puede atacar |
+  | 7 | Crawly | Pacto de umbra | daño muy alto sin PM, a cambio de cordura |
 - Equipo por ranura (arma, protección, sello) con bonos que se suman a
   las estadísticas derivadas; tienda y posada en Brumalta; dinero de los
   combates. PV/PM/cordura e inventario **persisten entre combates**: sin

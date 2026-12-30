@@ -103,12 +103,13 @@ export interface Partida {
   probados: Record<string, Elemento[]>;
 }
 
-export interface Poder {
+/** Una acción que alguien aprende, sea por nivel o por expedientes. */
+export interface Aprendizaje { personaje: string; accion: string }
+
+export interface Poder extends Aprendizaje {
   especie: string;
   /** Expedientes de esa especie que hacen falta. */
   expedientes: number;
-  personaje: string;
-  accion: string;
 }
 
 /** Todos los poderes que se pueden aprender conteniendo anomalías. */
@@ -117,6 +118,13 @@ export const PODERES: Poder[] = Object.values(ESPECIES)
 
 export const poderesAprendidos = (partida: Pick<Partida, 'expedientes'>): Poder[] =>
   PODERES.filter((p) => (partida.expedientes[p.especie] ?? 0) >= p.expedientes);
+
+/** Todo lo que el grupo ha aprendido: por nivel primero, por expedientes después. */
+export const aprendido = (partida: Pick<Partida, 'expedientes' | 'grupo'>): Aprendizaje[] => [
+  ...partida.grupo.flatMap((p) => personajePorId(p.id)!.aprende
+    .filter((a) => a.nivel <= p.nivel).map(({ accion }) => ({ personaje: p.id, accion }))),
+  ...poderesAprendidos(partida).map(({ personaje, accion }) => ({ personaje, accion })),
+];
 
 /** Estadísticas derivadas: base nivel 1 + crecimiento + bonos de equipo. */
 export function estadisticasDe(personaje: PersonajeGuardado): Estadisticas {
@@ -239,7 +247,7 @@ export function partidaNueva(): Partida {
 /** Combatientes del grupo con nivel, equipo y estado actual de la partida. */
 export function combatientesDesdePartida(partida: Partida): Combatiente[] {
   const base = grupoInicial();
-  const poderes = poderesAprendidos(partida);
+  const nuevas = aprendido(partida);
   return partida.grupo.map((p) => {
     const plantilla = base.find((c) => c.id === p.id)!;
     const stats = estadisticasDe(p);
@@ -248,7 +256,7 @@ export function combatientesDesdePartida(partida: Partida): Combatiente[] {
       ...stats,
       acciones: [
         ...plantilla.acciones,
-        ...poderes.filter((poder) => poder.personaje === p.id).map((poder) => poder.accion),
+        ...nuevas.filter((a) => a.personaje === p.id).map((a) => a.accion),
       ],
       pv: Math.min(p.pv, stats.pvMax),
       pm: Math.min(p.pm, stats.pmMax),
@@ -282,8 +290,8 @@ export interface ResultadoAplicado {
   dineroPerdido: number;
   /** Expedientes, equipo y objetos de la victoria; vacío en huida/derrota. */
   botin: string[];
-  /** Poderes que se aprenden justo ahora. */
-  poderes: Poder[];
+  /** Lo que se aprende justo ahora, por nivel o por expedientes. */
+  aprendido: Aprendizaje[];
   /** Detalle por personaje para la pantalla de resultados estilo FF. */
   detalleGrupo: DetallePersonajeResultado[];
 }
@@ -420,12 +428,11 @@ export function aplicarResultadoCombate(
     };
   });
 
+  const yaSabian = new Set(aprendido(partidaPrevia).map((a) => a.accion));
   return {
     partida, mensajes, subidas, experienciaRecibida, dineroRecibido,
     dineroPerdido, botin, detalleGrupo,
-    poderes: poderesAprendidos(partida).filter(
-      (p) => (partidaPrevia.expedientes[p.especie] ?? 0) < p.expedientes,
-    ),
+    aprendido: aprendido(partida).filter((a) => !yaSabian.has(a.accion)),
   };
 }
 

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { crearAnomalias } from '../combate/combatientes';
 import { crearCombate } from '../combate/motor';
 import { PROTOCOLOS } from '../datos/protocolos';
+import { textoAprendido } from '../interfaz/archivo';
+import { anchoEstimado } from '../interfaz/paneles';
 import {
-  almacenLocal, aplicarResultadoCombate, borrarPartida, cargarPartida, combatientesDesdePartida,
+  almacenLocal, aplicarResultadoCombate, aprendido, borrarPartida, cargarPartida,
+  combatientesDesdePartida,
   comprarEquipo, comprarObjeto, descansarEnPosada, enemigosEscalados as escalar,
   estadisticasDe, experienciaAjustada, experienciaParaNivel, factorEscaladoEnemigo,
   factorExperiencia, guardarPartida, nivelPorExperiencia, partidaNueva, poderesAprendidos, PRECIO_POSADA,
@@ -197,11 +200,32 @@ describe('aplicar resultado de combate', () => {
     expect(r.dineroRecibido).toBe(Math.round(18 * 0.4 + 14));
     expect(r.experienciaRecibida).toBe(54); // la experiencia no depende de cómo
     expect(r.botin).toEqual(['Expediente: Archivero ahogado (3)']);
-    expect(r.poderes.map((p) => p.accion)).toEqual(['marea-de-tinta']);
+    expect(r.aprendido).toContainEqual({ personaje: 'crawly', accion: 'marea-de-tinta' });
     expect(combatientesDesdePartida(r.partida)[2].acciones).toContain('marea-de-tinta');
     // Solo se anuncia una vez.
-    expect(aplicarResultadoCombate(r.partida, estado, 3, sinBotin).poderes).toHaveLength(0);
+    expect(aplicarResultadoCombate(r.partida, estado, 3, sinBotin).aprendido.map((a) => a.accion)).not.toContain('marea-de-tinta');
     expect(poderesAprendidos(partida)).toHaveLength(0);
+  });
+
+  it('al subir de nivel se aprende lo que toca, se dice una vez y sirve en el siguiente combate', () => {
+    const partida = partidaNueva();
+    expect(combatientesDesdePartida(partida)[0].acciones).not.toContain('bengala');
+    const r = aplicarResultadoCombate(partida, combateGanado(partida));
+    expect(r.partida.grupo[0].nivel).toBe(2);
+    expect(r.aprendido).toEqual([{ personaje: 'fluxor', accion: 'bengala' }]);
+    expect(textoAprendido(r.aprendido)).toBe('¡Se aprende Bengala (Fluxor)!');
+    expect(combatientesDesdePartida(r.partida)[0].acciones).toContain('bengala');
+    expect(aplicarResultadoCombate(r.partida, combateGanado(r.partida)).aprendido.map((a) => a.accion)).not.toContain('bengala');
+    // Quien ya venía con nivel lo sabe desde el primer momento.
+    expect(combatientesDesdePartida(partidaANivel(7)).map((c) => c.acciones.length)).toEqual([5, 6, 5]);
+  });
+
+  it('lo aprendido cabe en una línea de resultados, por mucho que sea', () => {
+    const todo = aprendido({ ...partidaANivel(9), expedientes: { archivero: 9, 'sello-viviente': 9 } });
+    for (let i = 0; i < todo.length - 1; i++) {
+      expect(anchoEstimado(textoAprendido(todo.slice(i, i + 2)), 10)).toBeLessThanOrEqual(432);
+    }
+    expect(anchoEstimado(textoAprendido(todo), 10)).toBeLessThanOrEqual(432);
   });
 
   it('eliminar puede soltar una pieza que falte, que se equipa sola, u objetos', () => {

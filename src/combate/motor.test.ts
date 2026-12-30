@@ -440,3 +440,36 @@ describe('estados alterados', () => {
     expect(buscar(muda, 'pristel')!.estados).toEqual({ mudez: 3 });
   });
 });
+
+describe('técnicas de nivel', () => {
+  const con = (clave: string, actorId: string, objetivoId?: string, previo = combate()) => {
+    buscar(previo, actorId)!.acciones.push(clave);
+    return ejecutarOrden(previo, { actorId, tipo: ACCIONES[clave].tipo, clave, objetivoId }, sinAzar);
+  };
+
+  it('Pacto de umbra se paga con cordura, y sin ella llega la locura', () => {
+    const { estado } = con('pacto-de-umbra', 'crawly', 'archivero');
+    const crawly = buscar(estado, 'crawly')!;
+    expect([crawly.cordura, crawly.pm, crawly.locura]).toEqual([55 - 18, 36, false]);
+    expect(125 - buscar(estado, 'archivero')!.pv).toBe(Math.round(17 * 2.4 - 2.5));
+    const limite = combate();
+    buscar(limite, 'crawly')!.cordura = 10;
+    expect(buscar(con('pacto-de-umbra', 'crawly', 'archivero', limite).estado, 'crawly')!.locura).toBe(true);
+  });
+
+  it('Bengala ciega, Sedante enmudece y Tinta negra envenena', () => {
+    expect(buscar(con('bengala', 'fluxor', 'archivero').estado, 'archivero')!.estados).toEqual({ ceguera: 3 });
+    expect(buscar(con('sedante', 'pristel', 'archivero').estado, 'archivero')!.estados).toEqual({ mudez: 3 });
+    expect(buscar(con('tinta-negra', 'crawly', 'archivero').estado, 'archivero')!.estados).toEqual({ veneno: 4 });
+  });
+
+  it('Poner en trámite le quita el turno, y Alta médica limpia a todo el grupo', () => {
+    const { estado } = con('poner-en-tramite', 'fluxor', 'archivero');
+    const { mensajes } = ejecutarOrden(estado, ordenEnemiga(estado, 'archivero', sinAzar), sinAzar);
+    expect(mensajes).toEqual(['Archivero ahogado espera su número. El trámite se lleva el turno.']);
+    const tocados = combate();
+    for (const p of tocados.grupo) p.estados = { ceguera: 3, veneno: 2 };
+    const alta = con('alta-medica', 'pristel', undefined, tocados).estado;
+    expect(alta.grupo.map((p) => p.estados)).toEqual([{}, {}, {}]);
+  });
+});

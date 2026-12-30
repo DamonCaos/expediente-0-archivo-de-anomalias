@@ -130,6 +130,23 @@ export function posicionCeldaPueblo(indice: number): { x: number; y: number } {
   };
 }
 
+/** Celdas que caben en el panel sin tocar el borde. */
+export const CELDAS_PUEBLO = 6;
+
+/**
+ * Qué se ve de un menú largo. La última opción es siempre la salida
+ * («Volver») y está en todas las páginas; el resto va de cuatro en cuatro
+ * y queda un hueco para «Más».
+ */
+export function paginaMenu<T>(items: T[], pagina: number): { visibles: T[]; paginas: number } {
+  if (items.length <= CELDAS_PUEBLO) return { visibles: items, paginas: 1 };
+  const porPagina = CELDAS_PUEBLO - 2;
+  return {
+    visibles: items.slice(0, -1).slice(pagina * porPagina, (pagina + 1) * porPagina),
+    paginas: Math.ceil((items.length - 1) / porPagina),
+  };
+}
+
 /** ¿Cabe un menú de `total` opciones dentro del panel, sin tocar el borde? */
 export function menuPuebloCabe(total: number): boolean {
   if (total <= 0) return true;
@@ -171,8 +188,9 @@ export const GRUPO_LAYOUT = {
   guardadaY: PANEL.y + 32 + 3 * 40 + 33,
   botonesY: PANEL.y + PANEL.alto - 24, // centro de los botones
   botonAlto: 36,
-  /** Tres botones: Cerrar, Archivo y Borrar partida. */
-  botonAncho: 138,
+  /** Cuatro botones: Cerrar, Agentes, Archivo y Borrar partida. */
+  botonAncho: 102,
+  botonSeparacion: 8,
 };
 
 /** ¿El contenido de Grupo termina antes de que empiecen los botones? */

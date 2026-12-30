@@ -23,7 +23,7 @@ import {
   PROFUNDIDAD_PANEL, RESULTADOS_LAYOUT, fraccionExperiencia,
   lineasResumenResultados, lineasSubidaStats, unaLinea,
 } from '../interfaz/paneles';
-import { nombrePoder } from '../interfaz/archivo';
+import { textoAprendido } from '../interfaz/archivo';
 import { porPulsacion } from '../entrada/teclado';
 import type { Casilla } from '../datos/brumalta';
 import { alCambiarTamano, vistaDeEscena } from './vistaEscena';
@@ -751,10 +751,10 @@ export class EscenaCombate extends Phaser.Scene {
       derrota: 'DERROTA',
       'en-curso': '',
     }[this.estado.resultado];
-    const aprendido = aplicado.poderes.map(nombrePoder).join(' y ');
+    const aprendido = textoAprendido(aplicado.aprendido);
     const subtitulo = {
-      victoria: aprendido ? `¡Se aprende ${aprendido}!`
-        : contenidas ? 'Expediente cerrado con sello y firma.' : 'Papel mojado y una sanción del Archivo.',
+      victoria: aprendido ||
+        ( contenidas ? 'Expediente cerrado con sello y firma.' : 'Papel mojado y una sanción del Archivo.'),
       huida: 'La anomalía sigue donde estaba.',
       derrota: 'Despertáis en la posada de Brumalta, a media recuperación.',
       'en-curso': '',

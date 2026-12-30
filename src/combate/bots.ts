@@ -33,6 +33,7 @@ const cura = (actor: Combatiente, objetivo: Combatiente, efectos: Efecto[]): num
 /** Lo que valen los estados que pone o quita. */
 const estados = (actor: Combatiente, o: Combatiente, efectos: Efecto[], estilo: Estilo): number => efectos.reduce((s, e) => {
   if (e.tipo === 'quitar-estados') return s + (Object.keys(o.estados).length ? 12 : 0);
+  if (e.tipo === 'pagar-cordura') return s - (actor.cordura < actor.corduraMax * 0.5 ? 40 : e.cantidad * 0.5);
   if (e.tipo !== 'poner-estado' || o.estados[e.estado] || o.esAnomalia === actor.esAnomalia) return s;
   if (e.estado === 'veneno') return s + (debilitada(o) ? 0 : o.pvMax * (estilo === 'contener' ? 0.22 : 0.15));
   if (e.estado === 'tramite') return s + (o.tramitado ? 0 : 16);

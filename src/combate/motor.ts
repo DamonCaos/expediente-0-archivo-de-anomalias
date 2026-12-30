@@ -159,6 +159,12 @@ function golpear({ estado, objetivo, mensajes, rng }: Contexto, base: number, el
   if (objetivo.pv === 0) mensajes.push(`${objetivo.nombre} queda fuera de combate.`);
 }
 
+function comprobarLocura(quien: Combatiente, mensajes: string[]): void {
+  if (quien.cordura > 0 || quien.locura) return;
+  quien.locura = true;
+  mensajes.push(`¡${quien.nombre} cae en locura!`);
+}
+
 type AplicarEfecto<T extends Efecto['tipo']> = (efecto: Extract<Efecto, { tipo: T }>, c: Contexto) => void;
 
 /** Cómo se aplica cada tipo de efecto de tipos.ts. */
@@ -184,10 +190,12 @@ const EFECTOS: { [T in Efecto['tipo']]: AplicarEfecto<T> } = {
     const perdida = e.base + Math.round(rng() * e.azar);
     objetivo.cordura = Math.max(0, objetivo.cordura - perdida);
     mensajes.push(`${objetivo.nombre} ${e.texto}. Pierde ${perdida} de cordura.`);
-    if (objetivo.cordura === 0 && !objetivo.locura) {
-      objetivo.locura = true;
-      mensajes.push(`¡${objetivo.nombre} cae en locura!`);
-    }
+    comprobarLocura(objetivo, mensajes);
+  },
+  'pagar-cordura': (e, { actor, mensajes }) => {
+    actor.cordura = Math.max(0, actor.cordura - e.cantidad);
+    mensajes.push(`${actor.nombre} paga ${e.cantidad} de cordura.`);
+    comprobarLocura(actor, mensajes);
   },
   'bajar-defensa': (e, { objetivo, mensajes }) => {
     objetivo.defensa = Math.max(0, objetivo.defensa - e.cantidad);
@@ -278,7 +286,7 @@ function pasarProtocolo(
         e.inteligencia += protocolo.castigo.fuerza;
       }
       actor.cordura = Math.max(0, actor.cordura - protocolo.castigo.cordura);
-      if (actor.cordura === 0) actor.locura = true;
+      comprobarLocura(actor, mensajes);
       represalia(estado, actor, rng, mensajes);
     }
   } else {

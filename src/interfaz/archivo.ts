@@ -1,5 +1,5 @@
 /**
- * Lo que el grupo sabe, para la pantalla «Archivo»: expedientes de cada
+ * Lo que el grupo sabe, para «Agentes» (técnicas) y «Archivo»: expedientes de cada
  * anomalía, qué temen, el próximo poder que enseñan y las reglas del
  * Protocolo.
  * Texto puro, con tests; lo pinta EscenaPueblo.
@@ -7,15 +7,51 @@
 import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
 import { describirAfinidad } from '../datos/elementos';
-import { nombreDe } from '../datos/personajes';
+import { nombreDe, personajePorId } from '../datos/personajes';
 import { PROTOCOLOS } from '../datos/protocolos';
-import type { Partida, Poder } from '../progreso/progreso';
+import { aprendido, type Aprendizaje, type Partida } from '../progreso/progreso';
 
-export interface FichaArchivo { texto: string; detalle: string }
+export interface FichaArchivo {
+  texto: string;
+  detalle: string;
+  /** Aún no se tiene: se pinta apagada. */
+  pendiente?: true;
+}
 
 /** «Marea de tinta (Crawly)». */
-export const nombrePoder = (p: Pick<Poder, 'accion' | 'personaje'>): string =>
+export const nombrePoder = (p: Aprendizaje): string =>
   `${ACCIONES[p.accion].nombre} (${nombreDe(p.personaje)})`;
+
+/** La línea de la pantalla de resultados: con más de dos, solo dice cuántas. */
+export function textoAprendido(nuevas: Aprendizaje[]): string {
+  if (!nuevas.length) return '';
+  if (nuevas.length > 2) return `¡Se aprenden ${nuevas.length} técnicas! Están en Grupo › Agentes.`;
+  return `¡Se aprende ${nuevas.map(nombrePoder).join(' y ')}!`;
+}
+
+/**
+ * Lo que sabe hacer un agente y lo que aprenderá subiendo de nivel. Lo de
+ * los expedientes no se adelanta aquí: está en el Archivo.
+ */
+export function fichasTecnicas(partida: Pick<Partida, 'expedientes' | 'grupo'>, personajeId: string): FichaArchivo[] {
+  const ficha = personajePorId(personajeId)!;
+  const { nivel } = partida.grupo.find((p) => p.id === personajeId)!;
+  const sabe = [...ficha.acciones, ...aprendido(partida).filter((a) => a.personaje === personajeId).map((a) => a.accion)];
+  return [
+    ...sabe.map((clave) => ACCIONES[clave]).map((a) => ({
+      texto: a.costePm ? `${a.nombre} · ${a.costePm} PM` : a.nombre, detalle: a.descripcion,
+    })),
+    ...ficha.aprende.filter((a) => a.nivel > nivel).map((a) => ({
+      texto: `Nivel ${a.nivel}: ${ACCIONES[a.accion].nombre}`, detalle: ACCIONES[a.accion].descripcion, pendiente: true,
+    })),
+  ];
+}
+
+/** «Nv 3 · al 5, Poner en trámite», para saber qué se está ganando. */
+export function proximaTecnica(personaje: Partida['grupo'][0]): string {
+  const proxima = personajePorId(personaje.id)!.aprende.find((a) => a.nivel > personaje.nivel);
+  return `Nv ${personaje.nivel} · ${proxima ? `al ${proxima.nivel}, ${ACCIONES[proxima.accion].nombre}` : 'sabe todo lo que hay'}`;
+}
 
 export function fichasArchivo(partida: Pick<Partida, 'expedientes' | 'claves' | 'probados'>): FichaArchivo[] {
   const anomalias = Object.values(ESPECIES).map((e) => {
