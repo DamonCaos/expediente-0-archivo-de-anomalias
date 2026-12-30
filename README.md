@@ -65,6 +65,8 @@ index.html       página contenedora
 
 Detalle y criterio de «hecho» de cada hito en `docs/hoja-de-ruta.md`.
 
+Cómo probar el capítulo, con y sin ayuda: `docs/guia-de-prueba.md`.
+
 ## Autor
 
 Proyecto personal de Javi (DamonCaos), desarrollado en abierto, commit a commit.

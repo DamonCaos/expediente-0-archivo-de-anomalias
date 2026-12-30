@@ -144,7 +144,7 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 - **Dos testimonios de tres** abren el Archivo: el reloj, la panadera y el niño. El tercero no caduca. El del niño es además útil: con su dibujo, el rebobinado se ve venir una ronda antes.
 - **Las pistas del caso y las notas de Protocolo son cosas distintas**: las primeras cuentan qué pasa en Brumalta (Grupo › El caso); las segundas, cómo se pelea (Grupo › Archivo).
 - **El depósito**: con poniente abierta entra el agua y con levante abierta sale. Baja cuando una se cierra y la otra se abre, y se puede deshacer. No hay forma de quedarse encerrado, y hay una prueba que lo comprueba en todas las situaciones posibles.
-- **La antesala** enseña la pauta sin decirla: adelante, adelante, atrás. Fallar solo devuelve la aguja al principio, y no hace falta acertar para entrar.
+- **La antesala** enseña la pauta sin decirla: adelante, adelante, atrás. El reloj de pie lleva la llave: acertar abre la puerta del Relojero, y fallar solo devuelve la aguja al principio. El tictac de la puerta la repite para quien no la pille.
 - **Contención**: la torre marca las 7:07, el Archivo queda precintado y el funeral, por fin, fue hoy. **Eliminación**: no hay agujas, ni sala detrás de la puerta, y nadie recuerda para quién era el pan. Las dos cierran el capítulo; ninguna es la mala.
 - **El expediente final** no lo firma nadie. Quién lo escribe y por qué queda para Javi.
 

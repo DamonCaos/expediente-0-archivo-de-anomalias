@@ -1,0 +1,57 @@
+# Guía de prueba — Capítulo 1
+
+Para jugar en local: `npm install`, `npm run dev` y abrir la dirección que
+salga. Con la compilación de verdad: `npm run build` y `npx vite preview`.
+
+## 1. Sin ayuda (la que más vale)
+
+Alguien que no conozca el juego, sin indicaciones y sin leer lo de abajo.
+Apuntar solo la hora de empezar, la de acabar y dónde se atasca. Al terminar,
+una pregunta:
+
+> ¿Qué descubriste en el pueblo, qué se rebobinó y por qué decidiste contener
+> o eliminar al Relojero?
+
+Si sabe contestar, el capítulo se entiende. Si no, lo que falte es lo primero
+que hay que arreglar. Ningún bot puede responder a esto, ni medir si dura lo
+que debe (el objetivo son 30-45 minutos).
+
+## 2. Los dos desenlaces, con destripes
+
+Andar: flechas o WASD, o el pulgar por la izquierda. Actuar: E o el botón.
+Escape vuelve atrás. En combate, R abre el Parte.
+
+**Hasta la puerta del Relojero, igual en las dos vías**
+
+1. Tren: hablar con el revisor. Tras el túnel, otra vez. Salir por la puerta.
+2. Pueblo: dos testimonios de tres (reloj de la plaza, panadera, niño) y entrar
+   en el Archivo. La nota junto a la anomalía del Archivo dice la regla.
+3. Recepción: abrir el armario, ganar el combate, pasar al depósito.
+4. Depósito: cerrar poniente (izquierda) y abrir levante (derecha), en el orden
+   que sea. Con el agua baja, ganar el combate y cruzar.
+5. Antesala: en el reloj de pie, adelante, adelante, atrás. En la puerta se
+   puede entrar o volver a dormir a la posada; el desagüe queda abierto.
+
+**Contener.** Que nadie repita lo que acaba de hacer: la barra sube. Dejar al
+Relojero por debajo de la marca de su vida y usar «Contener» con la barra llena.
+La torre marca las 7:07.
+
+**Eliminar.** Lo mismo, sin contener y pegando hasta el final. Cada tercera ronda
+se deshace para el grupo, no para él: es la buena para gastar lo caro y la mala
+para curarse. La torre se queda sin agujas.
+
+Después: hablar con el pueblo, subir al tren con el revisor y leer el
+expediente del asiento.
+
+**Para probar los dos sin repetir el pueblo:** en la antesala, copiar en la
+consola del navegador `copy(localStorage.getItem('expediente-0-partida'))`; al
+acabar, volver a ponerlo con `localStorage.setItem('expediente-0-partida', '…')`
+y recargar.
+
+## 3. Lo que solo se puede comprobar con aparatos y personas
+
+- En un móvil de verdad: joystick y botón a la vez, girar en mitad de un
+  combate y que no vaya a tirones. Aquí solo se ha emulado.
+- Recargar o cerrar en cualquier momento: se sigue donde se estaba. En mitad
+  de un combate se vuelve al mapa, a un paso de la anomalía.
+- Caer sin dinero: junto al fuego de la posada hay una silla gratis.
