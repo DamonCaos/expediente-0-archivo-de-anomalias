@@ -1,6 +1,7 @@
-/** La noche de Brumalta: un velo que oscurece el mapa, y luces y niebla encima. */
+/** La luz de cada sitio: un velo que oscurece el mapa, y luces y niebla encima. */
 import Phaser from 'phaser';
 import { DECORADO, DIBUJOS } from '../datos/decorado';
+import type { Mapa } from '../mapa/tipos';
 
 /** Por encima de personajes y tejados (depth = y) y por debajo del HUD. */
 export const PROFUNDIDAD_NOCHE = 600;
@@ -31,9 +32,42 @@ export function ponerLuz(
     .setBlendMode(Phaser.BlendModes.ADD).setDepth(PROFUNDIDAD_NOCHE + 1);
 }
 
-export function pintarNoche(escena: Phaser.Scene, ancho: number, alto: number, tam: number): void {
+/** Las manchas de luz y de niebla, que comparten todos los mapas. */
+function prepararManchas(escena: Phaser.Scene): void {
   mancha(escena, 'luz', 128, 128, '255,176,92', 0.75);
   mancha(escena, 'niebla', 256, 96, '150,168,205', 0.5);
+}
+
+const VELO: Record<Mapa['ambiente'], number> = { noche: COLOR_NOCHE, tren: 0xa58a92, archivo: 0x7088a0 };
+
+/** Lámparas de los interiores, en casillas: sobre la pared, donde ayudan a orientarse. */
+const LAMPARAS: Record<string, [number, number][]> = {
+  tren: [[5, 1], [13, 1], [21, 1]],
+  recepcion: [[4, 1], [10, 6], [15, 1], [2, 5], [18, 5]],
+  deposito: [[5, 1], [15, 5], [25, 1], [4, 9], [26, 9], [9, 16], [21, 16], [15, 19]],
+  antesala: [[4, 1], [8, 1], [12, 1], [8, 7]],
+};
+
+/** Penumbra de interior: velo, lámparas que tiemblan y, en el Archivo, vaho sobre el agua. */
+export function pintarPenumbra(escena: Phaser.Scene, mapa: Mapa, tam: number): void {
+  prepararManchas(escena);
+  const [ancho, alto] = [mapa.filas[0].length * tam, mapa.filas.length * tam];
+  escena.add.rectangle(ancho / 2, alto / 2, ancho * 4, alto * 6, VELO[mapa.ambiente])
+    .setBlendMode(Phaser.BlendModes.MULTIPLY).setDepth(PROFUNDIDAD_NOCHE);
+  for (const [x, y] of LAMPARAS[mapa.id] ?? []) {
+    const frio = mapa.ambiente === 'archivo' && y > 1;
+    const luz = ponerLuz(escena, (x + 0.5) * tam, (y + 0.8) * tam, frio ? 58 : 48, 0.6, frio ? 0x8fd0ff : 0xffffff);
+    escena.tweens.add({ targets: luz, alpha: 0.42, duration: 1100 + ((x * 137) % 600), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+  if (mapa.ambiente !== 'archivo') return;
+  for (const [fx, fy] of [[0.25, 0.45], [0.7, 0.55], [0.5, 0.85]]) {
+    const vaho = escena.add.image(ancho * fx, alto * fy, 'niebla').setScale(0.9, 0.6).setAlpha(0.2).setDepth(PROFUNDIDAD_NOCHE + 2);
+    escena.tweens.add({ targets: vaho, x: vaho.x + 40, duration: 8000 + fx * 3000, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  }
+}
+
+export function pintarNoche(escena: Phaser.Scene, ancho: number, alto: number, tam: number): void {
+  prepararManchas(escena);
 
   escena.add.rectangle(ancho / 2, alto / 2, ancho * 4, alto * 6, COLOR_NOCHE)
     .setBlendMode(Phaser.BlendModes.MULTIPLY).setDepth(PROFUNDIDAD_NOCHE);

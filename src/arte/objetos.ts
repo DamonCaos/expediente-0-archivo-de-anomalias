@@ -1,0 +1,48 @@
+/** Dibujos sueltos por código: papeles, compuertas y lo demás que el paquete no trae. */
+import type Phaser from 'phaser';
+
+type Lapiz = Phaser.GameObjects.Graphics;
+type Dibujo = { ancho: number; alto: number; pintar: (g: Lapiz) => void };
+
+const r = (g: Lapiz, color: number, x: number, y: number, w: number, h: number, alfa = 1) => {
+  g.fillStyle(color, alfa); g.fillRect(x, y, w, h);
+};
+
+/** Compuerta: marco, chapa y volante. Con la chapa arriba, pasa el agua. */
+const compuerta = (abierta: boolean) => (g: Lapiz) => {
+  r(g, 0x2a333d, 1, 2, 18, 22); r(g, 0x5c6a6d, 1, 2, 2, 22); r(g, 0x5c6a6d, 17, 2, 2, 22); r(g, 0x8b9aa0, 1, 2, 18, 2);
+  if (abierta) { r(g, 0x4f7f9a, 4, 13, 12, 11); r(g, 0x9cc7d0, 6, 14, 1, 10); r(g, 0x9cc7d0, 11, 13, 1, 11); r(g, 0x9cc7d0, 14, 15, 1, 8); }
+  r(g, 0x8b9aa0, 4, abierta ? 5 : 11, 12, abierta ? 7 : 12); r(g, 0x6d7a7d, 4, abierta ? 11 : 22, 12, 1);
+  g.lineStyle(2, abierta ? 0xc9a86a : 0xc0504a); g.strokeCircle(10, 6, 5);
+  r(g, 0xe8e3d3, 9, 5, 2, 2);
+};
+
+export const OBJETOS_MAPA: Record<string, Dibujo> = {
+  nota: { ancho: 14, alto: 15, pintar: (g) => { r(g, 0xe8e3d3, 2, 1, 10, 13); r(g, 0xc9a86a, 4, 4, 6, 1); r(g, 0xc9a86a, 4, 7, 6, 1); r(g, 0xc9a86a, 4, 10, 4, 1); } },
+  /** Papel que flota: sin más. */
+  papel: { ancho: 8, alto: 6, pintar: (g) => { r(g, 0x8f8a78, 1, 1, 7, 5); r(g, 0xe0d9c4, 0, 0, 7, 5); r(g, 0xa9a48f, 1, 1, 4, 1); r(g, 0xa9a48f, 1, 3, 5, 1); } },
+  libro: { ancho: 18, alto: 14, pintar: (g) => { r(g, 0x5a2430, 0, 2, 18, 12); r(g, 0xe8e3d3, 1, 1, 8, 11); r(g, 0xdcd5bf, 9, 1, 8, 11); r(g, 0x8f8a78, 9, 1, 1, 11); for (const y of [3, 5, 7, 9]) { r(g, 0x77819a, 2, y, 6, 1); r(g, 0x77819a, 11, y, 5, 1); } } },
+  expediente: { ancho: 18, alto: 15, pintar: (g) => { r(g, 0x9a7a45, 0, 2, 18, 13); r(g, 0xc9a86a, 0, 3, 18, 11); r(g, 0xc9a86a, 1, 1, 7, 3); r(g, 0xe8e3d3, 4, 6, 10, 4); r(g, 0xc0504a, 5, 8, 8, 1); r(g, 0x6b2b36, 8, 3, 1, 11); } },
+  caja: { ancho: 18, alto: 17, pintar: (g) => { r(g, 0x5c4230, 0, 3, 18, 14); r(g, 0x8a6a48, 1, 4, 16, 12); r(g, 0x5c4230, 1, 9, 16, 1); r(g, 0xe0d9c4, 3, 0, 5, 5); r(g, 0xc9a86a, 9, 1, 5, 4); r(g, 0xe8e3d3, 6, 11, 6, 3); } },
+  'reloj-pie': {
+    ancho: 20, alto: 42, pintar: (g) => {
+      r(g, 0x33241a, 1, 2, 18, 40); r(g, 0x5c4230, 2, 3, 16, 38); r(g, 0x33241a, 4, 21, 12, 17); r(g, 0x8a6a48, 0, 0, 20, 3);
+      g.fillStyle(0xc9a86a); g.fillCircle(10, 12, 8); g.fillStyle(0xe8dcc0); g.fillCircle(10, 12, 6);
+      r(g, 0xc9a86a, 9, 22, 1, 10); g.fillStyle(0xc9a86a); g.fillCircle(10, 33, 3); r(g, 0x26301f, 1, 39, 18, 3);
+    },
+  },
+  'compuerta-abierta': { ancho: 20, alto: 24, pintar: compuerta(true) },
+  'compuerta-cerrada': { ancho: 20, alto: 24, pintar: compuerta(false) },
+  /** Aquí queda algo por averiguar. */
+  marca: { ancho: 9, alto: 11, pintar: (g) => { g.fillStyle(0x14100c); g.fillTriangle(0, 4, 4, 0, 8, 4); g.fillTriangle(0, 5, 4, 10, 8, 5); g.fillStyle(0xffd98a); g.fillTriangle(1, 4, 4, 1, 7, 4); g.fillTriangle(1, 5, 4, 9, 7, 5); } },
+};
+
+export function crearObjetos(escena: Phaser.Scene): void {
+  for (const [clave, { ancho, alto, pintar }] of Object.entries(OBJETOS_MAPA)) {
+    if (escena.textures.exists(clave)) continue;
+    const g = escena.make.graphics({ x: 0, y: 0 }, false);
+    pintar(g);
+    g.generateTexture(clave, ancho, alto);
+    g.destroy();
+  }
+}

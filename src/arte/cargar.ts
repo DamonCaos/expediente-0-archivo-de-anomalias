@@ -17,6 +17,7 @@ export function cargarArte(escena: Phaser.Scene): void {
   const pueblo = 'assets/brumalta/pueblo/';
   const falta = (clave: string) => !escena.textures.exists(clave);
   if (falta('suelo-piezas')) escena.load.image('suelo-piezas', `${pueblo}ground_tileset.png`);
+  if (falta('agua-piezas')) escena.load.image('agua-piezas', `${pueblo}water_tileset_animated.png`);
   for (const dibujo of DIBUJOS_USADOS.filter(falta)) {
     if (DIBUJOS[dibujo].fotogramas) {
       escena.load.spritesheet(dibujo, `${pueblo}${dibujo}.png`, {

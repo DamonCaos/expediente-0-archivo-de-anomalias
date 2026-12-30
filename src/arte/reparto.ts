@@ -24,7 +24,7 @@ export const REPARTO: Record<string, Papel> = {
 };
 
 /** Quienes andan por el mapa: cargan también las tiras de marcha. */
-export const ANDAN = ['fluxor', 'pristel', 'crawly'];
+export const ANDAN = ['fluxor', 'pristel', 'crawly', 'panadera', 'revisor', 'nino'];
 
 export const DIRECCIONES: Direccion[] = ['down', 'left', 'right', 'up'];
 export type Gesto = 'idle' | 'walk';
@@ -42,7 +42,7 @@ export const claveTira = (quien: string, gesto: Gesto, direccion: Direccion): st
 export const rutaTira = (quien: string, gesto: Gesto, direccion: Direccion): string =>
   `assets/brumalta/personajes/${REPARTO[quien].carpeta}/${gesto}_${direccion}.png`;
 
-/** Tiras que hacen falta: los del grupo, todas; los vecinos, de frente. */
+/** Tiras que hacen falta: quienes andan, todas; tienda y posada, de frente. */
 export function tirasNecesarias(): { quien: string; gesto: Gesto; direccion: Direccion }[] {
   return Object.keys(REPARTO).flatMap((quien) => (ANDAN.includes(quien)
     ? DIRECCIONES.flatMap((direccion) => (['idle', 'walk'] as Gesto[]).map((gesto) => ({ quien, gesto, direccion })))
