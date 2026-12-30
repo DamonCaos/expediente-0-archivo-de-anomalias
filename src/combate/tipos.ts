@@ -214,6 +214,11 @@ export interface EstadoMotor {
   protocolo: Protocolo;
   /** Mientras no se conozca, ni el menú avisa ni se dice su nombre. */
   protocoloConocido: boolean;
+  /**
+   * ¿Se conocía ya al dar las órdenes de esta ronda? Lo que se ordenó sin
+   * saberla no trae represalia, aunque se descubra a mitad.
+   */
+  reglaSabida: boolean;
   /** Elementos ya probados o leídos de cada especie: solo de esos se avisa. */
   probados: Record<string, Elemento[]>;
   /** 0-100. Al llegar a 100 se puede sellar a una anomalía debilitada. */

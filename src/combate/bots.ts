@@ -4,24 +4,37 @@
  *
  * - `a-lo-bruto`: el mejor golpe de cada cual, siempre, y curar cuando
  *   alguien está mal. No mira la regla, los elementos ni los estados.
- * - `eliminar`: igual, pero sin romper nunca la regla si puede evitarlo.
+ * - `eliminar`: igual, pero sin romper la regla que conoce si puede evitarlo.
  * - `contener`: además no remata; baja la vida justo hasta poder sellar.
+ *
+ * Ninguno sabe más que quien juega: si la regla no se ha descubierto, no la
+ * cumplen salvo por casualidad, y los dos últimos procuran inspeccionar.
  */
 import { ACCIONES } from '../datos/acciones';
 import { objetoPorId } from '../datos/objetos';
-import { afinidadConocida, debilitada, ejecutarOrden, ordenDeRonda, ordenEnemiga, rompeProtocolo, sellables, vivos } from './motor';
+import {
+  afinidadConocida, avisaRuptura, cerrarRonda, debilitada, ejecutarOrden, elementoDe, enPie, vivos,
+} from './motor';
+import { ordenesLegales, planificarRonda } from './ordenes';
 import type { Combatiente, Efecto, EstadoMotor, Orden } from './tipos';
 
 export type Estilo = 'a-lo-bruto' | 'eliminar' | 'contener';
 
-const dano = (actor: Combatiente, objetivo: Combatiente, efectos: Efecto[]): number => efectos.reduce((s, e) => {
-  if (e.tipo === 'dano-fisico') return s + Math.max(1, actor.fuerza * e.potencia - objetivo.defensa + 2);
-  if (e.tipo === 'dano-magico') {
-    return s + Math.max(1, actor.inteligencia * e.potencia - objetivo.defensa * 0.5 + 2)
-      * ((e.elemento && actor.refuerza[e.elemento]) ?? 1);
-  }
-  return s;
-}, 0);
+/**
+ * Lo que cree que hará ese golpe con lo que el menú le dice: vida, sus
+ * números y los puntos flacos ya descubiertos. `tirada`, de 0 a 4, es la
+ * parte que pone la suerte.
+ */
+const dano = (estado: EstadoMotor, actor: Combatiente, objetivo: Combatiente, clave: string, tirada = 2): number => {
+  const afinidad = afinidadConocida(estado, actor, clave, objetivo) ?? 1;
+  return (ACCIONES[clave]?.efectos ?? []).reduce((s, e) => {
+    const base = e.tipo === 'dano-fisico' ? actor.fuerza * e.potencia - objetivo.defensa
+      : e.tipo === 'dano-magico' ? actor.inteligencia * e.potencia - objetivo.defensa * 0.5 : null;
+    if (base === null) return s;
+    const elemento = elementoDe(actor, clave);
+    return s + Math.max(1, base + tirada) * afinidad * ((elemento && actor.refuerza[elemento]) ?? 1);
+  }, 0);
+};
 
 const cura = (actor: Combatiente, objetivo: Combatiente, efectos: Efecto[]): number => efectos.reduce((s, e) => {
   if (e.tipo === 'curar-pv' && objetivo.pv < objetivo.pvMax * 0.55) {
@@ -52,24 +65,26 @@ function valor(estado: EstadoMotor, actor: Combatiente, orden: Orden, estilo: Es
     : accion?.objetivo === 'grupo' ? vivos(estado.grupo)
       : [...estado.grupo, ...estado.enemigos].filter((c) => c.id === orden.objetivoId);
   for (const o of objetivos) {
-    if (o.esAnomalia) {
-      const d = dano(actor, o, efectos);
+    // A la que otro va a sellar, ni tocarla: el golpe se iría a la siguiente.
+    if (!enPie(o)) v -= 25;
+    else if (o.esAnomalia) {
+      const d = dano(estado, actor, o, orden.clave);
       if (estilo === 'contener' && !accion.efectos.some((e) => e.tipo === 'dano-fisico' && e.sinMatar)) {
-        // Bajarla hasta el umbral vale; rematarla, no.
-        if (debilitada(o) || d >= o.pv) v -= 30;
+        // Bajarla hasta el umbral vale; rematarla, no, ni por mala suerte.
+        if (debilitada(o) || dano(estado, actor, o, orden.clave, 4) >= o.pv) v -= 30;
         else v += d;
       } else v += Math.min(d, o.pv) + (d >= o.pv ? 12 : 0) - o.pv * 0.02;
     } else v += cura(actor, o, efectos) * 1.4;
   }
   if (estilo !== 'a-lo-bruto') {
-    for (const o of objetivos) v *= v > 0 && o.esAnomalia ? afinidadConocida(estado, actor, orden.clave, o) ?? 1 : 1;
     v += objetivos.reduce((s, o) => s + estados(actor, o, efectos, estilo), 0);
     // A ciegas, la mitad de los golpes se pierden.
     if (actor.estados.ceguera && efectos.some((e) => e.tipo === 'dano-fisico')) v *= 0.5;
   }
   if (accion?.clave === 'defender' && estilo !== 'a-lo-bruto') v += 6;
   if (accion?.clave === 'inspeccionar' && estilo === 'contener') v += 8;
-  if (estilo !== 'a-lo-bruto' && rompeProtocolo(estado, orden)) v -= 60;
+  if (accion?.clave === 'inspeccionar' && estilo !== 'a-lo-bruto' && !estado.protocoloConocido) v += 40;
+  if (estilo !== 'a-lo-bruto' && avisaRuptura(estado, orden)) v -= 60;
   return v;
 }
 
@@ -84,46 +99,42 @@ function prever(estado: EstadoMotor, ordenes: Orden[]): EstadoMotor {
       previsto.contencion = 0;
     } else {
       const actor = estado.grupo.find((c) => c.id === orden.actorId)!;
-      objetivo.pv = Math.max(1, objetivo.pv - Math.round(dano(actor, objetivo, ACCIONES[orden.clave].efectos)));
+      objetivo.pv = Math.max(1, objetivo.pv - Math.round(dano(estado, actor, objetivo, orden.clave)));
     }
   }
   return previsto;
 }
 
-/** Qué ordenaría a ese personaje, contando con lo que harán los anteriores. */
+/**
+ * Qué ordenaría a ese personaje. Elige solo entre lo que el menú le
+ * ofrecería ahora mismo; contar con lo que harán los anteriores le sirve
+ * para calcular el daño, no para adelantarse a lo que aún no ha pasado.
+ */
 export function decidir(real: EstadoMotor, previas: Orden[], actor: Combatiente, estilo: Estilo): Orden {
-  const estado = prever(real, previas);
-  const [debil] = sellables(estado);
-  if (estilo === 'contener' && debil) return { actorId: actor.id, tipo: 'contener', clave: 'contener', objetivoId: debil.id };
-  const ordenes: Orden[] = [];
-  const claves = ['atacar', ...(estilo === 'a-lo-bruto' ? [] : ['defender']), ...actor.acciones];
-  for (const clave of claves) {
-    const a = ACCIONES[clave];
-    if (a.costePm > actor.pm || (a.tipo === 'magia' && actor.estados.mudez)) continue;
-    const base = { actorId: actor.id, tipo: a.tipo, clave } as Orden;
-    if (a.objetivo === 'enemigo') ordenes.push(...vivos(estado.enemigos).map((e) => ({ ...base, objetivoId: e.id })));
-    else if (a.objetivo === 'aliado') ordenes.push(...vivos(estado.grupo).map((e) => ({ ...base, objetivoId: e.id })));
-    else ordenes.push(base);
-  }
-  for (const o of estado.objetos.filter((x) => x.cantidad > 0)) {
-    ordenes.push(...vivos(estado.grupo).map((e) => ({ actorId: actor.id, tipo: 'objeto' as const, clave: o.id, objetivoId: e.id })));
-  }
-  return ordenes.map((o) => ({ o, v: valor(estado, actor, o, estilo) })).reduce((a, b) => (b.v > a.v ? b : a)).o;
+  const previsto = prever(real, previas);
+  const legales = ordenesLegales(real, previas, actor.id);
+  const sello = legales.find((o) => o.tipo === 'contener');
+  if (estilo === 'contener' && sello) return sello;
+  return legales
+    .filter((o) => o.tipo !== 'huir' && o.tipo !== 'contener' && !(estilo === 'a-lo-bruto' && o.tipo === 'defender'))
+    .map((o) => ({ o, v: valor(previsto, actor, o, estilo) })).reduce((a, b) => (b.v > a.v ? b : a)).o;
 }
 
-/** Juega un combate entero. Como en el juego, las órdenes se dan antes de la ronda. */
+/** Las órdenes de todo el grupo para esta ronda, una tras otra como en el menú. */
+export function ordenar(estado: EstadoMotor, estilo: Estilo): Orden[] {
+  const ordenes: Orden[] = [];
+  for (const p of vivos(estado.grupo)) ordenes.push(decidir(estado, ordenes, p, estilo));
+  return ordenes;
+}
+
+/** Juega un combate entero con las mismas piezas que la escena. */
 export function jugar(inicial: EstadoMotor, estilo: Estilo, rng: () => number, maxRondas = 60): EstadoMotor {
   let estado = inicial;
   while (estado.resultado === 'en-curso' && estado.ronda <= maxRondas) {
-    const ordenes: Orden[] = [];
-    for (const p of vivos(estado.grupo)) ordenes.push(decidir(estado, ordenes, p, estilo));
-    for (const id of ordenDeRonda(estado)) {
-      if (estado.resultado !== 'en-curso') break;
-      const orden = ordenes.find((o) => o.actorId === id)
-        ?? (vivos(estado.enemigos).some((e) => e.id === id) ? ordenEnemiga(estado, id, rng) : null);
-      if (orden) ({ estado } = ejecutarOrden(estado, orden, rng));
+    for (const orden of planificarRonda(estado, ordenar(estado, estilo), rng)) {
+      ({ estado } = ejecutarOrden(estado, orden, rng));
     }
-    if (estado.resultado === 'en-curso') estado = { ...estado, ronda: estado.ronda + 1 };
+    ({ estado } = cerrarRonda(estado));
   }
   return estado;
 }

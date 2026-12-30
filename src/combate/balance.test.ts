@@ -15,7 +15,8 @@ import { crearCombate } from './motor';
 
 const VECES = 150;
 
-function medir(encuentro: string, nivel: number, estilo: Estilo) {
+/** `sabe`: ¿llegan con la regla leída, o tienen que descubrirla peleando? */
+function medir(encuentro: string, nivel: number, estilo: Estilo, sabe = false) {
   const partida = partidaNueva();
   for (const p of partida.grupo) {
     p.nivel = nivel;
@@ -28,7 +29,7 @@ function medir(encuentro: string, nivel: number, estilo: Estilo) {
   for (let i = 0; i < VECES; i++) {
     // Sin objetos: lo que se mide es cómo se pelea.
     const fin = jugar(crearCombate(
-      combatientesDesdePartida(partida), enemigosEscalados(nivel, crearAnomalias(anomalias)), [], PROTOCOLOS[protocolo],
+      combatientesDesdePartida(partida), enemigosEscalados(nivel, crearAnomalias(anomalias)), [], PROTOCOLOS[protocolo], sabe,
     ), estilo, azar(i * 7919 + 1));
     const parte = (de: 'pv' | 'cordura', max: 'pvMax' | 'corduraMax') =>
       fin.grupo.reduce((s, c) => s + c[de], 0) / fin.grupo.reduce((s, c) => s + c[max], 0);
@@ -43,8 +44,8 @@ function medir(encuentro: string, nivel: number, estilo: Estilo) {
 
 describe('balance de Brumalta', () => {
   it.each(['archivo-exterior', 'callejon-oeste'])('%s: recién llegados y con cabeza se gana, en 4-7 rondas', (id) => {
-    for (const estilo of ['eliminar', 'contener'] as Estilo[]) {
-      const m = medir(id, 1, estilo);
+    for (const [estilo, sabe] of [['eliminar', false], ['eliminar', true], ['contener', false], ['contener', true]] as const) {
+      const m = medir(id, 1, estilo, sabe);
       expect(m.gana).toBeGreaterThan(0.9);
       expect(m.rondas).toBeGreaterThan(3.5);
       expect(m.rondas).toBeLessThan(7.5);
@@ -55,7 +56,7 @@ describe('balance de Brumalta', () => {
 
   it.each(Object.keys(ENCUENTROS))('%s: ignorar la regla sale claramente peor', (id) => {
     const bruto = medir(id, 1, 'a-lo-bruto');
-    const atento = medir(id, 1, 'eliminar');
+    const atento = medir(id, 1, 'eliminar', true);
     expect(atento.pv + atento.cordura + atento.gana).toBeGreaterThan(bruto.pv + bruto.cordura + bruto.gana + 0.4);
   });
 
@@ -65,9 +66,11 @@ describe('balance de Brumalta', () => {
   });
 
   it('quien quiere contenerlo todo puede, y tarda más', () => {
+    // Con la regla leída: los bots ya no la saben de antemano, y a nivel 3
+    // descubrirla peleando deja alguna anomalía muerta por el camino.
     for (const id of Object.keys(ENCUENTROS)) {
-      const contener = medir(id, 3, 'contener');
-      expect(contener.selladas).toBeGreaterThan(0.75);
+      const contener = medir(id, 3, 'contener', true);
+      expect(contener.selladas).toBeGreaterThan(0.85);
       expect(contener.rondas).toBeGreaterThan(medir(id, 3, 'eliminar').rondas);
     }
   });

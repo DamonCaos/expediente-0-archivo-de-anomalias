@@ -93,10 +93,13 @@ Cada anomalía tiene una **regla obligatoria**, absurda y concreta. Ejemplos:
 
 Reglas del sistema (implementadas el 2026-12-30; los números, en `src/datos/` y `src/combate/motor.ts`):
 
-- **La regla empieza oculta.** Se descubre leyendo su nota en el mapa, con **Inspeccionar** en combate o al recibir el primer castigo, y ya no se olvida, ni huyendo ni cayendo. Mientras no se conoce, el menú no avisa de nada.
+- **La regla empieza oculta.** Se descubre leyendo su nota en el mapa, con **Inspeccionar** en combate o al romperla por primera vez, y ya no se olvida, ni huyendo ni cayendo. Mientras no se conoce, el menú no avisa de nada.
 - **Cumplirla carga la Contención** (20 por acción; Inspeccionar y Sello del Archivo, 30; Defender, 10).
-- **Romperla la vacía siempre.** La primera vez solo avisa (si no se conoce, da una pista); desde la segunda, todas las anomalías ganan fuerza, quien la rompe pierde cordura y una anomalía le responde al momento con su especial.
+- **Romperla la vacía siempre.** Si se conocía al dar las órdenes, la primera vez solo avisa; desde la segunda, todas las anomalías ganan fuerza, quien la rompe pierde cordura y una anomalía le responde al momento con su especial.
+- **Aviso justo** (cambia el 2026-12-30): si la regla no se conocía al ordenar la ronda, la primera ruptura vacía la barra y la enseña, y en esa ronda nadie responde a las demás órdenes, que ya estaban dadas. Desde la siguiente ronda es una decisión informada y se paga. Antes, tres órdenes iguales sin saber nada ya traían dos castigos.
+- **Lo imposible no cuenta.** Una orden que no se puede cumplir (sin PM, sin voz, sin objeto, sin a quién) no gasta nada, no carga ni vacía la barra y no es un gesto para ninguna regla. Fallar un golpe a ciegas sí cuenta: la orden era posible.
 - **Contener pide dos cosas**: la barra llena y una anomalía **debilitada** (35 % de vida o menos; su barra se pone dorada al pasar la marca). Sella a una, gasta la barra entera y el combate sigue con las demás. Uno por ronda.
+- **Un objeto prometido está apartado**: con un botiquín no se puede ordenar curar a tres. Al volver atrás se devuelve.
 - **Defender** corta la mirada, no hace ruido y deja el daño en la mitad hasta el siguiente turno: es la salida cuando todo lo demás rompería la regla.
 
 En el juego ya: «Nunca repitas» (archivo municipal), «No mires directamente» (callejón oeste) y «Silencio en la sala» (calle sur, la más dura). En las dos últimas la versión jugable es: nadie va dos veces seguidas a por la misma anomalía; y quien abre la ronda no puede hacer ruido (armas y frascos suenan, las magias no).
@@ -220,7 +223,9 @@ sigue doliendo y aguantando más de un golpe. Libertad intacta, paseo no.
 
 Las anomalías aguantan y pegan más que antes: con 70 y 48 PV caían en dos
 rondas y no daba tiempo a decidir nada. Jugado por bots desde nivel 1 y
-sin objetos ni equipo, 300 veces por caso:
+sin objetos ni equipo, 300 veces por caso. Los de entonces cumplían la regla aunque nadie la hubiera
+descubierto; desde el cierre del capítulo solo saben lo que sabe quien juega
+(`balance.test.ts` mide las dos cosas, y los números nuevos van al final):
 
 | Combate | Ignorando la regla | Cumpliéndola y eliminando | Conteniendo |
 |---|---|---|---|

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ACCIONES } from '../datos/acciones';
 import { efectosDeEquipo } from '../datos/equipo';
+import { ESTADOS } from '../datos/estados';
 import { OBJETOS } from '../datos/objetos';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { crearAnomalias, grupoInicial } from './combatientes';
 import {
-  afinidadConocida, avisaRuptura, buscar, crearCombate, ejecutarOrden, ordenDeRonda, ordenEnemiga, rompeProtocolo, sellables, vivos,
+  afinidadConocida, avisaRuptura, buscar, cerrarRonda, crearCombate, ejecutarOrden, ordenDeRonda, ordenEnemiga, rompeProtocolo, sellables, vivos,
 } from './motor';
 import type { EstadoMotor, Orden, Protocolo } from './tipos';
 
@@ -210,7 +211,7 @@ describe('motor de combate clásico con Protocolo', () => {
       ...PROTOCOLOS['nunca-repitas'], id: 'nadie-ataca', carga: 10, avisos: 0, castigo: { fuerza: 5, cordura: 0 },
       rompe: (orden) => orden.tipo === 'atacar',
     };
-    let estado = ejecutarOrden(combate(undefined, nadieAtaca),
+    let estado = ejecutarOrden(combate(undefined, nadieAtaca, true),
       { actorId: 'fluxor', tipo: 'habilidad', clave: 'golpe-certero', objetivoId: 'archivero' }, sinAzar).estado;
     expect(estado.contencion).toBe(10);
     estado = ejecutarOrden(estado, atacarA('archivero'), sinAzar).estado;
@@ -220,19 +221,40 @@ describe('motor de combate clásico con Protocolo', () => {
 });
 
 describe('la regla empieza oculta', () => {
-  it('sin conocerla, el menú no avisa y la primera ruptura solo da una pista', () => {
-    let estado = ejecutarOrden(combate(), atacarA('archivero'), sinAzar).estado;
+  it('sin conocerla, el menú no avisa y romperla vacía la barra y la enseña', () => {
+    const estado = ejecutarOrden(combate(), atacarA('archivero'), sinAzar).estado;
     const otraVez = atacarA('archivero');
     expect(rompeProtocolo(estado, otraVez)).toBe(true);
     expect(avisaRuptura(estado, otraVez)).toBe(false);
     const r = ejecutarOrden(estado, otraVez, sinAzar);
     expect(r.mensajes.join(' ')).toContain('Lo ha contado dos veces');
-    expect(r.mensajes.join(' ')).not.toContain('Nunca repitas');
-    expect(r.estado.protocoloConocido).toBe(false);
-    // Con el primer castigo ya queda claro qué se ha roto.
-    estado = ejecutarOrden(r.estado, otraVez, sinAzar).estado;
-    expect(estado.protocoloConocido).toBe(true);
-    expect(avisaRuptura(estado, otraVez)).toBe(true);
+    expect(r.mensajes.join(' ')).toContain('«Nunca repitas»');
+    expect(r.estado).toMatchObject({ protocoloConocido: true, contencion: 0, rupturas: 1 });
+    expect(avisaRuptura(r.estado, otraVez)).toBe(true);
+  });
+
+  it('las tres repeticiones de quien no la conocía no traen represalia; la siguiente, ya sabiéndola, sí', () => {
+    const todosAtacan = (estado: EstadoMotor) => ['fluxor', 'pristel', 'crawly'].reduce((a, id) => {
+      const r = ejecutarOrden(a.estado, atacarA('archivero', id), sinAzar);
+      return { estado: r.estado, mensajes: [...a.mensajes, ...r.mensajes] };
+    }, { estado, mensajes: [] as string[] });
+    const fuerza = (e: EstadoMotor) => buscar(e, 'archivero')!.fuerza;
+
+    // Sin haberla leído.
+    let ronda = todosAtacan(cerrarRonda(todosAtacan(combate()).estado).estado);
+    expect(ronda.estado).toMatchObject({ rupturas: 3, contencion: 0, protocoloConocido: true });
+    expect(ronda.mensajes.join(' ')).not.toContain('responde con');
+    expect(ronda.mensajes.filter((m) => m.includes('ya estaba dada'))).toHaveLength(2);
+    expect(fuerza(ronda.estado)).toBe(15);
+    // Ya se sabe: la siguiente decisión sí se paga.
+    ronda = todosAtacan(cerrarRonda(ronda.estado).estado);
+    expect(ronda.mensajes.join(' ')).toContain('responde con');
+    expect(fuerza(ronda.estado)).toBeGreaterThan(15);
+
+    // Leída antes: un aviso, y las otras dos ya se pagan.
+    ronda = todosAtacan(cerrarRonda(todosAtacan(combate(undefined, undefined, true)).estado).estado);
+    expect(ronda.mensajes.filter((m) => m.includes('solo avisa'))).toHaveLength(1);
+    expect(ronda.mensajes.filter((m) => m.includes('responde con'))).toHaveLength(2);
   });
 
   it('Inspeccionar la descubre', () => {
@@ -392,7 +414,10 @@ describe('estados alterados', () => {
     const curar: Orden = { actorId: 'pristel', tipo: 'magia', clave: 'curar', objetivoId: 'fluxor' };
     const { estado, mensajes } = ejecutarOrden(con('pristel', { mudez: 2 }), curar, sinAzar);
     expect(mensajes.join(' ')).toContain('no sale nada');
-    expect([buscar(estado, 'pristel')!.pm, estado.contencion]).toEqual([30, 0]);
+    expect([buscar(estado, 'pristel')!.pm, estado.contencion, estado.ultimaOrden]).toEqual([30, 0, {}]);
+    // A cada cual se le dice lo suyo.
+    expect(ESTADOS.mudez.alPoner('Pristel', false)).toContain('sus habilidades siguen');
+    expect(ESTADOS.mudez.alPoner('El Sello', true)).toContain('solo sabrá atacar');
 
     const muda = con('archivero', { mudez: 2 });
     expect(ordenEnemiga(muda, 'archivero', sinAzar).clave).toBe('atacar');
@@ -422,7 +447,7 @@ describe('estados alterados', () => {
   });
 
   it('quien está en trámite no responde al romper el Protocolo', () => {
-    const inicial = combate(['archivero']);
+    const inicial = combate(['archivero'], undefined, true);
     inicial.rupturas = 1;
     inicial.ultimaOrden.fluxor = { ...atacarA('archivero'), ronda: 1 };
     expect(ejecutarOrden(inicial, atacarA('archivero'), sinAzar).mensajes.join(' ')).toContain('responde con');

@@ -32,6 +32,7 @@ export function crearCombate(
     objetos: objetos.map((o) => ({ ...o })),
     protocolo,
     protocoloConocido,
+    reglaSabida: protocoloConocido,
     probados: { ...probados },
     contencion: 0, rupturas: 0, ultimaOrden: {}, ronda: 1,
     resultado: 'en-curso', experienciaGanada: 0,
@@ -222,7 +223,7 @@ const EFECTOS: { [T in Efecto['tipo']]: AplicarEfecto<T> } = {
     if (estado === 'tramite') objetivo.tramitado = true;
     const nuevo = !objetivo.estados[estado];
     objetivo.estados[estado] = Math.max(turnos, objetivo.estados[estado] ?? 0);
-    if (nuevo) mensajes.push(ESTADOS[estado].alPoner(objetivo.nombre));
+    if (nuevo) mensajes.push(ESTADOS[estado].alPoner(objetivo.nombre, objetivo.esAnomalia));
   },
   'quitar-estados': (_e, { objetivo, mensajes }) => {
     const tenia = LISTA_ESTADOS.filter((estado) => objetivo.estados[estado]);
@@ -271,6 +272,9 @@ function comprobarFin(estado: EstadoMotor, mensajes: string[]): void {
  * avisa y las siguientes enfurecen a las anomalías, y una responde al
  * momento con lo suyo a quien ha roto la regla.
  *
+ * Si la regla no se conocía al dar las órdenes, romperla la enseña y nadie
+ * responde en toda la ronda: las demás órdenes ya estaban dadas.
+ *
  * Se juzga lo que se ordenó, no el objetivo al que se desvía un golpe
  * porque el suyo acaba de caer: eso no lo eligió nadie.
  */
@@ -283,12 +287,15 @@ function pasarProtocolo(
     estado.rupturas += 1;
     const vaciada = estado.contencion > 0 ? ' La Contención se vacía.' : '';
     estado.contencion = 0;
-    if (estado.rupturas <= protocolo.avisos) {
-      const texto = estado.protocoloConocido ? protocolo.textoAviso : protocolo.pista;
-      mensajes.push(texto(actor.nombre) + vaciada);
+    if (!estado.reglaSabida) {
+      mensajes.push((estado.protocoloConocido
+        ? `${actor.nombre} también la rompe, pero la orden ya estaba dada: nadie responde.`
+        : protocolo.pista(actor.nombre)) + vaciada);
+      descubrir(estado, mensajes);
+    } else if (estado.rupturas <= protocolo.avisos) {
+      mensajes.push(protocolo.textoAviso(actor.nombre) + vaciada);
     } else {
       mensajes.push(protocolo.textoCastigo(actor.nombre) + vaciada);
-      descubrir(estado, mensajes);
       for (const e of vivos(estado.enemigos)) {
         e.fuerza += protocolo.castigo.fuerza;
         e.inteligencia += protocolo.castigo.fuerza;
@@ -338,6 +345,54 @@ export function ejecutarOrden(
   return { estado, mensajes };
 }
 
+/**
+ * Lo que impide cumplir una orden ahora mismo, o null si se puede. Es la
+ * misma pregunta para el menú y para el motor, que la hace antes de mirar
+ * el Protocolo: lo imposible no gasta nada ni cuenta para ninguna regla.
+ */
+export function porQueNo(
+  estado: EstadoMotor, orden: Orden, objetivo = buscar(estado, orden.objetivoId),
+): string | null {
+  const actor = buscar(estado, orden.actorId);
+  if (!actor || !enPie(actor)) return 'No está en condiciones.';
+  const { nombre } = actor;
+  /** ¿Tiene a quién ir, y en pie? Lo que va a todos o a uno mismo no lo pregunta. */
+  const sinDestino = (alcance: Accion['objetivo']): boolean => (alcance === 'enemigo' || alcance === 'aliado')
+    && (!objetivo || !enPie(objetivo) || (alcance === 'enemigo') === (objetivo.esAnomalia === actor.esAnomalia));
+  switch (orden.tipo) {
+    case 'huir': return null;
+    case 'contener':
+      if (estado.contencion < 100) return `Contención al ${estado.contencion}%: aún no se puede sellar.`;
+      if (sinDestino('enemigo')) return `${nombre} prepara el sello, pero ya no hay a quién sellar.`;
+      return debilitada(objetivo!) ? null : `${objetivo!.nombre} aún tiene demasiada fuerza: el sello no agarra.`;
+    case 'objeto': {
+      const enBolsa = estado.objetos.find((o) => o.id === orden.clave);
+      if (!objetoPorId(orden.clave) || !enBolsa?.cantidad) return `No quedan ${enBolsa?.nombre ?? 'objetos'}.`;
+      return sinDestino('aliado') ? `${nombre} busca a quién dárselo. Nada ocurre.` : null;
+    }
+    default: {
+      const accion = ACCIONES[orden.clave];
+      const laSabe = ACCIONES_COMUNES.includes(orden.clave) || actor.acciones.includes(orden.clave);
+      if (!accion || accion.tipo !== orden.tipo || !laSabe) return `${nombre} duda. Nada ocurre.`;
+      if (actor.estados.mudez && accion.tipo === 'magia') return `${nombre} abre la boca y no sale nada. La magia se pierde.`;
+      if (actor.pm < accion.costePm) return `${nombre} no tiene PM para ${accion.nombre}.`;
+      return sinDestino(accion.objetivo) ? `${nombre} no encuentra a quién. Nada ocurre.` : null;
+    }
+  }
+}
+
+/**
+ * Cierra la ronda cuando ya ha actuado todo el mundo y abre la siguiente.
+ * Con el combate acabado no hace nada.
+ */
+export function cerrarRonda(previo: EstadoMotor): { estado: EstadoMotor; mensajes: string[] } {
+  if (previo.resultado !== 'en-curso') return { estado: previo, mensajes: [] };
+  const estado = clonar(previo);
+  estado.ronda += 1;
+  estado.reglaSabida = estado.protocoloConocido;
+  return { estado, mensajes: [] };
+}
+
 /** El turno de `actor`, de lo que se lo impide a lo que consigue. Muta `estado`. */
 function actuar(
   estado: EstadoMotor, actor: Combatiente, ordenada: Orden, rng: () => number, mensajes: string[],
@@ -358,14 +413,8 @@ function actuar(
     pierdeTurno(`${actor.nombre} se queda mirando algo que no está. ¡La locura le roba el turno!`);
     return;
   }
-  // Sin voz no hay magia; una anomalía, además, solo sabe atacar.
-  if (actor.estados.mudez && (orden.tipo === 'magia' || (actor.esAnomalia && orden.tipo === 'habilidad'))) {
-    if (!actor.esAnomalia) {
-      pierdeTurno(`${actor.nombre} abre la boca y no sale nada. La magia se pierde.`);
-      return;
-    }
-    orden = { ...orden, tipo: 'atacar', clave: 'atacar' };
-  }
+  // Sin voz, una anomalía solo sabe atacar.
+  if (actor.estados.mudez && actor.esAnomalia) orden = { ...orden, tipo: 'atacar', clave: 'atacar' };
 
   // El objetivo pudo caer antes en la misma ronda: contra un caído se
   // golpea a otro del mismo bando; a un aliado caído no se le gasta nada.
@@ -377,6 +426,12 @@ function actuar(
       mensajes.push(`${objetivo.nombre} ya ha caído: ${actor.nombre} se guarda la ayuda.`);
       return;
     }
+  }
+
+  const imposible = porQueNo(estado, orden, objetivo);
+  if (imposible) {
+    mensajes.push(imposible);
+    return;
   }
 
   if (!actor.esAnomalia && sujetaAProtocolo(orden)) {
@@ -399,11 +454,6 @@ function actuar(
     case 'habilidad':
     case 'magia': {
       const accion = ACCIONES[orden.clave];
-      if (!accion || !(ACCIONES_COMUNES.includes(orden.clave) || actor.acciones.includes(orden.clave))) {
-        mensajes.push(`${actor.nombre} duda. Nada ocurre.`);
-        break;
-      }
-      if (actor.pm < accion.costePm) { mensajes.push(`${actor.nombre} no tiene PM para ${accion.nombre}.`); break; }
       actor.pm -= accion.costePm;
       if (orden.tipo === 'atacar') mensajes.push(`${actor.nombre} ataca a ${objetivo?.nombre ?? '…'}.`);
       else if (orden.tipo !== 'defender') {
@@ -413,8 +463,7 @@ function actuar(
       break;
     }
     case 'objeto': {
-      const enBolsa = estado.objetos.find((o) => o.id === orden.clave);
-      if (!enBolsa || enBolsa.cantidad <= 0) { mensajes.push(`No quedan ${enBolsa?.nombre ?? 'objetos'}.`); break; }
+      const enBolsa = estado.objetos.find((o) => o.id === orden.clave)!;
       enBolsa.cantidad -= 1;
       mensajes.push(`${actor.nombre} usa ${enBolsa.nombre} sobre ${objetivo?.nombre ?? '…'}.`);
       aplicar(objetoPorId(orden.clave)?.efectos ?? [], 'aliado');
@@ -432,17 +481,9 @@ function actuar(
       break;
     }
     case 'contener': {
-      if (estado.contencion < 100) {
-        mensajes.push(`Contención al ${estado.contencion}%: aún no se puede sellar.`);
-      } else if (!objetivo || !enPie(objetivo)) {
-        mensajes.push(`${actor.nombre} prepara el sello, pero ya no hay a quién sellar.`);
-      } else if (!debilitada(objetivo)) {
-        mensajes.push(`${objetivo.nombre} aún tiene demasiada fuerza: el sello no agarra.`);
-      } else {
-        estado.contencion = 0;
-        objetivo.sellada = true;
-        mensajes.push(`¡${objetivo.nombre} queda en contención! Sello, firma y procedimiento cumplido.`);
-      }
+      estado.contencion = 0;
+      objetivo!.sellada = true;
+      mensajes.push(`¡${objetivo!.nombre} queda en contención! Sello, firma y procedimiento cumplido.`);
       break;
     }
   }

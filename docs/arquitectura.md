@@ -39,6 +39,8 @@ index.html            contenedor
 
 `src/datos/catalogos.test.ts` comprueba que todo encaja: un nombre mal escrito falla en los tests y no jugando. Los menús del pueblo con más de seis opciones van por páginas solos (`paginaMenu()`).
 
+**Lo que se puede ordenar sale de un solo sitio**: `ordenesLegales()` (`src/combate/ordenes.ts`) da las órdenes posibles de cada cual, con los objetos ya apartados y el sello de la ronda; la escena pinta sus menús con ella y los bots eligen de la misma lista. `planificarRonda()` ordena los turnos y `cerrarRonda()` pasa a la siguiente. Antes de aplicar nada, el motor pregunta `porQueNo()`: es la misma respuesta para el menú y para el combate.
+
 El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa) y `balance.test.ts` fija lo que tiene que sentirse: ignorar la regla sale peor, y con cabeza se gana. Al cambiar números de `src/datos/`, es lo primero que avisa.
 
 ## El mapa y su arte

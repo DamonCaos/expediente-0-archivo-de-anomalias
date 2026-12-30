@@ -4,10 +4,10 @@ import { claveTira } from '../arte/reparto';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { crearAnomalias } from '../combate/combatientes';
 import {
-  UMBRAL_SELLADO, afinidadConocida, avisaRuptura, buscar, crearCombate, debilitada, ejecutarOrden, enPie, ordenDeRonda,
-  ordenEnemiga, sellables, vivos,
+  UMBRAL_SELLADO, afinidadConocida, avisaRuptura, buscar, cerrarRonda, crearCombate, debilitada, ejecutarOrden, enPie, vivos,
 } from '../combate/motor';
-import type { Alcance, Combatiente, Encuentro, EstadoMotor, Orden } from '../combate/tipos';
+import { disponibles, ordenesLegales, planificarRonda } from '../combate/ordenes';
+import type { Combatiente, Encuentro, EstadoMotor, Orden } from '../combate/tipos';
 import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
@@ -547,11 +547,10 @@ export class EscenaCombate extends Phaser.Scene {
       return malas ? `⚠ ${malas} de ${claves.length}` : undefined;
     };
     const directa = (clave: string): Pick<ItemMenu, 'texto' | 'activo' | 'rompe' | 'alElegir'> => {
-      const { nombre, tipo, objetivo } = ACCIONES[clave];
-      const orden: Orden = { actorId, tipo, clave };
+      const { nombre, tipo } = ACCIONES[clave];
       return {
-        texto: nombre, activo: true, rompe: avisaRuptura(this.estado, orden),
-        alElegir: () => this.elegirObjetivo(actor, orden, objetivo),
+        texto: nombre, activo: true, rompe: avisaRuptura(this.estado, { actorId, tipo, clave }),
+        alElegir: () => this.elegirObjetivo(actor, clave),
       };
     };
     const items: ItemMenu[] = [
@@ -577,9 +576,8 @@ export class EscenaCombate extends Phaser.Scene {
   /** Siempre a la vista: cuando no se puede, dice qué falta. */
   private opcionContener(actor: Combatiente): ItemMenu {
     const { contencion } = this.estado;
-    const candidatas = sellables(this.estado);
+    const candidatas = this.posibles(actor, 'contener');
     const yaLoHace = this.ordenes.find((o) => o.tipo === 'contener');
-    const orden: Orden = { actorId: actor.id, tipo: 'contener', clave: 'contener' };
     const falta = yaLoHace ? `ya lo hace ${buscar(this.estado, yaLoHace.actorId)!.nombre}`
       : contencion < 100 ? `barra al ${contencion}%`
         : !candidatas.length ? 'baja su vida hasta la marca' : null;
@@ -589,10 +587,18 @@ export class EscenaCombate extends Phaser.Scene {
       activo: !falta,
       destaca: true,
       alElegir: () => {
-        if (candidatas.length === 1) this.registrarOrden({ ...orden, objetivoId: candidatas[0].id });
-        else this.menuObjetivos(actor, orden, candidatas);
+        if (candidatas.length === 1) this.registrarOrden(candidatas[0]);
+        else this.menuObjetivos(actor, candidatas);
       },
     };
+  }
+
+  /**
+   * Las órdenes que ese personaje puede dar ahora con esa acción u objeto,
+   * una por objetivo. Los menús salen de aquí: lo que no esté, va apagado.
+   */
+  private posibles(actor: Combatiente, clave: string): Orden[] {
+    return ordenesLegales(this.estado, this.ordenes, actor.id).filter((o) => o.clave === clave);
   }
 
   private accionesDe(actor: Combatiente, tipo: 'habilidad' | 'magia') {
@@ -603,45 +609,50 @@ export class EscenaCombate extends Phaser.Scene {
     const items: ItemMenu[] = this.accionesDe(actor, tipo).map((def) => ({
       texto: def.nombre,
       detalle: def.costePm ? `${def.costePm} PM · ${def.breve}` : def.breve,
-      activo: actor.pm >= def.costePm,
+      activo: this.posibles(actor, def.clave).length > 0,
       rompe: avisaRuptura(this.estado, { actorId: actor.id, tipo, clave: def.clave }),
-      alElegir: () => this.elegirObjetivo(actor,
-        { actorId: actor.id, tipo, clave: def.clave },
-        def.objetivo),
+      alElegir: () => this.elegirObjetivo(actor, def.clave),
     }));
     items.push({ texto: '← Volver', activo: true, cancela: true, alElegir: () => { this.colaGrupo.unshift(actor.id); this.elegirParaSiguiente(); } });
     this.mostrarMenu(`${actor.nombre} · ${tipo === 'magia' ? 'Magias' : 'Habilidades'}`, items);
   }
 
   private submenuObjetos(actor: Combatiente): void {
-    const items: ItemMenu[] = this.estado.objetos.map((o) => ({
-      texto: o.nombre,
-      detalle: `×${o.cantidad}`,
-      activo: o.cantidad > 0,
-      rompe: avisaRuptura(this.estado, { actorId: actor.id, tipo: 'objeto', clave: o.id }),
-      alElegir: () => this.elegirObjetivo(actor, { actorId: actor.id, tipo: 'objeto', clave: o.id }, 'aliado'),
-    }));
+    const items: ItemMenu[] = this.estado.objetos.map((o) => {
+      const quedan = disponibles(this.estado, this.ordenes, o.id);
+      const apartados = o.cantidad - quedan;
+      return {
+        texto: o.nombre,
+        detalle: apartados ? `×${quedan} · ${apartados} ya ${apartados > 1 ? 'pedidos' : 'pedido'}` : `×${quedan}`,
+        activo: this.posibles(actor, o.id).length > 0,
+        rompe: avisaRuptura(this.estado, { actorId: actor.id, tipo: 'objeto', clave: o.id }),
+        alElegir: () => this.elegirObjetivo(actor, o.id),
+      };
+    });
     items.push({ texto: '← Volver', activo: true, cancela: true, alElegir: () => { this.colaGrupo.unshift(actor.id); this.elegirParaSiguiente(); } });
     this.mostrarMenu(`${actor.nombre} · Objetos`, items);
   }
 
-  private elegirObjetivo(actor: Combatiente, orden: Orden, alcance: Alcance): void {
-    if (alcance === 'enemigo') this.menuObjetivos(actor, orden, vivos(this.estado.enemigos));
-    else if (alcance === 'aliado') this.menuObjetivos(actor, orden, vivos(this.estado.grupo));
-    else this.registrarOrden(orden);
+  private elegirObjetivo(actor: Combatiente, clave: string): void {
+    const ordenes = this.posibles(actor, clave);
+    if (ordenes[0]?.objetivoId) this.menuObjetivos(actor, ordenes);
+    else if (ordenes[0]) this.registrarOrden(ordenes[0]);
   }
 
-  private menuObjetivos(actor: Combatiente, orden: Orden, objetivos: Combatiente[]): void {
-    const items: ItemMenu[] = objetivos.map((o) => ({
-      texto: o.nombre,
-      detalle: o.esAnomalia
-        ? detalleAnomalia(o, afinidadConocida(this.estado, actor, orden.clave, o))
-        : `PV ${o.pv}/${o.pvMax} · COR ${o.cordura}/${o.corduraMax}`,
-      activo: true,
-      destaca: debilitada(o),
-      rompe: avisaRuptura(this.estado, { ...orden, objetivoId: o.id }),
-      alElegir: () => this.registrarOrden({ ...orden, objetivoId: o.id }),
-    }));
+  private menuObjetivos(actor: Combatiente, ordenes: Orden[]): void {
+    const items: ItemMenu[] = ordenes.map((orden) => {
+      const o = buscar(this.estado, orden.objetivoId)!;
+      return {
+        texto: o.nombre,
+        detalle: o.esAnomalia
+          ? detalleAnomalia(o, afinidadConocida(this.estado, actor, orden.clave, o))
+          : `PV ${o.pv}/${o.pvMax} · COR ${o.cordura}/${o.corduraMax}`,
+        activo: true,
+        destaca: debilitada(o),
+        rompe: avisaRuptura(this.estado, orden),
+        alElegir: () => this.registrarOrden(orden),
+      };
+    });
     items.push({ texto: '← Volver', activo: true, cancela: true, alElegir: () => { this.colaGrupo.unshift(actor.id); this.elegirParaSiguiente(); } });
     this.mostrarMenu(`${actor.nombre} · ¿objetivo?`, items);
   }
@@ -662,12 +673,7 @@ export class EscenaCombate extends Phaser.Scene {
 
   private async ejecutarRonda(): Promise<void> {
     this.ocupado = true;
-    const ordenesEnemigas = vivos(this.estado.enemigos).map((e) => ordenEnemiga(this.estado, e.id));
-    const todas = [...this.ordenes, ...ordenesEnemigas];
-    const ordenIds = ordenDeRonda(this.estado);
-    todas.sort((a, b) => ordenIds.indexOf(a.actorId) - ordenIds.indexOf(b.actorId));
-
-    for (const orden of todas) {
+    for (const orden of planificarRonda(this.estado, this.ordenes)) {
       if (this.estado.resultado !== 'en-curso') break;
       const actor = buscar(this.estado, orden.actorId);
       if (!actor || !enPie(actor)) continue;
@@ -707,7 +713,7 @@ export class EscenaCombate extends Phaser.Scene {
       if (this.scene.isActive()) this.volverAlPueblo();
       return;
     }
-    this.estado = { ...this.estado, ronda: this.estado.ronda + 1 };
+    this.estado = cerrarRonda(this.estado).estado;
     this.refrescar();
     this.empezarEleccion();
   }

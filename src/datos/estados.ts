@@ -5,7 +5,7 @@ export interface FichaEstado {
   sigla: string;
   color: number;
   /** Lo que se lee al sufrirlo: dice qué hace, para no tener que saberlo. */
-  alPoner: (nombre: string) => string;
+  alPoner: (nombre: string, esAnomalia: boolean) => string;
   alQuitar: (nombre: string) => string;
 }
 
@@ -26,7 +26,8 @@ export const ESTADOS: Record<Estado, FichaEstado> = {
   },
   mudez: {
     sigla: 'MUD', color: 0x9e4a4a,
-    alPoner: (n) => `${n} se queda sin voz: nada de magias ni artes.`,
+    // No calla lo mismo: a un agente, las magias; a una anomalía, todo lo suyo.
+    alPoner: (n, esAnomalia) => `${n} se queda sin voz: ${esAnomalia ? 'solo sabrá atacar' : 'nada de magias, pero sus habilidades siguen'}.`,
     alQuitar: (n) => `${n} recupera la voz.`,
   },
   tramite: {
