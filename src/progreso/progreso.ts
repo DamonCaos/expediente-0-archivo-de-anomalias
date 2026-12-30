@@ -540,16 +540,23 @@ export function borrarPartida(almacen: Almacen): Partida {
   return partidaNueva();
 }
 
+/**
+ * Respaldo en memoria. Es uno para toda la sesión: cada escena vuelve a
+ * leer la partida al abrirse, y con uno nuevo cada vez se perdía al
+ * salir del combate.
+ */
+const memoria = new Map<string, string>();
+const almacenEnMemoria: Almacen = {
+  getItem: (c) => memoria.get(c) ?? null,
+  setItem: (c, v) => { memoria.set(c, v); },
+  removeItem: (c) => { memoria.delete(c); },
+};
+
 /** Almacén real del navegador, con red de seguridad para entornos sin él. */
 export function almacenLocal(): Almacen {
   try {
-    return window.localStorage;
+    return window.localStorage ?? almacenEnMemoria;
   } catch {
-    const memoria = new Map<string, string>();
-    return {
-      getItem: (c) => memoria.get(c) ?? null,
-      setItem: (c, v) => { memoria.set(c, v); },
-      removeItem: (c) => { memoria.delete(c); },
-    };
+    return almacenEnMemoria;
   }
 }

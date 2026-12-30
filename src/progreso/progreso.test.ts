@@ -3,7 +3,7 @@ import { crearAnomalias } from '../combate/combatientes';
 import { crearCombate } from '../combate/motor';
 import { PROTOCOLOS } from '../datos/protocolos';
 import {
-  aplicarResultadoCombate, borrarPartida, cargarPartida, combatientesDesdePartida,
+  almacenLocal, aplicarResultadoCombate, borrarPartida, cargarPartida, combatientesDesdePartida,
   comprarEquipo, comprarObjeto, descansarEnPosada, enemigosEscalados as escalar,
   estadisticasDe, experienciaAjustada, experienciaParaNivel, factorEscaladoEnemigo,
   factorExperiencia, guardarPartida, nivelPorExperiencia, partidaNueva,
@@ -251,6 +251,16 @@ describe('guardado en localStorage', () => {
     expect(cargarPartida(almacen).dinero).toBe(60);
     almacen.setItem('expediente-0-partida', JSON.stringify({ version: 99, grupo: [] }));
     expect(cargarPartida(almacen).grupo[0].nivel).toBe(1);
+  });
+
+  it('sin localStorage, la partida dura toda la sesión', () => {
+    // En Node no hay window: es el mismo camino que un navegador que lo bloquea.
+    const partida = partidaNueva();
+    partida.dinero = 777;
+    guardarPartida(almacenLocal(), partida);
+    expect(cargarPartida(almacenLocal()).dinero).toBe(777);
+    expect(borrarPartida(almacenLocal()).dinero).toBe(60);
+    expect(cargarPartida(almacenLocal()).dinero).toBe(60);
   });
 
   it('borrar partida vuelve al principio', () => {
