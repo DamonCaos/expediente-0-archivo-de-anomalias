@@ -107,6 +107,32 @@ describe('motor de combate clásico con Protocolo', () => {
     expect(huida.estado.resultado).toBe('huida');
   });
 
+  it('si el objetivo ya ha caído, el golpe va a otro enemigo', () => {
+    const estado = crearCombate();
+    estado.enemigos[0].pv = 0;
+    const r = ejecutarOrden(estado,
+      { actorId: 'fluxor', tipo: 'atacar', clave: 'atacar', objetivoId: 'archivero' }, sinAzar);
+    expect(buscar(r.estado, 'sello-viviente')!.pv).toBeLessThan(48);
+    // Y al revés: la anomalía tampoco se queda pegando a un caído.
+    const otro = crearCombate();
+    otro.grupo[0].pv = 0;
+    const s = ejecutarOrden(otro,
+      { actorId: 'archivero', tipo: 'atacar', clave: 'atacar', objetivoId: 'fluxor' }, sinAzar);
+    expect(buscar(s.estado, 'pristel')!.pv).toBeLessThan(64);
+  });
+
+  it('curar a un aliado que acaba de caer no gasta objeto ni PM', () => {
+    const estado = crearCombate();
+    estado.grupo[2].pv = 0;
+    const pocion = ejecutarOrden(estado,
+      { actorId: 'fluxor', tipo: 'objeto', clave: 'pocion', objetivoId: 'crawly' }, sinAzar);
+    expect(pocion.estado.objetos.find((o) => o.id === 'pocion')!.cantidad).toBe(3);
+    const curar = ejecutarOrden(estado,
+      { actorId: 'pristel', tipo: 'magia', clave: 'curar', objetivoId: 'crawly' }, sinAzar);
+    expect(buscar(curar.estado, 'pristel')!.pm).toBe(30);
+    expect(curar.mensajes.join(' ')).toContain('ya ha caído');
+  });
+
   it('la IA enemiga elige objetivos vivos del grupo', () => {
     const estado = crearCombate();
     estado.grupo[0].pv = 0;

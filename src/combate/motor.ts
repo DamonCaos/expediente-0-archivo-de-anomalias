@@ -199,7 +199,17 @@ export function ejecutarOrden(
     return { estado, mensajes };
   }
 
-  const objetivo = buscar(estado, orden.objetivoId);
+  // El objetivo pudo caer antes en la misma ronda: contra un caído se
+  // golpea a otro del mismo bando; a un aliado caído no se le gasta nada.
+  let objetivo = buscar(estado, orden.objetivoId);
+  if (objetivo && objetivo.pv <= 0) {
+    if (objetivo.esAnomalia !== actor.esAnomalia) {
+      objetivo = vivos(objetivo.esAnomalia ? estado.enemigos : estado.grupo)[0];
+    } else {
+      mensajes.push(`${objetivo.nombre} ya ha caído: ${actor.nombre} se guarda la ayuda.`);
+      return { estado, mensajes };
+    }
+  }
 
   // Capa Protocolo «Nunca repitas» (solo grupo, huir/contener exentos).
   if (!actor.esAnomalia && orden.tipo !== 'huir' && orden.tipo !== 'contener') {
