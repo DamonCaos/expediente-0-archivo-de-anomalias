@@ -27,6 +27,7 @@ interface Interactuable {
   y: number;
   nombre: string;
   lineas: string[];
+  combate?: boolean;
 }
 
 export class EscenaPueblo extends Phaser.Scene {
@@ -42,9 +43,20 @@ export class EscenaPueblo extends Phaser.Scene {
   private textoNombre!: Phaser.GameObjects.Text;
   private aviso!: Phaser.GameObjects.Text;
   private tiempo = 0;
+  private spawn = INICIO;
 
   constructor() {
     super('pueblo');
+  }
+
+  init(datos?: { tileX?: number; tileY?: number }): void {
+    this.spawn = datos?.tileX !== undefined && datos?.tileY !== undefined
+      ? { tileX: datos.tileX, tileY: datos.tileY }
+      : INICIO;
+    this.dialogo = null;
+    this.interactuables = [];
+    this.seguidores = [];
+    this.joy = { activo: false, dx: 0, dy: 0, id: -1 };
   }
 
   create(): void {
@@ -67,8 +79,8 @@ export class EscenaPueblo extends Phaser.Scene {
       .setOrigin(0.5);
 
     // Grupo: Fluxor lidera; Pristel y Crawly siguen en fila.
-    const ix = INICIO.tileX * TAM_TILE + 8;
-    const iy = INICIO.tileY * TAM_TILE + 8;
+    const ix = this.spawn.tileX * TAM_TILE + 8;
+    const iy = this.spawn.tileY * TAM_TILE + 8;
     this.lider = this.physics.add.sprite(ix, iy, 'fluxor');
     this.lider.setSize(10, 8).setOffset(3, 10);
     this.lider.setCollideWorldBounds(true);
@@ -87,6 +99,16 @@ export class EscenaPueblo extends Phaser.Scene {
     this.tweens.add({ targets: nota, y: cy - 3, duration: 600, yoyo: true, repeat: -1 });
     this.interactuables.push({
       x: cx, y: cy, nombre: CLAVE_PROTOCOLO.titulo, lineas: CLAVE_PROTOCOLO.texto,
+    });
+
+    // Anomalía menor visible: encuentro de prueba de combate (adelanto hito 4).
+    const ax = 33 * TAM_TILE + 8;
+    const ay = 15 * TAM_TILE + 8;
+    const anomalia = this.add.sprite(ax, ay, 'anomalia').setDepth(ay);
+    this.tweens.add({ targets: anomalia, y: ay - 3, scale: 1.12, duration: 650, yoyo: true, repeat: -1 });
+    this.rotulo(ax, ay - 22, '⚠ PROBAR COMBATE');
+    this.interactuables.push({
+      x: ax, y: ay, nombre: 'Anomalías menores (combate de prueba)', lineas: [], combate: true,
     });
 
     // Cámara y mundo.
@@ -144,7 +166,7 @@ export class EscenaPueblo extends Phaser.Scene {
     this.lider.setDepth(this.lider.y);
 
     const cercano = this.interactuableCercano();
-    this.aviso.setText(cercano ? `Hablar: ${cercano.nombre}  [E / botón]` : '');
+    this.aviso.setText(cercano ? `${cercano.combate ? 'Combatir' : 'Hablar'}: ${cercano.nombre}  [E / botón]` : '');
   }
 
   private interactuableCercano(): Interactuable | null {
@@ -172,6 +194,12 @@ export class EscenaPueblo extends Phaser.Scene {
       return;
     }
     const cercano = this.interactuableCercano();
+    if (cercano?.combate) {
+      this.lider.setVelocity(0, 0);
+      this.cameras.main.flash(220, 201, 168, 106);
+      this.scene.start('combate');
+      return;
+    }
     if (cercano) {
       this.dialogo = { nombre: cercano.nombre, lineas: cercano.lineas, indice: 0 };
       this.textoNombre.setText(cercano.nombre);
@@ -320,6 +348,14 @@ export class EscenaPueblo extends Phaser.Scene {
     n.fillStyle(0xc9a86a); n.fillRect(4, 4, 6, 1); n.fillRect(4, 7, 6, 1); n.fillRect(4, 10, 4, 1);
     n.generateTexture('nota', 14, 15);
     n.destroy();
+
+    const a = this.make.graphics({ x: 0, y: 0 }, false);
+    a.fillStyle(0x000000, 0.3); a.fillEllipse(9, 17, 14, 4);
+    a.fillStyle(0x6e3a72, 0.95); a.fillEllipse(9, 9, 15, 17);
+    a.fillStyle(0xffc46b); a.fillCircle(6, 7, 2); a.fillCircle(12, 7, 2);
+    a.fillStyle(0x120e18); a.fillEllipse(9, 13, 6, 4);
+    a.generateTexture('anomalia', 18, 19);
+    a.destroy();
   }
 
   private generarPersonaje(clave: string, ropa: number, pelo: number): void {

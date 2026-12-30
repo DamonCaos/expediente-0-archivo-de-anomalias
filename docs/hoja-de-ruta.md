@@ -17,7 +17,9 @@ Tilemap del pueblo generado por código (plaza con reloj 6:66, calles, casas, fa
 Caja de diálogo clásica y tres NPCs con frases del capítulo 1 ya incluidos como adelanto en el hito 2; quedan las rutinas de los NPCs y cerrar las tres pistas jugando.
 **Hecho cuando:** Javi habla con la panadera, el revisor y el niño, y las tres pistas quedan claras jugando.
 
-## Hito 4 — Combate clásico por turnos con Protocolo encima
+## Hito 4 — Combate clásico por turnos con Protocolo encima (adelanto jugable)
+
+**Adelanto entregado a petición de Javi («un combate cualquiera» antes de arreglar el arte):** anomalía visible junto al archivo municipal en Brumalta que abre un combate de prueba contra Archivero ahogado y Sello viviente. Grupo Fluxor/Pristel/Crawly con PV/PM/cordura, menú clásico completo, habilidades y magias por personaje, objetos (poción y tónico de cordura), orden por agilidad, estado locura, Protocolo «Nunca repitas» con primera ruptura que avisa y segunda que castiga, Contención con opción Contener, experiencia al ganar, huida y derrota con vuelta al pueblo. Motor puro testeado en `src/combate/motor.ts`. Pendiente para cerrar el hito: balance final, equipo, subida de nivel persistente y encuentros de mazmorra.
 
 Escena de combate: grupo de tres contra una anomalía, menú clásico completo (Atacar / Habilidades / Magias / Objetos / Huir), estadísticas clásicas (PV, PM o equivalente, fuerza, defensa, agilidad, inteligencia, carisma, cordura), orden por agilidad, experiencia y subida de nivel, equipo básico, una regla de protocolo funcionando («Nunca repitas») como capa especial sobre el núcleo clásico, barra de Contención, elección contener/eliminar en enemigos comunes. Las claves del protocolo se encuentran explorando; primera ruptura avisa, segunda castiga.
 **Hecho cuando:** Javi gana un combate cumpliendo el protocolo y pierde o sufre rompiéndolo a propósito.

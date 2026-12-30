@@ -10,7 +10,8 @@ RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) con terror buroc
 - ✅ Arquitectura y hoja de ruta por hitos probables (`docs/arquitectura.md`, `docs/hoja-de-ruta.md`).
 - ✅ Base de código: TypeScript + Vite + Phaser 3, escena de arranque con título y lógica de combate pura con tests.
 - ✅ **Hito 2: Brumalta caminable.** Pueblo por tiles generado por código (plaza con reloj 6:66, calles, casas, farolas de gas, estación y archivo municipal cerrado), grupo en fila (Fluxor, Pristel y Crawly), colisiones, cámara que sigue, teclado (flechas/WASD) y joystick táctil con botón de acción. Adelanto del hito 3: 3 NPCs con diálogo (panadera, revisor y niño) y la primera clave del Protocolo escondida junto al archivo.
-- ❌ Aún sin combate en pantalla ni mazmorra: hitos 4 y 5. Arte placeholder generado por código, sin assets externos.
+- ⚔️ **Adelanto del hito 4: primer combate jugable de prueba.** Anomalía visible junto al archivo municipal («⚠ PROBAR COMBATE»): combate por turnos clásico con Fluxor, Pristel y Crawly (PV/PM/cordura, orden por agilidad, menú Atacar/Habilidades/Magias/Objetos/Huir), capa Protocolo «Nunca repitas» (primera ruptura avisa, segunda castiga), barra de Contención con opción Contener al llenarla, victoria por eliminar o contener, huida y derrota sin castigo duro. Controles de teclado y menús táctiles.
+- ❌ Aún sin mazmorra ni balance final: hito 5 y cierre del hito 4. Arte placeholder generado por código, sin assets externos; la experiencia ganada aún no persiste entre combates.
 - 🌐 Demo pública en GitHub Pages con despliegue automático desde `main` (workflow incluido): https://damoncaos.github.io/expediente-0-archivo-de-anomalias/
 
 ## Cómo ejecutar en local
@@ -40,7 +41,7 @@ index.html       página contenedora
 1. Diseño y base (este commit)
 2. ✅ Pueblo de Brumalta caminable con colisiones
 3. Diálogo y NPCs (adelanto incluido en el hito 2; rutinas pendientes)
-4. Combate clásico por turnos con Protocolo encima
+4. Combate clásico por turnos con Protocolo encima (adelanto jugable: combate de prueba junto al archivo)
 5. Archivo inundado y jefe: el Relojero
 6. Demo pública en GitHub Pages
 
