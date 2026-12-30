@@ -9,6 +9,7 @@
  */
 import type { Casilla } from '../mapa/tipos';
 import { OCUPADAS } from './decorado';
+import { PUEBLO } from './guion';
 
 export type { Casilla } from '../mapa/tipos';
 
@@ -54,6 +55,11 @@ export const RADIO_INTERACCION = 30;
 
 export const TIENDA: Casilla = { tileX: 10, tileY: 8 };
 export const POSADA: Casilla = { tileX: 29, tileY: 8 };
+/** Al pie de la torre: desde aquí se mira el reloj. */
+export const RELOJ: Casilla = { tileX: 21, tileY: 8 };
+/** La puerta del Archivo, y donde se queda el grupo al salir de él. */
+export const PUERTA_ARCHIVO: Casilla = { tileX: 22, tileY: 15 };
+export const FRENTE_ARCHIVO: Casilla = { tileX: 22, tileY: 17 };
 
 export interface AnomaliaMapa extends Casilla {
   /** Id de src/datos/encuentros.ts. */
@@ -82,6 +88,10 @@ export interface Npc {
   tileX: number;
   tileY: number;
   dialogo: string[];
+  /** Su rutina: casillas por las que da vueltas, en línea recta de una a otra. */
+  ronda: Casilla[];
+  /** Lo que se le escapa en cada vuelta, siempre igual. */
+  muletilla: string;
 }
 
 export const NPCS: Npc[] = [
@@ -90,33 +100,27 @@ export const NPCS: Npc[] = [
     nombre: 'Panadera',
     tileX: 13,
     tileY: 7,
-    dialogo: [
-      'Buenos días. O tardes. Aquí ya no se sabe.',
-      'Horneé para el funeral de mañana. Llevo un mes horneando para el funeral de mañana.',
-      'Si ves al Relojero, dile que el pan se enfría. Como todo lo demás, supongo.',
-    ],
+    dialogo: PUEBLO.panadera,
+    ronda: [{ tileX: 13, tileY: 7 }, { tileX: 16, tileY: 7 }],
+    muletilla: '«Para el funeral de mañana.»',
   },
   {
     id: 'revisor',
     nombre: 'Revisor de la estación',
     tileX: 8,
     tileY: 22,
-    dialogo: [
-      'Billetes, por favor. El tren de las seis sesenta y seis sale a su hora.',
-      'Billetes, por favor. El tren de las seis sesenta y seis sale a su hora.',
-      'Perdone… ¿le he dicho ya lo del tren? Es que hoy todo suena a eco.',
-    ],
+    dialogo: PUEBLO.revisor,
+    ronda: [{ tileX: 8, tileY: 22 }, { tileX: 6, tileY: 22 }, { tileX: 6, tileY: 21 }, { tileX: 8, tileY: 21 }],
+    muletilla: '«Billetes, por favor.»',
   },
   {
     id: 'nino',
     nombre: 'Niño del dibujo',
-    tileX: 26,
+    tileX: 25,
     tileY: 9,
-    dialogo: [
-      '¡Sois vosotros! Os dibujé ayer. Y anteayer. Siempre salís igual.',
-      'En mi dibujo hay un señor con muchos relojes. Él no sale igual nunca.',
-      'Dice que si repetís lo mismo dos veces, se enfada. Yo no repito. Yo no repito.',
-    ],
+    dialogo: PUEBLO.nino,
+    ronda: [{ tileX: 25, tileY: 9 }, { tileX: 25, tileY: 11 }, { tileX: 23, tileY: 11 }, { tileX: 23, tileY: 9 }],
+    muletilla: '«Yo no repito.»',
   },
 ];
 

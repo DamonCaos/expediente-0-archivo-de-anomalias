@@ -13,6 +13,7 @@ import { CATALOGO_EQUIPO, piezaPorId } from '../datos/equipo';
 import { OBJETOS, objetoPorId } from '../datos/objetos';
 import { nombreDe } from '../datos/personajes';
 import { CLAVES, MAPA_BRUMALTA, NPCS, TAM_TILE } from '../datos/brumalta';
+import * as GUION from '../datos/guion';
 
 describe('paneles del pueblo (playtest con capturas de Javi)', () => {
   it('los paneles van por encima de cualquier sprite del pueblo (depth = y)', () => {
@@ -99,10 +100,13 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
     expect(GRUPO_LAYOUT.bloqueLinea3 + 10).toBeLessThanOrEqual(GRUPO_LAYOUT.bloqueAlto);
   });
 
-  it('el diálogo del pueblo cabe en 2 líneas sin pisar el indicador', () => {
+  it('todo lo que se lee en la caja de diálogo cabe en 2 líneas sin pisar el indicador', () => {
     // Caja de diálogo: texto a 11 px en 400 px útiles (el ▼ va a la derecha).
     const maxCaracteres = caracteresQueCaben(400, 11);
-    const lineas = [...NPCS.flatMap((n) => n.dialogo), ...CLAVES.flatMap((c) => c.texto)];
+    const textosDe = (v: unknown): string[] => (typeof v === 'string' ? [v]
+      : v && typeof v === 'object' ? Object.values(v).flatMap(textosDe) : []);
+    const lineas = [...NPCS.flatMap((n) => n.dialogo), ...CLAVES.flatMap((c) => c.texto), ...textosDe({ ...GUION })];
+    expect(lineas.length).toBeGreaterThan(80);
     for (const linea of lineas) {
       expect(partirEnLineas(linea, maxCaracteres).length).toBeLessThanOrEqual(2);
     }
@@ -213,7 +217,8 @@ describe('botín de los resultados', () => {
         const { nombre, botin } = ESPECIES[id];
         const piezas = botin.piezas.map((p) => piezaPorId(p)!).map((p) => `${p.nombre} (${nombreDe(p.personajeId)})`);
         return [`Expediente: ${nombre} (99)`, objetoPorId(botin.objeto)!.nombre,
-          piezas.reduce((a, b) => (a.length > b.length ? a : b))];
+          // El Relojero no suelta piezas.
+          piezas.reduce((a, b) => (a.length > b.length ? a : b), '')].filter(Boolean);
       };
       for (const botin of combinar(anomalias.map(suelta))) {
         const texto = textoBotin([...new Set(botin)]);
