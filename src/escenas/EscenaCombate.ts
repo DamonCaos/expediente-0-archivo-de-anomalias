@@ -3,16 +3,28 @@ import {
   ACCIONES_POR_PERSONAJE, buscar, crearCombate, ejecutarOrden, ordenDeRonda,
   ordenEnemiga, vivos, type Combatiente, type EstadoMotor, type Orden,
 } from '../combate/motor';
+import {
+  CAJA_ESTADO, CAJA_MENU, CELDA_ALTO, CELDA_ANCHO, PANEL_ALTO, PANEL_Y,
+  lineasEstado, posicionCeldaMenu, tiempoLecturaMensaje,
+} from '../combate/interfaz';
 
 /**
  * Adelanto del hito 4: primer combate jugable de prueba.
  * Núcleo clásico FF6/Wild Arms (Atacar/Habilidades/Magias/Objetos/Huir,
  * PV/PM/cordura, orden por agilidad) con la capa Protocolo «Nunca repitas»
  * y Contención encima. Arte placeholder generado por código.
+ *
+ * Correcciones del playtest en móvil de Javi (2026-12-30): menú en rejilla
+ * de celdas grandes para el dedo con feedback al tocar, mensajes que se
+ * leen uno a uno y avanzan con toque/tecla (o solos tras dar tiempo de
+ * sobra), y HUD de estado en dos líneas para que la cordura no se corte.
+ * Las medidas viven en src/combate/interfaz.ts, con tests.
  */
 
 interface ItemMenu {
   texto: string;
+  /** Segunda línea pequeña de la celda: coste PM, PV del objetivo, cantidad… */
+  detalle?: string;
   activo: boolean;
   alElegir: () => void;
 }
@@ -23,15 +35,20 @@ export class EscenaCombate extends Phaser.Scene {
   private estado: EstadoMotor = crearCombate();
   private sprites = new Map<string, Phaser.GameObjects.Container>();
   private barrasEnemigo = new Map<string, Phaser.GameObjects.Rectangle>();
-  private textosEstado = new Map<string, Phaser.GameObjects.Text>();
-  private barrasEstado = new Map<string, { pv: Phaser.GameObjects.Rectangle; cor: Phaser.GameObjects.Rectangle }>();
+  private textosEstado = new Map<string, [Phaser.GameObjects.Text, Phaser.GameObjects.Text]>();
+  private barrasEstado = new Map<string, {
+    pv: Phaser.GameObjects.Rectangle; pm: Phaser.GameObjects.Rectangle; cor: Phaser.GameObjects.Rectangle;
+  }>();
   private cajaMensaje!: Phaser.GameObjects.Text;
+  private indicadorAvance!: Phaser.GameObjects.Text;
+  /** Resuelve la espera del mensaje en pantalla cuando el jugador toca/pulsa. */
+  private avanceMensaje: (() => void) | null = null;
   private textoProtocolo!: Phaser.GameObjects.Text;
   private barraContencion!: Phaser.GameObjects.Rectangle;
   private menuContenedor!: Phaser.GameObjects.Container;
   private items: ItemMenu[] = [];
   private cursor = 0;
-  private filasMenu: Phaser.GameObjects.Text[] = [];
+  private celdasMenu: { fondo: Phaser.GameObjects.Rectangle; texto: Phaser.GameObjects.Text }[] = [];
   private ordenes: Orden[] = [];
   private colaGrupo: string[] = [];
   private ocupado = false;
@@ -50,40 +67,51 @@ export class EscenaCombate extends Phaser.Scene {
     this.ordenes = [];
     this.ocupado = false;
     this.terminado = false;
+    this.avanceMensaje = null;
     this.generarTexturas();
     this.pintarFondo();
     this.pintarCombatientes();
     this.pintarInterfaz();
     this.registrarTeclado();
-    this.mostrarMensaje(
-      '¡Anomalías menores junto al archivo! Protocolo: «Nunca repitas».\n' +
-      'Alterna las acciones de cada personaje para cargar la Contención.\n[Toca o pulsa E]',
+    void this.presentarCombate();
+  }
+
+  private async presentarCombate(): Promise<void> {
+    await this.mostrarMensajeYEsperar(
+      '¡Anomalías menores junto al archivo! Protocolo: «Nunca repitas».',
     );
-    this.input.once('pointerdown', () => this.empezarEleccion());
+    if (!this.scene.isActive()) return;
+    await this.mostrarMensajeYEsperar(
+      'Alterna las acciones de cada personaje para cargar la Contención.',
+    );
+    if (!this.scene.isActive()) return;
+    this.empezarEleccion();
   }
 
   // ---------- Pintado ----------
 
   private pintarFondo(): void {
-    this.add.rectangle(240, 95, 480, 190, 0x141a26);
+    // Campo de batalla hasta el panel inferior (PANEL_Y), que creció para
+    // que el menú táctil y el HUD quepan sin recortes en móvil.
+    this.add.rectangle(240, PANEL_Y / 2, 480, PANEL_Y, 0x141a26);
     this.add.circle(420, 34, 16, 0xe8e3d3, 0.85);
     this.add.circle(413, 30, 14, 0x141a26, 0.55);
     // Siluetas de casas y archivo.
     const g = this.add.graphics();
     g.fillStyle(0x0d1119);
-    g.fillRect(0, 92, 70, 62); g.fillTriangle(-6, 92, 76, 92, 35, 62);
-    g.fillRect(150, 104, 90, 50); g.fillTriangle(144, 104, 246, 104, 195, 76);
-    g.fillRect(330, 98, 80, 56); g.fillTriangle(324, 98, 416, 98, 370, 70);
+    g.fillRect(0, 84, 70, 56); g.fillTriangle(-6, 84, 76, 84, 35, 56);
+    g.fillRect(150, 94, 90, 46); g.fillTriangle(144, 94, 246, 94, 195, 68);
+    g.fillRect(330, 90, 80, 50); g.fillTriangle(324, 90, 416, 90, 370, 64);
     g.fillStyle(0xffc46b, 0.9);
-    [[18, 112], [44, 126], [180, 122], [210, 132], [356, 116], [384, 128]].forEach(([x, y]) => g.fillRect(x, y, 6, 8));
+    [[18, 102], [44, 116], [180, 110], [210, 120], [356, 106], [384, 118]].forEach(([x, y]) => g.fillRect(x, y, 6, 8));
     // Suelo y niebla.
-    this.add.rectangle(240, 172, 480, 36, 0x27351f);
-    this.add.rectangle(240, 160, 480, 10, 0x9aa5b5, 0.12);
-    this.add.rectangle(240, 182, 480, 8, 0x9aa5b5, 0.10);
+    this.add.rectangle(240, PANEL_Y - 11, 480, 22, 0x27351f);
+    this.add.rectangle(240, PANEL_Y - 20, 480, 10, 0x9aa5b5, 0.12);
+    this.add.rectangle(240, PANEL_Y - 4, 480, 8, 0x9aa5b5, 0.10);
   }
 
   private pintarCombatientes(): void {
-    const posEnemigos = [{ x: 86, y: 104 }, { x: 168, y: 138 }];
+    const posEnemigos = [{ x: 86, y: 82 }, { x: 172, y: 108 }];
     this.estado.enemigos.forEach((e, i) => {
       const c = this.add.container(posEnemigos[i].x, posEnemigos[i].y);
       const g = this.add.graphics();
@@ -111,7 +139,7 @@ export class EscenaCombate extends Phaser.Scene {
       this.tweens.add({ targets: c, y: posEnemigos[i].y - 4, duration: 1100 + i * 200, yoyo: true, repeat: -1 });
     });
 
-    const posGrupo = [{ x: 396, y: 66 }, { x: 372, y: 112 }, { x: 396, y: 154 }];
+    const posGrupo = [{ x: 396, y: 52 }, { x: 368, y: 86 }, { x: 396, y: 120 }];
     this.estado.grupo.forEach((p, i) => {
       const c = this.add.container(posGrupo[i].x, posGrupo[i].y);
       const sombra = this.add.ellipse(0, 20, 30, 8, 0x000000, 0.35);
@@ -130,22 +158,40 @@ export class EscenaCombate extends Phaser.Scene {
     this.barraContencion = this.add.rectangle(347, 11, 0, 6, 0xc9a86a).setOrigin(0, 0.5);
 
     // Caja inferior clásica: mensaje/menú a la izquierda, estado a la derecha.
-    this.add.rectangle(148, 230, 288, 76, 0x0b0e14, 0.94).setStrokeStyle(2, 0xc9a86a);
-    this.add.rectangle(386, 230, 180, 76, 0x0b0e14, 0.94).setStrokeStyle(2, 0x9aa5b5);
-    this.cajaMensaje = this.add.text(14, 198, '', {
-      ...FUENTE, fontSize: '11px', wordWrap: { width: 268 }, lineSpacing: 3,
+    // Panel más alto que antes (106 px) para celdas táctiles grandes y un
+    // HUD sin recortes; el campo de batalla se comprimió en consecuencia.
+    const centroPanel = PANEL_Y + PANEL_ALTO / 2;
+    this.add.rectangle(CAJA_MENU.x + CAJA_MENU.ancho / 2, centroPanel, CAJA_MENU.ancho, PANEL_ALTO, 0x0b0e14, 0.94)
+      .setStrokeStyle(2, 0xc9a86a);
+    this.add.rectangle(CAJA_ESTADO.x + CAJA_ESTADO.ancho / 2, centroPanel, CAJA_ESTADO.ancho, PANEL_ALTO, 0x0b0e14, 0.94)
+      .setStrokeStyle(2, 0x9aa5b5);
+    this.cajaMensaje = this.add.text(CAJA_MENU.x + 10, PANEL_Y + 8, '', {
+      ...FUENTE, fontSize: '12px', wordWrap: { width: CAJA_MENU.ancho - 20 }, lineSpacing: 4,
     });
+    this.indicadorAvance = this.add.text(
+      CAJA_MENU.x + CAJA_MENU.ancho - 10, PANEL_Y + PANEL_ALTO - 16, '▼ toca / E',
+      { ...FUENTE, fontSize: '10px', color: '#c9a86a' },
+    ).setOrigin(1, 0).setVisible(false);
+    this.tweens.add({ targets: this.indicadorAvance, alpha: 0.25, duration: 550, yoyo: true, repeat: -1 });
     this.menuContenedor = this.add.container(0, 0);
 
+    // Estado por personaje en dos líneas cortas + tres barras (PV/PM/COR,
+    // en ese orden, como las etiquetas de las líneas). Nada se corta:
+    // el ancho está calculado y testeado en interfaz.ts.
     this.estado.grupo.forEach((p, i) => {
-      const y = 200 + i * 24;
-      const texto = this.add.text(302, y, '', { ...FUENTE, fontSize: '9px' });
-      this.add.rectangle(302, y + 15, 76, 4, 0x232838).setOrigin(0, 0.5);
-      const pv = this.add.rectangle(302, y + 15, 76, 3, 0x6fbf73).setOrigin(0, 0.5);
-      this.add.rectangle(386, y + 15, 76, 4, 0x232838).setOrigin(0, 0.5);
-      const cor = this.add.rectangle(386, y + 15, 76, 3, 0x7fa6d9).setOrigin(0, 0.5);
-      this.textosEstado.set(p.id, texto);
-      this.barrasEstado.set(p.id, { pv, cor });
+      const y = PANEL_Y + 6 + i * 34;
+      const x = CAJA_ESTADO.x + 6;
+      const linea1 = this.add.text(x, y, '', { ...FUENTE, fontSize: '10px' });
+      const linea2 = this.add.text(x, y + 12, '', { ...FUENTE, fontSize: '10px' });
+      const anchoBarra = 54;
+      const barras = (['pv', 'pm', 'cor'] as const).map((clave, j) => {
+        const bx = x + j * (anchoBarra + 6);
+        this.add.rectangle(bx, y + 28, anchoBarra, 5, 0x232838).setOrigin(0, 0.5);
+        const color = clave === 'pv' ? 0x6fbf73 : clave === 'pm' ? 0xb58ad9 : 0x7fa6d9;
+        return this.add.rectangle(bx, y + 28, anchoBarra, 4, color).setOrigin(0, 0.5);
+      });
+      this.textosEstado.set(p.id, [linea1, linea2]);
+      this.barrasEstado.set(p.id, { pv: barras[0], pm: barras[1], cor: barras[2] });
     });
     this.refrescar();
   }
@@ -156,12 +202,17 @@ export class EscenaCombate extends Phaser.Scene {
     );
     this.barraContencion.width = 102 * (this.estado.contencion / 100);
     for (const p of this.estado.grupo) {
-      const t = this.textosEstado.get(p.id)!;
-      t.setText(`${p.nombre}${p.locura ? ' ¡LOCURA!' : ''}  PV ${p.pv}/${p.pvMax}  PM ${p.pm}/${p.pmMax}  COR ${p.cordura}/${p.corduraMax}`);
-      t.setColor(p.pv <= 0 ? '#6e7686' : p.locura ? '#d98ab5' : '#e8e3d3');
+      const [linea1, linea2] = this.textosEstado.get(p.id)!;
+      const [texto1, texto2] = lineasEstado(p);
+      linea1.setText(texto1);
+      linea2.setText(texto2);
+      const color = p.pv <= 0 ? '#6e7686' : p.locura ? '#d98ab5' : '#e8e3d3';
+      linea1.setColor(color);
+      linea2.setColor(color);
       const barras = this.barrasEstado.get(p.id)!;
-      barras.pv.width = 76 * Math.max(0, p.pv / p.pvMax);
-      barras.cor.width = 76 * Math.max(0, p.cordura / p.corduraMax);
+      barras.pv.width = 54 * Math.max(0, p.pv / p.pvMax);
+      barras.pm.width = 54 * Math.max(0, p.pm / p.pmMax);
+      barras.cor.width = 54 * Math.max(0, p.cordura / p.corduraMax);
       this.sprites.get(p.id)?.setAlpha(p.pv <= 0 ? 0.35 : 1);
     }
     for (const e of this.estado.enemigos) {
@@ -173,38 +224,96 @@ export class EscenaCombate extends Phaser.Scene {
   private mostrarMensaje(texto: string): void {
     this.menuContenedor.removeAll(true);
     this.items = [];
+    this.celdasMenu = [];
     this.cajaMensaje.setVisible(true).setText(texto);
+  }
+
+  /**
+   * Muestra un mensaje y espera a que el jugador lo lea: avanza con un
+   * toque en cualquier parte o con E/Enter/Espacio, o solo tras un tiempo
+   * de lectura generoso según su longitud. Antes todo el bloque de
+   * mensajes pasaba en 1500 ms fijos y se perdía información.
+   */
+  private mostrarMensajeYEsperar(texto: string, autoAvance = true): Promise<void> {
+    this.mostrarMensaje(texto);
+    this.indicadorAvance.setVisible(true);
+    return new Promise((resolve) => {
+      let resuelto = false;
+      const listoEn = this.time.now + 300;
+      const terminar = () => {
+        // Gracia inicial: ni el toque ni la tecla que eligió la orden
+        // anterior (o su repetición al mantenerla) se comen el mensaje.
+        if (resuelto || this.time.now < listoEn) return;
+        resuelto = true;
+        this.avanceMensaje = null;
+        this.indicadorAvance.setVisible(false);
+        this.input.off('pointerdown', terminar);
+        resolve();
+      };
+      this.avanceMensaje = terminar;
+      // Pequeña gracia inicial para que el toque que eligió la orden
+      // anterior no se coma este mensaje sin leerlo.
+      this.time.delayedCall(300, () => {
+        if (!resuelto) this.input.once('pointerdown', terminar);
+      });
+      if (autoAvance) this.time.delayedCall(tiempoLecturaMensaje(texto), terminar);
+    });
   }
 
   // ---------- Menús ----------
 
   private mostrarMenu(titulo: string, items: ItemMenu[]): void {
     this.cajaMensaje.setVisible(false);
+    this.indicadorAvance.setVisible(false);
     this.menuContenedor.removeAll(true);
     this.items = items;
     this.cursor = Math.max(0, items.findIndex((i) => i.activo));
-    const cabecera = this.add.text(14, 196, titulo, { ...FUENTE, fontSize: '11px', color: '#c9a86a' });
+    const cabecera = this.add.text(CAJA_MENU.x + 10, PANEL_Y + 5, titulo, {
+      ...FUENTE, fontSize: '11px', color: '#c9a86a',
+    });
     this.menuContenedor.add(cabecera);
-    this.filasMenu = items.map((item, i) => {
-      const y = 212 + i * 13;
-      const fondo = this.add.rectangle(148, y + 5, 276, 13, 0xffffff, 0)
+    // Rejilla de 2 columnas con celdas grandes y separadas: el dedo cae
+    // en una opción, no entre dos. Al tocar, la celda se ilumina y la
+    // elección se confirma al soltar sobre la misma celda.
+    this.celdasMenu = items.map((item, i) => {
+      const { x, y } = posicionCeldaMenu(i);
+      const fondo = this.add.rectangle(x + CELDA_ANCHO / 2, y + CELDA_ALTO / 2, CELDA_ANCHO, CELDA_ALTO, 0x1a2130, 0.95)
+        .setStrokeStyle(1, 0x4a5468)
         .setInteractive({ useHandCursor: item.activo });
-      const texto = this.add.text(22, y, item.texto, {
-        ...FUENTE, fontSize: '11px', color: item.activo ? '#e8e3d3' : '#5a6274',
-      });
+      const texto = this.add.text(x + CELDA_ANCHO / 2, y + CELDA_ALTO / 2, '', {
+        ...FUENTE, fontSize: '11px', align: 'center', lineSpacing: 1,
+      }).setOrigin(0.5);
+      let tocada = false;
       fondo.on('pointerover', () => { if (item.activo) { this.cursor = i; this.pintarCursor(); } });
-      fondo.on('pointerdown', () => { if (item.activo && !this.ocupado) item.alElegir(); });
+      fondo.on('pointerdown', () => {
+        if (!item.activo || this.ocupado) return;
+        tocada = true;
+        this.cursor = i;
+        this.pintarCursor(true);
+      });
+      fondo.on('pointerout', () => { tocada = false; this.pintarCursor(); });
+      fondo.on('pointerup', () => {
+        if (tocada && item.activo && !this.ocupado) item.alElegir();
+        tocada = false;
+      });
       this.menuContenedor.add([fondo, texto]);
-      return texto;
+      return { fondo, texto };
     });
     this.pintarCursor();
   }
 
-  private pintarCursor(): void {
-    this.filasMenu.forEach((fila, i) => {
+  private pintarCursor(presionada = false): void {
+    this.celdasMenu.forEach((celda, i) => {
       const item = this.items[i];
-      fila.setText(`${i === this.cursor && item.activo ? '▶ ' : '  '}${item.texto}`);
-      fila.setColor(i === this.cursor && item.activo ? '#ffc46b' : item.activo ? '#e8e3d3' : '#5a6274');
+      const elegida = i === this.cursor && item.activo;
+      celda.texto.setText(item.detalle ? `${item.texto}\n${item.detalle}` : item.texto);
+      celda.texto.setFontSize(item.detalle ? '10px' : '11px');
+      celda.texto.setColor(elegida ? '#14100c' : item.activo ? '#e8e3d3' : '#5a6274');
+      celda.fondo.setFillStyle(
+        elegida ? (presionada ? 0xffc46b : 0xc9a86a) : 0x1a2130,
+        item.activo ? 0.95 : 0.55,
+      );
+      celda.fondo.setStrokeStyle(elegida ? 2 : 1, elegida ? 0xffc46b : 0x4a5468);
     });
   }
 
@@ -218,11 +327,18 @@ export class EscenaCombate extends Phaser.Scene {
       }
       this.pintarCursor();
     };
-    kb.on('keydown-UP', () => mover(-1));
-    kb.on('keydown-W', () => mover(-1));
-    kb.on('keydown-DOWN', () => mover(1));
-    kb.on('keydown-S', () => mover(1));
+    // Rejilla de 2 columnas: izquierda/derecha cambia de columna,
+    // arriba/abajo de fila.
+    kb.on('keydown-LEFT', () => mover(-1));
+    kb.on('keydown-A', () => mover(-1));
+    kb.on('keydown-RIGHT', () => mover(1));
+    kb.on('keydown-D', () => mover(1));
+    kb.on('keydown-UP', () => mover(-2));
+    kb.on('keydown-W', () => mover(-2));
+    kb.on('keydown-DOWN', () => mover(2));
+    kb.on('keydown-S', () => mover(2));
     const confirmar = () => {
+      if (this.avanceMensaje) { this.avanceMensaje(); return; }
       if (this.terminado) { this.volverAlPueblo(); return; }
       if (this.items.length && !this.ocupado) this.items[this.cursor]?.alElegir();
     };
@@ -254,7 +370,7 @@ export class EscenaCombate extends Phaser.Scene {
     ];
     if (this.estado.contencion >= 100) {
       items.unshift({
-        texto: '★ CONTENER (Contención llena)', activo: true,
+        texto: '★ CONTENER', detalle: 'Contención llena', activo: true,
         alElegir: () => this.registrarOrden({ actorId, tipo: 'contener', clave: 'contener' }),
       });
     }
@@ -268,7 +384,8 @@ export class EscenaCombate extends Phaser.Scene {
   private submenuAcciones(actor: Combatiente, tipo: 'habilidad' | 'magia'): void {
     const defs = (ACCIONES_POR_PERSONAJE[actor.id] ?? []).filter((a) => a.tipo === tipo);
     const items: ItemMenu[] = defs.map((def) => ({
-      texto: `${def.nombre}${def.costePm ? ` (${def.costePm} PM)` : ''}`,
+      texto: def.nombre,
+      detalle: def.costePm ? `${def.costePm} PM` : undefined,
       activo: actor.pm >= def.costePm,
       alElegir: () => this.elegirObjetivo(actor,
         { actorId: actor.id, tipo, clave: def.clave },
@@ -280,7 +397,8 @@ export class EscenaCombate extends Phaser.Scene {
 
   private submenuObjetos(actor: Combatiente): void {
     const items: ItemMenu[] = this.estado.objetos.map((o) => ({
-      texto: `${o.nombre} ×${o.cantidad}`,
+      texto: o.id === 'tonico-cordura' ? 'Tónico de cordura' : o.nombre,
+      detalle: `×${o.cantidad}`,
       activo: o.cantidad > 0,
       alElegir: () => this.elegirObjetivo(actor, { actorId: actor.id, tipo: 'objeto', clave: o.id }, 'aliado'),
     }));
@@ -291,7 +409,10 @@ export class EscenaCombate extends Phaser.Scene {
   private elegirObjetivo(actor: Combatiente, orden: Orden, bando: 'enemigo' | 'aliado'): void {
     const objetivos = vivos(bando === 'enemigo' ? this.estado.enemigos : this.estado.grupo);
     const items: ItemMenu[] = objetivos.map((o) => ({
-      texto: `${o.nombre}  PV ${o.pv}/${o.pvMax}${bando === 'aliado' ? `  COR ${o.cordura}/${o.corduraMax}` : ''}`,
+      texto: o.nombre,
+      detalle: bando === 'aliado'
+        ? `PV ${o.pv}/${o.pvMax} · COR ${o.cordura}/${o.corduraMax}`
+        : `PV ${o.pv}/${o.pvMax}`,
       activo: true,
       alElegir: () => this.registrarOrden({ ...orden, objetivoId: o.id }),
     }));
@@ -329,9 +450,12 @@ export class EscenaCombate extends Phaser.Scene {
       this.estado = estado;
       this.refrescar();
       this.animarGolpe(orden, pvAntes);
-      this.mostrarMensaje(mensajes.join('\n'));
-      await this.esperar(1500);
-      if (!this.scene.isActive()) return;
+      // Mensajes uno a uno, al ritmo del jugador: toque/tecla para
+      // avanzar, o avance solo tras tiempo de lectura suficiente.
+      for (const mensaje of mensajes) {
+        await this.mostrarMensajeYEsperar(mensaje);
+        if (!this.scene.isActive()) return;
+      }
     }
 
     this.resaltar('');
@@ -345,8 +469,11 @@ export class EscenaCombate extends Phaser.Scene {
         derrota: 'Derrota… pero el día se repite en Brumalta. Sin castigo, esta vez.',
         'en-curso': '',
       }[this.estado.resultado];
-      this.mostrarMensaje(`${cierre}\n[Toca o pulsa E para volver a Brumalta]`);
-      this.input.once('pointerdown', () => this.volverAlPueblo());
+      // Sin autoavance: vuelve a Brumalta cuando el jugador toca/pulsa.
+      await this.mostrarMensajeYEsperar(
+        `${cierre}\nToca o pulsa E para volver a Brumalta.`, false,
+      );
+      if (this.scene.isActive()) this.volverAlPueblo();
       return;
     }
     this.estado = { ...this.estado, ronda: this.estado.ronda + 1 };
@@ -371,10 +498,6 @@ export class EscenaCombate extends Phaser.Scene {
       this.tweens.add({ targets: texto, y: texto.y - 22, alpha: 0, duration: 900, onComplete: () => texto.destroy() });
       if (diferencia > 0) this.tweens.add({ targets: sprite, x: sprite.x + 4, duration: 50, yoyo: true, repeat: 3 });
     }
-  }
-
-  private esperar(ms: number): Promise<void> {
-    return new Promise((resolve) => { this.time.delayedCall(ms, resolve); });
   }
 
   private volverAlPueblo(): void {
