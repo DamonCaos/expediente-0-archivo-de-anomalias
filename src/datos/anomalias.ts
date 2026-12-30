@@ -19,7 +19,7 @@ const LISTA: Especie[] = [
     dibujo: 'archivero',
     conducta: [{ clave: 'susurro', probabilidad: 0.3 }, { clave: 'salpicadura', probabilidad: 0.15 }],
     botin: {
-      piezas: ['fluxor-proteccion-1', 'pristel-proteccion-1', 'crawly-proteccion-1'],
+      piezas: ['fluxor-proteccion-1', 'pristel-proteccion-2', 'crawly-proteccion-1'],
       probabilidadPieza: 0.12, objeto: 'pocion', probabilidadObjeto: 0.3,
     },
     poderes: [
@@ -38,7 +38,7 @@ const LISTA: Especie[] = [
     dibujo: 'sello-viviente',
     conducta: [{ clave: 'estampado', probabilidad: 0.3 }, { clave: 'denegado', probabilidad: 0.15 }],
     botin: {
-      piezas: ['fluxor-sello-1', 'pristel-sello-1', 'crawly-sello-1'],
+      piezas: ['fluxor-sello-2', 'pristel-sello-1', 'crawly-sello-1'],
       probabilidadPieza: 0.12, objeto: 'tonico-cordura', probabilidadObjeto: 0.25,
     },
     poderes: [{ expedientes: 3, personaje: 'fluxor', accion: 'precinto' }],

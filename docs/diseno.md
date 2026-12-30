@@ -166,8 +166,21 @@ los enemigos también serán más difíciles—. Implementado en
   | 5 | Fluxor | Poner en trámite | la anomalía pierde un turno, una vez por combate |
   | 6 | Pristel | Sedante | tres turnos sin artes: solo puede atacar |
   | 7 | Crawly | Pacto de umbra | daño muy alto sin PM, a cambio de cordura |
-- Equipo por ranura (arma, protección, sello) con bonos que se suman a
-  las estadísticas derivadas; tienda y posada en Brumalta; dinero de los
+- **Equipo con elecciones** (2026-12-30): por ranura (arma, protección,
+  sello) hay dos mejoras de precio parecido, y ninguna es mejor que la otra
+  en todo. Se cambian gratis en Grupo › Agentes; no caben las dos a la vez.
+
+  | | Arma | Protección | Sello |
+  |---|---|---|---|
+  | Fluxor | más fuerza, o golpes de lacre | aguante, o agilidad | regateo y cordura, o no quedar ciego |
+  | Pristel | fuerza e inteligencia, o muchos PM | aguante, o resistir lacre y tinta | inteligencia y cordura, o no quedar muda |
+  | Crawly | inteligencia, o un 60 % más de fuego | PM, o aguante | inteligencia y PM, o mucha inteligencia a costa de cordura |
+
+  Lo que se encuentra se pone solo si aún se lleva lo inicial; si no, espera
+  en la bolsa.
+- **Carisma**: cada punto ganado entre los tres rebaja un 1 % la tienda,
+  hasta un 25 %. Antes no hacía nada.
+- Los bonos del equipo se suman a las estadísticas derivadas; tienda y posada en Brumalta; dinero de los
   combates. PV/PM/cordura e inventario **persisten entre combates**: sin
   reseteo gratis. Derrota: despertar en la posada al 50% y perder el 10%
   del dinero, y nunca menos que lo que cuesta una noche (30), para que
@@ -207,14 +220,14 @@ sigue doliendo y aguantando más de un golpe. Libertad intacta, paseo no.
 
 Las anomalías aguantan y pegan más que antes: con 70 y 48 PV caían en dos
 rondas y no daba tiempo a decidir nada. Jugado por bots desde nivel 1 y
-sin objetos, 300 veces por caso:
+sin objetos ni equipo, 300 veces por caso:
 
 | Combate | Ignorando la regla | Cumpliéndola y eliminando | Conteniendo |
 |---|---|---|---|
-| Archivo municipal | gana 81 %, sale con 29 % de vida | 100 %, 68 % de vida, 5 rondas | 100 %, 76 %, 6 rondas |
-| Callejón oeste | gana 100 %, pero con 37 % de cordura | 100 %, 84 % de cordura, 4 rondas | 100 %, 77 %, 7 rondas |
-| Calle sur (nivel 1) | 8 % | 48 % | 64 % |
-| Calle sur (nivel 3) | 95 % | 100 % | 100 % |
+| Archivo municipal | gana 76 %, sale con 30 % de vida | 100 %, 71 % de vida, 5 rondas | 100 %, 74 %, 6 rondas |
+| Callejón oeste | gana 99 %, pero con 39 % de cordura | 100 %, 81 % de cordura, 5 rondas | 100 %, 79 %, 7 rondas |
+| Calle sur (nivel 1) | 6 % | 51 % | 69 % |
+| Calle sur (nivel 3) | 85 % | 100 % | 100 % |
 
 Un bot no se equivoca ni experimenta: una persona saldrá peor parada.
 `src/combate/balance.test.ts` vigila que se mantenga.

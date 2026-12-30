@@ -19,8 +19,11 @@ import { grupoInicial } from '../combate/combatientes';
 import type { Combatiente, Elemento, Estadisticas, EstadoMotor, ObjetoInventario } from '../combate/tipos';
 import { ESPECIES } from '../datos/anomalias';
 import { ELEMENTOS } from '../datos/elementos';
+import {
+  RANURAS, efectosDeEquipo, piezaPorId, type PiezaEquipo, type RanuraEquipo,
+} from '../datos/equipo';
 import { OBJETOS, objetoPorId } from '../datos/objetos';
-import { nombreDe, personajePorId } from '../datos/personajes';
+import { PERSONAJES, nombreDe, personajePorId } from '../datos/personajes';
 
 export const VERSION_GUARDADO = 1;
 export const CLAVE_GUARDADO = 'expediente-0-partida';
@@ -36,45 +39,6 @@ export const PRECIO_POSADA = 30;
 export const PAGA_POR_CONTENER = 0.4;
 /** Consumibles con los que empieza una partida. */
 const OBJETOS_INICIALES: Record<string, number> = { pocion: 3, 'tonico-cordura': 2, botiquin: 1 };
-
-export type RanuraEquipo = 'arma' | 'proteccion' | 'sello';
-
-export interface PiezaEquipo {
-  id: string;
-  nombre: string;
-  personajeId: string;
-  ranura: RanuraEquipo;
-  precio: number;
-  bonos: Partial<Estadisticas>;
-  descripcion: string;
-}
-
-const pieza = (p: PiezaEquipo): PiezaEquipo => p;
-
-/** Equipo inicial (precio 0, ya equipado) y una mejora por ranura y personaje. */
-export const CATALOGO_EQUIPO: PiezaEquipo[] = [
-  pieza({ id: 'fluxor-arma-0', nombre: 'Pistola de servicio', personajeId: 'fluxor', ranura: 'arma', precio: 0, bonos: {}, descripcion: 'La reglamentaria. Huele a pólvora y a formulario.' }),
-  pieza({ id: 'fluxor-arma-1', nombre: 'Pistola reglamentaria mejorada', personajeId: 'fluxor', ranura: 'arma', precio: 140, bonos: { fuerza: 3 }, descripcion: '+3 fuerza.' }),
-  pieza({ id: 'fluxor-proteccion-0', nombre: 'Abrigo de investigador', personajeId: 'fluxor', ranura: 'proteccion', precio: 0, bonos: {}, descripcion: 'Bolsillos para expedientes, no para balas.' }),
-  pieza({ id: 'fluxor-proteccion-1', nombre: 'Abrigo reforzado', personajeId: 'fluxor', ranura: 'proteccion', precio: 120, bonos: { defensa: 3, pvMax: 10 }, descripcion: '+3 defensa, +10 PV.' }),
-  pieza({ id: 'fluxor-sello-0', nombre: 'Sello de investigador', personajeId: 'fluxor', ranura: 'sello', precio: 0, bonos: {}, descripcion: 'Firma y rúbrica. A veces basta.' }),
-  pieza({ id: 'fluxor-sello-1', nombre: 'Sello de investigador mayor', personajeId: 'fluxor', ranura: 'sello', precio: 110, bonos: { carisma: 2, corduraMax: 8 }, descripcion: '+2 carisma, +8 cordura.' }),
-  pieza({ id: 'pristel-arma-0', nombre: 'Maletín médico', personajeId: 'pristel', ranura: 'arma', precio: 0, bonos: {}, descripcion: 'Vendas, tinta y paciencia.' }),
-  pieza({ id: 'pristel-arma-1', nombre: 'Bisturí de campo', personajeId: 'pristel', ranura: 'arma', precio: 130, bonos: { fuerza: 2, inteligencia: 2 }, descripcion: '+2 fuerza, +2 inteligencia.' }),
-  pieza({ id: 'pristel-proteccion-0', nombre: 'Bata de consulta', personajeId: 'pristel', ranura: 'proteccion', precio: 0, bonos: {}, descripcion: 'Impecable, incluso en el archivo inundado.' }),
-  pieza({ id: 'pristel-proteccion-1', nombre: 'Bata acolchada', personajeId: 'pristel', ranura: 'proteccion', precio: 120, bonos: { defensa: 3, pvMax: 8 }, descripcion: '+3 defensa, +8 PV.' }),
-  pieza({ id: 'pristel-sello-0', nombre: 'Sello de consulta', personajeId: 'pristel', ranura: 'sello', precio: 0, bonos: {}, descripcion: '«Respire. Cuente hasta diez.»' }),
-  pieza({ id: 'pristel-sello-1', nombre: 'Sello de calma', personajeId: 'pristel', ranura: 'sello', precio: 110, bonos: { inteligencia: 3, corduraMax: 12 }, descripcion: '+3 inteligencia, +12 cordura.' }),
-  pieza({ id: 'crawly-arma-0', nombre: 'Athame gastado', personajeId: 'crawly', ranura: 'arma', precio: 0, bonos: {}, descripcion: 'Más años que los propios expedientes, como su dueño.' }),
-  pieza({ id: 'crawly-arma-1', nombre: 'Athame umbrío', personajeId: 'crawly', ranura: 'arma', precio: 150, bonos: { inteligencia: 4 }, descripcion: '+4 inteligencia.' }),
-  pieza({ id: 'crawly-proteccion-0', nombre: 'Manto raído', personajeId: 'crawly', ranura: 'proteccion', precio: 0, bonos: {}, descripcion: 'Huele a umbra y a tabaco de otra época.' }),
-  pieza({ id: 'crawly-proteccion-1', nombre: 'Manto funerario', personajeId: 'crawly', ranura: 'proteccion', precio: 120, bonos: { defensa: 2, pmMax: 10 }, descripcion: '+2 defensa, +10 PM.' }),
-  pieza({ id: 'crawly-sello-0', nombre: 'Sello ocultista', personajeId: 'crawly', ranura: 'sello', precio: 0, bonos: {}, descripcion: 'El Archivo finge no haberlo visto.' }),
-  pieza({ id: 'crawly-sello-1', nombre: 'Sello nigromántico', personajeId: 'crawly', ranura: 'sello', precio: 130, bonos: { inteligencia: 3, pmMax: 10 }, descripcion: '+3 inteligencia, +10 PM.' }),
-];
-
-export const piezaPorId = (id: string): PiezaEquipo | undefined =>
-  CATALOGO_EQUIPO.find((p) => p.id === id);
 
 export interface PersonajeGuardado {
   id: string;
@@ -92,7 +56,7 @@ export interface Partida {
   grupo: PersonajeGuardado[];
   dinero: number;
   inventario: ObjetoInventario[];
-  /** Ids de piezas de equipo compradas (las iniciales van incluidas). */
+  /** Ids de piezas de equipo que ya son del grupo, puestas o no. */
   equipoPoseido: string[];
   /** Reglas del Protocolo que el grupo ya conoce. */
   claves: string[];
@@ -133,7 +97,7 @@ export function estadisticasDe(personaje: PersonajeGuardado): Estadisticas {
   for (const clave of Object.keys(stats) as (keyof Estadisticas)[]) {
     stats[clave] += crecimiento[clave] * (personaje.nivel - 1);
   }
-  for (const ranura of ['arma', 'proteccion', 'sello'] as RanuraEquipo[]) {
+  for (const ranura of Object.keys(RANURAS) as RanuraEquipo[]) {
     const piezaEquipo = piezaPorId(personaje.equipo[ranura]);
     if (!piezaEquipo) continue;
     for (const [clave, bono] of Object.entries(piezaEquipo.bonos)) {
@@ -254,6 +218,7 @@ export function combatientesDesdePartida(partida: Partida): Combatiente[] {
     return {
       ...plantilla,
       ...stats,
+      ...efectosDeEquipo(p.equipo),
       acciones: [
         ...plantilla.acciones,
         ...nuevas.filter((a) => a.personaje === p.id).map((a) => a.accion),
@@ -442,7 +407,9 @@ function soltarBotin(partida: Partida, especie: string, rng: () => number): stri
   const nuevas = botin.piezas.filter((id) => !partida.equipoPoseido.includes(id));
   if (nuevas.length && rng() < botin.probabilidadPieza) {
     const encontrada = piezaPorId(nuevas[Math.floor(rng() * nuevas.length)] ?? nuevas[0])!;
-    equipar(partida, encontrada);
+    // Lo que ya se eligió no se cambia solo: espera en Grupo › Agentes.
+    if (llevaLoInicial(partida, encontrada)) estrenar(partida, encontrada);
+    else partida.equipoPoseido.push(encontrada.id);
     return [`${encontrada.nombre} (${nombreDe(encontrada.personajeId)})`];
   }
   if (rng() < botin.probabilidadObjeto) {
@@ -459,8 +426,12 @@ function sumarObjeto(partida: Partida, objetoId: string): void {
   else partida.inventario.push({ id: objetoId, nombre: objetoPorId(objetoId)!.nombre, cantidad: 1 });
 }
 
-/** Pone una pieza nueva a su dueño, con lo que sube. Cambia la partida que recibe. */
-function equipar(partida: Partida, piezaEquipo: PiezaEquipo): void {
+/** Lo que hay puesto en esa ranura, ¿es aún lo del primer día? */
+const llevaLoInicial = (partida: Partida, { personajeId, ranura }: PiezaEquipo): boolean =>
+  piezaPorId(partida.grupo.find((p) => p.id === personajeId)!.equipo[ranura])?.precio === 0;
+
+/** Pone una pieza recién conseguida, con lo que sube. Cambia la partida que recibe. */
+function estrenar(partida: Partida, piezaEquipo: PiezaEquipo): void {
   partida.equipoPoseido.push(piezaEquipo.id);
   const personaje = partida.grupo.find((p) => p.id === piezaEquipo.personajeId)!;
   const antes = estadisticasDe(personaje);
@@ -476,17 +447,47 @@ function equipar(partida: Partida, piezaEquipo: PiezaEquipo): void {
   );
 }
 
+/**
+ * Poner una pieza que ya es del grupo. Gratis, pero no cura: subir la
+ * vida máxima no da vida, que si no bastaría con ponerse y quitarse el
+ * abrigo.
+ */
+export function ponerPieza(partidaPrevia: Partida, piezaId: string): { partida: Partida; mensaje: string } {
+  const piezaEquipo = piezaPorId(piezaId);
+  if (!piezaEquipo || !partidaPrevia.equipoPoseido.includes(piezaId)) {
+    return { partida: partidaPrevia, mensaje: 'Esa pieza no es vuestra.' };
+  }
+  const partida = clonarPartida(partidaPrevia);
+  const personaje = partida.grupo.find((p) => p.id === piezaEquipo.personajeId)!;
+  personaje.equipo[piezaEquipo.ranura] = piezaId;
+  const stats = estadisticasDe(personaje);
+  personaje.pv = Math.min(personaje.pv, stats.pvMax);
+  personaje.pm = Math.min(personaje.pm, stats.pmMax);
+  personaje.cordura = Math.min(personaje.cordura, stats.corduraMax);
+  return { partida, mensaje: `${nombreDe(personaje.id)} lleva ahora: ${piezaEquipo.nombre}.` };
+}
+
+const CARISMA_INICIAL = PERSONAJES.reduce((s, p) => s + p.base.carisma, 0);
+const REGATEO_MAXIMO = 0.25;
+
+/** Descuento en la tienda: un 1 % por cada punto de carisma ganado entre los tres. */
+export const regateo = (partida: Partida): number => Math.min(REGATEO_MAXIMO, Math.max(0,
+  (partida.grupo.reduce((s, p) => s + estadisticasDe(p).carisma, 0) - CARISMA_INICIAL) / 100));
+
+export const precioPara = (partida: Partida, precio: number): number => Math.round(precio * (1 - regateo(partida)));
+
 /** Comprar un objeto consumible. Devuelve partida nueva o error legible. */
 export function comprarObjeto(partidaPrevia: Partida, objetoId: string): { partida: Partida; mensaje: string } {
   const articulo = objetoPorId(objetoId);
   if (!articulo) return { partida: partidaPrevia, mensaje: 'Eso no está en el catálogo.' };
-  if (partidaPrevia.dinero < articulo.precio) {
-    return { partida: partidaPrevia, mensaje: `No alcanza: ${articulo.nombre} cuesta ${articulo.precio} y tenéis ${partidaPrevia.dinero}.` };
+  const precio = precioPara(partidaPrevia, articulo.precio);
+  if (partidaPrevia.dinero < precio) {
+    return { partida: partidaPrevia, mensaje: `No alcanza: ${articulo.nombre} cuesta ${precio} y tenéis ${partidaPrevia.dinero}.` };
   }
   const partida = clonarPartida(partidaPrevia);
-  partida.dinero -= articulo.precio;
+  partida.dinero -= precio;
   sumarObjeto(partida, objetoId);
-  return { partida, mensaje: `Compra: ${articulo.nombre}, ${articulo.precio} monedas. Quedan ${partida.dinero}.` };
+  return { partida, mensaje: `Compra: ${articulo.nombre}, ${precio} monedas. Quedan ${partida.dinero}.` };
 }
 
 /** Comprar y equipar al momento una mejora de equipo. */
@@ -496,16 +497,17 @@ export function comprarEquipo(partidaPrevia: Partida, piezaId: string): { partid
   if (partidaPrevia.equipoPoseido.includes(piezaId)) {
     return { partida: partidaPrevia, mensaje: `${piezaEquipo.nombre} ya es vuestra.` };
   }
-  if (partidaPrevia.dinero < piezaEquipo.precio) {
-    return { partida: partidaPrevia, mensaje: `No alcanza: ${piezaEquipo.nombre} cuesta ${piezaEquipo.precio} y tenéis ${partidaPrevia.dinero}.` };
+  const precio = precioPara(partidaPrevia, piezaEquipo.precio);
+  if (partidaPrevia.dinero < precio) {
+    return { partida: partidaPrevia, mensaje: `No alcanza: ${piezaEquipo.nombre} cuesta ${precio} y tenéis ${partidaPrevia.dinero}.` };
   }
   const partida = clonarPartida(partidaPrevia);
-  partida.dinero -= piezaEquipo.precio;
-  equipar(partida, piezaEquipo);
+  partida.dinero -= precio;
+  estrenar(partida, piezaEquipo);
   const nombre = nombreDe(piezaEquipo.personajeId);
   return {
     partida,
-    mensaje: `${nombre} se equipa ${piezaEquipo.nombre} (${piezaEquipo.descripcion}) por ${piezaEquipo.precio}. Quedan ${partida.dinero} monedas.`,
+    mensaje: `${nombre} se equipa ${piezaEquipo.nombre} (${piezaEquipo.descripcion}) por ${precio}. Quedan ${partida.dinero} monedas.`,
   };
 }
 
@@ -571,8 +573,9 @@ export function deserializarPartida(texto: string | null): Partida | null {
       if (!conocido) return null;
       if (![guardado.nivel, guardado.experiencia, guardado.pv, guardado.pm, guardado.cordura]
         .every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
-      for (const ranura of ['arma', 'proteccion', 'sello'] as RanuraEquipo[]) {
-        if (!piezaPorId(guardado.equipo?.[ranura] ?? '')) {
+      for (const ranura of Object.keys(RANURAS) as RanuraEquipo[]) {
+        const puesta = piezaPorId(guardado.equipo?.[ranura] ?? '');
+        if (puesta?.ranura !== ranura || puesta.personajeId !== guardado.id) {
           guardado.equipo = { ...conocido.equipo };
           break;
         }

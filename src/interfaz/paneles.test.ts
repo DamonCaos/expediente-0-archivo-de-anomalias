@@ -6,9 +6,8 @@ import {
   menuPuebloCabe, paginaMenu, partirEnLineas, resultadosSinSolapes,
   textoCeldaPueblo, unaLinea,
 } from './paneles';
-import {
-  CATALOGO_EQUIPO, estadisticasDe, partidaNueva,
-} from '../progreso/progreso';
+import { estadisticasDe, partidaNueva } from '../progreso/progreso';
+import { CATALOGO_EQUIPO } from '../datos/equipo';
 import { OBJETOS } from '../datos/objetos';
 import { CLAVES, MAPA_BRUMALTA, NPCS, TAM_TILE } from '../datos/brumalta';
 

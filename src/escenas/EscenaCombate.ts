@@ -632,7 +632,7 @@ export class EscenaCombate extends Phaser.Scene {
     const items: ItemMenu[] = objetivos.map((o) => ({
       texto: o.nombre,
       detalle: o.esAnomalia
-        ? detalleAnomalia(o, afinidadConocida(this.estado, orden.clave, o))
+        ? detalleAnomalia(o, afinidadConocida(this.estado, actor, orden.clave, o))
         : `PV ${o.pv}/${o.pvMax} · COR ${o.cordura}/${o.corduraMax}`,
       activo: true,
       destaca: debilitada(o),

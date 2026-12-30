@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ACCIONES } from '../datos/acciones';
+import { efectosDeEquipo } from '../datos/equipo';
 import { OBJETOS } from '../datos/objetos';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { crearAnomalias, grupoInicial } from './combatientes';
@@ -343,9 +344,10 @@ describe('elementos', () => {
 
     // Antes de probarlo no se avisa; después, solo de ese elemento.
     const sello = buscar(inicial, 'sello-viviente')!;
-    expect(afinidadConocida(inicial, 'alquimia', sello)).toBeUndefined();
-    expect(afinidadConocida(alSello.estado, 'alquimia', sello)).toBe(1.5);
-    expect(afinidadConocida(alSello.estado, 'sello', sello)).toBeUndefined();
+    const crawly = buscar(inicial, 'crawly')!;
+    expect(afinidadConocida(inicial, crawly, 'alquimia', sello)).toBeUndefined();
+    expect(afinidadConocida(alSello.estado, crawly, 'alquimia', sello)).toBe(1.5);
+    expect(afinidadConocida(alSello.estado, crawly, 'sello', sello)).toBeUndefined();
     expect(inicial.probados).toEqual({});
   });
 
@@ -353,7 +355,7 @@ describe('elementos', () => {
     const { estado, mensajes } = ejecutarOrden(combate(),
       { actorId: 'fluxor', tipo: 'habilidad', clave: 'inspeccionar', objetivoId: 'archivero' }, sinAzar);
     expect(mensajes.join(' ')).toContain('Teme el lacre y resiste el fuego.');
-    expect(afinidadConocida(estado, 'sello', buscar(estado, 'archivero')!)).toBe(1.5);
+    expect(afinidadConocida(estado, buscar(estado, 'fluxor')!, 'sello', buscar(estado, 'archivero')!)).toBe(1.5);
   });
 });
 
@@ -471,5 +473,46 @@ describe('técnicas de nivel', () => {
     for (const p of tocados.grupo) p.estados = { ceguera: 3, veneno: 2 };
     const alta = con('alta-medica', 'pristel', undefined, tocados).estado;
     expect(alta.grupo.map((p) => p.estados)).toEqual([{}, {}, {}]);
+  });
+});
+
+describe('equipo que cambia cómo se pelea', () => {
+  /** Daño de una acción de Fluxor o Crawly con esa pieza puesta. */
+  const dano = (actorId: string, clave: string, objetivoId: string, piezas: Record<string, string> = {}) => {
+    const previo = combate();
+    const actor = buscar(previo, actorId)!;
+    Object.assign(actor, efectosDeEquipo({
+      arma: `${actorId}-arma-0`, proteccion: `${actorId}-proteccion-0`, sello: `${actorId}-sello-0`, ...piezas,
+    }));
+    const { estado } = ejecutarOrden(previo, { actorId, tipo: ACCIONES[clave].tipo, clave, objetivoId }, sinAzar);
+    return buscar(previo, objetivoId)!.pv - buscar(estado, objetivoId)!.pv;
+  };
+
+  it('el arma decide de qué es el golpe: el revólver lacrado, contra el Archivero y no contra el Sello', () => {
+    for (const clave of ['atacar', 'golpe-certero']) {
+      const lacrado = { arma: 'fluxor-arma-2' };
+      expect(dano('fluxor', clave, 'archivero', lacrado)).toBeGreaterThan(dano('fluxor', clave, 'archivero'));
+      expect(dano('fluxor', clave, 'sello-viviente', lacrado)).toBeLessThan(dano('fluxor', clave, 'sello-viviente'));
+    }
+  });
+
+  it('el athame de brasas solo refuerza el fuego', () => {
+    const brasas = { arma: 'crawly-arma-2' };
+    expect(dano('crawly', 'alquimia', 'sello-viviente', brasas)).toBe(Math.round((20.4 - 4) * 1.5 * 1.6));
+    expect(dano('crawly', 'umbra', 'sello-viviente', brasas)).toBe(dano('crawly', 'umbra', 'sello-viviente'));
+  });
+
+  it('hay sellos que evitan un estado y batas que resisten un elemento', () => {
+    const previo = combate();
+    const pristel = buscar(previo, 'pristel')!;
+    const denegar: Orden = { actorId: 'sello-viviente', tipo: 'habilidad', clave: 'denegado', objetivoId: 'pristel' };
+    const sinNada = 64 - buscar(ejecutarOrden(previo, denegar, sinAzar).estado, 'pristel')!.pv;
+    Object.assign(pristel, efectosDeEquipo({
+      arma: 'pristel-arma-0', proteccion: 'pristel-proteccion-2', sello: 'pristel-sello-2',
+    }));
+    const { estado, mensajes } = ejecutarOrden(previo, denegar, sinAzar);
+    expect(buscar(estado, 'pristel')!.estados).toEqual({});
+    expect(mensajes.join(' ')).toContain('ni lo nota');
+    expect(64 - buscar(estado, 'pristel')!.pv).toBeLessThan(sinNada);
   });
 });

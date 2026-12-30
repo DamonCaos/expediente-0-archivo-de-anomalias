@@ -40,7 +40,9 @@ Escena de combate: grupo de tres contra una anomalía, menú clásico completo (
 
 **La estrategia (2026-12-30, plan aprobado por Javi):** la regla empieza oculta y se descubre; para contener hay que debilitar antes; romper el Protocolo vacía la barra y trae represalia; contener da expedientes que enseñan poderes y eliminar da dinero y equipo. Con ello llegan Defender, dos Protocolos y dos combates más en Brumalta, sus dos notas y la pantalla Archivo. Reglas y números en `docs/diseno.md` §4 y §7.
 
-**Pendiente de validar por Javi jugando:** el umbral del 35 %, la dureza de la represalia, el 40 % de paga al contener, los expedientes que pide cada poder y lo que cuesta caer.
+**La progresión (2026-12-30, punto 4 del plan aprobado por Javi):** elementos y estados, una técnica nueva por nivel del 2 al 7, dos mejoras por ranura entre las que elegir y el carisma como regateo. Se ve en Grupo › Agentes. Detalle en `docs/diseno.md` §4 y §7.
+
+**Pendiente de validar por Javi jugando:** el umbral del 35 %, la dureza de la represalia, el 40 % de paga al contener (quien solo contiene casi no compra equipo), los expedientes que pide cada poder, lo que cuesta caer, y qué técnica y qué equipo le toca a cada personaje.
 
 ## Hito 5 — Archivo inundado y el Relojero
 

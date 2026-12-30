@@ -49,6 +49,12 @@ export interface Combatiente extends Estadisticas {
   tramitado: boolean;
   /** Por cuánto se multiplica lo que recibe de cada elemento; sin él, 1. */
   afinidad: Partial<Record<Elemento, number>>;
+  /** Por cuánto multiplica lo que hace con cada elemento; sin él, 1. */
+  refuerza: Partial<Record<Elemento, number>>;
+  /** De qué son los golpes con su arma, si son de algo. */
+  arma?: Elemento;
+  /** Estados que no le hacen nada. */
+  inmune: Estado[];
   /** Claves de las habilidades y magias que sabe usar. */
   acciones: string[];
   /** Lo que da al vencerla (solo anomalías). */
@@ -65,7 +71,7 @@ export interface Combatiente extends Estadisticas {
  */
 export type Efecto =
   /** Fuerza × potencia − defensa. Con `sinMatar`, deja como poco 1 PV. */
-  | { tipo: 'dano-fisico'; potencia: number; elemento?: Elemento; sinMatar?: true }
+  | { tipo: 'dano-fisico'; potencia: number; elemento?: Elemento | 'arma'; sinMatar?: true }
   /** Inteligencia × potencia − media defensa. */
   | { tipo: 'dano-magico'; potencia: number; elemento?: Elemento }
   | { tipo: 'curar-pv'; base: number; porInteligencia?: number }

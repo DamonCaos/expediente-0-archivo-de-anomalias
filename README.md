@@ -17,6 +17,7 @@ RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) con terror buroc
 - 🛠️ **Fallos corregidos y combate en datos (2026-12-30):** el grupo camina en fila sin amontonarse, HUD siempre visible, controles sin repeticiones y con vuelta atrás, orden corregible en combate, aviso de girar el móvil y, por dentro, acciones, anomalías, protocolos y encuentros como datos en `src/datos/`. Detalle en `docs/hoja-de-ruta.md`.
 - 📺 **Pantalla completa y adaptable (2026-12-30):** el juego ocupa toda la pantalla en móvil, tableta y PC, también al girar en mitad de un combate. Pide pantalla completa al empezar en el móvil; en PC, tecla F.
 - 🗂️ **La estrategia (2026-12-30):** el Protocolo empieza oculto y hay que descubrirlo; para contener, primero debilitar; romper la regla vacía la Contención y trae represalia. Contener da expedientes que enseñan poderes; eliminar, dinero y equipo. Tres anomalías en Brumalta, cada una con su regla y su nota. Detalle en `docs/diseno.md` §4.
+- 🧪 **La progresión (2026-12-30):** cada anomalía teme un elemento y resiste otro, hay estados (veneno, ceguera, mudez y en trámite), cada nivel del 2 al 7 enseña una técnica y el equipo obliga a elegir entre dos mejoras por ranura. Todo en Grupo › Agentes. Detalle en `docs/diseno.md` §4 y §7.
 - ❌ Aún sin mazmorra ni balance final: hito 5 y cierre del hito 4. Arte placeholder generado por código, sin assets externos.
 - 🌐 Demo pública en GitHub Pages con despliegue automático desde `main` (workflow incluido): https://damoncaos.github.io/expediente-0-archivo-de-anomalias/
 

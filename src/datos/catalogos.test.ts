@@ -3,12 +3,14 @@ import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { MAX_ANOMALIAS } from '../combate/interfaz';
 import type { Elemento } from '../combate/tipos';
 import { fichasArchivo, fichasTecnicas, proximaTecnica } from '../interfaz/archivo';
-import { textoCeldaPueblo } from '../interfaz/paneles';
-import { combatientesDesdePartida, partidaNueva, piezaPorId } from '../progreso/progreso';
+import { fichasPiezas } from '../interfaz/equipo';
+import { PANEL_CONTENIDO_ANCHO, anchoEstimado, textoCeldaPueblo } from '../interfaz/paneles';
+import { combatientesDesdePartida, partidaNueva } from '../progreso/progreso';
 import { ACCIONES, ACCIONES_COMUNES } from './acciones';
 import { ESPECIES } from './anomalias';
 import { ELEMENTOS } from './elementos';
 import { ENCUENTROS } from './encuentros';
+import { CATALOGO_EQUIPO, RANURAS, piezaPorId, type RanuraEquipo } from './equipo';
 import { objetoPorId } from './objetos';
 import { PERSONAJES, personajePorId } from './personajes';
 import { PROTOCOLOS } from './protocolos';
@@ -107,6 +109,51 @@ describe('los catálogos de combate encajan entre sí', () => {
     // Lo no descubierto no se chiva.
     expect(JSON.stringify(fichasArchivo(nueva))).not.toMatch(/Nunca repitas|[Tt]eme|resiste/);
     expect(fichasArchivo(casiTodo)[0].detalle).toContain('Teme el lacre y resiste el fuego.');
+  });
+
+  it('por ranura hay dos mejoras, y ninguna es mejor que la otra en todo', () => {
+    for (const p of PERSONAJES) {
+      for (const ranura of Object.keys(RANURAS)) {
+        const [inicial, a, b, ...mas] = CATALOGO_EQUIPO.filter((x) => x.personajeId === p.id && x.ranura === ranura);
+        expect([inicial.precio, mas.length]).toEqual([0, 0]);
+        // Lo que una tiene y a la otra le falta, en los dos sentidos.
+        const gana = (x: typeof a, y: typeof a) =>
+          Object.entries(x.bonos).some(([k, v]) => v > (y.bonos[k as keyof typeof y.bonos] ?? 0))
+          || Object.entries(y.bonos).some(([k, v]) => v < 0 && !(k in x.bonos))
+          || Boolean(x.refuerza ?? x.afinidad ?? x.inmune) || (x.elemento !== y.elemento);
+        expect(gana(a, b), a.id).toBe(true);
+        expect(gana(b, a), b.id).toBe(true);
+      }
+    }
+  });
+
+  it('al elegir equipo se lee todo, en la tienda y fuera de ella', () => {
+    for (const p of PERSONAJES) {
+      for (const ranura of Object.keys(RANURAS) as RanuraEquipo[]) {
+        for (const enTienda of [true, false]) {
+          for (const f of fichasPiezas(partidaNueva(), p.id, ranura, enTienda)) {
+            const celda = textoCeldaPueblo(f.texto, f.detalle);
+            expect(celda.titulo + celda.detalle, f.id).not.toContain('…');
+          }
+        }
+      }
+      // Y en Grupo, las tres piezas más largas en una sola línea.
+      const largas = Object.keys(RANURAS).map((ranura) => CATALOGO_EQUIPO
+        .filter((x) => x.personajeId === p.id && x.ranura === ranura)
+        .map((x) => x.nombre).reduce((x, y) => (y.length > x.length ? y : x)));
+      expect(anchoEstimado(largas.join(' · '), 9)).toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
+    }
+  });
+
+  it('en la tienda se compra lo que falta y se cambia lo que se tiene; fuera, solo se cambia', () => {
+    const partida = partidaNueva();
+    partida.dinero = 140;
+    partida.equipoPoseido.push('fluxor-arma-2');
+    const gestos = (enTienda: boolean) => fichasPiezas(partida, 'fluxor', 'arma', enTienda).map((f) => f.gesto);
+    expect(gestos(true)).toEqual([null, 'comprar', 'poner']);
+    expect(gestos(false)).toEqual([null, null, 'poner']);
+    partida.dinero = 139;
+    expect(gestos(true)).toEqual([null, null, 'poner']);
   });
 
   it('cada anomalía tiene su dibujo', () => {

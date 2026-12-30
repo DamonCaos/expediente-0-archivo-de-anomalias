@@ -95,17 +95,19 @@ const clonar = (e: EstadoMotor): EstadoMotor => ({
 
 // ---------- Elementos y estados ----------
 
-/** Elemento con el que daña una acción, si lleva alguno. */
-export function elementoDe(clave: string): Elemento | undefined {
+/** Elemento con el que daña una acción en manos de `actor`, si lleva alguno. */
+export function elementoDe(actor: Combatiente, clave: string): Elemento | undefined {
   for (const e of ACCIONES[clave]?.efectos ?? []) {
-    if ((e.tipo === 'dano-fisico' || e.tipo === 'dano-magico') && e.elemento) return e.elemento;
+    if (e.tipo === 'dano-fisico' || e.tipo === 'dano-magico') return e.elemento === 'arma' ? actor.arma : e.elemento;
   }
   return undefined;
 }
 
 /** Por cuánto se multiplicaría ese golpe, si el grupo ya lo sabe. */
-export function afinidadConocida(estado: EstadoMotor, clave: string, objetivo: Combatiente): number | undefined {
-  const elemento = elementoDe(clave);
+export function afinidadConocida(
+  estado: EstadoMotor, actor: Combatiente, clave: string, objetivo: Combatiente,
+): number | undefined {
+  const elemento = elementoDe(actor, clave);
   if (!elemento || !objetivo.esAnomalia || !estado.probados[objetivo.especie]?.includes(elemento)) return undefined;
   return objetivo.afinidad[elemento] ?? 1;
 }
@@ -148,9 +150,10 @@ interface Contexto {
   mensajes: string[];
 }
 
-function golpear({ estado, objetivo, mensajes, rng }: Contexto, base: number, elemento?: Elemento, minimo = 0): void {
+function golpear({ estado, actor, objetivo, mensajes, rng }: Contexto, base: number, elemento?: Elemento, minimo = 0): void {
   const afinidad = (elemento && objetivo.afinidad[elemento]) ?? 1;
-  const bruto = Math.max(1, base + rng() * 4) * afinidad * (objetivo.defendiendo ? 0.5 : 1);
+  const refuerzo = (elemento && actor.refuerza[elemento]) ?? 1;
+  const bruto = Math.max(1, base + rng() * 4) * afinidad * refuerzo * (objetivo.defendiendo ? 0.5 : 1);
   const dano = Math.min(Math.max(1, Math.round(bruto)), Math.max(0, objetivo.pv - minimo));
   objetivo.pv -= dano;
   const aviso = afinidad > 1 ? '¡Punto débil! ' : afinidad < 1 ? 'Resiste. ' : '';
@@ -171,7 +174,8 @@ type AplicarEfecto<T extends Efecto['tipo']> = (efecto: Extract<Efecto, { tipo: 
 const EFECTOS: { [T in Efecto['tipo']]: AplicarEfecto<T> } = {
   'dano-fisico': (e, c) => {
     if (c.actor.estados.ceguera && c.rng() < FALLO_A_CIEGAS) c.mensajes.push(`${c.actor.nombre} golpea al aire.`);
-    else golpear(c, c.actor.fuerza * e.potencia - c.objetivo.defensa, e.elemento, e.sinMatar ? 1 : 0);
+    else golpear(c, c.actor.fuerza * e.potencia - c.objetivo.defensa,
+      e.elemento === 'arma' ? c.actor.arma : e.elemento, e.sinMatar ? 1 : 0);
   },
   'dano-magico': (e, c) => golpear(c, c.actor.inteligencia * e.potencia - c.objetivo.defensa * 0.5, e.elemento),
   'curar-pv': (e, { actor, objetivo, mensajes }) => {
@@ -207,6 +211,10 @@ const EFECTOS: { [T in Efecto['tipo']]: AplicarEfecto<T> } = {
   },
   'poner-estado': ({ estado, turnos }, { objetivo, mensajes }) => {
     if (!enPie(objetivo)) return;
+    if (objetivo.inmune.includes(estado)) {
+      mensajes.push(`${objetivo.nombre} ni lo nota: lleva con qué evitarlo.`);
+      return;
+    }
     if (estado === 'tramite' && objetivo.tramitado) {
       mensajes.push(`${objetivo.nombre} ya presentó ese formulario: no cuela dos veces.`);
       return;

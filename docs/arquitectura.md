@@ -4,7 +4,7 @@
 
 - **TypeScript + Vite + Phaser 3**, esta vez Phaser de verdad desde el día uno: escenas, tilemaps, sprites y física Arcade para colisiones. Sin capas mezcladas sin declarar.
 - **Lógica de combate separada de Phaser**: `src/combate/` contiene tipos y funciones puras (sin imports de Phaser), testeables con Vitest. La escena de combate solo pinta el estado y recoge órdenes.
-- **El combate son datos**: el motor no conoce a nadie por su nombre. Acciones, objetos, personajes, anomalías, protocolos y encuentros son catálogos en `src/datos/`; el motor solo sabe aplicar sus efectos.
+- **El combate son datos**: el motor no conoce a nadie por su nombre. Acciones, objetos, equipo, elementos, estados, personajes, anomalías, protocolos y encuentros son catálogos en `src/datos/`; el motor solo sabe aplicar sus efectos.
 - **Sin assets con copyright**: gráficos generados por código o placeholders propios hasta tener arte original.
 
 ## Estructura de carpetas
@@ -14,7 +14,7 @@ docs/                 diseño, arquitectura, hoja de ruta
 src/main.ts           configuración de Phaser (tamaño, pixel art, escenas)
 src/escenas/          EscenaArranque, EscenaPueblo, EscenaCombate
 src/combate/          tipos, motor, combatientes y geometría del combate (puro, con tests)
-src/datos/            catálogos de combate y mapa de Brumalta
+src/datos/            catálogos de combate, equipo y mapa de Brumalta
 src/arte/             dibujos provisionales de las anomalías, por código
 src/progreso/         niveles, equipo, economía y guardado (puro, con tests)
 src/mapa/             fila del grupo por el mapa (puro, con tests)
@@ -29,6 +29,7 @@ index.html            contenedor
 |---|---|
 | Una habilidad o magia | `acciones.ts` y, en `personajes.ts`, `acciones` (desde el principio) o `aprende` (al llegar a un nivel) de quien la use. Caben cinco por menú y personaje |
 | Un objeto consumible | `objetos.ts` (sale solo en la tienda) |
+| Una pieza de equipo | `equipo.ts`: bonos, elemento del arma, elementos que refuerza o resiste y estados que evita |
 | Una anomalía | su ficha en `anomalias.ts` (con qué teme y qué resiste, su botín y los poderes que enseñan sus expedientes) y su dibujo en `src/arte/anomalias.ts` |
 | Un combate | `encuentros.ts`: qué anomalías (hasta 4, se pueden repetir), qué Protocolo y qué nivel de zona; y dónde está, en `ANOMALIAS` de `brumalta.ts` |
 | Una regla de Protocolo | `protocolos.ts`: qué orden la rompe, qué pista da, cuánta Contención carga, cuántas veces avisa y qué castigo pone; y su nota en `CLAVES` de `brumalta.ts` |

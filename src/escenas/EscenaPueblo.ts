@@ -11,10 +11,12 @@ import { alCambiarTamano, puntoDiseno, vistaDeEscena } from './vistaEscena';
 import { porPulsacion } from '../entrada/teclado';
 import { Estela, SEPARACION_FILA, colaInicial } from '../mapa/estela';
 import {
-  CATALOGO_EQUIPO, PRECIO_POSADA, almacenLocal, borrarPartida,
-  cargarPartida, comprarEquipo, comprarObjeto, descansarEnPosada, estadisticasDe,
-  experienciaParaNivel, guardarPartida, piezaPorId, registrarClave, type Partida,
+  PRECIO_POSADA, almacenLocal, borrarPartida, cargarPartida, comprarEquipo, comprarObjeto,
+  descansarEnPosada, estadisticasDe, experienciaParaNivel, guardarPartida, ponerPieza, precioPara, regateo,
+  registrarClave, type Partida,
 } from '../progreso/progreso';
+import { RANURAS, piezaPorId, type RanuraEquipo } from '../datos/equipo';
+import { fichasPiezas } from '../interfaz/equipo';
 import {
   GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X, PROFUNDIDAD_HUD,
   PROFUNDIDAD_PANEL, ajustarTexto, cajaDialogo, paginaMenu, posicionCeldaPueblo, textoCeldaPueblo,
@@ -602,14 +604,17 @@ export class EscenaPueblo extends Phaser.Scene {
     this.celdasMenu = [];
   }
 
-  private abrirTienda(mensaje = '«Todo con sello y factura, agentes.»'): void {
+  private abrirTienda(): void {
+    const descuento = Math.round(regateo(this.partida) * 100);
+    const mensaje = '«Todo con sello y factura, agentes.»'
+      + (descuento ? ` Vuestro carisma rebaja un ${descuento} % los precios.` : '');
     const items: ItemMenuPueblo[] = [
       { texto: 'Objetos', detalle: 'Pociones y tónicos', activo: true, accion: () => this.tiendaObjetos() },
       ...this.partida.grupo.map((p) => ({
         texto: `Equipo: ${nombreDe(p.id)}`,
-        detalle: 'Arma · Protección · Sello',
+        detalle: 'Arma, protección y sello',
         activo: true,
-        accion: () => this.tiendaEquipo(p.id),
+        accion: () => this.abrirRanuras(p.id, true),
       })),
       { texto: 'Salir', activo: true, cancela: true, accion: () => this.cerrarMenu() },
     ];
@@ -619,10 +624,11 @@ export class EscenaPueblo extends Phaser.Scene {
   private tiendaObjetos(mensaje = ''): void {
     const items: ItemMenuPueblo[] = OBJETOS.map((articulo) => {
       const cantidad = this.partida.inventario.find((o) => o.id === articulo.id)?.cantidad ?? 0;
+      const precio = precioPara(this.partida, articulo.precio);
       return {
-        texto: `${articulo.nombre} · ${articulo.precio}`,
+        texto: `${articulo.nombre} · ${precio}`,
         detalle: `Tenéis ${cantidad}. ${articulo.descripcion}`,
-        activo: this.partida.dinero >= articulo.precio,
+        activo: this.partida.dinero >= precio,
         accion: () => {
           const r = comprarObjeto(this.partida, articulo.id);
           this.partida = r.partida;
@@ -635,27 +641,43 @@ export class EscenaPueblo extends Phaser.Scene {
     this.mostrarMenu(`Objetos · ${this.partida.dinero} monedas`, mensaje || 'Consumibles para el archivo inundado.', items);
   }
 
-  private tiendaEquipo(personajeId: string, mensaje = ''): void {
-    const mejoras = CATALOGO_EQUIPO.filter(
-      (pieza) => pieza.personajeId === personajeId && pieza.precio > 0,
-    );
-    const items: ItemMenuPueblo[] = mejoras.map((pieza) => {
-      const poseida = this.partida.equipoPoseido.includes(pieza.id);
-      return {
-        texto: `${pieza.nombre} · ${pieza.precio}`,
-        detalle: poseida ? 'Ya equipada' : pieza.descripcion,
-        activo: !poseida && this.partida.dinero >= pieza.precio,
-        accion: () => {
-          const r = comprarEquipo(this.partida, pieza.id);
-          this.partida = r.partida;
-          this.guardar();
-          this.tiendaEquipo(personajeId, r.mensaje);
-        },
-      };
+  /** Arma, protección o sello de un agente. En la tienda además se compra. */
+  private abrirRanuras(personajeId: string, enTienda: boolean): void {
+    const personaje = this.partida.grupo.find((p) => p.id === personajeId)!;
+    const items: ItemMenuPueblo[] = (Object.keys(RANURAS) as RanuraEquipo[]).map((ranura) => ({
+      texto: RANURAS[ranura],
+      detalle: piezaPorId(personaje.equipo[ranura])?.nombre,
+      activo: true,
+      accion: () => this.elegirPieza(personajeId, ranura, enTienda),
+    }));
+    if (!enTienda) {
+      items.push({ texto: 'Técnicas', detalle: proximaTecnica(personaje), activo: true, accion: () => this.abrirTecnicas(personajeId) });
+    }
+    items.push({
+      texto: '← Volver', activo: true, cancela: true,
+      accion: () => (enTienda ? this.abrirTienda() : this.abrirAgentes()),
     });
-    items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirTienda() });
-    this.mostrarMenu(`Equipo de ${nombreDe(personajeId)} · ${this.partida.dinero} monedas`,
-      mensaje || 'Se equipa al comprar. Una mejora por ranura, de momento.', items);
+    this.mostrarMenu(enTienda ? `Equipo de ${nombreDe(personajeId)} · ${this.partida.dinero} monedas` : nombreDe(personajeId),
+      enTienda ? '¿Qué le cambiamos?' : 'Su equipo y lo que sabe hacer. Cambiar de pieza es gratis.', items);
+  }
+
+  private elegirPieza(personajeId: string, ranura: RanuraEquipo, enTienda: boolean, mensaje = ''): void {
+    const items: ItemMenuPueblo[] = fichasPiezas(this.partida, personajeId, ranura, enTienda).map((f) => ({
+      texto: f.texto,
+      detalle: f.detalle,
+      activo: f.gesto !== null,
+      info: f.detalle.startsWith('Puesta'),
+      accion: () => {
+        const r = f.gesto === 'comprar' ? comprarEquipo(this.partida, f.id) : ponerPieza(this.partida, f.id);
+        this.partida = r.partida;
+        this.guardar();
+        this.elegirPieza(personajeId, ranura, enTienda, r.mensaje);
+      },
+    }));
+    items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirRanuras(personajeId, enTienda) });
+    this.mostrarMenu(`${RANURAS[ranura]} de ${nombreDe(personajeId)}${enTienda ? ` · ${this.partida.dinero} monedas` : ''}`,
+      mensaje || (enTienda ? 'Se pone al comprarla. Las demás se guardan: se cambian cuando queráis.'
+        : 'Una de cada. Ninguna es la mejor para todo.'), items);
   }
 
   private abrirPosada(mensaje = '«La misma noche de siempre, agentes. Pero descansar, descansáis.» Restaura PV, PM y cordura.'): void {
@@ -705,7 +727,7 @@ export class EscenaPueblo extends Phaser.Scene {
     this.partida.grupo.forEach((p, indice) => {
       const s = estadisticasDe(p);
       const falta = experienciaParaNivel(p.nivel + 1) - p.experiencia;
-      const equipo = (['arma', 'proteccion', 'sello'] as const)
+      const equipo = (Object.keys(RANURAS) as RanuraEquipo[])
         .map((r) => piezaPorId(p.equipo[r])?.nombre ?? '—').join(' · ');
       const y = GRUPO_LAYOUT.bloqueY + indice * GRUPO_LAYOUT.bloqueAlto;
       const linea1 = `${nombreDe(p.id)}  Nv ${p.nivel}  EXP ${p.experiencia} (faltan ${falta})`
@@ -739,7 +761,7 @@ export class EscenaPueblo extends Phaser.Scene {
 
     this.itemsMenu = [
       { texto: 'Cerrar', activo: true, cancela: true, accion: () => this.cerrarMenu() },
-      { texto: 'Agentes', detalle: 'Técnicas', activo: true, accion: () => this.abrirAgentes() },
+      { texto: 'Agentes', detalle: 'Equipo, técnicas', activo: true, accion: () => this.abrirAgentes() },
       { texto: 'Archivo', detalle: 'Expedientes', activo: true, accion: () => this.abrirArchivo() },
       { texto: 'Borrar', detalle: 'Empezar de cero', activo: true, accion: () => this.confirmarBorrar() },
     ];
@@ -785,9 +807,9 @@ export class EscenaPueblo extends Phaser.Scene {
   }
 
   private abrirAgentes(): void {
-    this.mostrarMenu('Agentes', 'Qué sabe hacer cada cual y qué aprenderá.', [
+    this.mostrarMenu('Agentes', 'Equipo de cada cual, qué sabe hacer y qué aprenderá.', [
       ...this.partida.grupo.map((p) => ({
-        texto: nombreDe(p.id), detalle: proximaTecnica(p), activo: true, accion: () => this.abrirTecnicas(p.id),
+        texto: nombreDe(p.id), detalle: proximaTecnica(p), activo: true, accion: () => this.abrirRanuras(p.id, false),
       })),
       { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirEstado() },
     ]);
@@ -797,7 +819,7 @@ export class EscenaPueblo extends Phaser.Scene {
     this.mostrarMenu(`Técnicas de ${nombreDe(personajeId)}`, 'Se aprenden al subir de nivel y con los expedientes.', [
       ...fichasTecnicas(this.partida, personajeId)
         .map((f) => ({ ...f, activo: false, info: !f.pendiente, accion: () => {} })),
-      { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirAgentes() },
+      { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirRanuras(personajeId, false) },
     ]);
   }
 

@@ -7,11 +7,11 @@ import type { Accion } from '../combate/tipos';
  */
 const LISTA: Accion[] = [
   // De todos
-  { clave: 'atacar', nombre: 'Atacar', tipo: 'atacar', costePm: 0, objetivo: 'enemigo', breve: 'daño', descripcion: 'Golpe básico con el arma equipada.', efectos: [{ tipo: 'dano-fisico', potencia: 1.6 }], ruido: true },
+  { clave: 'atacar', nombre: 'Atacar', tipo: 'atacar', costePm: 0, objetivo: 'enemigo', breve: 'daño', descripcion: 'Golpe básico, del elemento de su arma.', efectos: [{ tipo: 'dano-fisico', potencia: 1.6, elemento: 'arma' }], ruido: true },
   { clave: 'defender', nombre: 'Defender', tipo: 'defender', costePm: 0, objetivo: 'uno-mismo', breve: 'mitad de daño', descripcion: 'Recibe la mitad de daño hasta su próximo turno.', efectos: [{ tipo: 'defenderse' }], carga: 10 },
 
   // Fluxor
-  { clave: 'golpe-certero', nombre: 'Golpe certero', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'plomo, fuerte', descripcion: 'Ataque físico fuerte de investigador de batalla.', efectos: [{ tipo: 'dano-fisico', potencia: 2.2, elemento: 'plomo' }], ruido: true },
+  { clave: 'golpe-certero', nombre: 'Golpe certero', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'con el arma, fuerte', descripcion: 'Golpe fuerte, del elemento de su arma.', efectos: [{ tipo: 'dano-fisico', potencia: 2.2, elemento: 'arma' }], ruido: true },
   { clave: 'inspeccionar', nombre: 'Inspeccionar', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'regla y puntos flacos', descripcion: 'Descubre su Protocolo y qué teme. Carga más Contención.', efectos: [{ tipo: 'leer-expediente' }], carga: 30 },
   { clave: 'sello', nombre: 'Sello del Archivo', tipo: 'magia', costePm: 4, objetivo: 'enemigo', breve: 'lacre, carga', descripcion: 'Daño de sello oficial y carga más Contención.', efectos: [{ tipo: 'dano-magico', potencia: 1.3, elemento: 'lacre' }], carga: 30 },
 

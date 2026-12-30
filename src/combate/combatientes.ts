@@ -22,6 +22,8 @@ function combatiente(
     estados: {},
     tramitado: false,
     afinidad: {},
+    refuerza: {},
+    inmune: [],
     experiencia: 0,
     dinero: 0,
     ...resto,

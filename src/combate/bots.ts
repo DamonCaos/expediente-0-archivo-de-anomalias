@@ -16,7 +16,10 @@ export type Estilo = 'a-lo-bruto' | 'eliminar' | 'contener';
 
 const dano = (actor: Combatiente, objetivo: Combatiente, efectos: Efecto[]): number => efectos.reduce((s, e) => {
   if (e.tipo === 'dano-fisico') return s + Math.max(1, actor.fuerza * e.potencia - objetivo.defensa + 2);
-  if (e.tipo === 'dano-magico') return s + Math.max(1, actor.inteligencia * e.potencia - objetivo.defensa * 0.5 + 2);
+  if (e.tipo === 'dano-magico') {
+    return s + Math.max(1, actor.inteligencia * e.potencia - objetivo.defensa * 0.5 + 2)
+      * ((e.elemento && actor.refuerza[e.elemento]) ?? 1);
+  }
   return s;
 }, 0);
 
@@ -59,7 +62,7 @@ function valor(estado: EstadoMotor, actor: Combatiente, orden: Orden, estilo: Es
     } else v += cura(actor, o, efectos) * 1.4;
   }
   if (estilo !== 'a-lo-bruto') {
-    for (const o of objetivos) v *= v > 0 && o.esAnomalia ? afinidadConocida(estado, orden.clave, o) ?? 1 : 1;
+    for (const o of objetivos) v *= v > 0 && o.esAnomalia ? afinidadConocida(estado, actor, orden.clave, o) ?? 1 : 1;
     v += objetivos.reduce((s, o) => s + estados(actor, o, efectos, estilo), 0);
     // A ciegas, la mitad de los golpes se pierden.
     if (actor.estados.ceguera && efectos.some((e) => e.tipo === 'dano-fisico')) v *= 0.5;

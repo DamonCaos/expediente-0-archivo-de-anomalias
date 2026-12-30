@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { crearAnomalias } from '../combate/combatientes';
 import { crearCombate } from '../combate/motor';
+import { CATALOGO_EQUIPO } from '../datos/equipo';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { textoAprendido } from '../interfaz/archivo';
 import { anchoEstimado } from '../interfaz/paneles';
@@ -9,8 +10,8 @@ import {
   combatientesDesdePartida,
   comprarEquipo, comprarObjeto, descansarEnPosada, enemigosEscalados as escalar,
   estadisticasDe, experienciaAjustada, experienciaParaNivel, factorEscaladoEnemigo,
-  factorExperiencia, guardarPartida, nivelPorExperiencia, partidaNueva, poderesAprendidos, PRECIO_POSADA,
-  registrarClave, type Almacen, type Partida,
+  factorExperiencia, guardarPartida, nivelPorExperiencia, partidaNueva, poderesAprendidos, ponerPieza,
+  precioPara, PRECIO_POSADA, regateo, registrarClave, type Almacen, type Partida,
 } from './progreso';
 
 /** Las anomalías de Brumalta, escaladas al nivel del grupo. */
@@ -116,22 +117,22 @@ describe('anti-rotura: experiencia decreciente y escalado parcial', () => {
   });
 });
 
+const combateGanado = (partida: Partida) => {
+  const estado = crearCombate(
+    combatientesDesdePartida(partida),
+    enemigosEscalados(partida.grupo[0].nivel),
+    partida.inventario,
+    PROTOCOLOS['nunca-repitas'],
+  );
+  estado.grupo[0].pv -= 20;
+  estado.resultado = 'victoria';
+  estado.experienciaGanada = estado.enemigos.reduce((s, e) => s + e.experiencia, 0);
+  return estado;
+};
+
+const sinBotin = () => 0.99;
+
 describe('aplicar resultado de combate', () => {
-  const combateGanado = (partida: Partida) => {
-    const estado = crearCombate(
-      combatientesDesdePartida(partida),
-      enemigosEscalados(partida.grupo[0].nivel),
-      partida.inventario,
-      PROTOCOLOS['nunca-repitas'],
-    );
-    estado.grupo[0].pv -= 20;
-    estado.resultado = 'victoria';
-    estado.experienciaGanada = estado.enemigos.reduce((s, e) => s + e.experiencia, 0);
-    return estado;
-  };
-
-  const sinBotin = () => 0.99;
-
   it('victoria: persiste PV, suma experiencia y dinero, sube de nivel', () => {
     const partida = partidaNueva();
     const r = aplicarResultadoCombate(partida, combateGanado(partida), 3, sinBotin);
@@ -232,11 +233,11 @@ describe('aplicar resultado de combate', () => {
     const partida = partidaNueva();
     const siempre = () => 0;
     const r = aplicarResultadoCombate(partida, combateGanado(partida), 3, siempre);
-    expect(r.botin).toEqual(['Abrigo reforzado (Fluxor)', 'Sello de investigador mayor (Fluxor)']);
+    expect(r.botin).toEqual(['Abrigo reforzado (Fluxor)', 'Sello de testigo (Fluxor)']);
     expect(r.partida.equipoPoseido).toContain('fluxor-proteccion-1');
     expect(r.partida.grupo[0].equipo.proteccion).toBe('fluxor-proteccion-1');
     // Con todo el equipo, ya solo caen objetos.
-    const completo = { ...partida, equipoPoseido: ['fluxor', 'pristel', 'crawly'].flatMap((p) => ['arma', 'proteccion', 'sello'].map((x) => `${p}-${x}-1`)) };
+    const completo = { ...partida, equipoPoseido: CATALOGO_EQUIPO.map((p) => p.id) };
     const s = aplicarResultadoCombate(completo, combateGanado(completo), 3, siempre);
     expect(s.botin).toEqual(['Poción', 'Tónico de cordura']);
     expect(s.partida.inventario.find((o) => o.id === 'pocion')!.cantidad).toBe(4);
@@ -296,6 +297,47 @@ describe('tienda, equipo y posada', () => {
     expect(comprarEquipo(r.partida, 'crawly-arma-1').partida.dinero).toBe(350);
   });
 
+  it('una pieza propia se cambia gratis, pero ponérsela y quitársela no cura', () => {
+    let partida = partidaNueva();
+    partida.dinero = 500;
+    partida = comprarEquipo(partida, 'fluxor-proteccion-1').partida;
+    partida.grupo[0].pv = 50;
+    const gastado = partida.dinero;
+    for (const id of ['fluxor-proteccion-0', 'fluxor-proteccion-1', 'fluxor-proteccion-0', 'fluxor-proteccion-1']) {
+      partida = ponerPieza(partida, id).partida;
+      expect(partida.grupo[0].equipo.proteccion).toBe(id);
+    }
+    expect([partida.grupo[0].pv, partida.dinero]).toEqual([50, gastado]);
+    // Y quitarse vida máxima recorta la que sobra.
+    partida.grupo[0].pv = estadisticasDe(partida.grupo[0]).pvMax;
+    expect(ponerPieza(partida, 'fluxor-proteccion-0').partida.grupo[0].pv).toBe(86);
+    // Lo que no es del grupo no se pone.
+    expect(ponerPieza(partida, 'fluxor-arma-2').partida).toBe(partida);
+  });
+
+  it('una pieza encontrada no quita la que ya se eligió: espera en la bolsa', () => {
+    const partida = partidaNueva();
+    partida.dinero = 500;
+    const vestida = comprarEquipo(partida, 'fluxor-proteccion-2').partida;
+    const estado = combateGanado(vestida);
+    estado.enemigos = estado.enemigos.filter((e) => e.especie === 'archivero');
+    const r = aplicarResultadoCombate(vestida, estado, 3, () => 0);
+    expect(r.botin).toEqual(['Abrigo reforzado (Fluxor)']);
+    expect(r.partida.equipoPoseido).toContain('fluxor-proteccion-1');
+    expect(r.partida.grupo[0].equipo.proteccion).toBe('fluxor-proteccion-2');
+  });
+
+  it('el carisma rebaja la tienda, con tope', () => {
+    const partida = partidaNueva();
+    partida.dinero = 500;
+    expect([regateo(partida), precioPara(partida, 140)]).toEqual([0, 140]);
+    const seis = comprarEquipo(partida, 'fluxor-sello-1').partida;
+    expect(regateo(seis)).toBeCloseTo(0.06);
+    expect(seis.dinero - comprarEquipo(seis, 'crawly-arma-1').partida.dinero).toBe(141);
+    expect(seis.dinero - comprarObjeto(seis, 'pocion').partida.dinero).toBe(24);
+    expect(regateo(partidaANivel(40))).toBe(0.25);
+  });
+
   it('la posada restaura todo por su precio', () => {
     const partida = partidaNueva();
     partida.grupo[0].pv = 10;
@@ -345,6 +387,14 @@ describe('guardado en localStorage', () => {
     }));
     expect(cargarPartida(almacen).probados).toEqual({ archivero: ['lacre'] });
     expect(cargarPartida(almacen).expedientes).toEqual({ archivero: 2 });
+  });
+
+  it('un guardado con una pieza de otro o de otra ranura vuelve a lo inicial', () => {
+    const almacen = almacenMemoria();
+    const rara = partidaNueva();
+    rara.grupo[0].equipo.arma = 'crawly-sello-2';
+    almacen.setItem('expediente-0-partida', JSON.stringify(rara));
+    expect(cargarPartida(almacen).grupo[0].equipo.arma).toBe('fluxor-arma-0');
   });
 
   it('sin localStorage, la partida dura toda la sesión', () => {
