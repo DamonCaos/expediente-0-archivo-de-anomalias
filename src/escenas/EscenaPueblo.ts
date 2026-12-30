@@ -6,8 +6,10 @@ import {
   NPCS,
   TAM_TILE,
   TILES_SOLIDOS,
+  esSolido,
   type Npc,
 } from '../datos/brumalta';
+import { Estela, SEPARACION_FILA, colaInicial } from '../mapa/estela';
 import {
   CATALOGO_EQUIPO, OBJETOS_TIENDA, PRECIO_POSADA, almacenLocal, borrarPartida,
   cargarPartida, comprarEquipo, comprarObjeto, descansarEnPosada, estadisticasDe,
@@ -52,7 +54,7 @@ interface ItemMenuPueblo {
 export class EscenaPueblo extends Phaser.Scene {
   private lider!: Phaser.Physics.Arcade.Sprite;
   private seguidores: Phaser.GameObjects.Sprite[] = [];
-  private historial: { x: number; y: number }[] = [];
+  private estela!: Estela;
   private teclas!: Record<string, Phaser.Input.Keyboard.Key>;
   private joy = { activo: false, dx: 0, dy: 0, id: -1 };
   private interactuables: Interactuable[] = [];
@@ -118,11 +120,12 @@ export class EscenaPueblo extends Phaser.Scene {
     this.lider.setSize(10, 8).setOffset(3, 10);
     this.lider.setCollideWorldBounds(true);
     this.physics.add.collider(this.lider, capa);
-    this.seguidores = [
-      this.add.sprite(ix, iy + 14, 'pristel'),
-      this.add.sprite(ix, iy + 28, 'crawly'),
-    ];
-    this.historial = Array.from({ length: 60 }, () => ({ x: ix, y: iy }));
+    this.seguidores = [this.add.sprite(ix, iy, 'pristel'), this.add.sprite(ix, iy, 'crawly')];
+    const largoFila = SEPARACION_FILA * this.seguidores.length;
+    this.estela = new Estela({ x: ix, y: iy }, largoFila, colaInicial(
+      { x: ix, y: iy }, largoFila,
+      (x, y) => !esSolido(Math.floor(x / TAM_TILE), Math.floor(y / TAM_TILE)),
+    ));
 
     // NPCs y clave del Protocolo.
     for (const npc of NPCS) this.crearNpc(npc);
@@ -199,19 +202,17 @@ export class EscenaPueblo extends Phaser.Scene {
     if (magnitud > 0.15) {
       this.lider.setVelocity((dx / magnitud) * VELOCIDAD, (dy / magnitud) * VELOCIDAD);
       this.lider.setFlipX(dx < -0.1);
-      this.lider.y += 0; // balanceo visual abajo, sin tocar la física
       this.lider.setScale(1, 1 + Math.sin(this.tiempo / 90) * 0.05);
     } else {
       this.lider.setVelocity(0, 0);
       this.lider.setScale(1, 1);
     }
 
-    // Seguidores: reproducen el camino del líder con retraso.
-    this.historial.unshift({ x: this.lider.x, y: this.lider.y });
-    this.historial.pop();
+    // Seguidores: van por el camino del líder, a distancia fija.
+    this.estela.avanzar(this.lider.x, this.lider.y);
     this.seguidores.forEach((s, i) => {
-      const p = this.historial[(i + 1) * 16];
-      const moviendose = Math.hypot(p.x - s.x, p.y - s.y) > 1;
+      const p = this.estela.aDistancia((i + 1) * SEPARACION_FILA);
+      const moviendose = Math.hypot(p.x - s.x, p.y - s.y) > 0.1;
       s.setPosition(p.x, p.y);
       s.setScale(1, moviendose ? 1 + Math.sin(this.tiempo / 90 + i) * 0.05 : 1);
       s.setDepth(p.y);
