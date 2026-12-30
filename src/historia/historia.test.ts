@@ -8,9 +8,9 @@ import type { Casilla } from '../mapa/tipos';
 import { leerPartida, serializarPartida } from '../progreso/guardado';
 import { partidaNueva, type Partida } from '../progreso/progreso';
 import { LEVANTE_ABIERTA, PONIENTE_CERRADA, aguaBaja } from './agua';
-import { alAlcance, cosasDe, sePisa } from './cosas';
+import { alAlcance, cosasDe, horaTorre, rotulosDe, sePisa } from './cosas';
 import {
-  alLlegar, darCuerda, horaTorre, interactuar, objetivo, subirAlTren, testimonios, trasCombate, volverALaPosada, type Suceso,
+  alLlegar, darCuerda, interactuar, objetivo, subirAlTren, testimonios, trasCombate, volverALaPosada, type Suceso,
 } from './historia';
 
 /** A dónde se llega andando desde donde está el grupo. */
@@ -268,6 +268,9 @@ describe('Archivo inundado', () => {
     const abierta = seguir(anteElJefe(enArchivo('reloj', 'panadera')), 'rejilla-antesala');
     expect(abierta.mapa).toBe('recepcion');
     expect(seguir(abierta, 'rejilla-recepcion').mapa).toBe('antesala');
+    // Quien sale por ahí a dormir vuelve por ahí.
+    const descansada = volverALaPosada(anteElJefe(enArchivo('reloj', 'panadera'))).partida;
+    expect(seguir(descansada, 'archivo', 'rejilla-recepcion').mapa).toBe('antesala');
   });
 });
 
@@ -322,6 +325,7 @@ describe('desenlaces', () => {
       expect(tocar(a, id).lineas, id).not.toEqual(tocar(b, id).lineas);
     }
     expect([horaTorre(partidaNueva()), horaTorre(a), horaTorre(b)]).toEqual(['6:66', '7:07', '']);
+    expect(rotulosDe(a)).not.toEqual(rotulosDe(b));
   });
 
   it('el pan del funeral se entrega una vez, y solo si se contuvo', () => {

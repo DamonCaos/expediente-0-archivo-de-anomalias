@@ -141,6 +141,8 @@ export class Sesion {
   private pegas: Problema | null = null;
   /** No se pudo mirar qué había: puede haber una partida que no hemos visto. */
   private aCiegas = false;
+  /** Milisegundos jugados que aún no hacen un segundo. */
+  private suelto = 0;
 
   /** `abrir` da el almacén del navegador; puede fallar si está bloqueado. */
   constructor(private abrir: () => Almacen) {}
@@ -184,6 +186,15 @@ export class Sesion {
   get soloEnSesion(): boolean {
     this.leer();
     return !this.escrita || this.pegas !== null;
+  }
+
+  /** Suma tiempo jugado. Va en la partida, y llega a disco con el siguiente guardado. */
+  sumarTiempo(milisegundos: number): void {
+    this.suelto += milisegundos;
+    const segundos = Math.floor(this.suelto / 1000);
+    if (!segundos || !this.actual) return;
+    this.suelto -= segundos * 1000;
+    this.actual = { ...this.actual, segundos: this.actual.segundos + segundos };
   }
 
   guardar(partida: Partida): void {

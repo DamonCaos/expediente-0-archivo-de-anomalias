@@ -2,13 +2,15 @@
  * Lo que el grupo sabe, para «Agentes» (técnicas) y «Archivo»: expedientes de cada
  * anomalía, qué temen, el próximo poder que enseñan y las reglas del
  * Protocolo.
- * Texto puro, con tests; lo pinta EscenaPueblo.
+ * Texto puro, con tests; lo pinta MenusMapa.
  */
 import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
+import { PISTAS } from '../datos/caso';
 import { describirAfinidad } from '../datos/elementos';
 import { nombreDe, personajePorId } from '../datos/personajes';
 import { PROTOCOLOS } from '../datos/protocolos';
+import { yaEn } from '../historia/tipos';
 import { aprendido, type Aprendizaje, type Partida } from '../progreso/progreso';
 
 export interface FichaArchivo {
@@ -52,6 +54,15 @@ export function proximaTecnica(personaje: Partida['grupo'][0]): string {
   const proxima = personajePorId(personaje.id)!.aprende.find((a) => a.nivel > personaje.nivel);
   return `Nv ${personaje.nivel} · ${proxima ? `al ${proxima.nivel}, ${ACCIONES[proxima.accion].nombre}` : 'sabe todo lo que hay'}`;
 }
+
+/**
+ * El caso de Brumalta: lo averiguado y, sin destripar nada, dónde mirar lo
+ * que falta. Lo de dentro del Archivo no se anuncia hasta haber entrado.
+ */
+export const fichasCaso = (partida: Pick<Partida, 'pistas' | 'fase'>): FichaArchivo[] => PISTAS
+  .filter((p) => partida.pistas.includes(p.id) || p.testimonio || yaEn(partida, 'archivo'))
+  .map((p) => (partida.pistas.includes(p.id) ? { texto: p.titulo, detalle: p.resumen }
+    : { texto: 'Por averiguar', detalle: p.donde, pendiente: true }));
 
 export function fichasArchivo(partida: Pick<Partida, 'expedientes' | 'claves' | 'probados'>): FichaArchivo[] {
   // De lo que no tiene expediente no hay ficha que enseñar, hasta que se la hacen.

@@ -130,7 +130,7 @@ export const ANTESALA = {
   relojCallado: ['El reloj ya no marca nada. Adelante, adelante, atrás: lo tenéis apuntado.'],
   puertaCerrada: ['Detrás de la puerta, un tictac que da dos pasos y desanda uno. No abre. El reloj de la sala lleva la llave.'],
   umbral: 'Contenerlo: barra llena y vida por debajo de la marca. Eliminarlo: hasta el final. Eso no se deshace.',
-  volver: ['Volvéis por el desagüe, en silencio, hasta la plaza.'],
+  volver: ['Quitáis la tranca del desagüe y salís por la recepción, en silencio, hasta la plaza.'],
 };
 
 export const DESPUES = {

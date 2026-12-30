@@ -190,10 +190,18 @@ export const GRUPO_LAYOUT = {
   guardadaY: PANEL.y + 32 + 3 * 40 + 33,
   botonesY: PANEL.y + PANEL.alto - 24, // centro de los botones
   botonAlto: 36,
-  /** Cuatro botones: Cerrar, Agentes, Archivo y Borrar partida. */
-  botonAncho: 102,
+  /** Cinco botones: Cerrar, El caso, Agentes, Archivo y Partida. */
+  botonAncho: 80,
   botonSeparacion: 8,
 };
+
+/** «El caso»: título, objetivo y cuatro pistas por página, encima de los mismos botones. */
+export const CASO_LAYOUT = {
+  tituloY: PANEL.y + 8, objetivoY: PANEL.y + 27, bloqueY: PANEL.y + 46, bloqueAlto: 41, porPagina: 4,
+};
+
+/** La hoja del expediente final: acaba antes de la caja de diálogo y del botón. */
+export const HOJA_FINAL = { x: 28, y: 8, ancho: 424, alto: 186, margen: 14, fuente: 10 };
 
 /** ¿El contenido de Grupo termina antes de que empiecen los botones? */
 export function grupoSinSolapes(lineasPie: number): boolean {

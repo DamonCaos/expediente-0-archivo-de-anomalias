@@ -23,7 +23,7 @@ export interface Cosa extends Casilla {
   nombre: string;
   /** Lo que ofrece el aviso: «Hablar», «Leer»… */
   verbo: string;
-  /** Qué se pinta: una clave de REPARTO para los vecinos, o un mueble de src/arte/interiores.ts. */
+  /** Qué se pinta: de REPARTO, un vecino; de ESPECIES, una anomalía; si no, un objeto de src/arte/objetos.ts. */
   dibujo?: string;
   rotulo?: string;
   /** Rutina de un vecino, y lo que repite en ella. */
@@ -56,7 +56,8 @@ export const VUELTAS: Record<string, { mapa: IdMapa; casilla: Casilla }> = {
 };
 
 const anomalia = (id: string, donde: [number, number]): Cosa =>
-  cosa(id, 'anomalia', ENCUENTROS[id].nombre, 'Combatir', donde, { encuentro: id, bloquea: true, dibujo: ENCUENTROS[id].anomalias[0] });
+  cosa(id, 'anomalia', ENCUENTROS[id].nombre, 'Combatir', donde,
+    { encuentro: id, bloquea: true, dibujo: ENCUENTROS[id].anomalias[0] });
 
 const POR_MAPA: Record<IdMapa, (p: Partida) => Cosa[]> = {
   tren: (p) => {
@@ -92,7 +93,7 @@ const POR_MAPA: Record<IdMapa, (p: Partida) => Cosa[]> = {
       cosa('tienda', 'vecino', 'Tienda de Brumalta', 'Entrar', en(TIENDA), { dibujo: 'tienda', rotulo: 'TIENDA' }),
       cosa('posada', 'vecino', 'Posada de Brumalta', 'Entrar', en(POSADA), { dibujo: 'posada', rotulo: 'POSADA' }),
       ...ANOMALIAS.map((a) => cosa(a.encuentro, 'anomalia', ENCUENTROS[a.encuentro].nombre, 'Combatir', en(a),
-        { encuentro: a.encuentro, rotulo: a.rotulo })),
+        { encuentro: a.encuentro, rotulo: a.rotulo, dibujo: ENCUENTROS[a.encuentro].anomalias[0] })),
       cosa('archivo', 'puerta', 'Archivo municipal', yaEn(p, 'archivo') && !despues ? 'Entrar' : 'Mirar', en(PUERTA_ARCHIVO)),
     ];
   },
@@ -131,6 +132,22 @@ const POR_MAPA: Record<IdMapa, (p: Partida) => Cosa[]> = {
     cosa('puerta-relojero', 'puerta', 'Puerta del Relojero', 'Abrir', enLetra('antesala', 'J')),
   ],
 };
+
+/** Letreros que no son de nadie. En casillas; la hora va bajo la esfera de la torre. */
+export function rotulosDe(partida: Partida): { texto: string; x: number; y: number; tipo?: 'hora' }[] {
+  if (partida.mapa !== 'brumalta') return [];
+  const { desenlace } = partida;
+  const hora = horaTorre(partida);
+  return [
+    { texto: desenlace === 'contencion' ? 'ARCHIVO · PRECINTADO' : desenlace ? 'SIN USO' : 'ARCHIVO MUNICIPAL', x: 22, y: 16.3 },
+    { texto: 'ESTACIÓN', x: 7, y: 24.9 },
+    ...(hora ? [{ texto: hora, x: 21, y: 8 - 54 / TAM_TILE, tipo: 'hora' as const }] : []),
+  ];
+}
+
+/** Lo que marca la torre. Sin Relojero al que contener, no marca nada. */
+export const horaTorre = ({ desenlace }: Pick<Partida, 'desenlace'>): string =>
+  (desenlace === 'contencion' ? '7:07' : desenlace === 'eliminacion' ? '' : '6:66');
 
 /** Qué pista del caso da cada vecino. */
 export const pistaDe = (npc: string): string => ({ panadera: 'panadera', nino: 'dibujo' } as Record<string, string>)[npc] ?? '';

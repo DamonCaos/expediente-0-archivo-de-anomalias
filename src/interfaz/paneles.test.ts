@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CELDAS_PUEBLO, GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL,
+  CASO_LAYOUT, CELDAS_PUEBLO, GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL,
   RESULTADOS_LAYOUT, ajustarTexto, anchoEstimado, caracteresQueCaben,
   fraccionExperiencia, grupoSinSolapes, lineasResumenResultados, lineasSubidaStats,
   menuPuebloCabe, paginaMenu, partirEnLineas, resultadosSinSolapes,
@@ -13,6 +13,7 @@ import { CATALOGO_EQUIPO, piezaPorId } from '../datos/equipo';
 import { OBJETOS, objetoPorId } from '../datos/objetos';
 import { nombreDe } from '../datos/personajes';
 import { CLAVES, MAPA_BRUMALTA, NPCS, TAM_TILE } from '../datos/brumalta';
+import { PISTAS } from '../datos/caso';
 import * as GUION from '../datos/guion';
 
 describe('paneles del pueblo (playtest con capturas de Javi)', () => {
@@ -70,12 +71,22 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
     }
   });
 
-  it('los cuatro botones de Grupo caben a lo ancho', () => {
+  it('los cinco botones de Grupo caben a lo ancho', () => {
     const { botonAncho, botonSeparacion } = GRUPO_LAYOUT;
-    expect(4 * botonAncho + 3 * botonSeparacion).toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
-    for (const detalle of ['Equipo, técnicas', 'Expedientes', 'Empezar de cero']) {
+    expect(5 * botonAncho + 4 * botonSeparacion).toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
+    for (const detalle of ['Pistas', 'Equipo', 'Expedientes', 'Título']) {
       expect(anchoEstimado(detalle, 9)).toBeLessThanOrEqual(botonAncho - 12);
     }
+  });
+
+  it('en «El caso» cada pista se lee entera, y la página acaba antes de los botones', () => {
+    for (const p of PISTAS) {
+      for (const texto of [p.resumen, p.donde]) {
+        expect(ajustarTexto(texto, PANEL_CONTENIDO_ANCHO, 10, 2), p.id).not.toContain('…');
+      }
+    }
+    expect(CASO_LAYOUT.bloqueY + CASO_LAYOUT.porPagina * CASO_LAYOUT.bloqueAlto)
+      .toBeLessThanOrEqual(GRUPO_LAYOUT.botonesY - GRUPO_LAYOUT.botonAlto / 2 + 2);
   });
 
   it('la pantalla de Grupo no solapa contenido y botones', () => {

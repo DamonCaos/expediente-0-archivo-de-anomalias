@@ -60,6 +60,17 @@ const deLaVersion1 = () => {
 };
 
 describe('partida de sesión', () => {
+  it('el tiempo jugado se suma por segundos enteros y llega a disco al guardar', () => {
+    const disco = almacen();
+    const sesion = new Sesion(disco.abrir);
+    sesion.guardar(sesion.partida);
+    for (let i = 0; i < 100; i++) sesion.sumarTiempo(16.7);
+    expect(sesion.partida.segundos).toBe(1);
+    sesion.sumarTiempo(400);
+    sesion.guardar(sesion.partida);
+    expect(new Sesion(disco.abrir).partida.segundos).toBe(2);
+  });
+
   it('con el disco lleno y otra partida en él, lo comprado, lo leído y lo peleado se conservan', () => {
     const disco = almacen(serializarPartida(enBrumalta()));
     disco.estado.lleno = true;

@@ -278,9 +278,9 @@ export function darCuerda(partida: Partida, pasos: Cuerda[], gesto: Cuerda): { p
   return { pasos: [], suceso: { partida: conPista(partida, 'pauta'), nombre, lineas: [...ANTESALA.acierto, ...dibujo] } };
 }
 
-/** De la antesala a la posada, sin volver a cruzar el Archivo. */
+/** De la antesala a la posada por el desagüe, que ya queda abierto para volver. */
 export const volverALaPosada = (partida: Partida): Suceso => ({
-  partida: en(partida, 'brumalta', VUELTA_DERROTA), nombre: 'Desagüe', lineas: ANTESALA.volver, despues: { tipo: 'viaje' },
+  partida: en(conMarca(partida, 'rejilla'), 'brumalta', VUELTA_DERROTA), nombre: 'Desagüe', lineas: ANTESALA.volver, despues: { tipo: 'viaje' },
 });
 
 export const subirAlTren = (partida: Partida): Suceso => ({
@@ -304,7 +304,8 @@ export function objetivo(partida: Partida): string {
     }
     case 'archivo':
       if (mapa === 'brumalta') return 'La puerta del Archivo sigue abierta';
-      if (mapa === 'recepcion') return resueltos.includes('recepcion') ? 'Al fondo, el depósito de legajos' : 'Algo guarda el pasillo del depósito';
+      if (mapa === 'recepcion') return marcas.includes('rejilla') ? 'La rejilla del desagüe lleva a la antesala'
+        : resueltos.includes('recepcion') ? 'Al fondo, el depósito de legajos' : 'Algo guarda el pasillo del depósito';
       if (mapa === 'antesala') return pistas.includes('pauta') ? 'El Relojero, detrás de la puerta' : 'El reloj de pie da pasos. ¿Cuáles?';
       if (!aguaBaja(partida)) return 'El agua corta el paso. Hay dos compuertas';
       return resueltos.includes('deposito') ? 'La antesala, al norte del depósito' : 'Por el canal, hacia el norte';
@@ -313,7 +314,3 @@ export function objetivo(partida: Partida): string {
     default: return 'Capítulo 1 terminado';
   }
 }
-
-/** Lo que marca la torre. */
-export const horaTorre = ({ desenlace }: Pick<Partida, 'desenlace'>): string =>
-  (desenlace === 'contencion' ? '7:07' : desenlace === 'eliminacion' ? '' : '6:66');
