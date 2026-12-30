@@ -3,43 +3,45 @@
  * las claves del Protocolo. Contenido como datos, según docs/arquitectura.md,
  * para que los capítulos siguientes añadan pueblos sin tocar sistemas.
  *
- * Leyenda del mapa:
- *  . hierba   , calle/plaza   # tejado   M muro   A archivo municipal
- *  E estación  F farola       R reloj de la plaza   ~ agua/niebla (borde)
+ * Leyenda del suelo:
+ *  . hierba   , calle/plaza   ; tierra   = andén   E vías   ~ borde del bosque
+ * Lo que hay encima (casas, farolas, árboles…), en decorado.ts.
  */
+import { OCUPADAS } from './decorado';
+
 export const TAM_TILE = 16;
 
 export const MAPA_BRUMALTA: string[] = [
   '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
-  '~....#####......,......#####......#####~',
-  '~....#MMM#......,......#MMM#......#MMM#~',
-  '~....#MMM#..F...,..F...#MMM#..F...#MMM#~',
-  '~....#####......,......#####......#####~',
+  '~...............,......................~',
+  '~...............,......................~',
+  '~...............,......................~',
+  '~...............,......................~',
+  '~...............,......................~',
   '~...............,......................~',
   '~,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~',
-  '~.....,.....F.......,,,,......F.....,..~',
-  '~.....,..........,,,,R,,,,..........,..~',
+  '~.;;;;,.....;;...,,,,,,,,,,.........,..~',
+  '~.;;;;,.....;;...,,,,,,,,,,.........,..~',
   '~.....,..........,,,,,,,,,,.........,..~',
-  '~.#####.....,....,,,,,,,,,,....#####,..~',
-  '~.#MMM#.....,......,,,,......F.#MMM#,..~',
-  '~.#MMM#..F..,...................#MMM#..~',
-  '~.#####.....,....AAAAAAAAAA.....#####..~',
-  '~.....,......F...AAAAAAAAAA...F.....,..~',
-  '~.....,..........AAMMMMMMAA.........,..~',
+  '~.....,..........,,,,,,,,,,.........,..~',
+  '~.....,..........,,,,,,,,,,.........,..~',
+  '~...;.,.........................;;..,..~',
+  '~...;.,.........................;;..,..~',
+  '~...;.,.........................;;..,..~',
   '~,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,~',
-  '~......F.........,.........F...........~',
-  '~....#####.......,.......#####.........~',
-  '~....#MMM#...F...,..F....#MMM#....F....~',
-  '~....#MMM#.......,.......#MMM#.........~',
-  '~....#####.......,.......#####.........~',
   '~................,.....................~',
-  '~.EEEEEEEEEEEE...,,,,,,,,,,,,,,,,,,,,,.~',
-  '~.EEEEEEEEEEEE.........................~',
+  '~................,.;;;;;...............~',
+  '~................,.;;;;;.......;;;;;;..~',
+  '~................,.;;;;;.......;;;;;;..~',
+  '~......;.........,.........;...;;;;;;..~',
+  '~......;.........,.........;...........~',
+  '~=============,,,,,,,,,,,,,,,,,,,,,,,,.~',
+  '~EEEEEEEEEEEEE.........................~',
   '~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~',
 ];
 
-/** Tiles que bloquean el paso. */
-export const TILES_SOLIDOS = new Set(['#', 'M', 'A', 'E', 'F', 'R', '~']);
+/** Suelo por el que no se pasa. */
+export const SUELO_SOLIDO = new Set(['E', '~']);
 
 /** Posición inicial del grupo: junto a la estación, al sur del pueblo. */
 export const INICIO = { tileX: 16, tileY: 22 };
@@ -78,7 +80,6 @@ export interface Npc {
   nombre: string;
   tileX: number;
   tileY: number;
-  color: number;
   dialogo: string[];
 }
 
@@ -88,7 +89,6 @@ export const NPCS: Npc[] = [
     nombre: 'Panadera',
     tileX: 13,
     tileY: 7,
-    color: 0xd9a05b,
     dialogo: [
       'Buenos días. O tardes. Aquí ya no se sabe.',
       'Horneé para el funeral de mañana. Llevo un mes horneando para el funeral de mañana.',
@@ -100,7 +100,6 @@ export const NPCS: Npc[] = [
     nombre: 'Revisor de la estación',
     tileX: 8,
     tileY: 22,
-    color: 0x5b7fa6,
     dialogo: [
       'Billetes, por favor. El tren de las seis sesenta y seis sale a su hora.',
       'Billetes, por favor. El tren de las seis sesenta y seis sale a su hora.',
@@ -112,7 +111,6 @@ export const NPCS: Npc[] = [
     nombre: 'Niño del dibujo',
     tileX: 26,
     tileY: 9,
-    color: 0x8fbf6f,
     dialogo: [
       '¡Sois vosotros! Os dibujé ayer. Y anteayer. Siempre salís igual.',
       'En mi dibujo hay un señor con muchos relojes. Él no sale igual nunca.',
@@ -166,9 +164,9 @@ export const CLAVES: ClaveProtocolo[] = [
   },
 ];
 
-/** ¿Es sólido el tile en coordenadas de mapa? Fuera del mapa = sólido. */
+/** ¿Se choca en esta casilla, por el suelo o por lo que hay encima? Fuera del mapa, sí. */
 export function esSolido(tileX: number, tileY: number): boolean {
   const fila = MAPA_BRUMALTA[tileY];
   if (!fila || tileX < 0 || tileX >= fila.length) return true;
-  return TILES_SOLIDOS.has(fila[tileX]);
+  return SUELO_SOLIDO.has(fila[tileX]) || OCUPADAS.has(`${tileX},${tileY}`);
 }

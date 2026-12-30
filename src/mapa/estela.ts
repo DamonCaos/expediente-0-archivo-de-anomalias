@@ -10,7 +10,7 @@
 export interface Punto { x: number; y: number }
 
 /** Distancia entre un miembro del grupo y el siguiente, en píxeles. */
-export const SEPARACION_FILA = 18;
+export const SEPARACION_FILA = 22;
 /** Un punto nuevo cada tantos píxeles: basta para seguir las esquinas. */
 const PASO = 1;
 
@@ -66,7 +66,11 @@ export class Estela {
 export function colaInicial(inicio: Punto, largo: number, esLibre: (x: number, y: number) => boolean): Punto {
   for (const [dx, dy] of [[0, 1], [0, -1], [-1, 0], [1, 0]]) {
     let libre = true;
-    for (let d = 8; d <= largo && libre; d += 8) libre = esLibre(inicio.x + dx * d, inicio.y + dy * d);
+    // De ocho en ocho, y siempre el final: ahí va el último del grupo.
+    for (let d = 8; d < largo + 8 && libre; d += 8) {
+      const paso = Math.min(d, largo);
+      libre = esLibre(inicio.x + dx * paso, inicio.y + dy * paso);
+    }
     if (libre) return { x: inicio.x + dx * largo, y: inicio.y + dy * largo };
   }
   return { ...inicio };

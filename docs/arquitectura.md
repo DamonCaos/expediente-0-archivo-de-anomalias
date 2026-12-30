@@ -5,7 +5,7 @@
 - **TypeScript + Vite + Phaser 3**, esta vez Phaser de verdad desde el día uno: escenas, tilemaps, sprites y física Arcade para colisiones. Sin capas mezcladas sin declarar.
 - **Lógica de combate separada de Phaser**: `src/combate/` contiene tipos y funciones puras (sin imports de Phaser), testeables con Vitest. La escena de combate solo pinta el estado y recoge órdenes.
 - **El combate son datos**: el motor no conoce a nadie por su nombre. Acciones, objetos, equipo, elementos, estados, personajes, anomalías, protocolos y encuentros son catálogos en `src/datos/`; el motor solo sabe aplicar sus efectos.
-- **Sin assets con copyright**: gráficos generados por código o placeholders propios hasta tener arte original.
+- **Arte con permiso y por capas** (cambia el 2026-12-30; antes, solo por código): se usa la selección de *Starter Village* de `public/assets/brumalta/`, con su licencia y créditos en `public/assets/CREDITOS-ARTE.md`. Nada entra sin licencia confirmada, y no se suben packs enteros. Lo que el paquete no trae (anomalías, notas, vías, luces) se dibuja por código en `src/arte/`.
 
 ## Estructura de carpetas
 
@@ -15,7 +15,7 @@ src/main.ts           configuración de Phaser (tamaño, pixel art, escenas)
 src/escenas/          EscenaArranque, EscenaPueblo, EscenaCombate
 src/combate/          tipos, motor, combatientes y geometría del combate (puro, con tests)
 src/datos/            catálogos de combate, equipo y mapa de Brumalta
-src/arte/             dibujos provisionales de las anomalías, por código
+src/arte/             carga del pixel art, reparto de siluetas, suelo, noche y anomalías por código
 src/progreso/         niveles, equipo, economía y guardado (puro, con tests)
 src/mapa/             fila del grupo por el mapa (puro, con tests)
 src/entrada/          una pulsación, una acción; tocar fuera cierra el panel (puro, con tests)
@@ -40,6 +40,13 @@ index.html            contenedor
 `src/datos/catalogos.test.ts` comprueba que todo encaja: un nombre mal escrito falla en los tests y no jugando. Los menús del pueblo con más de seis opciones van por páginas solos (`paginaMenu()`).
 
 El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa) y `balance.test.ts` fija lo que tiene que sentirse: ignorar la regla sale peor, y con cabeza se gana. Al cambiar números de `src/datos/`, es lo primero que avisa.
+
+## El mapa y su arte
+
+- **Rejilla lógica y dibujo van por separado.** La rejilla es de 16 px (`TAM_TILE`): con ella se camina, se choca y se interactúa. El arte viene a 32 px, que es el mismo dibujo de 16 doblado, y se pinta a la mitad (`ESCALA_ARTE`), nítido y sin filtrar.
+- **El suelo** es el texto de `MAPA_BRUMALTA` (`brumalta.ts`) y se pinta una vez en un lienzo (`suelo.ts`), con los bordes de cada camino sacados de sus esquinas. **Lo que se levanta del suelo** está en `decorado.ts`: qué dibujo, en qué casilla y cuánto ocupa. De ahí salen a la vez el choque y el orden de pintado, así que no se pueden desajustar; un test comprueba que nada tapa a un vecino, una nota o una anomalía.
+- **Quién lleva qué silueta**, en `REPARTO` (`src/arte/reparto.ts`). Cambiar a Crawly de aspecto es cambiar una palabra. Las láminas son `<gesto>_<dirección>.png`, de 48×64 por fotograma (4 en reposo, 6 andando), con los pies en el mismo punto.
+- **La noche** (`noche.ts`) es un velo por encima de todo, con las luces sumadas encima y los rótulos por encima de las luces.
 
 ## Resolución interna
 

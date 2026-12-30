@@ -25,7 +25,7 @@ describe('fila del grupo', () => {
     for (let x = 1; x <= 50; x++) estela.avanzar(x, 0);
     for (let y = 1; y <= 10; y++) estela.avanzar(50, y);
     const p = estela.aDistancia(SEPARACION_FILA);
-    expect(p.x).toBeCloseTo(42);
+    expect(p.x).toBeCloseTo(50 - (SEPARACION_FILA - 10));
     expect(p.y).toBeCloseTo(0);
   });
 
@@ -34,5 +34,7 @@ describe('fila del grupo', () => {
     // Pared justo debajo: la fila sale hacia arriba.
     expect(colaInicial({ x: 50, y: 50 }, LARGO, (_x, y) => y <= 50)).toEqual({ x: 50, y: 50 - LARGO });
     expect(colaInicial({ x: 50, y: 50 }, LARGO, () => false)).toEqual({ x: 50, y: 50 });
+    // Pared justo donde caería el último: tampoco vale.
+    expect(colaInicial({ x: 50, y: 50 }, LARGO, (_x, y) => y < 50 + LARGO)).toEqual({ x: 50, y: 50 - LARGO });
   });
 });

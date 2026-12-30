@@ -35,9 +35,10 @@ Phaser se cargan con rutas tipo `assets/brumalta/pueblo/house_night_red.png`.
   no trae monstruos como tal; el espantapájaros y el cementerio están en
   `pueblo/`.
 
-Candidatos sugeridos, a decidir al integrar: Fluxor ← cazador o héroe,
-Pristel ← sacerdotisa, Crawly ← bruja del bosque; NPCs: posadero, aldeana
-(panadera), niño, anciano (revisor), mercader.
+Reparto actual, provisional (`src/arte/reparto.ts`): Fluxor ← cazador,
+Pristel ← sacerdotisa, Crawly ← anciano; panadera ← aldeana, revisor ←
+mercader con tinte azul, niño ← niño, tienda ← mercader, posada ← posadero.
+La capilla hace de torre del reloj y el mausoleo, de Archivo municipal.
 
 ## Fuera del repo por licencia
 

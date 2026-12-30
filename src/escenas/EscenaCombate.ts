@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { ESCALA_ARTE } from '../arte/cargar';
+import { claveTira } from '../arte/reparto';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { crearAnomalias } from '../combate/combatientes';
 import {
@@ -138,7 +140,6 @@ export class EscenaCombate extends Phaser.Scene {
     this.terminado = false;
     this.avanceMensaje = null;
     this.avanceResultados = null;
-    this.generarTexturas();
     this.repintarPanel = null;
     this.resaltado = '';
     this.montar();
@@ -253,7 +254,9 @@ export class EscenaCombate extends Phaser.Scene {
     this.estado.grupo.forEach((p, i) => {
       const c = this.add.container(grupo[i].x, grupo[i].y).setScale(escala);
       const sombra = this.add.ellipse(0, 20, 30, 8, 0x000000, 0.35);
-      const sprite = this.add.sprite(0, 0, p.id).setScale(2.3).setFlipX(true);
+      // De cara a las anomalías: enfrente si es apaisado, arriba si es de pie.
+      const sprite = this.add.sprite(0, -8, claveTira(p.id, 'idle', this.puestos.mira))
+        .play(claveTira(p.id, 'idle', this.puestos.mira));
       const nombre = this.add.text(0, 30, p.nombre, { ...FUENTE, fontSize: '9px' }).setOrigin(0.5);
       c.add([sombra, sprite, nombre]);
       this.sprites.set(p.id, c);
@@ -798,7 +801,7 @@ export class EscenaCombate extends Phaser.Scene {
     aplicado.detalleGrupo.forEach((detalle, i) => {
       const y = L.filaY + i * L.filaAlto;
       const subio = detalle.nivelDespues > detalle.nivelAntes;
-      this.add.sprite(40, y + 13, detalle.id).setScale(1.6).setDepth(D + 2);
+      this.add.sprite(40, y + 13, claveTira(detalle.id, 'idle', 'down')).setScale(ESCALA_ARTE).setDepth(D + 2);
       const nivelTexto = subio
         ? `${detalle.nombre}  Nv ${detalle.nivelAntes} → ${detalle.nivelDespues}  ¡SUBE DE NIVEL!`
         : `${detalle.nombre}  Nv ${detalle.nivelDespues}`;
@@ -875,23 +878,5 @@ export class EscenaCombate extends Phaser.Scene {
   private volverAlPueblo(): void {
     const { vuelta, vueltaDerrota } = this.datos;
     this.scene.start('pueblo', this.estado.resultado === 'derrota' ? vueltaDerrota : vuelta);
-  }
-
-  private generarTexturas(): void {
-    const personajes: [string, number, number][] = [
-      ['fluxor', 0x3f6ea5, 0x1c2733],
-      ['pristel', 0xb5d3c8, 0x5a4a6e],
-      ['crawly', 0x2e2438, 0x120e18],
-    ];
-    for (const [clave, ropa, pelo] of personajes) {
-      if (this.textures.exists(clave)) continue;
-      const g = this.make.graphics({ x: 0, y: 0 }, false);
-      g.fillStyle(ropa); g.fillRect(3, 8, 10, 8);
-      g.fillStyle(0xe0b48f); g.fillRect(4, 2, 8, 7);
-      g.fillStyle(pelo); g.fillRect(4, 1, 8, 3);
-      g.fillStyle(0x14100c); g.fillRect(5, 6, 2, 2); g.fillRect(9, 6, 2, 2);
-      g.generateTexture(clave, 16, 19);
-      g.destroy();
-    }
   }
 }

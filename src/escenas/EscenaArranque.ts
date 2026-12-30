@@ -1,11 +1,12 @@
 import Phaser from 'phaser';
 import { entrarPantallaCompleta, esTactil } from '../interfaz/pantalla';
 import { almacenLocal, cargarPartida } from '../progreso/progreso';
+import { cargarArte, crearAnimaciones } from '../arte/cargar';
 import { alCambiarTamano } from './vistaEscena';
 
 /**
  * Escena de arranque (hito 1): título y aviso honesto de estado.
- * Los gráficos son generados por código, sin assets externos.
+ * Carga el arte del pueblo; el título sigue dibujado por código.
  * En el hito 2, «pulsa para empezar» pasará a la escena del pueblo.
  */
 export class EscenaArranque extends Phaser.Scene {
@@ -13,7 +14,17 @@ export class EscenaArranque extends Phaser.Scene {
     super('arranque');
   }
 
+  preload(): void {
+    const aviso = this.add.text(Math.floor(this.scale.width / 2), Math.floor(this.scale.height / 2), '', {
+      fontFamily: 'monospace', fontSize: '11px', color: '#9aa5b5',
+    }).setOrigin(0.5);
+    this.load.on('progress', (parte: number) => aviso.setText(`Abriendo el expediente… ${Math.round(parte * 100)} %`));
+    this.load.once('complete', () => aviso.destroy());
+    cargarArte(this);
+  }
+
   create(): void {
+    crearAnimaciones(this);
     const width = Math.floor(this.scale.width);
     const height = Math.floor(this.scale.height);
     // Al girar el móvil cambia el tamaño: se vuelve a pintar entera.
@@ -58,12 +69,16 @@ export class EscenaArranque extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    this.add.text(width / 2, height - 11, 'Arte del pueblo: TheTogi (Starter Village)', {
+      fontFamily: 'monospace', fontSize: '8px', color: '#6e7686',
+    }).setOrigin(0.5);
+
     const partida = cargarPartida(almacenLocal());
     const hayPartida = partida.combatesGanados > 0 || partida.grupo.some((p) => p.nivel > 1);
     const aviso = this.add
       .text(width / 2, height - 60, hayPartida
         ? `Partida guardada: grupo nivel ${partida.grupo.map((p) => p.nivel).join('/')}.\nPulsa para seguir en Brumalta`
-        : 'Brumalta caminable, combate y progresión (placeholder).\nPulsa para entrar en el pueblo', {
+        : 'Demo en obras: Brumalta, combate y progresión.\nPulsa para entrar en el pueblo', {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: '#e8e3d3',

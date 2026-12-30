@@ -86,6 +86,8 @@ export interface PuestosCombate {
   anomalias: { x: number; y: number }[];
   grupo: { x: number; y: number }[];
   escala: number;
+  /** Hacia dónde mira el grupo para tener delante a las anomalías. */
+  mira: 'left' | 'up';
   /** Donde acaba el cielo y empieza el suelo. */
   horizonte: number;
 }
@@ -105,6 +107,7 @@ export function puestosCombate(g: GeometriaCombate, anomalias: number): PuestosC
       anomalias: reparto(anomalias, campo.arr + altoCampo * 0.34, anomalias > 2 ? 110 : 40),
       grupo: reparto(3, campo.arr + altoCampo * 0.8, 24),
       escala: 1.6,
+      mira: 'up',
       horizonte: Math.round(campo.arr + altoCampo * 0.5),
     };
   }
@@ -120,9 +123,10 @@ export function puestosCombate(g: GeometriaCombate, anomalias: number): PuestosC
   };
   return {
     anomalias: disenoAnomalias().map((p) => ({ x: x(p.x), y: y(p.y) })),
-    // En zigzag, para que se lean los nombres.
-    grupo: [{ x: 416, y: 52 }, { x: 350, y: 86 }, { x: 416, y: 120 }].map((p) => ({ x: x(p.x), y: y(p.y) })),
+    // En diagonal: nadie tapa a nadie y se leen los nombres.
+    grupo: [{ x: 436, y: 64 }, { x: 382, y: 88 }, { x: 328, y: 112 }].map((p) => ({ x: x(p.x), y: y(p.y) })),
     escala: 1,
+    mira: 'left',
     horizonte: campo.aba - 22,
   };
 }

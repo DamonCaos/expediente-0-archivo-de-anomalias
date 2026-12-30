@@ -1,8 +1,14 @@
 import Phaser from 'phaser';
 import {
   ANOMALIAS, CLAVES, INICIO, MAPA_BRUMALTA, NPCS, POSADA, RADIO_INTERACCION, TAM_TILE,
-  TIENDA, TILES_SOLIDOS, VUELTA_DERROTA, esSolido, type Casilla, type Npc,
+  TIENDA, VUELTA_DERROTA, esSolido, type Casilla, type Npc,
 } from '../datos/brumalta';
+import { DECORADO, DIBUJOS } from '../datos/decorado';
+import { ESCALA_ARTE, animar, vestir } from '../arte/cargar';
+import { COLOR_FONDO, PROFUNDIDAD_ROTULO, pintarNoche, ponerLuz } from '../arte/noche';
+import { claveTira } from '../arte/reparto';
+import { pintarSuelo } from '../arte/suelo';
+import { direccionDe, type Direccion } from '../mapa/direccion';
 import { ENCUENTROS } from '../datos/encuentros';
 import { OBJETOS } from '../datos/objetos';
 import { nombreDe } from '../datos/personajes';
@@ -29,16 +35,15 @@ import { limitesCamara, zoomMapa, type Vista } from '../interfaz/vista';
 
 /**
  * Hito 2 (+ adelanto del 3): Brumalta caminable.
- * Mapa por tiles generado por código, grupo en fila (Fluxor, Pristel,
- * Crawly), colisiones Arcade, cámara que sigue, teclado + joystick
- * táctil, 3 NPCs con diálogo, las claves del Protocolo y las anomalías.
- * Arte placeholder generado por código; sin mazmorra aún.
+ * Mapa por casillas con el arte de Starter Village (src/arte), grupo en
+ * fila (Fluxor, Pristel, Crawly), colisiones Arcade, cámara que sigue,
+ * teclado + joystick táctil, 3 NPCs con diálogo, las claves del Protocolo y
+ * las anomalías. Sin mazmorra aún.
  */
 
 const VELOCIDAD = 78;
-const TILES: Record<string, number> = {
-  '.': 0, ',': 1, '#': 2, M: 3, A: 4, E: 5, F: 6, R: 7, '~': 8,
-};
+const SEGUIDORES = ['pristel', 'crawly'];
+const GRUPO_MAPA = ['fluxor', ...SEGUIDORES];
 
 interface Interactuable {
   x: number;
@@ -67,7 +72,10 @@ interface ItemMenuPueblo {
 export class EscenaPueblo extends Phaser.Scene {
   private lider!: Phaser.Physics.Arcade.Sprite;
   private seguidores: Phaser.GameObjects.Sprite[] = [];
+  /** Hacia dónde mira cada uno: el líder y los que le siguen. */
+  private miradas: Direccion[] = ['down', 'down', 'down'];
   private estela!: Estela;
+  private farol!: Phaser.GameObjects.Image;
   private teclas!: Record<string, Phaser.Input.Keyboard.Key>;
   private joy = { activo: false, dx: 0, dy: 0, id: -1 };
   private interactuables: Interactuable[] = [];
@@ -81,7 +89,6 @@ export class EscenaPueblo extends Phaser.Scene {
   private camaraInterfaz!: Phaser.Cameras.Scene2D.Camera;
   /** Lo que va pegado a un borde: se recoloca al cambiar la pantalla. */
   private anclados: { objeto: Phaser.GameObjects.Components.Transform; x: (v: Vista) => number; y: (v: Vista) => number }[] = [];
-  private tiempo = 0;
   private spawn = INICIO;
   private partida: Partida = cargarPartida(almacenLocal());
   private menuAbierto = false;
@@ -117,29 +124,39 @@ export class EscenaPueblo extends Phaser.Scene {
     this.generarTexturas();
     const alto = MAPA_BRUMALTA.length;
     const ancho = MAPA_BRUMALTA[0].length;
-    const datos = MAPA_BRUMALTA.map((fila) => [...fila].map((c) => TILES[c] ?? 0));
+    this.pintarPueblo(ancho * TAM_TILE, alto * TAM_TILE);
+    // Se choca con una rejilla que no se ve: el dibujo va por su cuenta.
+    const datos = MAPA_BRUMALTA.map((fila, y) => [...fila].map((_, x) => (esSolido(x, y) ? 1 : 0)));
     const mapa = this.make.tilemap({ data: datos, tileWidth: TAM_TILE, tileHeight: TAM_TILE });
-    const tileset = mapa.addTilesetImage('tiles', 'tiles', TAM_TILE, TAM_TILE)!;
-    const capa = mapa.createLayer(0, tileset, 0, 0)!;
-    capa.setCollision([...TILES_SOLIDOS].map((c) => TILES[c]));
+    const capa = mapa.createLayer(0, mapa.addTilesetImage('suelo-piezas')!, 0, 0)!.setVisible(false);
+    capa.setCollision(1);
 
     // Rótulos de lugares clave.
-    this.rotulo(22 * TAM_TILE, 12.4 * TAM_TILE, 'ARCHIVO MUNICIPAL');
-    this.rotulo(7 * TAM_TILE, 23.4 * TAM_TILE, 'ESTACIÓN');
+    this.rotulo(22 * TAM_TILE, 16 * TAM_TILE + 5, 'ARCHIVO MUNICIPAL');
+    this.rotulo(7 * TAM_TILE, 24.9 * TAM_TILE, 'ESTACIÓN');
+    // La hora imposible, justo bajo la esfera de la torre.
     this.add
-      .text(22.5 * TAM_TILE, 8 * TAM_TILE - 14, '6:66', {
-        fontFamily: 'monospace', fontSize: '9px', color: '#ffc46b',
+      .text(21 * TAM_TILE, 8 * TAM_TILE - 54, '6:66', {
+        fontFamily: 'monospace', fontSize: '10px', fontStyle: 'bold', color: '#ffd98a',
+        backgroundColor: '#0b0e14cc', padding: { x: 2, y: 0 },
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5).setDepth(PROFUNDIDAD_ROTULO);
 
     // Grupo: Fluxor lidera; Pristel y Crawly siguen en fila.
     const ix = this.spawn.tileX * TAM_TILE + 8;
     const iy = this.spawn.tileY * TAM_TILE + 8;
-    this.lider = this.physics.add.sprite(ix, iy, 'fluxor');
-    this.lider.setSize(10, 8).setOffset(3, 10);
+    this.lider = this.physics.add.sprite(ix, iy, claveTira('fluxor', 'idle', 'down'));
+    vestir(this.lider, 'fluxor', 'down');
+    this.miradas = ['down', 'down', 'down'];
+    // Solo chocan los pies: 10×8 en el mapa, el doble en la lámina.
+    this.lider.setSize(20, 16).setOffset(14, 45);
     this.lider.setCollideWorldBounds(true);
     this.physics.add.collider(this.lider, capa);
-    this.seguidores = [this.add.sprite(ix, iy, 'pristel'), this.add.sprite(ix, iy, 'crawly')];
+    this.seguidores = SEGUIDORES.map((id) => {
+      const sprite = this.add.sprite(ix, iy, claveTira(id, 'idle', 'down'));
+      vestir(sprite, id, 'down');
+      return sprite;
+    });
     const largoFila = SEPARACION_FILA * this.seguidores.length;
     this.estela = new Estela({ x: ix, y: iy }, largoFila, colaInicial(
       { x: ix, y: iy }, largoFila,
@@ -157,10 +174,10 @@ export class EscenaPueblo extends Phaser.Scene {
     }
 
     // Tienda y posada de Brumalta (economía clásica del prototipo).
-    this.crearServicio(TIENDA.tileX, TIENDA.tileY, 'npc-tienda', 0xc9a86a, 'TIENDA', {
+    this.crearServicio(TIENDA.tileX, TIENDA.tileY, 'tienda', 'TIENDA', {
       nombre: 'Tienda de Brumalta', lineas: [], tienda: true,
     });
-    this.crearServicio(POSADA.tileX, POSADA.tileY, 'npc-posada', 0x8a6ea5, 'POSADA', {
+    this.crearServicio(POSADA.tileX, POSADA.tileY, 'posada', 'POSADA', {
       nombre: 'Posada de Brumalta', lineas: [], posada: true,
     });
 
@@ -176,10 +193,15 @@ export class EscenaPueblo extends Phaser.Scene {
 
     // Cámara y mundo.
     this.physics.world.setBounds(0, 0, ancho * TAM_TILE, alto * TAM_TILE);
-    this.cameras.main.setBackgroundColor('#141a26');
-    // Niebla más allá del borde, para pantallas mayores que el pueblo.
-    this.add.tileSprite(ancho * TAM_TILE / 2, alto * TAM_TILE / 2, 3 * ancho * TAM_TILE, 5 * alto * TAM_TILE,
-      'tiles-niebla').setDepth(-1);
+    this.cameras.main.setBackgroundColor(COLOR_FONDO);
+    pintarNoche(this, ancho * TAM_TILE, alto * TAM_TILE, TAM_TILE);
+    // De noche, lo que importa brilla: las anomalías, las notas y el farol del grupo.
+    for (const a of ANOMALIAS) {
+      const luz = ponerLuz(this, a.tileX * TAM_TILE + 8, a.tileY * TAM_TILE + 8, 30, 0.85, 0xb070ff);
+      this.tweens.add({ targets: luz, alpha: 0.5, duration: 650, yoyo: true, repeat: -1 });
+    }
+    for (const c of CLAVES) ponerLuz(this, c.tileX * TAM_TILE + 8, c.tileY * TAM_TILE + 6, 16, 0.6);
+    this.farol = ponerLuz(this, ix, iy, 46, 0.38);
 
     this.camaraInterfaz = this.cameras.add(0, 0, this.scale.width, this.scale.height);
     this.camaraInterfaz.ignore(this.children.list);
@@ -254,10 +276,10 @@ export class EscenaPueblo extends Phaser.Scene {
     fondo.on('pointerup', () => { if (!this.dialogo && !this.menuAbierto) void alternarPantallaCompleta(); });
   }
 
-  update(_t: number, delta: number): void {
-    this.tiempo += delta;
+  update(): void {
     if (this.dialogo || this.menuAbierto) {
       this.lider.setVelocity(0, 0);
+      [this.lider, ...this.seguidores].forEach((s, i) => animar(s, GRUPO_MAPA[i], 'idle', this.miradas[i]));
       return;
     }
     let dx = 0;
@@ -274,23 +296,26 @@ export class EscenaPueblo extends Phaser.Scene {
     const magnitud = Math.hypot(dx, dy);
     if (magnitud > 0.15) {
       this.lider.setVelocity((dx / magnitud) * VELOCIDAD, (dy / magnitud) * VELOCIDAD);
-      this.lider.setFlipX(dx < -0.1);
-      this.lider.setScale(1, 1 + Math.sin(this.tiempo / 90) * 0.05);
+      this.miradas[0] = direccionDe(dx, dy, this.miradas[0]);
+      animar(this.lider, 'fluxor', 'walk', this.miradas[0]);
     } else {
       this.lider.setVelocity(0, 0);
-      this.lider.setScale(1, 1);
+      animar(this.lider, 'fluxor', 'idle', this.miradas[0]);
     }
 
     // Seguidores: van por el camino del líder, a distancia fija.
     this.estela.avanzar(this.lider.x, this.lider.y);
     this.seguidores.forEach((s, i) => {
       const p = this.estela.aDistancia((i + 1) * SEPARACION_FILA);
-      const moviendose = Math.hypot(p.x - s.x, p.y - s.y) > 0.1;
+      const [mx, my] = [p.x - s.x, p.y - s.y];
+      const moviendose = Math.hypot(mx, my) > 0.1;
+      if (moviendose) this.miradas[i + 1] = direccionDe(mx, my, this.miradas[i + 1]);
+      animar(s, SEGUIDORES[i], moviendose ? 'walk' : 'idle', this.miradas[i + 1]);
       s.setPosition(p.x, p.y);
-      s.setScale(1, moviendose ? 1 + Math.sin(this.tiempo / 90 + i) * 0.05 : 1);
       s.setDepth(p.y);
     });
     this.lider.setDepth(this.lider.y);
+    this.farol.setPosition(this.lider.x, this.lider.y - 6);
 
     const cercano = this.interactuableCercano();
     // Abajo, entre el joystick y el botón E: arriba tapaba el dinero.
@@ -476,15 +501,13 @@ export class EscenaPueblo extends Phaser.Scene {
   }
 
   private crearServicio(
-    tileX: number, tileY: number, clave: string, color: number, rotulo: string,
+    tileX: number, tileY: number, quien: string, rotulo: string,
     datos: Omit<Interactuable, 'x' | 'y'>,
   ): void {
     const x = tileX * TAM_TILE + 8;
     const y = tileY * TAM_TILE + 8;
-    if (!this.textures.exists(clave)) this.generarPersonaje(clave, color, 0x2a2f3a);
-    const sprite = this.add.sprite(x, y, clave).setDepth(y);
-    this.tweens.add({ targets: sprite, y: y - 1.5, duration: 900, yoyo: true, repeat: -1 });
-    this.rotulo(x, y - 18, rotulo);
+    vestir(this.add.sprite(x, y, claveTira(quien, 'idle', 'down')).setDepth(y), quien, 'down');
+    this.rotulo(x, y - 28, rotulo);
     this.interactuables.push({ x, y, ...datos });
   }
 
@@ -854,10 +877,7 @@ export class EscenaPueblo extends Phaser.Scene {
   private crearNpc(npc: Npc): void {
     const x = npc.tileX * TAM_TILE + 8;
     const y = npc.tileY * TAM_TILE + 8;
-    const clave = `npc-${npc.id}`;
-    if (!this.textures.exists(clave)) this.generarPersonaje(clave, npc.color, 0x2a2f3a);
-    const sprite = this.add.sprite(x, y, clave).setDepth(y);
-    this.tweens.add({ targets: sprite, y: y - 1.5, duration: 900, yoyo: true, repeat: -1 });
+    vestir(this.add.sprite(x, y, claveTira(npc.id, 'idle', 'down')).setDepth(y), npc.id, 'down');
     this.interactuables.push({ x, y, nombre: npc.nombre, lineas: npc.dialogo });
   }
 
@@ -865,62 +885,12 @@ export class EscenaPueblo extends Phaser.Scene {
     this.add.text(x, y, texto, {
       fontFamily: 'monospace', fontSize: '8px', color: '#e8e3d3',
       backgroundColor: '#0b0e14aa', padding: { x: 3, y: 1 },
-    }).setOrigin(0.5).setDepth(5);
+    }).setOrigin(0.5).setDepth(PROFUNDIDAD_ROTULO);
   }
 
-  /** Texturas placeholder generadas por código, sin assets externos. */
+  /** Lo que el paquete de arte no trae: la nota y la anomalía. */
   private generarTexturas(): void {
-    if (this.textures.exists('tiles')) return;
-    const g = this.make.graphics({ x: 0, y: 0 }, false);
-    const tile = (indice: number, pintar: (x: number) => void) => pintar(indice * TAM_TILE);
-    // 0 hierba
-    tile(0, (x) => { g.fillStyle(0x27351f); g.fillRect(x, 0, 16, 16);
-      g.fillStyle(0x31452a); g.fillRect(x + 3, 4, 2, 3); g.fillRect(x + 10, 10, 2, 3); });
-    // 1 calle/plaza
-    tile(1, (x) => { g.fillStyle(0x4a4238); g.fillRect(x, 0, 16, 16);
-      g.fillStyle(0x574c40); g.fillRect(x, 0, 7, 7); g.fillRect(x + 8, 8, 7, 7); });
-    // 2 tejado
-    tile(2, (x) => { g.fillStyle(0x5a2e2e); g.fillRect(x, 0, 16, 16);
-      g.fillStyle(0x6e3a34); g.fillRect(x, 3, 16, 2); g.fillRect(x, 9, 16, 2); });
-    // 3 muro con ventana
-    tile(3, (x) => { g.fillStyle(0x8a7a63); g.fillRect(x, 0, 16, 16);
-      g.fillStyle(0xffc46b); g.fillRect(x + 5, 5, 6, 6);
-      g.fillStyle(0x6e604e); g.fillRect(x, 14, 16, 2); });
-    // 4 archivo municipal
-    tile(4, (x) => { g.fillStyle(0x3a3f52); g.fillRect(x, 0, 16, 16);
-      g.fillStyle(0xc9a86a); g.fillRect(x + 2, 2, 12, 2);
-      g.fillStyle(0x232838); g.fillRect(x + 6, 7, 4, 9); });
-    // 5 estación
-    tile(5, (x) => { g.fillStyle(0x3d3630); g.fillRect(x, 0, 16, 16);
-      g.fillStyle(0x2a2521); g.fillRect(x, 6, 16, 3);
-      g.fillStyle(0x9aa5b5); g.fillRect(x, 5, 16, 1); g.fillRect(x, 10, 16, 1); });
-    // 6 farola de gas
-    tile(6, (x) => { g.fillStyle(0x27351f); g.fillRect(x, 0, 16, 16);
-      g.fillStyle(0xffc46b, 0.25); g.fillCircle(x + 8, 5, 7);
-      g.fillStyle(0x1c1f26); g.fillRect(x + 7, 5, 2, 11);
-      g.fillStyle(0xffc46b); g.fillCircle(x + 8, 4, 3); });
-    // 7 reloj de la plaza
-    tile(7, (x) => { g.fillStyle(0x4a4238); g.fillRect(x, 0, 16, 16);
-      g.fillStyle(0x232838); g.fillRect(x + 6, 4, 4, 12);
-      g.fillStyle(0xe8e3d3); g.fillCircle(x + 8, 5, 5);
-      g.fillStyle(0x0b0e14); g.fillRect(x + 7, 2, 2, 4); });
-    // 8 borde: niebla
-    tile(8, (x) => { g.fillStyle(0x141a26); g.fillRect(x, 0, 16, 16);
-      g.fillStyle(0x1e2739); g.fillRect(x + 2, 6, 12, 3); g.fillRect(x + 5, 11, 9, 3); });
-    g.generateTexture('tiles', 9 * TAM_TILE, TAM_TILE);
-    g.destroy();
-
-    // La misma niebla suelta, para rellenar más allá del mapa.
-    const b = this.make.graphics({ x: 0, y: 0 }, false);
-    b.fillStyle(0x141a26); b.fillRect(0, 0, 16, 16);
-    b.fillStyle(0x1e2739); b.fillRect(2, 6, 12, 3); b.fillRect(5, 11, 9, 3);
-    b.generateTexture('tiles-niebla', TAM_TILE, TAM_TILE);
-    b.destroy();
-
-    this.generarPersonaje('fluxor', 0x3f6ea5, 0x1c2733);
-    this.generarPersonaje('pristel', 0xb5d3c8, 0x5a4a6e);
-    this.generarPersonaje('crawly', 0x2e2438, 0x120e18);
-
+    if (this.textures.exists('nota')) return;
     const n = this.make.graphics({ x: 0, y: 0 }, false);
     n.fillStyle(0xe8e3d3); n.fillRect(2, 1, 10, 13);
     n.fillStyle(0xc9a86a); n.fillRect(4, 4, 6, 1); n.fillRect(4, 7, 6, 1); n.fillRect(4, 10, 4, 1);
@@ -936,14 +906,22 @@ export class EscenaPueblo extends Phaser.Scene {
     a.destroy();
   }
 
-  private generarPersonaje(clave: string, ropa: number, pelo: number): void {
-    const g = this.make.graphics({ x: 0, y: 0 }, false);
-    g.fillStyle(0x000000, 0.3); g.fillEllipse(8, 17, 12, 4);
-    g.fillStyle(ropa); g.fillRect(3, 8, 10, 8);
-    g.fillStyle(0xe0b48f); g.fillRect(4, 2, 8, 7);
-    g.fillStyle(pelo); g.fillRect(4, 1, 8, 3);
-    g.fillStyle(0x14100c); g.fillRect(5, 6, 2, 2); g.fillRect(9, 6, 2, 2);
-    g.generateTexture(clave, 16, 19);
-    g.destroy();
+  /** El suelo, en un solo lienzo; encima, casas y objetos ordenados por su base. */
+  private pintarPueblo(ancho: number, alto: number): void {
+    if (!this.textures.exists('suelo')) {
+      const lienzo = this.textures.createCanvas('suelo', ancho, alto)!;
+      const piezas = this.textures.get('suelo-piezas').getSourceImage() as HTMLImageElement;
+      pintarSuelo(lienzo.getContext(), piezas, MAPA_BRUMALTA, TAM_TILE);
+      lienzo.refresh();
+    }
+    this.add.image(0, 0, 'suelo').setOrigin(0).setDepth(-1);
+    for (const [dibujo, tileX, tileY] of DECORADO) {
+      const { huella, fotogramas } = DIBUJOS[dibujo];
+      const base = (tileY + 1) * TAM_TILE;
+      // Dos píxeles más abajo: lo que ocupa la sombra que ya trae el dibujo.
+      const objeto = this.add.sprite((tileX + huella[0] / 2) * TAM_TILE, base + 2, dibujo)
+        .setOrigin(0.5, 1).setScale(ESCALA_ARTE).setDepth(base - 2);
+      if (fotogramas) objeto.play({ key: dibujo, startFrame: (tileX + tileY) % fotogramas });
+    }
   }
 }

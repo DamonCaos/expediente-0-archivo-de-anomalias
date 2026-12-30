@@ -18,7 +18,8 @@ RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) con terror buroc
 - 📺 **Pantalla completa y adaptable (2026-12-30):** el juego ocupa toda la pantalla en móvil, tableta y PC, también al girar en mitad de un combate. Pide pantalla completa al empezar en el móvil; en PC, tecla F.
 - 🗂️ **La estrategia (2026-12-30):** el Protocolo empieza oculto y hay que descubrirlo; para contener, primero debilitar; romper la regla vacía la Contención y trae represalia. Contener da expedientes que enseñan poderes; eliminar, dinero y equipo. Tres anomalías en Brumalta, cada una con su regla y su nota. Detalle en `docs/diseno.md` §4.
 - 🧪 **La progresión (2026-12-30):** cada anomalía teme un elemento y resiste otro, hay estados (veneno, ceguera, mudez y en trámite), cada nivel del 2 al 7 enseña una técnica y el equipo obliga a elegir entre dos mejoras por ranura. Todo en Grupo › Agentes. Detalle en `docs/diseno.md` §4 y §7.
-- ❌ Aún sin mazmorra ni balance final: hito 5 y cierre del hito 4. Arte placeholder generado por código, sin assets externos.
+- ❌ Aún sin mazmorra ni balance final: hito 5 y cierre del hito 4. Las anomalías siguen siendo dibujos provisionales por código.
+- 🎨 **Brumalta con pixel art (2026-12-30):** el pueblo, los vecinos y el grupo usan una selección de *Starter Village*, de TheTogi (créditos y licencia en `public/assets/CREDITOS-ARTE.md`): casas y faroles nocturnos, niebla, marcha en cuatro direcciones. El reparto de siluetas es **provisional** y se cambia en `src/arte/reparto.ts`.
 - 🌐 Demo pública en GitHub Pages con despliegue automático desde `main` (workflow incluido): https://damoncaos.github.io/expediente-0-archivo-de-anomalias/
 
 ## Cómo ejecutar en local
@@ -40,7 +41,7 @@ src/main.ts      configuración de Phaser y arranque
 src/escenas/     escenas de Phaser (arranque, pueblo, combate)
 src/datos/       contenido como datos puros (mapa, NPCs, acciones, anomalías, protocolos, encuentros)
 src/combate/     motor de combate puro, sin Phaser, testeable
-src/arte/        dibujos provisionales por código
+src/arte/        carga del pixel art, suelo, noche, reparto de siluetas y dibujos por código
 src/mapa/        fila del grupo por el mapa (puro, con tests)
 src/entrada/     teclado: una pulsación, una acción (puro, con tests)
 src/progreso/    niveles, equipo, economía y guardado (puro, con tests)
@@ -63,10 +64,10 @@ Detalle y criterio de «hecho» de cada hito en `docs/hoja-de-ruta.md`.
 
 Proyecto personal de Javi (DamonCaos), desarrollado en abierto, commit a commit.
 
-## Assets de arte disponibles (sin integrar aún)
+## Arte
 
-En `public/assets/brumalta/` hay una selección curada del pack Starter Village
-(TheTogi, ver `public/assets/CREDITOS-ARTE.md`): pueblo nocturno, personajes
-en cuatro direcciones y enemigos, lista para rehacer Brumalta con tinte oscuro
-y niebla. Aún **no** está integrada en las escenas; el arte actual sigue siendo
-placeholder por código. No subir packs enteros al repo.
+El pueblo y los personajes usan una selección de *Starter Village*, de
+**TheTogi** (https://thetogi.itch.io/starter-village-top-down-rpg-pack). El
+arte **no** está cubierto por la licencia del código y no puede sacarse de
+aquí para compartirse suelto; condiciones y detalle en
+`public/assets/CREDITOS-ARTE.md`. No subir packs enteros al repo.

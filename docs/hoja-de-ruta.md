@@ -42,6 +42,8 @@ Escena de combate: grupo de tres contra una anomalía, menú clásico completo (
 
 **La progresión (2026-12-30, punto 4 del plan aprobado por Javi):** elementos y estados, una técnica nueva por nivel del 2 al 7, dos mejoras por ranura entre las que elegir y el carisma como regateo. Se ve en Grupo › Agentes. Detalle en `docs/diseno.md` §4 y §7.
 
+**Brumalta con pixel art (2026-12-30):** pueblo rehecho con *Starter Village* sobre las mismas posiciones de vecinos, notas y anomalías; grupo y vecinos con reposo y marcha en cuatro direcciones, también en combate y en resultados. El reparto de siluetas es provisional (Crawly, el anciano; Fluxor, el cazador; Pristel, la sacerdotisa) y se cambia en `src/arte/reparto.ts`.
+
 **Pendiente de validar por Javi jugando:** el umbral del 35 %, la dureza de la represalia, el 40 % de paga al contener (quien solo contiene casi no compra equipo), los expedientes que pide cada poder, lo que cuesta caer, y qué técnica y qué equipo le toca a cada personaje.
 
 ## Hito 5 — Archivo inundado y el Relojero
