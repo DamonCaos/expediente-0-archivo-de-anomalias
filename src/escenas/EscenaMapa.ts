@@ -521,6 +521,8 @@ export class EscenaMapa extends Phaser.Scene {
     switch (d.tipo) {
       case 'viaje': this.cambiarDeSitio(() => this.scene.restart()); break;
       case 'combate': {
+        // Si se recarga en plena pelea, se vuelve aquí y no unos pasos atrás.
+        this.apuntarSitio();
         const datos: DatosCombate = { encuentro: d.encuentro };
         this.scene.start('combate', datos);
         break;
