@@ -51,7 +51,7 @@ export class EscenaArranque extends Phaser.Scene {
       .setOrigin(0.5);
 
     const aviso = this.add
-      .text(width / 2, height - 60, 'Hito 1: diseño y base. Aún no jugable.\nPulsa para empezar (próximamente: Brumalta)', {
+      .text(width / 2, height - 60, 'Hito 2: Brumalta caminable (placeholder).\nPulsa para entrar en el pueblo', {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: '#e8e3d3',
@@ -59,5 +59,8 @@ export class EscenaArranque extends Phaser.Scene {
       })
       .setOrigin(0.5);
     this.tweens.add({ targets: aviso, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
+    const empezar = () => this.scene.start('pueblo');
+    this.input.once('pointerdown', empezar);
+    this.input.keyboard?.once('keydown', empezar);
   }
 }

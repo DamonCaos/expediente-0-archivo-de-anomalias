@@ -7,14 +7,14 @@ Cada hito termina con algo que Javi puede probar y juzgar. Sin prueba jugable, n
 Diseño, arquitectura, base Phaser con escena de arranque y lógica de combate con tests.
 **Hecho cuando:** el repo existe, `npm test` pasa y la escena de arranque muestra el título.
 
-## Hito 2 — Brumalta caminable
+## Hito 2 — Brumalta caminable ✅
 
-Tilemap del pueblo (placeholder propio), Vera caminando en 4 direcciones, colisiones con edificios y límites, cámara que sigue.
-**Hecho cuando:** Javi camina por el pueblo sin atravesar paredes y sin salirse del mapa.
+Tilemap del pueblo generado por código (plaza con reloj 6:66, calles, casas, farolas de gas, estación, archivo municipal cerrado), grupo en fila con Fluxor de líder y Pristel y Crawly siguiéndole, movimiento en 8 direcciones con balanceo, colisiones Arcade con edificios y límites, cámara que sigue, teclado (flechas/WASD) y joystick táctil con botón de acción. Incluye adelanto del hito 3: 3 NPCs con diálogo en caja clásica y la primera clave del Protocolo junto al archivo. Sin combate ni mazmorra aún; arte placeholder por código.
+**Hecho cuando:** Javi camina por el pueblo sin atravesar paredes y sin salirse del mapa. *(Pendiente de su prueba jugable.)*
 
 ## Hito 3 — Diálogo y NPCs
 
-Caja de diálogo clásica, tres NPCs con rutinas y frases del capítulo 1, interacción con tecla/botón.
+Caja de diálogo clásica y tres NPCs con frases del capítulo 1 ya incluidos como adelanto en el hito 2; quedan las rutinas de los NPCs y cerrar las tres pistas jugando.
 **Hecho cuando:** Javi habla con la panadera, el revisor y el niño, y las tres pistas quedan claras jugando.
 
 ## Hito 4 — Combate clásico por turnos con Protocolo encima
@@ -27,9 +27,9 @@ Escena de combate: grupo de tres contra una anomalía, menú clásico completo (
 Mazmorra corta con las claves del protocolo repartidas, enemigos menores, jefe Anomalía 001 el Relojero (Sin expediente) con la elección contener/eliminar que pida la historia y gancho del expediente futuro.
 **Hecho cuando:** Javi termina el capítulo 1 entero, de tren a tren, en 30-45 minutos.
 
-## Hito 6 — Demo pública
+## Hito 6 — Demo pública (adelantado en el hito 2)
 
-GitHub Pages con build automática, enlace jugable en móvil y PC.
+GitHub Pages con build automática (workflow `.github/workflows/pages.yml`), enlace jugable en móvil y PC desde el hito 2 para que Javi pruebe cada entrega.
 **Hecho cuando:** el enlace abre y se juega sin instalar nada.
 
 ## Después de la slice

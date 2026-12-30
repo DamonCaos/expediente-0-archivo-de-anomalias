@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { EscenaArranque } from './escenas/EscenaArranque';
+import { EscenaPueblo } from './escenas/EscenaPueblo';
 
 /**
  * Configuración base: 480×270 con pixel art, física Arcade lista para
@@ -22,7 +23,7 @@ const config: Phaser.Types.Core.GameConfig = {
     default: 'arcade',
     arcade: { debug: false },
   },
-  scene: [EscenaArranque],
+  scene: [EscenaArranque, EscenaPueblo],
 };
 
 new Phaser.Game(config);
