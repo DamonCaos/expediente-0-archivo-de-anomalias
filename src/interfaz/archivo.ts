@@ -54,15 +54,17 @@ export function proximaTecnica(personaje: Partida['grupo'][0]): string {
 }
 
 export function fichasArchivo(partida: Pick<Partida, 'expedientes' | 'claves' | 'probados'>): FichaArchivo[] {
-  const anomalias = Object.values(ESPECIES).map((e) => {
+  // De lo que no tiene expediente no hay ficha que enseñar, hasta que se la hacen.
+  const conFicha = Object.values(ESPECIES).filter((e) => e.clase !== 'Sin expediente' || partida.expedientes[e.id]);
+  const anomalias = conFicha.map((e) => {
     const tiene = partida.expedientes[e.id] ?? 0;
     const proximo = e.poderes.find((p) => p.expedientes > tiene);
     const afinidad = describirAfinidad(e.afinidad, partida.probados[e.id] ?? []);
     return {
-      texto: `${e.nombre} · ${tiene}`,
+      texto: e.numero ? `${e.numero} · ${e.nombre}` : `${e.nombre} · ${tiene}`,
       detalle: [
         afinidad && `${afinidad}.`,
-        proximo ? `Con ${proximo.expedientes}: ${nombrePoder(proximo)}.` : 'Ya no enseña más.',
+        proximo ? `Con ${proximo.expedientes}: ${nombrePoder(proximo)}.` : e.poderes.length ? 'Ya no enseña más.' : `Clase: ${e.clase}, hasta hoy.`,
       ].filter(Boolean).join(' '),
     };
   });

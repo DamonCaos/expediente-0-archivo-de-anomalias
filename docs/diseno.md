@@ -130,6 +130,15 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 4. **Jefe: Anomalía 001, el Relojero (Sin expediente).** Cose los días para que nadie envejezca… ni salga. Las claves de su protocolo están repartidas por Brumalta y el archivo inundado. Protocolo: «Nunca repitas» + cada tres turnos rebobina un turno del grupo. Contención o eliminación según lo que la historia pida, con finales de capítulo distintos.
 5. **Gancho final.** De vuelta en el tren, el grupo encuentra en el archivo del pueblo un expediente ya redactado: el del propio grupo, fechado dentro de diez años, con la clase tachada.
 
+### Anomalía 001, el Relojero: cómo se juega (propuesta provisional)
+
+- **Sin expediente**: Inspeccionar no lee una ficha, porque no la hay. Da una observación cada vez, tres en total, y nunca dice la regla ni cada cuánto se deshace el rato: eso se averigua explorando.
+- **«Nunca repitas»**, agente por agente, como en el resto del Archivo.
+- **Rebobinado**: al acabar las rondas 3, 6, 9…, si la lucha sigue, el grupo vuelve a como estaba al empezar esa ronda: PV, PM, cordura, locura, guardia y estados. Quien cayó en ella se levanta. **No vuelven** el daño ni los estados del jefe, los objetos gastados, la barra, el historial de órdenes, las rupturas, lo que cuela una vez por combate ni lo aprendido. Ganar, contener, caer o huir van antes: el combate no se reabre nunca.
+- Es un arma de doble filo, y a propósito: en la ronda que se deshace, curarse es tirar la poción, y pegar con todo sale gratis.
+- **Aviso** antes de dar las órdenes de la ronda afectada, y desde la anterior si se lleva el dibujo del niño. Sin el dibujo también se gana.
+- **Contener** (barra llena y 35 % de vida o menos) o **eliminar** (hasta el final): las dos se pueden al nivel de llegada, 2 o 3, sin repetir combates ni técnicas opcionales. Los bots ganan más del 90 % sin saber la regla de antemano ni gastar objetos; a golpes y sin escuchar, ninguna.
+
 ## 6. Sistemas
 
 - **Exploración**: vista cenital, tilemaps, colisiones, interacción con NPCs y objetos, encuentros visibles en mazmorra (sin aleatorios en el capítulo 1).

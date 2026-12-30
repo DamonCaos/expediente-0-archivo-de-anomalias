@@ -44,6 +44,9 @@ const LISTA: Accion[] = [
   { clave: 'salpicadura', nombre: 'Salpicadura', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'tinta, ciega', descripcion: 'Tinta a los ojos: ciega.', efectos: [{ tipo: 'dano-magico', potencia: 0.9, elemento: 'tinta' }, { tipo: 'poner-estado', estado: 'ceguera', turnos: 3 }] },
   { clave: 'estampado', nombre: 'Estampado', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'lacre', descripcion: 'Lacre hirviendo.', efectos: [{ tipo: 'dano-magico', potencia: 1.4, elemento: 'lacre' }] },
   { clave: 'denegado', nombre: 'Denegado', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'lacre, enmudece', descripcion: 'Un sello en la boca: deja sin magias.', efectos: [{ tipo: 'dano-magico', potencia: 0.8, elemento: 'lacre' }, { tipo: 'poner-estado', estado: 'mudez', turnos: 3 }] },
+  { clave: 'aguja', nombre: 'Aguja', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'daño fuerte', descripcion: 'La aguja larga, de punta.', efectos: [{ tipo: 'dano-fisico', potencia: 2.6 }] },
+  { clave: 'puntada', nombre: 'Puntada', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'cose la boca', descripcion: 'Una puntada en los labios: deja sin magias.', efectos: [{ tipo: 'dano-fisico', potencia: 1.5 }, { tipo: 'poner-estado', estado: 'mudez', turnos: 2 }] },
+  { clave: 'campanada', nombre: 'Campanada', tipo: 'habilidad', costePm: 0, objetivo: 'enemigos', breve: 'a todos, y cordura', descripcion: 'Da una hora que no existe: daño y cordura a todos.', efectos: [{ tipo: 'dano-magico', potencia: 1.2 }, { tipo: 'quitar-cordura', base: 5, azar: 4, texto: 'cuenta una campanada de más' }] },
 ];
 
 export const ACCIONES: Record<string, Accion> = Object.fromEntries(LISTA.map((a) => [a.clave, a]));

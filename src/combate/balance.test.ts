@@ -14,6 +14,8 @@ import { crearAnomalias } from './combatientes';
 import { crearCombate } from './motor';
 
 const VECES = 150;
+/** Los que se repiten, en el pueblo; dentro del Archivo se ganan una vez. */
+const DEL_PUEBLO = Object.values(ENCUENTROS).filter((e) => !e.unico).map((e) => e.id);
 
 /** `sabe`: ¿llegan con la regla leída, o tienen que descubrirla peleando? */
 function medir(encuentro: string, nivel: number, estilo: Estilo, sabe = false) {
@@ -54,7 +56,7 @@ describe('balance de Brumalta', () => {
     }
   });
 
-  it.each(Object.keys(ENCUENTROS))('%s: ignorar la regla sale claramente peor', (id) => {
+  it.each(DEL_PUEBLO)('%s: ignorar la regla sale claramente peor', (id) => {
     const bruto = medir(id, 1, 'a-lo-bruto');
     const atento = medir(id, 1, 'eliminar', true);
     expect(atento.pv + atento.cordura + atento.gana).toBeGreaterThan(bruto.pv + bruto.cordura + bruto.gana + 0.4);
@@ -68,10 +70,49 @@ describe('balance de Brumalta', () => {
   it('quien quiere contenerlo todo puede, y tarda más', () => {
     // Con la regla leída: los bots ya no la saben de antemano, y a nivel 3
     // descubrirla peleando deja alguna anomalía muerta por el camino.
-    for (const id of Object.keys(ENCUENTROS)) {
+    for (const id of DEL_PUEBLO) {
       const contener = medir(id, 3, 'contener', true);
       expect(contener.selladas).toBeGreaterThan(0.85);
       expect(contener.rondas).toBeGreaterThan(medir(id, 3, 'eliminar').rondas);
     }
+  });
+});
+
+/**
+ * Dentro del Archivo se llega al nivel que se traiga: 1 si se va derecho,
+ * 2 o 3 tras los combates del camino. Nada de esto puede pedir volver
+ * atrás a subir.
+ */
+describe('balance del Archivo inundado', () => {
+  it('la recepción es un encuentro sencillo: se gana a nivel 1, hasta sin mirar la regla', () => {
+    for (const estilo of ['a-lo-bruto', 'eliminar', 'contener'] as const) {
+      const m = medir('recepcion', 1, estilo);
+      expect(m.gana).toBeGreaterThan(0.95);
+      expect(m.pv).toBeGreaterThan(0.75);
+    }
+  });
+
+  it('los Sellos del depósito se pueden a nivel 1, y a gritos salen más caros', () => {
+    expect(medir('deposito', 1, 'eliminar').gana).toBeGreaterThan(0.75);
+    expect(medir('deposito', 1, 'contener').gana).toBeGreaterThan(0.9);
+    expect(medir('deposito', 2, 'eliminar').pv).toBeGreaterThan(medir('deposito', 2, 'a-lo-bruto').pv + 0.1);
+  });
+
+  it('el Relojero se puede contener y eliminar al nivel de llegada, sin saber la regla ni gastar objetos', () => {
+    for (const nivel of [2, 3]) {
+      for (const estilo of ['eliminar', 'contener'] as const) {
+        const m = medir('relojero', nivel, estilo);
+        expect(m.gana, `${estilo} a nivel ${nivel}`).toBeGreaterThan(0.9);
+        // Dura lo bastante para ver deshacerse una ronda, y sale caro.
+        expect(m.rondas).toBeGreaterThan(4);
+        expect(m.pv).toBeLessThan(0.8);
+        if (estilo === 'contener') expect(m.selladas).toBeGreaterThan(0.9);
+      }
+    }
+    expect(medir('relojero', 2, 'eliminar').rondas).toBeGreaterThan(6);
+  });
+
+  it('a golpes y sin escuchar, el Relojero no cae', () => {
+    expect(medir('relojero', 3, 'a-lo-bruto').gana).toBeLessThan(0.1);
   });
 });

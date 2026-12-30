@@ -11,6 +11,7 @@ const LISTA: Especie[] = [
   {
     id: 'archivero',
     nombre: 'Archivero ahogado',
+    clase: 'Archivable',
     base: { pvMax: 125, pmMax: 10, corduraMax: 30, fuerza: 15, defensa: 5, agilidad: 8, inteligencia: 9, carisma: 3 },
     experiencia: 30,
     dinero: 18,
@@ -30,6 +31,7 @@ const LISTA: Especie[] = [
   {
     id: 'sello-viviente',
     nombre: 'Sello viviente',
+    clase: 'Archivable',
     base: { pvMax: 84, pmMax: 10, corduraMax: 30, fuerza: 12, defensa: 8, agilidad: 13, inteligencia: 14, carisma: 3 },
     experiencia: 24,
     dinero: 14,
@@ -42,6 +44,30 @@ const LISTA: Especie[] = [
       probabilidadPieza: 0.12, objeto: 'tonico-cordura', probabilidadObjeto: 0.25,
     },
     poderes: [{ expedientes: 3, personaje: 'fluxor', accion: 'precinto' }],
+  },
+  {
+    // Cose los días para que nadie envejezca ni salga. Jefe del capítulo 1.
+    id: 'relojero',
+    nombre: 'El Relojero',
+    numero: '001',
+    clase: 'Sin expediente',
+    base: { pvMax: 420, pmMax: 0, corduraMax: 60, fuerza: 21, defensa: 8, agilidad: 11, inteligencia: 16, carisma: 6 },
+    experiencia: 90,
+    dinero: 120,
+    // Está cosido con hilo viejo. El papeleo no le dice nada: no tiene.
+    afinidad: { fuego: TEME, lacre: RESISTE },
+    dibujo: 'relojero',
+    conducta: [
+      { clave: 'aguja', probabilidad: 0.35 }, { clave: 'campanada', probabilidad: 0.35 }, { clave: 'puntada', probabilidad: 0.2 },
+    ],
+    rebobina: { cada: 3, texto: 'El Relojero tira del hilo. Las agujas desandan y la ronda se deshace para el grupo.' },
+    observaciones: [
+      { texto: 'Lleva la cuenta de lo que hace cada uno. Con los dedos. No le gusta contar lo mismo dos veces.' },
+      { texto: 'No es un traje: está cosido. El hilo es viejo, y está seco como yesca.', revela: ['fuego'] },
+      { texto: 'Dos pasos adelante y uno atrás. Cuando desanda, no se mira a sí mismo: os mira a vosotros.' },
+    ],
+    botin: { piezas: [], probabilidadPieza: 0, objeto: 'tonico-cordura', probabilidadObjeto: 1 },
+    poderes: [],
   },
 ];
 

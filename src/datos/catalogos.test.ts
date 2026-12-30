@@ -94,7 +94,7 @@ describe('los catálogos de combate encajan entre sí', () => {
   it('el Archivo no corta nada, al principio y con todo aprendido', () => {
     const nueva = partidaNueva();
     const todo = {
-      expedientes: { archivero: 4, 'sello-viviente': 99 },
+      expedientes: { archivero: 4, 'sello-viviente': 99, relojero: 1 },
       probados: Object.fromEntries(Object.keys(ESPECIES).map((id) => [id, Object.keys(ELEMENTOS) as Elemento[]])),
       claves: Object.values(PROTOCOLOS).map((p) => p.claveId),
     };
@@ -107,7 +107,9 @@ describe('los catálogos de combate encajan entre sí', () => {
       }
     }
     // Lo no descubierto no se chiva.
-    expect(JSON.stringify(fichasArchivo(nueva))).not.toMatch(/Nunca repitas|[Tt]eme|resiste/);
+    expect(JSON.stringify(fichasArchivo(nueva))).not.toMatch(/Nunca repitas|[Tt]eme|resiste|Relojero/);
+    // Quien no tiene expediente no sale hasta que se le hace uno.
+    expect(fichasArchivo(todo).map((f) => f.texto)).toContain('001 · El Relojero');
     expect(fichasArchivo(casiTodo)[0].detalle).toContain('Teme el lacre y resiste el fuego.');
   });
 

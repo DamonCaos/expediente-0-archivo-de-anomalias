@@ -11,6 +11,7 @@
  * cumplen salvo por casualidad, y los dos últimos procuran inspeccionar.
  */
 import { ACCIONES } from '../datos/acciones';
+import { ESPECIES } from '../datos/anomalias';
 import { objetoPorId } from '../datos/objetos';
 import {
   afinidadConocida, avisaRuptura, cerrarRonda, debilitada, ejecutarOrden, elementoDe, enPie, vivos,
@@ -83,7 +84,9 @@ function valor(estado: EstadoMotor, actor: Combatiente, orden: Orden, estilo: Es
   }
   if (accion?.clave === 'defender' && estilo !== 'a-lo-bruto') v += 6;
   if (accion?.clave === 'inspeccionar' && estilo === 'contener') v += 8;
-  if (accion?.clave === 'inspeccionar' && estilo !== 'a-lo-bruto' && !estado.protocoloConocido) v += 40;
+  // A quien no tiene ficha no se le lee la regla: se aprende rompiéndola.
+  if (accion?.clave === 'inspeccionar' && estilo !== 'a-lo-bruto' && !estado.protocoloConocido
+    && !objetivos.some((o) => ESPECIES[o.especie]?.observaciones)) v += 40;
   if (estilo !== 'a-lo-bruto' && avisaRuptura(estado, orden)) v -= 60;
   return v;
 }

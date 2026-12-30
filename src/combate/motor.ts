@@ -13,7 +13,7 @@ import { describirAfinidad } from '../datos/elementos';
 import { ESTADOS, LISTA_ESTADOS } from '../datos/estados';
 import { objetoPorId } from '../datos/objetos';
 import type {
-  Accion, Combatiente, Efecto, Elemento, Estado, EstadoMotor, ObjetoInventario, Orden, Protocolo,
+  Accion, Combatiente, Efecto, Elemento, Especie, Estado, EstadoMotor, ObjetoInventario, Observacion, Orden, Protocolo,
 } from './tipos';
 
 const copiar = (c: Combatiente): Combatiente => ({ ...c, estados: { ...c.estados } });
@@ -34,6 +34,8 @@ export function crearCombate(
     protocoloConocido,
     reglaSabida: protocoloConocido,
     probados: { ...probados },
+    observadas: {},
+    inicioRonda: grupo.map(copiar),
     contencion: 0, rupturas: 0, ultimaOrden: {}, ronda: 1,
     resultado: 'en-curso', experienciaGanada: 0,
   };
@@ -92,6 +94,8 @@ const clonar = (e: EstadoMotor): EstadoMotor => ({
   objetos: e.objetos.map((o) => ({ ...o })),
   ultimaOrden: { ...e.ultimaOrden },
   probados: { ...e.probados },
+  observadas: { ...e.observadas },
+  // La foto del inicio no se toca nunca: basta con compartirla.
 });
 
 // ---------- Elementos y estados ----------
@@ -156,11 +160,15 @@ function golpear({ estado, actor, objetivo, mensajes, rng }: Contexto, base: num
   const refuerzo = (elemento && actor.refuerza[elemento]) ?? 1;
   const bruto = Math.max(1, base + rng() * 4) * afinidad * refuerzo * (objetivo.defendiendo ? 0.5 : 1);
   const dano = Math.min(Math.max(1, Math.round(bruto)), Math.max(0, objetivo.pv - minimo));
+  const yaFlaqueaba = debilitada(objetivo);
   objetivo.pv -= dano;
   const aviso = afinidad > 1 ? '¡Punto débil! ' : afinidad < 1 ? 'Resiste. ' : '';
   mensajes.push(`${aviso}${objetivo.nombre} recibe ${dano} de daño.`);
   if (elemento) probar(estado, objetivo, [elemento]);
   if (objetivo.pv === 0) mensajes.push(`${objetivo.nombre} queda fuera de combate.`);
+  else if (objetivo.esAnomalia && !yaFlaqueaba && debilitada(objetivo)) {
+    mensajes.push(`${objetivo.nombre} flaquea: con la Contención llena, se puede contener.`);
+  }
 }
 
 function comprobarLocura(quien: Combatiente, mensajes: string[]): void {
@@ -231,6 +239,11 @@ const EFECTOS: { [T in Efecto['tipo']]: AplicarEfecto<T> } = {
     mensajes.push(...tenia.map((estado) => ESTADOS[estado].alQuitar(objetivo.nombre)));
   },
   'leer-expediente': (_e, { estado, objetivo, mensajes }) => {
+    const { observaciones } = ESPECIES[objetivo.especie] ?? {};
+    if (observaciones) {
+      observar(estado, objetivo, observaciones, mensajes);
+      return;
+    }
     mensajes.push(
       `Expediente: ${objetivo.nombre}, PV ${objetivo.pv}/${objetivo.pvMax}, defensa ${objetivo.defensa}, `
       + `agilidad ${objetivo.agilidad}.`,
@@ -241,6 +254,15 @@ const EFECTOS: { [T in Efecto['tipo']]: AplicarEfecto<T> } = {
     descubrir(estado, mensajes);
   },
 };
+
+/** Sin expediente no hay ficha: se apunta lo que se ve, de una en una. */
+function observar(estado: EstadoMotor, objetivo: Combatiente, lista: Observacion[], mensajes: string[]): void {
+  const n = estado.observadas[objetivo.especie] ?? 0;
+  mensajes.push(`${objetivo.nombre}: sin expediente que leer. PV ${objetivo.pv}/${objetivo.pvMax}.`);
+  mensajes.push(lista[n]?.texto ?? 'No hay nada más que ver. Nunca ha habido ficha.');
+  if (lista[n]?.revela) probar(estado, objetivo, lista[n].revela);
+  estado.observadas[objetivo.especie] = Math.min(lista.length, n + 1);
+}
 
 function descubrir(estado: EstadoMotor, mensajes: string[]): void {
   if (estado.protocoloConocido) return;
@@ -381,16 +403,59 @@ export function porQueNo(
   }
 }
 
+// ---------- Rebobinado ----------
+
+/** Lo que deshace rondas en este combate, si queda en pie alguna anomalía que lo haga. */
+const rebobinado = (estado: EstadoMotor): Especie['rebobina'] =>
+  vivos(estado.enemigos).map((e) => ESPECIES[e.especie]?.rebobina).find((r) => r);
+
+/**
+ * ¿Se deshará la ronda al acabar? `ahora`, esta misma; `proxima`, la que
+ * viene, y eso solo lo ve quien lleva el dibujo del niño.
+ */
+export function avisoRebobinado(estado: EstadoMotor, conDibujo: boolean): 'ahora' | 'proxima' | null {
+  const cada = rebobinado(estado)?.cada;
+  if (!cada || estado.resultado !== 'en-curso') return null;
+  if (estado.ronda % cada === 0) return 'ahora';
+  return conDibujo && (estado.ronda + 1) % cada === 0 ? 'proxima' : null;
+}
+
+/** El grupo vuelve al inicio de la ronda. Cuenta qué ha cambiado. Muta `estado`. */
+function rebobinar(estado: EstadoMotor, texto: string): string[] {
+  const cambios: string[] = [];
+  estado.grupo = estado.grupo.map((ahora) => {
+    const antes = estado.inicioRonda.find((c) => c.id === ahora.id)!;
+    const partes = ([['PV', 'pv'], ['PM', 'pm'], ['cordura', 'cordura']] as const)
+      .filter(([, clave]) => ahora[clave] !== antes[clave])
+      .map(([nombre, clave]) => `${nombre} ${ahora[clave]} → ${antes[clave]}`);
+    if (ahora.locura !== antes.locura) partes.push(antes.locura ? 'vuelve la locura' : 'se va la locura');
+    if (ahora.defendiendo !== antes.defendiendo) partes.push(antes.defendiendo ? 'vuelve a cubrirse' : 'deja de cubrirse');
+    if (JSON.stringify(ahora.estados) !== JSON.stringify(antes.estados)) partes.push('estados de antes');
+    if (partes.length) cambios.push(`${ahora.nombre}${enPie(ahora) || !enPie(antes) ? '' : ' se levanta'}: ${partes.join(', ')}.`);
+    // El trámite cuela una vez por combate, y eso no se deshace.
+    return { ...copiar(antes), tramitado: ahora.tramitado };
+  });
+  return [
+    texto,
+    ...(cambios.length ? cambios : ['No había nada que deshacer.']),
+    'Lo gastado no vuelve. El daño que le habéis hecho, tampoco.',
+  ];
+}
+
 /**
  * Cierra la ronda cuando ya ha actuado todo el mundo y abre la siguiente.
- * Con el combate acabado no hace nada.
+ * Con el combate acabado no hace nada: ganar, caer o huir van antes que
+ * cualquier rebobinado.
  */
 export function cerrarRonda(previo: EstadoMotor): { estado: EstadoMotor; mensajes: string[] } {
   if (previo.resultado !== 'en-curso') return { estado: previo, mensajes: [] };
   const estado = clonar(previo);
+  const deshace = rebobinado(estado);
+  const mensajes = deshace && estado.ronda % deshace.cada === 0 ? rebobinar(estado, deshace.texto) : [];
   estado.ronda += 1;
   estado.reglaSabida = estado.protocoloConocido;
-  return { estado, mensajes: [] };
+  estado.inicioRonda = estado.grupo.map(copiar);
+  return { estado, mensajes };
 }
 
 /** El turno de `actor`, de lo que se lo impide a lo que consigue. Muta `estado`. */

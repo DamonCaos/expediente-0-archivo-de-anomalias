@@ -146,10 +146,23 @@ export interface Personaje {
   aprende: { nivel: number; accion: string }[];
 }
 
+/** Cuánto papeleo exige (docs/diseno.md §2). */
+export type Clase = 'Archivable' | 'Sellada' | 'Sin expediente';
+
+/** Lo que se le nota mirando, sin que haya ficha que leer. */
+export interface Observacion {
+  texto: string;
+  /** Elementos que se descubren con ello. */
+  revela?: Elemento[];
+}
+
 /** Ficha de un tipo de anomalía: de una salen todas las que haga falta. */
 export interface Especie {
   id: string;
   nombre: string;
+  /** Número de catálogo, si el Archivo se lo ha puesto: «001». */
+  numero?: string;
+  clase: Clase;
   base: Estadisticas;
   experiencia: number;
   dinero: number;
@@ -161,6 +174,16 @@ export interface Especie {
   conducta: { clave: string; probabilidad: number }[];
   /** Lo que se puede encontrar si se elimina; al contenerla se queda con ella. */
   botin: { piezas: string[]; probabilidadPieza: number; objeto: string; probabilidadObjeto: number };
+  /**
+   * Al acabar cada tantas rondas, el grupo vuelve a como estaba al
+   * empezarla. Lo gastado y lo que se le haya hecho a ella, no.
+   */
+  rebobina?: { cada: number; texto: string };
+  /**
+   * Con esto, Inspeccionar no lee una ficha entera: da una de estas cada
+   * vez, en orden, y nunca dice la regla.
+   */
+  observaciones?: Observacion[];
   /** Lo que el grupo aprende al reunir expedientes suyos, conteniéndola. */
   poderes: { expedientes: number; personaje: string; accion: string }[];
 }
@@ -223,6 +246,10 @@ export interface EstadoMotor {
   reglaSabida: boolean;
   /** Elementos ya probados o leídos de cada especie: solo de esos se avisa. */
   probados: Record<string, Elemento[]>;
+  /** Cuántas observaciones se han sacado ya de cada especie. */
+  observadas: Record<string, number>;
+  /** Copia del grupo al empezar la ronda: a esto vuelve si la ronda se deshace. */
+  inicioRonda: Combatiente[];
   /** 0-100. Al llegar a 100 se puede sellar a una anomalía debilitada. */
   contencion: number;
   rupturas: number;

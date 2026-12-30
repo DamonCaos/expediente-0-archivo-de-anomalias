@@ -32,7 +32,8 @@ index.html            contenedor
 | Un objeto consumible | `objetos.ts` (sale solo en la tienda) |
 | Una pieza de equipo | `equipo.ts`: bonos, elemento del arma, elementos que refuerza o resiste y estados que evita |
 | Una anomalía | su ficha en `anomalias.ts` (con qué teme y qué resiste, su botín y los poderes que enseñan sus expedientes) y su dibujo en `src/arte/anomalias.ts` |
-| Un combate | `encuentros.ts`: qué anomalías (hasta 4, se pueden repetir), qué Protocolo y qué nivel de zona; y dónde está, en `ANOMALIAS` de `brumalta.ts` |
+| Una anomalía que se salga de lo normal | en su ficha: `clase` y `numero`; `observaciones`, si no hay expediente que leer; `rebobina`, si deshace rondas y cada cuántas. El motor mira la ficha, nunca el nombre |
+| Un combate | `encuentros.ts`: qué anomalías (hasta 4, se pueden repetir), qué Protocolo, qué nivel de zona y `unico` si solo pasa una vez; y dónde está, en `ANOMALIAS` de `brumalta.ts` o en `src/historia/cosas.ts` |
 | Una regla de Protocolo | `protocolos.ts`: qué orden la rompe, qué pista da, cuánta Contención carga, cuántas veces avisa y qué castigo pone; y su nota en `CLAVES` de `brumalta.ts` |
 | Un poder de expediente | la acción en `acciones.ts` y su entrada en `poderes` de la anomalía; no va en `personajes.ts` |
 | Un elemento o un estado | su tipo en `tipos.ts` y su ficha en `elementos.ts` o `estados.ts`; lo que hace un estado, en `actuar()` y `pasarEstados()` de `motor.ts` |
@@ -40,7 +41,7 @@ index.html            contenedor
 
 `src/datos/catalogos.test.ts` comprueba que todo encaja: un nombre mal escrito falla en los tests y no jugando. Los menús del pueblo con más de seis opciones van por páginas solos (`paginaMenu()`).
 
-**Lo que se puede ordenar sale de un solo sitio**: `ordenesLegales()` (`src/combate/ordenes.ts`) da las órdenes posibles de cada cual, con los objetos ya apartados y el sello de la ronda; la escena pinta sus menús con ella y los bots eligen de la misma lista. `planificarRonda()` ordena los turnos y `cerrarRonda()` pasa a la siguiente. Antes de aplicar nada, el motor pregunta `porQueNo()`: es la misma respuesta para el menú y para el combate.
+**Lo que se puede ordenar sale de un solo sitio**: `ordenesLegales()` (`src/combate/ordenes.ts`) da las órdenes posibles de cada cual, con los objetos ya apartados y el sello de la ronda; la escena pinta sus menús con ella y los bots eligen de la misma lista. `planificarRonda()` ordena los turnos y `cerrarRonda()` pasa a la siguiente; ahí, y solo ahí, se deshace la ronda (`inicioRonda` es la foto del grupo al empezarla). Antes de aplicar nada, el motor pregunta `porQueNo()`: es la misma respuesta para el menú y para el combate.
 
 El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa) y `balance.test.ts` fija lo que tiene que sentirse: ignorar la regla sale peor, y con cabeza se gana. Al cambiar números de `src/datos/`, es lo primero que avisa.
 
