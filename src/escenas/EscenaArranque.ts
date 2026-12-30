@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { almacenLocal, cargarPartida } from '../progreso/progreso';
 
 /**
  * Escena de arranque (hito 1): título y aviso honesto de estado.
@@ -50,8 +51,12 @@ export class EscenaArranque extends Phaser.Scene {
       })
       .setOrigin(0.5);
 
+    const partida = cargarPartida(almacenLocal());
+    const hayPartida = partida.combatesGanados > 0 || partida.grupo.some((p) => p.nivel > 1);
     const aviso = this.add
-      .text(width / 2, height - 60, 'Hito 2: Brumalta caminable (placeholder).\nPulsa para entrar en el pueblo', {
+      .text(width / 2, height - 60, hayPartida
+        ? `Partida guardada: grupo nivel ${partida.grupo.map((p) => p.nivel).join('/')}.\nPulsa para seguir en Brumalta`
+        : 'Brumalta caminable, combate y progresión (placeholder).\nPulsa para entrar en el pueblo', {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: '#e8e3d3',

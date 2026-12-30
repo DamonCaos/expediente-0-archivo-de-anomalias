@@ -8,6 +8,11 @@ import {
   TILES_SOLIDOS,
   type Npc,
 } from '../datos/brumalta';
+import {
+  CATALOGO_EQUIPO, OBJETOS_TIENDA, PRECIO_POSADA, almacenLocal, borrarPartida,
+  cargarPartida, comprarEquipo, comprarObjeto, descansarEnPosada, estadisticasDe,
+  experienciaParaNivel, guardarPartida, piezaPorId, registrarClave, type Partida,
+} from '../progreso/progreso';
 
 /**
  * Hito 2 (+ adelanto del 3): Brumalta caminable.
@@ -28,6 +33,16 @@ interface Interactuable {
   nombre: string;
   lineas: string[];
   combate?: boolean;
+  tienda?: boolean;
+  posada?: boolean;
+  claveId?: string;
+}
+
+interface ItemMenuPueblo {
+  texto: string;
+  detalle?: string;
+  activo: boolean;
+  accion: () => void;
 }
 
 export class EscenaPueblo extends Phaser.Scene {
@@ -44,6 +59,13 @@ export class EscenaPueblo extends Phaser.Scene {
   private aviso!: Phaser.GameObjects.Text;
   private tiempo = 0;
   private spawn = INICIO;
+  private partida: Partida = cargarPartida(almacenLocal());
+  private menuAbierto = false;
+  private menuContenedor: Phaser.GameObjects.Container | null = null;
+  private itemsMenu: ItemMenuPueblo[] = [];
+  private cursorMenu = 0;
+  private celdasMenu: { fondo: Phaser.GameObjects.Rectangle; texto: Phaser.GameObjects.Text }[] = [];
+  private hud!: Phaser.GameObjects.Text;
 
   constructor() {
     super('pueblo');
@@ -54,12 +76,14 @@ export class EscenaPueblo extends Phaser.Scene {
       ? { tileX: datos.tileX, tileY: datos.tileY }
       : INICIO;
     this.dialogo = null;
+    this.menuAbierto = false;
     this.interactuables = [];
     this.seguidores = [];
     this.joy = { activo: false, dx: 0, dy: 0, id: -1 };
   }
 
   create(): void {
+    this.partida = cargarPartida(almacenLocal());
     this.generarTexturas();
     const alto = MAPA_BRUMALTA.length;
     const ancho = MAPA_BRUMALTA[0].length;
@@ -99,6 +123,15 @@ export class EscenaPueblo extends Phaser.Scene {
     this.tweens.add({ targets: nota, y: cy - 3, duration: 600, yoyo: true, repeat: -1 });
     this.interactuables.push({
       x: cx, y: cy, nombre: CLAVE_PROTOCOLO.titulo, lineas: CLAVE_PROTOCOLO.texto,
+      claveId: CLAVE_PROTOCOLO.id,
+    });
+
+    // Tienda y posada de Brumalta (economía clásica del prototipo).
+    this.crearServicio(10, 8, 'npc-tienda', 0xc9a86a, 'TIENDA', {
+      nombre: 'Tienda de Brumalta', lineas: [], tienda: true,
+    });
+    this.crearServicio(29, 8, 'npc-posada', 0x8a6ea5, 'POSADA', {
+      nombre: 'Posada de Brumalta', lineas: [], posada: true,
     });
 
     // Anomalía menor visible: encuentro de prueba de combate (adelanto hito 4).
@@ -119,6 +152,17 @@ export class EscenaPueblo extends Phaser.Scene {
 
     this.crearControles();
     this.crearCajaDialogo();
+    this.hud = this.add
+      .text(8, 8, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
+        backgroundColor: '#0b0e14cc', padding: { x: 6, y: 3 } })
+      .setScrollFactor(0).setDepth(20);
+    const botonGrupo = this.add.rectangle(438, 16, 76, 26, 0x0b0e14, 0.88)
+      .setStrokeStyle(1, 0xc9a86a).setScrollFactor(0).setDepth(20)
+      .setInteractive({ useHandCursor: true });
+    this.add.text(438, 16, 'GRUPO', { fontFamily: 'monospace', fontSize: '11px', color: '#c9a86a' })
+      .setOrigin(0.5).setScrollFactor(0).setDepth(21);
+    botonGrupo.on('pointerdown', () => { if (!this.dialogo && !this.menuAbierto) this.abrirEstado(); });
+    this.refrescarHud();
     this.aviso = this.add
       .text(240, 16, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
         backgroundColor: '#0b0e14cc', padding: { x: 6, y: 3 } })
@@ -127,7 +171,7 @@ export class EscenaPueblo extends Phaser.Scene {
 
   update(_t: number, delta: number): void {
     this.tiempo += delta;
-    if (this.dialogo) {
+    if (this.dialogo || this.menuAbierto) {
       this.lider.setVelocity(0, 0);
       return;
     }
@@ -166,7 +210,7 @@ export class EscenaPueblo extends Phaser.Scene {
     this.lider.setDepth(this.lider.y);
 
     const cercano = this.interactuableCercano();
-    this.aviso.setText(cercano ? `${cercano.combate ? 'Combatir' : 'Hablar'}: ${cercano.nombre}  [E / botón]` : '');
+    this.aviso.setText(cercano ? `${cercano.combate ? 'Combatir' : cercano.tienda || cercano.posada ? 'Entrar' : 'Hablar'}: ${cercano.nombre}  [E / botón]` : '');
   }
 
   private interactuableCercano(): Interactuable | null {
@@ -193,7 +237,10 @@ export class EscenaPueblo extends Phaser.Scene {
       }
       return;
     }
+    if (this.menuAbierto) { this.itemsMenu[this.cursorMenu]?.accion(); return; }
     const cercano = this.interactuableCercano();
+    if (cercano?.tienda) { this.abrirTienda(); return; }
+    if (cercano?.posada) { this.abrirPosada(); return; }
     if (cercano?.combate) {
       this.lider.setVelocity(0, 0);
       this.cameras.main.flash(220, 201, 168, 106);
@@ -201,6 +248,10 @@ export class EscenaPueblo extends Phaser.Scene {
       return;
     }
     if (cercano) {
+      if (cercano.claveId) {
+        this.partida = registrarClave(this.partida, cercano.claveId);
+        guardarPartida(almacenLocal(), this.partida);
+      }
       this.dialogo = { nombre: cercano.nombre, lineas: cercano.lineas, indice: 0 };
       this.textoNombre.setText(cercano.nombre);
       this.textoDialogo.setText(cercano.lineas[0]);
@@ -215,6 +266,11 @@ export class EscenaPueblo extends Phaser.Scene {
       arr: kb.addKey('UP'), aba: kb.addKey('DOWN'),
       a: kb.addKey('A'), d: kb.addKey('D'), w: kb.addKey('W'), s: kb.addKey('S'),
     };
+    kb.on('keydown-G', () => { if (!this.dialogo && !this.menuAbierto) this.abrirEstado(); });
+    kb.on('keydown-LEFT', () => this.moverMenu(-1));
+    kb.on('keydown-RIGHT', () => this.moverMenu(1));
+    kb.on('keydown-UP', () => this.moverMenu(-2));
+    kb.on('keydown-DOWN', () => this.moverMenu(2));
     kb.on('keydown-E', () => this.accion());
     kb.on('keydown-SPACE', () => this.accion());
     kb.on('keydown-ENTER', () => this.accion());
@@ -232,7 +288,7 @@ export class EscenaPueblo extends Phaser.Scene {
     boton.on('pointerdown', () => this.accion());
 
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.x < 150 && p.y > 150 && !this.dialogo) {
+      if (p.x < 150 && p.y > 150 && !this.dialogo && !this.menuAbierto) {
         this.joy = { activo: true, dx: 0, dy: 0, id: p.id };
         base.setPosition(p.x, p.y);
         pomo.setPosition(p.x, p.y);
@@ -278,6 +334,246 @@ export class EscenaPueblo extends Phaser.Scene {
     }).setOrigin(1, 0.5);
     this.caja = this.add.container(0, 0, [fondo, this.textoNombre, this.textoDialogo, seguir])
       .setScrollFactor(0).setDepth(30).setVisible(false);
+  }
+
+
+  // ---------- Tienda, posada y estado (progresión clásica) ----------
+
+  private refrescarHud(): void {
+    const niveles = this.partida.grupo.map((p) => p.nivel).join('/');
+    this.hud?.setText(`Nv ${niveles} · ${this.partida.dinero} monedas`);
+  }
+
+  private guardar(): void {
+    guardarPartida(almacenLocal(), this.partida);
+    this.refrescarHud();
+  }
+
+  private crearServicio(
+    tileX: number, tileY: number, clave: string, color: number, rotulo: string,
+    datos: Omit<Interactuable, 'x' | 'y'>,
+  ): void {
+    const x = tileX * TAM_TILE + 8;
+    const y = tileY * TAM_TILE + 8;
+    if (!this.textures.exists(clave)) this.generarPersonaje(clave, color, 0x2a2f3a);
+    const sprite = this.add.sprite(x, y, clave).setDepth(y);
+    this.tweens.add({ targets: sprite, y: y - 1.5, duration: 900, yoyo: true, repeat: -1 });
+    this.rotulo(x, y - 18, rotulo);
+    this.interactuables.push({ x, y, ...datos });
+  }
+
+  /** Menú táctil grande en rejilla de 2 columnas, como el de combate. */
+  private mostrarMenu(titulo: string, subtitulo: string, items: ItemMenuPueblo[]): void {
+    this.cerrarMenu();
+    this.menuAbierto = true;
+    this.itemsMenu = items;
+    this.cursorMenu = Math.max(0, items.findIndex((i) => i.activo));
+    const hijos: Phaser.GameObjects.GameObject[] = [];
+    hijos.push(this.add.rectangle(240, 135, 464, 254, 0x0b0e14, 0.96).setStrokeStyle(2, 0xc9a86a));
+    hijos.push(this.add.text(24, 16, titulo, {
+      fontFamily: 'monospace', fontSize: '14px', color: '#c9a86a',
+    }));
+    hijos.push(this.add.text(24, 36, subtitulo, {
+      fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', wordWrap: { width: 432 },
+    }));
+    this.celdasMenu = items.map((item, i) => {
+      const x = 24 + (i % 2) * 224;
+      const y = 66 + Math.floor(i / 2) * 42;
+      const fondo = this.add.rectangle(x + 104, y + 17, 208, 34, 0x1a2130, 0.95)
+        .setStrokeStyle(1, 0x4a5468).setInteractive({ useHandCursor: item.activo });
+      const texto = this.add.text(x + 104, y + 17, '', {
+        fontFamily: 'monospace', fontSize: '11px', color: '#e8e3d3', align: 'center',
+      }).setOrigin(0.5);
+      let tocada = false;
+      fondo.on('pointerdown', () => {
+        if (!item.activo) return;
+        tocada = true;
+        this.cursorMenu = i;
+        this.pintarMenu(true);
+      });
+      fondo.on('pointerout', () => { tocada = false; this.pintarMenu(); });
+      fondo.on('pointerup', () => {
+        if (tocada && item.activo) item.accion();
+        tocada = false;
+      });
+      hijos.push(fondo, texto);
+      return { fondo, texto };
+    });
+    this.menuContenedor = this.add.container(0, 0, hijos).setScrollFactor(0).setDepth(40);
+    this.pintarMenu();
+  }
+
+  private pintarMenu(presionada = false): void {
+    this.celdasMenu.forEach((celda, i) => {
+      const item = this.itemsMenu[i];
+      const elegida = i === this.cursorMenu && item.activo;
+      celda.texto.setText(item.detalle ? `${item.texto}\n${item.detalle}` : item.texto);
+      celda.texto.setFontSize(item.detalle ? '10px' : '11px');
+      celda.texto.setColor(elegida ? '#14100c' : item.activo ? '#e8e3d3' : '#5a6274');
+      celda.fondo.setFillStyle(elegida ? (presionada ? 0xffc46b : 0xc9a86a) : 0x1a2130, item.activo ? 0.95 : 0.55);
+      celda.fondo.setStrokeStyle(elegida ? 2 : 1, elegida ? 0xffc46b : 0x4a5468);
+    });
+  }
+
+  private moverMenu(delta: number): void {
+    if (!this.menuAbierto || !this.itemsMenu.length) return;
+    for (let n = 0; n < this.itemsMenu.length; n++) {
+      this.cursorMenu = (this.cursorMenu + delta + this.itemsMenu.length) % this.itemsMenu.length;
+      if (this.itemsMenu[this.cursorMenu].activo) break;
+    }
+    this.pintarMenu();
+  }
+
+  private cerrarMenu(): void {
+    this.menuContenedor?.destroy();
+    this.menuContenedor = null;
+    this.menuAbierto = false;
+    this.itemsMenu = [];
+    this.celdasMenu = [];
+  }
+
+  private abrirTienda(mensaje = '«Todo con sello y factura, agentes.»'): void {
+    const items: ItemMenuPueblo[] = [
+      { texto: 'Objetos', detalle: 'Pociones y tónicos', activo: true, accion: () => this.tiendaObjetos() },
+      ...this.partida.grupo.map((p) => ({
+        texto: `Equipo: ${p.id === 'fluxor' ? 'Fluxor' : p.id === 'pristel' ? 'Pristel' : 'Crawly'}`,
+        detalle: 'Arma · Protección · Sello',
+        activo: true,
+        accion: () => this.tiendaEquipo(p.id),
+      })),
+      { texto: 'Salir', activo: true, accion: () => this.cerrarMenu() },
+    ];
+    this.mostrarMenu(`Tienda de Brumalta · ${this.partida.dinero} monedas`, mensaje, items);
+  }
+
+  private tiendaObjetos(mensaje = ''): void {
+    const items: ItemMenuPueblo[] = OBJETOS_TIENDA.map((articulo) => {
+      const cantidad = this.partida.inventario.find((o) => o.id === articulo.id)?.cantidad ?? 0;
+      return {
+        texto: `${articulo.nombre} · ${articulo.precio}`,
+        detalle: `Tenéis ${cantidad}. ${articulo.descripcion}`,
+        activo: this.partida.dinero >= articulo.precio,
+        accion: () => {
+          const r = comprarObjeto(this.partida, articulo.id);
+          this.partida = r.partida;
+          this.guardar();
+          this.tiendaObjetos(r.mensaje);
+        },
+      };
+    });
+    items.push({ texto: '← Volver', activo: true, accion: () => this.abrirTienda() });
+    this.mostrarMenu(`Objetos · ${this.partida.dinero} monedas`, mensaje || 'Consumibles para el archivo inundado.', items);
+  }
+
+  private tiendaEquipo(personajeId: string, mensaje = ''): void {
+    const nombre = personajeId === 'fluxor' ? 'Fluxor' : personajeId === 'pristel' ? 'Pristel' : 'Crawly';
+    const mejoras = CATALOGO_EQUIPO.filter(
+      (pieza) => pieza.personajeId === personajeId && pieza.precio > 0,
+    );
+    const items: ItemMenuPueblo[] = mejoras.map((pieza) => {
+      const poseida = this.partida.equipoPoseido.includes(pieza.id);
+      return {
+        texto: `${pieza.nombre} · ${pieza.precio}`,
+        detalle: poseida ? 'Ya equipada' : pieza.descripcion,
+        activo: !poseida && this.partida.dinero >= pieza.precio,
+        accion: () => {
+          const r = comprarEquipo(this.partida, pieza.id);
+          this.partida = r.partida;
+          this.guardar();
+          this.tiendaEquipo(personajeId, r.mensaje);
+        },
+      };
+    });
+    items.push({ texto: '← Volver', activo: true, accion: () => this.abrirTienda() });
+    this.mostrarMenu(`Equipo de ${nombre} · ${this.partida.dinero} monedas`,
+      mensaje || 'Se equipa al comprar. Una mejora por ranura, de momento.', items);
+  }
+
+  private abrirPosada(mensaje = '«La misma noche de siempre, agentes. Pero descansar, descansáis.»'): void {
+    const estado = this.partida.grupo.map((p) => {
+      const s = estadisticasDe(p);
+      return `${p.id} PV ${p.pv}/${s.pvMax}`;
+    }).join(' · ');
+    this.mostrarMenu(`Posada · ${this.partida.dinero} monedas`, `${mensaje}\n${estado}`, [
+      {
+        texto: `Dormir · ${PRECIO_POSADA}`,
+        detalle: 'Restaura PV, PM y cordura',
+        activo: this.partida.dinero >= PRECIO_POSADA,
+        accion: () => {
+          const r = descansarEnPosada(this.partida);
+          this.partida = r.partida;
+          this.guardar();
+          this.abrirPosada(r.mensaje);
+        },
+      },
+      { texto: 'Salir', activo: true, accion: () => this.cerrarMenu() },
+    ]);
+  }
+
+  private abrirEstado(): void {
+    const nombres: Record<string, string> = { fluxor: 'Fluxor', pristel: 'Pristel', crawly: 'Crawly' };
+    const lineas = this.partida.grupo.map((p) => {
+      const s = estadisticasDe(p);
+      const falta = experienciaParaNivel(p.nivel + 1) - p.experiencia;
+      const equipo = (['arma', 'proteccion', 'sello'] as const)
+        .map((r) => piezaPorId(p.equipo[r])?.nombre ?? '—').join(' · ');
+      return `${nombres[p.id]}  Nv ${p.nivel}  EXP ${p.experiencia} (faltan ${falta})\n`
+        + `PV ${p.pv}/${s.pvMax}  PM ${p.pm}/${s.pmMax}  COR ${p.cordura}/${s.corduraMax}\n`
+        + `FUE ${s.fuerza} DEF ${s.defensa} AGI ${s.agilidad} INT ${s.inteligencia} CAR ${s.carisma}\n`
+        + equipo;
+    });
+    const inventario = this.partida.inventario.map((o) => `${o.nombre} ×${o.cantidad}`).join(' · ');
+    const texto = `${lineas.join('\n\n')}\n\n${this.partida.dinero} monedas · ${inventario}`
+      + `\nClaves: ${this.partida.claves.length} · Combates ganados: ${this.partida.combatesGanados}`
+      + '\nPartida guardada automáticamente en este dispositivo.';
+    this.cerrarMenu();
+    this.menuAbierto = true;
+    const hijos: Phaser.GameObjects.GameObject[] = [
+      this.add.rectangle(240, 135, 464, 254, 0x0b0e14, 0.96).setStrokeStyle(2, 0xc9a86a),
+      this.add.text(24, 14, 'Grupo · Expediente 0', {
+        fontFamily: 'monospace', fontSize: '14px', color: '#c9a86a',
+      }),
+      this.add.text(24, 36, texto, {
+        fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 3,
+        wordWrap: { width: 432 },
+      }),
+    ];
+    this.itemsMenu = [
+      { texto: 'Cerrar', activo: true, accion: () => this.cerrarMenu() },
+      { texto: 'Borrar partida', detalle: 'Empezar de cero', activo: true, accion: () => this.confirmarBorrar() },
+    ];
+    this.cursorMenu = 0;
+    this.celdasMenu = this.itemsMenu.map((item, i) => {
+      const x = 24 + i * 224;
+      const fondo = this.add.rectangle(x + 104, 238, 208, 34, 0x1a2130, 0.95)
+        .setStrokeStyle(1, 0x4a5468).setInteractive({ useHandCursor: true });
+      const textoCelda = this.add.text(x + 104, 238, '', {
+        fontFamily: 'monospace', fontSize: '11px', color: '#e8e3d3', align: 'center',
+      }).setOrigin(0.5);
+      let tocada = false;
+      fondo.on('pointerdown', () => { tocada = true; this.cursorMenu = i; this.pintarMenu(true); });
+      fondo.on('pointerout', () => { tocada = false; this.pintarMenu(); });
+      fondo.on('pointerup', () => { if (tocada) item.accion(); tocada = false; });
+      hijos.push(fondo, textoCelda);
+      return { fondo, texto: textoCelda };
+    });
+    this.menuContenedor = this.add.container(0, 0, hijos).setScrollFactor(0).setDepth(40);
+    this.pintarMenu();
+  }
+
+  private confirmarBorrar(): void {
+    this.mostrarMenu('¿Borrar la partida?', 'Se pierden niveles, equipo, dinero y claves. No hay expediente de respaldo.', [
+      {
+        texto: 'Sí, empezar de cero', activo: true,
+        accion: () => {
+          this.partida = borrarPartida(almacenLocal());
+          this.guardar();
+          this.cerrarMenu();
+          this.scene.restart();
+        },
+      },
+      { texto: 'No, conservar', activo: true, accion: () => this.abrirEstado() },
+    ]);
   }
 
   private crearNpc(npc: Npc): void {

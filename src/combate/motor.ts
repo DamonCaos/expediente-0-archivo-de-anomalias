@@ -170,7 +170,7 @@ function comprobarFin(estado: EstadoMotor, mensajes: string[]): void {
   if (vivos(estado.enemigos).length === 0) {
     estado.resultado = 'eliminado';
     estado.experienciaGanada = estado.enemigos.reduce((s, e) => s + e.experiencia, 0);
-    mensajes.push(`Anomalías eliminadas. Experiencia ganada: ${estado.experienciaGanada}. El Archivo pondrá una sanción en el expediente…`);
+    mensajes.push('Anomalías eliminadas. El Archivo pondrá una sanción en el expediente…');
   } else if (vivos(estado.grupo).length === 0) {
     estado.resultado = 'derrota';
     mensajes.push('El grupo cae. Despertáis en Brumalta: el día se repite y nadie recuerda la derrota.');
@@ -308,7 +308,7 @@ export function ejecutarOrden(
       if (estado.contencion >= 100) {
         estado.resultado = 'contenido';
         estado.experienciaGanada = estado.enemigos.reduce((s, e) => s + e.experiencia, 0);
-        mensajes.push(`Contención total: sello, firma y procedimiento cumplido. Experiencia ganada: ${estado.experienciaGanada}. El Archivo aprueba.`);
+        mensajes.push('Contención total: sello, firma y procedimiento cumplido. El Archivo aprueba.');
       } else {
         mensajes.push(`Contención al ${estado.contencion}%: aún no se puede sellar.`);
       }

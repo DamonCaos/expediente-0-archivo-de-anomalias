@@ -7,6 +7,10 @@ import {
   CAJA_ESTADO, CAJA_MENU, CELDA_ALTO, CELDA_ANCHO, PANEL_ALTO, PANEL_Y,
   lineasEstado, posicionCeldaMenu, tiempoLecturaMensaje,
 } from '../combate/interfaz';
+import {
+  almacenLocal, aplicarResultadoCombate, cargarPartida, combatientesDesdePartida,
+  enemigosEscalados, guardarPartida, nivelMedioGrupo, type Partida,
+} from '../progreso/progreso';
 
 /**
  * Adelanto del hito 4: primer combate jugable de prueba.
@@ -53,13 +57,25 @@ export class EscenaCombate extends Phaser.Scene {
   private colaGrupo: string[] = [];
   private ocupado = false;
   private terminado = false;
+  private partida: Partida = cargarPartida(almacenLocal());
+  private resultadoAplicado = false;
 
   constructor() {
     super('combate');
   }
 
   create(): void {
-    this.estado = crearCombate();
+    // Combate con estado persistente: nivel, equipo, PV/PM/cordura e
+    // inventario vienen de la partida guardada; los enemigos escalan en
+    // parte si el grupo supera el nivel 10 (ver progreso.ts).
+    this.partida = cargarPartida(almacenLocal());
+    this.resultadoAplicado = false;
+    const nivelGrupo = nivelMedioGrupo(this.partida);
+    this.estado = crearCombate(
+      combatientesDesdePartida(this.partida),
+      enemigosEscalados(nivelGrupo),
+      this.partida.inventario,
+    );
     this.sprites.clear();
     this.barrasEnemigo.clear();
     this.textosEstado.clear();
@@ -82,7 +98,9 @@ export class EscenaCombate extends Phaser.Scene {
     );
     if (!this.scene.isActive()) return;
     await this.mostrarMensajeYEsperar(
-      'Alterna las acciones de cada personaje para cargar la Contención.',
+      nivelMedioGrupo(this.partida) > 10
+        ? 'Las anomalías notan vuestro nivel y se han hecho más duras. Aun así, lleváis ventaja.'
+        : 'Alterna las acciones de cada personaje para cargar la Contención.',
     );
     if (!this.scene.isActive()) return;
     this.empezarEleccion();
@@ -462,13 +480,23 @@ export class EscenaCombate extends Phaser.Scene {
     this.ocupado = false;
     if (this.estado.resultado !== 'en-curso') {
       this.terminado = true;
+      // Aplicar y guardar una sola vez: experiencia ajustada, dinero,
+      // subidas de nivel y estado persistente para el siguiente combate.
+      let detalle = '';
+      if (!this.resultadoAplicado) {
+        this.resultadoAplicado = true;
+        const aplicado = aplicarResultadoCombate(this.partida, this.estado);
+        this.partida = aplicado.partida;
+        guardarPartida(almacenLocal(), this.partida);
+        detalle = aplicado.mensajes.join('\n');
+      }
       const cierre = {
         eliminado: 'Victoria por eliminación. Botín: papel mojado y una sanción.',
         contenido: 'Victoria por contención. Expediente cerrado con sello y firma.',
         huida: 'Habéis huido. La anomalía sigue junto al archivo.',
-        derrota: 'Derrota… pero el día se repite en Brumalta. Sin castigo, esta vez.',
+        derrota: 'Derrota… pero el día se repite en Brumalta.',
         'en-curso': '',
-      }[this.estado.resultado];
+      }[this.estado.resultado] + (detalle ? `\n${detalle}` : '');
       // Sin autoavance: vuelve a Brumalta cuando el jugador toca/pulsa.
       await this.mostrarMensajeYEsperar(
         `${cierre}\nToca o pulsa E para volver a Brumalta.`, false,

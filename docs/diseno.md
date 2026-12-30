@@ -120,10 +120,66 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 - **Diálogo**: caja clásica inferior, nombre del hablante, retratos placeholder generados por código hasta tener arte propio.
 - **Combate por turnos clásico**: orden por agilidad, menú Atacar / Habilidades / Magias / Objetos / Huir, barra de Contención como capa especial, registro de texto del combate. La mayoría de turnos son RPG clásico; el Protocolo modifica decisiones concretas, no sustituye el menú.
 - **Inventario y equipo**: objetos consumibles (tinta, vendas, baterías), equipo por personaje (arma, protección, accesorio/sello) con mejoras por capítulo y tiendas cuando el capítulo las pida.
-- **Guardado**: puntos de guardado (máquinas de escribir del Archivo) + guardado en localStorage.
+- **Guardado**: automático en localStorage con versión (tras combate, compra, descanso y al encontrar claves); puntos de guardado del Archivo quedan para capítulos posteriores.
 - **Progresión**: experiencia y subida de nivel, estadísticas clásicas (PV, PM o equivalente, fuerza, defensa, agilidad, inteligencia, carisma, cordura), habilidades y magias desbloqueadas por nivel/capítulo.
 
-## 7. Alcance y ambición
+## 7. Progresión y balance de niveles (filosofía de Javi, 2026-12-30)
+
+Filosofía exacta: currarse los niveles debe facilitar las cosas **sin
+pasarse**; debe haber sensación de **libre albedrío**, nada de «aquí subes
+3 niveles, en el siguiente pueblo 2» orquestado; pero **no se puede romper
+el juego** subiendo 45 niveles al principio para que luego sea un paseo.
+La solución de Javi: algo **inversamente proporcional a partir de cierto
+nivel** —si en la primera parte subes a nivel 25, a partir del nivel 10
+los enemigos también serán más difíciles—. Implementado en
+`src/progreso/progreso.ts`, con tests.
+
+### Curva y crecimiento
+
+- Experiencia total para el nivel N: `40 × (N−1)^1,55` (nivel 2: 40;
+  nivel 5: 343; nivel 10: 1.205; nivel 25: 5.513).
+- Crecimiento por personaje: Fluxor equilibrado (+9 PV, +1,6 fuerza…),
+  Pristel sanadora (+7 PV, +3,5 PM, +4 cordura, +1,7 inteligencia) y
+  Crawly mago (+6,5 PV, +4 PM, +2 inteligencia). La cordura crece como
+  una estadística más.
+- Equipo por ranura (arma, protección, sello) con bonos que se suman a
+  las estadísticas derivadas; tienda y posada en Brumalta; dinero de los
+  combates. PV/PM/cordura e inventario **persisten entre combates**: sin
+  reseteo gratis. Derrota: despertar en la posada al 50% y perder el 10%
+  del dinero. Guardado automático en localStorage con versión para
+  migraciones futuras.
+
+### Anti-rotura en dos capas
+
+1. **Experiencia decreciente.** Cada zona tiene un nivel recomendado
+   (capítulo 1: 3). Si el grupo lo supera, la experiencia de cada enemigo
+   se multiplica por `(nivelZona + 2) / (nivelGrupo + 2)`: inversamente
+   proporcional. Nunca llega a cero: subir lo que quieras sigue siendo
+   posible, solo que cada vez menos rentable.
+2. **Escalado parcial de enemigos.** Si el nivel medio del grupo pasa de
+   10, los enemigos de la zona escalan con factor `(nivelGrupo / 10)^0,65`
+   en PV y defensa (y algo más en fuerza/inteligencia, para que sigan
+   doliendo pese a la defensa creciente del grupo). El factor crece
+   **siempre por debajo** del crecimiento del grupo: quien se lo curra
+   nota ventaja real, pero el combate no se vuelve un trámite.
+
+### Ejemplos numéricos (enemigos de prueba de Brumalta, 54 EXP base)
+
+| Nivel grupo | Factor EXP | EXP/combate | Combates para subir | Factor enemigo | Archivero PV / fuerza |
+|---|---|---|---|---|---|
+| 3 (esperado) | 1,00 | 54 | ~2 | 1,00 | 70 / 11 |
+| 5 | 0,71 | 39 | ~4 | 1,00 | 70 / 11 |
+| 10 | 0,42 | 23 | ~9 | 1,00 | 70 / 11 |
+| 25 | 0,19 | 14 | ~26 | 1,81 | 127 / 33 |
+| 45 | 0,11 | 11 | ~46 | 2,66 | 186 / 61 |
+
+Lectura: a nivel 10 Brumalta es claramente más fácil que a nivel 3
+(ventaja ganada), pero subir de 10 a 25 allí ya cuesta unos 200 combates
+y, si lo haces, el Archivero pasa de 70 a 127 PV y de 11 a 33 de fuerza:
+sigue doliendo y aguantando más de un golpe. Libertad intacta, paseo no.
+
+
+## 8. Alcance y ambición
 
 La ambición es un juego algo grande, por capítulos: no el nuevo Final Fantasy, pero algo chulo. La vertical slice es el **capítulo 1** de ese juego, no un juego cerrado de 45 minutos, y la arquitectura debe aguantar crecer por capítulos sin rehacerla (ver `docs/arquitectura.md`).
 
@@ -131,6 +187,6 @@ Dentro de la slice: capítulo 1 completo, un pueblo, una mazmorra, un jefe, tres
 
 Fuera de la slice (a propósito, no del juego): mapa del mundo, más capítulos, tiendas completas, minijuegos, voces, arte final, música original. Todo eso se decide después de jugar la slice, capítulo a capítulo.
 
-## 8. Referencias
+## 9. Referencias
 
 Final Fantasy VI y Wild Arms (estructura y aspecto), SCP (tono y protocolos), The Devil's Plan (reglas claras con consecuencias), Survival Zombie (dinámicas con reglas que el jugador debe interiorizar).

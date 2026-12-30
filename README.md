@@ -12,7 +12,8 @@ RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) con terror buroc
 - ✅ **Hito 2: Brumalta caminable.** Pueblo por tiles generado por código (plaza con reloj 6:66, calles, casas, farolas de gas, estación y archivo municipal cerrado), grupo en fila (Fluxor, Pristel y Crawly), colisiones, cámara que sigue, teclado (flechas/WASD) y joystick táctil con botón de acción. Adelanto del hito 3: 3 NPCs con diálogo (panadera, revisor y niño) y la primera clave del Protocolo escondida junto al archivo.
 - ⚔️ **Adelanto del hito 4: primer combate jugable de prueba.** Anomalía visible junto al archivo municipal («⚠ PROBAR COMBATE»): combate por turnos clásico con Fluxor, Pristel y Crawly (PV/PM/cordura, orden por agilidad, menú Atacar/Habilidades/Magias/Objetos/Huir), capa Protocolo «Nunca repitas» (primera ruptura avisa, segunda castiga), barra de Contención con opción Contener al llenarla, victoria por eliminar o contener, huida y derrota sin castigo duro. Controles de teclado y menús táctiles.
 - 📱 **Correcciones del playtest en móvil (2026-12-30):** menú de combate en rejilla de 2 columnas con celdas grandes separadas y feedback al tocar (se confirma al soltar), mensajes uno a uno que avanzan con toque/tecla o solos tras tiempo de lectura suficiente, y HUD de estado en dos líneas con barras de PV/PM/cordura para que nada se corte en pantalla. Medidas en `src/combate/interfaz.ts`, con tests.
-- ❌ Aún sin mazmorra ni balance final: hito 5 y cierre del hito 4. Arte placeholder generado por código, sin assets externos; la experiencia ganada aún no persiste entre combates.
+- 📈 **Progresión clásica persistente (2026-12-30):** niveles con curva de experiencia y crecimiento por personaje, equipo (arma/protección/sello, una mejora por ranura y personaje), tienda y posada en Brumalta, pantalla de estado del grupo (botón GRUPO o tecla G) y guardado automático en el dispositivo con opción de borrar partida. PV/PM/cordura e inventario persisten entre combates; derrota = posada al 50% y −10% de dinero. Balance anti-rotura según Javi: experiencia decreciente al superar el nivel de la zona y enemigos que escalan en parte si el grupo pasa del nivel 10, para que subir niveles dé ventaja sin convertir el juego en un paseo (fórmulas en `docs/diseno.md` §7).
+- ❌ Aún sin mazmorra ni balance final: hito 5 y cierre del hito 4. Arte placeholder generado por código, sin assets externos.
 - 🌐 Demo pública en GitHub Pages con despliegue automático desde `main` (workflow incluido): https://damoncaos.github.io/expediente-0-archivo-de-anomalias/
 
 ## Cómo ejecutar en local
@@ -34,6 +35,7 @@ src/main.ts      configuración de Phaser y arranque
 src/escenas/     escenas de Phaser (arranque, pueblo, combate)
 src/datos/       contenido como datos puros (mapa de Brumalta, NPCs, claves)
 src/combate/     lógica de combate pura, sin Phaser, testeable
+src/progreso/    niveles, equipo, economía y guardado (puro, con tests)
 index.html       página contenedora
 ```
 
