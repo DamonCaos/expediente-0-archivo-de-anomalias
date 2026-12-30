@@ -33,6 +33,19 @@ Los personajes los escribe Javi. Cada ficha se cierra con cinco líneas: funció
 
 > **Nota de diseño (idea a decidir por Javi, no decisión)**: Fluxor trae la **cordura** como estadística con peso propio y las **voces** que escucha. Podría convertirse en mecánica ligada a las anomalías —por ejemplo, que las voces avisen de un protocolo o lo falseen según su cordura—, pero queda como idea abierta hasta que Javi la cierre.
 
+### Pristel — personaje de Javi (2026-12-30)
+
+- **Función en combate**: sanadora/ingeniera, capaz de curar heridas y licenciada en psiquiatría; útil para el estado locura o pérdida de cordura.
+- **Herida**: antes de toparse con este trabajo era psicóloga por cuenta ajena. Estuvo tratando a un paciente que se topó con una anomalía psicológica —referencia SCP-1471, la app MalO que instala una figura que acosa al usuario en fotos y en la periferia de la visión— y eso la hizo investigar. En el juego será una anomalía propia del Archivo inspirada en ese tipo, sin copiar texto SCP.
+- **Voz** (líneas literales de Javi):
+  - «Sigamos adelante, mindfulness y paso firme»
+  - «Yo te curo, pero debes aprender a hacértelo tú»
+  - «No es mentalmente posible ser tan tonto»
+- **Secreto**: aún no definido por Javi.
+- **Relaciones con el grupo**: aún no definidas por Javi.
+
+> **Nota de diseño (idea a decidir por Javi, no decisión)**: Pristel como contrapeso de Fluxor en cordura: ella restaura cordura y trata la locura; él la arriesga por las voces. Sin inventar relación definitiva entre ellos, que queda pendiente de Javi.
+
 ### Provisionales
 
 Vera, Tomás y Nico siguen siendo base provisional de combate hasta que Javi los escriba o los sustituya:
