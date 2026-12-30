@@ -13,8 +13,8 @@ import {
   type Partida, type ResultadoAplicado,
 } from '../progreso/progreso';
 import {
-  PROFUNDIDAD_PANEL, RESULTADOS_LAYOUT, ajustarTexto, fraccionExperiencia,
-  lineasResumenResultados, resumenSubidaStats, unaLinea,
+  PROFUNDIDAD_PANEL, RESULTADOS_LAYOUT, fraccionExperiencia,
+  lineasResumenResultados, lineasSubidaStats, unaLinea,
 } from '../interfaz/paneles';
 import { porPulsacion } from '../entrada/teclado';
 
@@ -580,14 +580,14 @@ export class EscenaCombate extends Phaser.Scene {
       const nivelTexto = subio
         ? `${detalle.nombre}  Nv ${detalle.nivelAntes} → ${detalle.nivelDespues}  ¡SUBE DE NIVEL!`
         : `${detalle.nombre}  Nv ${detalle.nivelDespues}`;
-      objetos.push(this.add.text(64, y, unaLinea(nivelTexto, 392, 11), {
+      objetos.push(this.add.text(64, y, unaLinea(nivelTexto, L.subidaX - 64, 11), {
         ...FUENTE, fontSize: '11px', color: subio ? '#ffc46b' : '#e8e3d3',
       }).setDepth(D + 2));
       const expTexto = detalle.cayo
         ? 'Cayó en combate: sin experiencia esta vez.'
         : `EXP ${detalle.experienciaDespues}  (+${detalle.experienciaGanada})`
           + `  ·  faltan ${experienciaParaNivel(detalle.nivelDespues + 1) - detalle.experienciaDespues}`;
-      objetos.push(this.add.text(64, y + L.filaExp, unaLinea(expTexto, 392, 10), {
+      objetos.push(this.add.text(64, y + L.filaExp, unaLinea(expTexto, detalle.cayo ? 392 : L.subidaX - 64, 10), {
         ...FUENTE, fontSize: '10px', color: '#9aa5b5',
       }).setDepth(D + 2));
       // Barra de experiencia hacia el siguiente nivel, animada de antes a después.
@@ -613,13 +613,11 @@ export class EscenaCombate extends Phaser.Scene {
         width: Math.max(0, (L.barraAncho - 2) * fraccionDespues),
         duration: 700, delay: 250, ease: 'Quad.easeOut',
       });
-      const subida = resumenSubidaStats(detalle.statsAntes, detalle.statsDespues);
-      if (subida) {
-        objetos.push(this.add.text(L.subidaX, y + L.filaSubida,
-          ajustarTexto(subida, L.subidaAncho, 9, 2), {
-            ...FUENTE, fontSize: '9px', color: '#8ad98a', lineSpacing: 2,
-          }).setDepth(D + 2));
-      }
+      lineasSubidaStats(detalle.statsAntes, detalle.statsDespues).forEach((linea, j) => {
+        objetos.push(this.add.text(L.subidaX, y + L.filaSubida + j * L.filaSubidaAlto, linea, {
+          ...FUENTE, fontSize: '9px', color: '#8ad98a',
+        }).setDepth(D + 2));
+      });
     });
 
     const boton = this.add.rectangle(240, L.botonY, L.botonAncho, L.botonAlto, 0xc9a86a, 1)

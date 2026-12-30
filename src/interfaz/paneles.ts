@@ -24,6 +24,12 @@ export const ALTO_LIENZO = 270;
 /** Profundidad de los paneles: por encima de cualquier sprite del pueblo. */
 export const PROFUNDIDAD_PANEL = 1000;
 
+/**
+ * Profundidad del HUD y los controles táctiles: por debajo de los
+ * paneles y por encima de los personajes, que usan depth = y.
+ */
+export const PROFUNDIDAD_HUD = 900;
+
 /** Panel principal de pueblo (tienda, posada, grupo): casi pantalla completa. */
 export const PANEL = { x: 8, y: 8, ancho: 464, alto: 254 };
 export const PANEL_CONTENIDO_X = PANEL.x + 16;
@@ -186,6 +192,10 @@ export function grupoSinSolapes(lineasPie: number): boolean {
  * +32…») compartían la misma Y y se superponían como texto fantasma.
  * Ahora: título 12, subtítulo 34, experiencia 50, dinero 65, botín 80,
  * filas desde 96 y botón 226..258. Sin textos duplicados detrás.
+ *
+ * Las estadísticas que suben van en su propia columna, dos por línea:
+ * en dos líneas seguidas se cortaban y nunca se veía subir la agilidad,
+ * la inteligencia ni el carisma.
  */
 export const RESULTADOS_LAYOUT = {
   tituloY: 12,
@@ -196,16 +206,17 @@ export const RESULTADOS_LAYOUT = {
   filaY: 96,
   filaAlto: 42,
   filaExp: 13,
-  filaBarra: 29,
-  filaSubida: 21,
+  filaBarra: 32,
+  filaSubida: 0,
+  filaSubidaAlto: 10,
   botonY: 242,
   botonAncho: 220,
   botonAlto: 32,
-  barraX: 150,
-  barraAncho: 140,
+  barraX: 64,
+  barraAncho: 226,
   barraAlto: 8,
-  subidaX: 300,
-  subidaAncho: 156,
+  subidaX: 306,
+  subidaAncho: 150,
 };
 
 /** ¿Las zonas de resultados se suceden sin solaparse ni salir del panel? */
@@ -279,15 +290,17 @@ const ETIQUETAS_STATS: [keyof EstadisticasComparables, string][] = [
 ];
 
 /**
- * Resumen de subida de nivel estilo FF: solo las estadísticas que suben,
- * «PV 86→95 · FUE 14→16». Sin subida, cadena vacía.
+ * Subida de nivel estilo FF: solo las estadísticas que suben, dos por
+ * línea («PV 86→95  PM 18→20»). Sin subida, lista vacía.
  */
-export function resumenSubidaStats(
+export function lineasSubidaStats(
   antes: EstadisticasComparables,
   despues: EstadisticasComparables,
-): string {
-  return ETIQUETAS_STATS
+): string[] {
+  const cambios = ETIQUETAS_STATS
     .filter(([clave]) => despues[clave] !== antes[clave])
-    .map(([clave, etiqueta]) => `${etiqueta} ${antes[clave]}→${despues[clave]}`)
-    .join(' · ');
+    .map(([clave, etiqueta]) => `${etiqueta} ${antes[clave]}→${despues[clave]}`);
+  const lineas: string[] = [];
+  for (let i = 0; i < cambios.length; i += 2) lineas.push(cambios.slice(i, i + 2).join('  '));
+  return lineas;
 }

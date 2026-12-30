@@ -18,7 +18,7 @@ import {
 } from '../progreso/progreso';
 import {
   GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X,
-  PROFUNDIDAD_PANEL, ajustarTexto, posicionCeldaPueblo, textoCeldaPueblo, unaLinea,
+  PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, ajustarTexto, posicionCeldaPueblo, textoCeldaPueblo, unaLinea,
 } from '../interfaz/paneles';
 
 /**
@@ -156,7 +156,7 @@ export class EscenaPueblo extends Phaser.Scene {
     this.tweens.add({ targets: anomalia, y: ay - 3, scale: 1.12, duration: 650, yoyo: true, repeat: -1 });
     this.rotulo(ax, ay - 22, '⚠ PROBAR COMBATE');
     this.interactuables.push({
-      x: ax, y: ay, nombre: 'Anomalías menores (combate de prueba)', lineas: [], combate: true,
+      x: ax, y: ay, nombre: 'Anomalías menores', lineas: [], combate: true,
     });
 
     // Cámara y mundo.
@@ -170,18 +170,18 @@ export class EscenaPueblo extends Phaser.Scene {
     this.hud = this.add
       .text(8, 8, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
         backgroundColor: '#0b0e14cc', padding: { x: 6, y: 3 } })
-      .setScrollFactor(0).setDepth(20);
+      .setScrollFactor(0).setDepth(PROFUNDIDAD_HUD);
     const botonGrupo = this.add.rectangle(438, 16, 76, 26, 0x0b0e14, 0.88)
-      .setStrokeStyle(1, 0xc9a86a).setScrollFactor(0).setDepth(20)
+      .setStrokeStyle(1, 0xc9a86a).setScrollFactor(0).setDepth(PROFUNDIDAD_HUD)
       .setInteractive({ useHandCursor: true });
     this.add.text(438, 16, 'GRUPO', { fontFamily: 'monospace', fontSize: '11px', color: '#c9a86a' })
-      .setOrigin(0.5).setScrollFactor(0).setDepth(21);
+      .setOrigin(0.5).setScrollFactor(0).setDepth(PROFUNDIDAD_HUD + 1);
     botonGrupo.on('pointerdown', () => { if (!this.dialogo && !this.menuAbierto) this.abrirEstado(); });
     this.refrescarHud();
     this.aviso = this.add
-      .text(240, 16, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
+      .text(240, 256, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
         backgroundColor: '#0b0e14cc', padding: { x: 6, y: 3 } })
-      .setOrigin(0.5).setScrollFactor(0).setDepth(20);
+      .setOrigin(0.5).setScrollFactor(0).setDepth(PROFUNDIDAD_HUD);
   }
 
   update(_t: number, delta: number): void {
@@ -223,9 +223,13 @@ export class EscenaPueblo extends Phaser.Scene {
     this.lider.setDepth(this.lider.y);
 
     const cercano = this.interactuableCercano();
-    this.aviso.setText(cercano
-      ? unaLinea(`${cercano.combate ? 'Combatir' : cercano.tienda || cercano.posada ? 'Entrar' : 'Hablar'}: ${cercano.nombre}  [E / botón]`, 300, 10)
-      : '');
+    // Abajo, entre el joystick y el botón E: arriba tapaba el dinero.
+    this.aviso.setVisible(cercano !== null);
+    if (cercano) {
+      const verbo = cercano.combate ? 'Combatir' : cercano.tienda || cercano.posada ? 'Entrar'
+        : cercano.claveId ? 'Leer' : 'Hablar';
+      this.aviso.setText(unaLinea(`[E] ${verbo}: ${cercano.nombre}`, 290, 10));
+    }
   }
 
   private interactuableCercano(): Interactuable | null {
@@ -296,14 +300,14 @@ export class EscenaPueblo extends Phaser.Scene {
 
     // Joystick virtual (izquierda) + botón de acción (derecha), táctil.
     const base = this.add.circle(52, 218, 30, 0x0b0e14, 0.45)
-      .setStrokeStyle(2, 0x9aa5b5, 0.7).setScrollFactor(0).setDepth(20);
+      .setStrokeStyle(2, 0x9aa5b5, 0.7).setScrollFactor(0).setDepth(PROFUNDIDAD_HUD);
     const pomo = this.add.circle(52, 218, 13, 0xe8e3d3, 0.75)
-      .setScrollFactor(0).setDepth(21);
+      .setScrollFactor(0).setDepth(PROFUNDIDAD_HUD + 1);
     const boton = this.add.circle(428, 218, 24, 0xc9a86a, 0.8)
-      .setStrokeStyle(2, 0xe8e3d3, 0.9).setScrollFactor(0).setDepth(20)
+      .setStrokeStyle(2, 0xe8e3d3, 0.9).setScrollFactor(0).setDepth(PROFUNDIDAD_HUD)
       .setInteractive({ useHandCursor: true });
     this.add.text(428, 218, 'E', { fontFamily: 'monospace', fontSize: '16px', color: '#0b0e14' })
-      .setOrigin(0.5).setScrollFactor(0).setDepth(21);
+      .setOrigin(0.5).setScrollFactor(0).setDepth(PROFUNDIDAD_HUD + 1);
 
     // Todos los toques pasan por aquí, también los del botón E: con el
     // diálogo abierto avanza cualquier toque (antes el lado derecho, el

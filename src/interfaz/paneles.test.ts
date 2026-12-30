@@ -1,18 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
-  GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PROFUNDIDAD_PANEL,
+  GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL,
   RESULTADOS_LAYOUT, ajustarTexto, anchoEstimado, caracteresQueCaben,
-  fraccionExperiencia, grupoSinSolapes, lineasResumenResultados,
-  menuPuebloCabe, partirEnLineas, resultadosSinSolapes, resumenSubidaStats,
+  fraccionExperiencia, grupoSinSolapes, lineasResumenResultados, lineasSubidaStats,
+  menuPuebloCabe, partirEnLineas, resultadosSinSolapes,
   textoCeldaPueblo, unaLinea,
 } from './paneles';
-import { OBJETOS_TIENDA, CATALOGO_EQUIPO } from '../progreso/progreso';
-import { CLAVE_PROTOCOLO, NPCS } from '../datos/brumalta';
+import {
+  OBJETOS_TIENDA, CATALOGO_EQUIPO, estadisticasDe, partidaNueva,
+} from '../progreso/progreso';
+import { CLAVE_PROTOCOLO, MAPA_BRUMALTA, NPCS, TAM_TILE } from '../datos/brumalta';
 
 describe('paneles del pueblo (playtest con capturas de Javi)', () => {
   it('los paneles van por encima de cualquier sprite del pueblo (depth = y)', () => {
     // El mapa de Brumalta tiene ~27 filas de 16 px: depth máximo ~432.
     expect(PROFUNDIDAD_PANEL).toBeGreaterThan(500);
+    // El HUD queda entre los personajes y los paneles.
+    expect(PROFUNDIDAD_HUD).toBeGreaterThan(MAPA_BRUMALTA.length * TAM_TILE);
+    expect(PROFUNDIDAD_HUD).toBeLessThan(PROFUNDIDAD_PANEL);
   });
 
   it('las descripciones de la tienda caben en su celda, en máximo 2 líneas', () => {
@@ -151,7 +156,22 @@ describe('pantalla de resultados tras combate', () => {
       defensa: 8, agilidad: 12, inteligencia: 11, carisma: 12,
     };
     const despues = { ...antes, pvMax: 95, pmMax: 20, fuerza: 16 };
-    expect(resumenSubidaStats(antes, despues)).toBe('PV 86→95 · PM 18→20 · FUE 14→16');
-    expect(resumenSubidaStats(antes, antes)).toBe('');
+    expect(lineasSubidaStats(antes, despues)).toEqual(['PV 86→95  PM 18→20', 'FUE 14→16']);
+    expect(lineasSubidaStats(antes, antes)).toEqual([]);
+  });
+
+  it('al subir de nivel se ven todas las estadísticas, sin cortar ninguna', () => {
+    const L = RESULTADOS_LAYOUT;
+    for (const personaje of partidaNueva().grupo) {
+      for (const nivel of [1, 24, 98]) {
+        const antes = estadisticasDe({ ...personaje, nivel });
+        const lineas = lineasSubidaStats(antes, estadisticasDe({ ...personaje, nivel: nivel + 2 }));
+        expect(lineas.join(' ')).toContain('INT');
+        expect(lineas.length * L.filaSubidaAlto).toBeLessThanOrEqual(L.filaAlto);
+        for (const linea of lineas) {
+          expect(anchoEstimado(linea, 9)).toBeLessThanOrEqual(L.subidaAncho);
+        }
+      }
+    }
   });
 });
