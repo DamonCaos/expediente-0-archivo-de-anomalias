@@ -17,6 +17,7 @@ import {
   lineasResumenResultados, lineasSubidaStats, unaLinea,
 } from '../interfaz/paneles';
 import { porPulsacion } from '../entrada/teclado';
+import type { Casilla } from '../datos/brumalta';
 
 /**
  * Adelanto del hito 4: primer combate jugable de prueba.
@@ -37,6 +38,14 @@ interface ItemMenu {
   detalle?: string;
   activo: boolean;
   alElegir: () => void;
+}
+
+/** Lo que la escena del mapa dice al abrir un combate. */
+export interface DatosCombate {
+  /** Dónde reaparece el grupo al ganar o huir. */
+  vuelta: Casilla;
+  /** Dónde despierta si cae. */
+  vueltaDerrota: Casilla;
 }
 
 const FUENTE = { fontFamily: 'monospace', color: '#e8e3d3' };
@@ -68,8 +77,14 @@ export class EscenaCombate extends Phaser.Scene {
   /** Resuelve la pantalla de resultados cuando el jugador toca/pulsa. */
   private avanceResultados: (() => void) | null = null;
 
+  private datos!: DatosCombate;
+
   constructor() {
     super('combate');
+  }
+
+  init(datos: DatosCombate): void {
+    this.datos = datos;
   }
 
   create(): void {
@@ -667,8 +682,8 @@ export class EscenaCombate extends Phaser.Scene {
   }
 
   private volverAlPueblo(): void {
-    // Reaparece junto al archivo, donde estaba la anomalía de prueba.
-    this.scene.start('pueblo', { tileX: 33, tileY: 16 });
+    const { vuelta, vueltaDerrota } = this.datos;
+    this.scene.start('pueblo', this.estado.resultado === 'derrota' ? vueltaDerrota : vuelta);
   }
 
   private generarTexturas(): void {

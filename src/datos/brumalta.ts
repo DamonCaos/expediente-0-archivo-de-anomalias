@@ -44,6 +44,24 @@ export const TILES_SOLIDOS = new Set(['#', 'M', 'A', 'E', 'F', 'R', '~']);
 /** Posición inicial del grupo: junto a la estación, al sur del pueblo. */
 export const INICIO = { tileX: 16, tileY: 22 };
 
+export interface Casilla { tileX: number; tileY: number }
+
+/** A menos de estos píxeles se puede hablar, entrar, leer o combatir. */
+export const RADIO_INTERACCION = 30;
+
+export const TIENDA: Casilla = { tileX: 10, tileY: 8 };
+export const POSADA: Casilla = { tileX: 29, tileY: 8 };
+/** Anomalía visible junto al archivo municipal. */
+export const ANOMALIA: Casilla = { tileX: 33, tileY: 15 };
+
+/**
+ * Dónde se reaparece tras un combate. Fuera del alcance de todo: al lado
+ * de la anomalía, una E de más al cerrar los resultados volvía a combatir.
+ */
+export const VUELTA_COMBATE: Casilla = { tileX: 28, tileY: 16 };
+/** Tras una derrota, delante de la posada, que es donde se despierta. */
+export const VUELTA_DERROTA: Casilla = { tileX: 28, tileY: 10 };
+
 export interface Npc {
   id: string;
   nombre: string;

@@ -1,14 +1,9 @@
 import Phaser from 'phaser';
 import {
-  CLAVE_PROTOCOLO,
-  INICIO,
-  MAPA_BRUMALTA,
-  NPCS,
-  TAM_TILE,
-  TILES_SOLIDOS,
-  esSolido,
-  type Npc,
+  ANOMALIA, CLAVE_PROTOCOLO, INICIO, MAPA_BRUMALTA, NPCS, POSADA, RADIO_INTERACCION, TAM_TILE,
+  TIENDA, TILES_SOLIDOS, VUELTA_COMBATE, VUELTA_DERROTA, esSolido, type Npc,
 } from '../datos/brumalta';
+import type { DatosCombate } from './EscenaCombate';
 import { porPulsacion } from '../entrada/teclado';
 import { Estela, SEPARACION_FILA, colaInicial } from '../mapa/estela';
 import {
@@ -30,6 +25,7 @@ import {
  */
 
 const VELOCIDAD = 78;
+const NOMBRES: Record<string, string> = { fluxor: 'Fluxor', pristel: 'Pristel', crawly: 'Crawly' };
 const TILES: Record<string, number> = {
   '.': 0, ',': 1, '#': 2, M: 3, A: 4, E: 5, F: 6, R: 7, '~': 8,
 };
@@ -142,16 +138,16 @@ export class EscenaPueblo extends Phaser.Scene {
     });
 
     // Tienda y posada de Brumalta (economía clásica del prototipo).
-    this.crearServicio(10, 8, 'npc-tienda', 0xc9a86a, 'TIENDA', {
+    this.crearServicio(TIENDA.tileX, TIENDA.tileY, 'npc-tienda', 0xc9a86a, 'TIENDA', {
       nombre: 'Tienda de Brumalta', lineas: [], tienda: true,
     });
-    this.crearServicio(29, 8, 'npc-posada', 0x8a6ea5, 'POSADA', {
+    this.crearServicio(POSADA.tileX, POSADA.tileY, 'npc-posada', 0x8a6ea5, 'POSADA', {
       nombre: 'Posada de Brumalta', lineas: [], posada: true,
     });
 
     // Anomalía menor visible: encuentro de prueba de combate (adelanto hito 4).
-    const ax = 33 * TAM_TILE + 8;
-    const ay = 15 * TAM_TILE + 8;
+    const ax = ANOMALIA.tileX * TAM_TILE + 8;
+    const ay = ANOMALIA.tileY * TAM_TILE + 8;
     const anomalia = this.add.sprite(ax, ay, 'anomalia').setDepth(ay);
     this.tweens.add({ targets: anomalia, y: ay - 3, scale: 1.12, duration: 650, yoyo: true, repeat: -1 });
     this.rotulo(ax, ay - 22, '⚠ PROBAR COMBATE');
@@ -234,7 +230,7 @@ export class EscenaPueblo extends Phaser.Scene {
 
   private interactuableCercano(): Interactuable | null {
     let mejor: Interactuable | null = null;
-    let distancia = 30;
+    let distancia = RADIO_INTERACCION;
     for (const i of this.interactuables) {
       const d = Phaser.Math.Distance.Between(this.lider.x, this.lider.y, i.x, i.y);
       if (d < distancia) {
@@ -262,8 +258,8 @@ export class EscenaPueblo extends Phaser.Scene {
     if (cercano?.posada) { this.abrirPosada(); return; }
     if (cercano?.combate) {
       this.lider.setVelocity(0, 0);
-      this.cameras.main.flash(220, 201, 168, 106);
-      this.scene.start('combate');
+      const datos: DatosCombate = { vuelta: VUELTA_COMBATE, vueltaDerrota: VUELTA_DERROTA };
+      this.scene.start('combate', datos);
       return;
     }
     if (cercano) {
@@ -509,7 +505,7 @@ export class EscenaPueblo extends Phaser.Scene {
     const items: ItemMenuPueblo[] = [
       { texto: 'Objetos', detalle: 'Pociones y tónicos', activo: true, accion: () => this.tiendaObjetos() },
       ...this.partida.grupo.map((p) => ({
-        texto: `Equipo: ${p.id === 'fluxor' ? 'Fluxor' : p.id === 'pristel' ? 'Pristel' : 'Crawly'}`,
+        texto: `Equipo: ${NOMBRES[p.id]}`,
         detalle: 'Arma · Protección · Sello',
         activo: true,
         accion: () => this.tiendaEquipo(p.id),
@@ -539,7 +535,6 @@ export class EscenaPueblo extends Phaser.Scene {
   }
 
   private tiendaEquipo(personajeId: string, mensaje = ''): void {
-    const nombre = personajeId === 'fluxor' ? 'Fluxor' : personajeId === 'pristel' ? 'Pristel' : 'Crawly';
     const mejoras = CATALOGO_EQUIPO.filter(
       (pieza) => pieza.personajeId === personajeId && pieza.precio > 0,
     );
@@ -558,19 +553,19 @@ export class EscenaPueblo extends Phaser.Scene {
       };
     });
     items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirTienda() });
-    this.mostrarMenu(`Equipo de ${nombre} · ${this.partida.dinero} monedas`,
+    this.mostrarMenu(`Equipo de ${NOMBRES[personajeId]} · ${this.partida.dinero} monedas`,
       mensaje || 'Se equipa al comprar. Una mejora por ranura, de momento.', items);
   }
 
-  private abrirPosada(mensaje = '«La misma noche de siempre, agentes. Pero descansar, descansáis.»'): void {
+  private abrirPosada(mensaje = '«La misma noche de siempre, agentes. Pero descansar, descansáis.» Restaura PV, PM y cordura.'): void {
     const estado = this.partida.grupo.map((p) => {
       const s = estadisticasDe(p);
-      return `${p.id} PV ${p.pv}/${s.pvMax}`;
+      return `${NOMBRES[p.id]} ${p.pv}/${s.pvMax}`;
     }).join(' · ');
-    this.mostrarMenu(`Posada · ${this.partida.dinero} monedas`, `${mensaje}\n${estado}`, [
+    this.mostrarMenu(`Posada · ${this.partida.dinero} monedas`, mensaje, [
       {
         texto: `Dormir · ${PRECIO_POSADA}`,
-        detalle: 'Restaura PV, PM y cordura',
+        detalle: `PV: ${estado}`,
         activo: this.partida.dinero >= PRECIO_POSADA,
         accion: () => {
           const r = descansarEnPosada(this.partida);
@@ -584,7 +579,6 @@ export class EscenaPueblo extends Phaser.Scene {
   }
 
   private abrirEstado(): void {
-    const nombres: Record<string, string> = { fluxor: 'Fluxor', pristel: 'Pristel', crawly: 'Crawly' };
     this.cerrarMenu();
     this.menuAbierto = true;
     this.enPantallaGrupo = true;
@@ -613,7 +607,7 @@ export class EscenaPueblo extends Phaser.Scene {
       const equipo = (['arma', 'proteccion', 'sello'] as const)
         .map((r) => piezaPorId(p.equipo[r])?.nombre ?? '—').join(' · ');
       const y = GRUPO_LAYOUT.bloqueY + indice * GRUPO_LAYOUT.bloqueAlto;
-      const linea1 = `${nombres[p.id]}  Nv ${p.nivel}  EXP ${p.experiencia} (faltan ${falta})`
+      const linea1 = `${NOMBRES[p.id]}  Nv ${p.nivel}  EXP ${p.experiencia} (faltan ${falta})`
         + `   PV ${p.pv}/${s.pvMax}  PM ${p.pm}/${s.pmMax}  COR ${p.cordura}/${s.corduraMax}`;
       hijos.push(this.add.text(PANEL_CONTENIDO_X, y,
         unaLinea(linea1, PANEL_CONTENIDO_ANCHO, 10), {

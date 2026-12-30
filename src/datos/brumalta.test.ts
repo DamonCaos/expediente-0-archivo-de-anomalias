@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { CLAVE_PROTOCOLO, INICIO, MAPA_BRUMALTA, NPCS, esSolido } from './brumalta';
+import {
+  ANOMALIA, CLAVE_PROTOCOLO, INICIO, MAPA_BRUMALTA, NPCS, POSADA, RADIO_INTERACCION, TAM_TILE,
+  TIENDA, VUELTA_COMBATE, VUELTA_DERROTA, esSolido,
+} from './brumalta';
 
 describe('datos de Brumalta', () => {
   it('el mapa es rectangular y el inicio es caminable', () => {
@@ -13,6 +16,17 @@ describe('datos de Brumalta', () => {
     expect(esSolido(CLAVE_PROTOCOLO.tileX, CLAVE_PROTOCOLO.tileY)).toBe(false);
     expect(NPCS).toHaveLength(3);
     expect(CLAVE_PROTOCOLO.texto.join(' ')).toContain('NUNCA REPITAS');
+  });
+
+  it('se reaparece en suelo libre y lejos de todo: una pulsación de más no hace nada', () => {
+    const conAccion = [...NPCS, CLAVE_PROTOCOLO, TIENDA, POSADA, ANOMALIA];
+    for (const punto of [INICIO, VUELTA_COMBATE, VUELTA_DERROTA]) {
+      expect(esSolido(punto.tileX, punto.tileY)).toBe(false);
+      for (const otro of conAccion) {
+        const d = Math.hypot(punto.tileX - otro.tileX, punto.tileY - otro.tileY) * TAM_TILE;
+        expect(d).toBeGreaterThan(RADIO_INTERACCION);
+      }
+    }
   });
 
   it('fuera del mapa es sólido', () => {

@@ -54,7 +54,7 @@ export const CATALOGO_EQUIPO: PiezaEquipo[] = [
   pieza({ id: 'pristel-proteccion-1', nombre: 'Bata acolchada', personajeId: 'pristel', ranura: 'proteccion', precio: 120, bonos: { defensa: 3, pvMax: 8 }, descripcion: '+3 defensa, +8 PV.' }),
   pieza({ id: 'pristel-sello-0', nombre: 'Sello de consulta', personajeId: 'pristel', ranura: 'sello', precio: 0, bonos: {}, descripcion: '«Respire. Cuente hasta diez.»' }),
   pieza({ id: 'pristel-sello-1', nombre: 'Sello de calma', personajeId: 'pristel', ranura: 'sello', precio: 110, bonos: { inteligencia: 3, corduraMax: 12 }, descripcion: '+3 inteligencia, +12 cordura.' }),
-  pieza({ id: 'crawly-arma-0', nombre: 'Athame gastado', personajeId: 'crawly', ranura: 'arma', precio: 0, bonos: {}, descripcion: 'Más años que los propios SCP, como su dueño.' }),
+  pieza({ id: 'crawly-arma-0', nombre: 'Athame gastado', personajeId: 'crawly', ranura: 'arma', precio: 0, bonos: {}, descripcion: 'Más años que los propios expedientes, como su dueño.' }),
   pieza({ id: 'crawly-arma-1', nombre: 'Athame umbrío', personajeId: 'crawly', ranura: 'arma', precio: 150, bonos: { inteligencia: 4 }, descripcion: '+4 inteligencia.' }),
   pieza({ id: 'crawly-proteccion-0', nombre: 'Manto raído', personajeId: 'crawly', ranura: 'proteccion', precio: 0, bonos: {}, descripcion: 'Huele a umbra y a tabaco de otra época.' }),
   pieza({ id: 'crawly-proteccion-1', nombre: 'Manto funerario', personajeId: 'crawly', ranura: 'proteccion', precio: 120, bonos: { defensa: 2, pmMax: 10 }, descripcion: '+2 defensa, +10 PM.' }),
@@ -434,7 +434,7 @@ export function comprarObjeto(partidaPrevia: Partida, objetoId: string): { parti
   const existente = partida.inventario.find((o) => o.id === objetoId);
   if (existente) existente.cantidad += 1;
   else partida.inventario.push({ id: objetoId, nombre: articulo.nombre, cantidad: 1 });
-  return { partida, mensaje: `${articulo.nombre} comprada por ${articulo.precio}. Quedan ${partida.dinero} monedas.` };
+  return { partida, mensaje: `Compra: ${articulo.nombre}, ${articulo.precio} monedas. Quedan ${partida.dinero}.` };
 }
 
 /** Comprar y equipar al momento una mejora de equipo. */
