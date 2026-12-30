@@ -13,6 +13,10 @@ import {
   cargarPartida, comprarEquipo, comprarObjeto, descansarEnPosada, estadisticasDe,
   experienciaParaNivel, guardarPartida, piezaPorId, registrarClave, type Partida,
 } from '../progreso/progreso';
+import {
+  GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X,
+  PROFUNDIDAD_PANEL, ajustarTexto, posicionCeldaPueblo, textoCeldaPueblo, unaLinea,
+} from '../interfaz/paneles';
 
 /**
  * Hito 2 (+ adelanto del 3): Brumalta caminable.
@@ -53,7 +57,7 @@ export class EscenaPueblo extends Phaser.Scene {
   private joy = { activo: false, dx: 0, dy: 0, id: -1 };
   private interactuables: Interactuable[] = [];
   private dialogo: { nombre: string; lineas: string[]; indice: number } | null = null;
-  private caja!: Phaser.GameObjects.Container;
+  private cajaObjetos: (Phaser.GameObjects.Rectangle | Phaser.GameObjects.Text)[] = [];
   private textoDialogo!: Phaser.GameObjects.Text;
   private textoNombre!: Phaser.GameObjects.Text;
   private aviso!: Phaser.GameObjects.Text;
@@ -61,11 +65,16 @@ export class EscenaPueblo extends Phaser.Scene {
   private spawn = INICIO;
   private partida: Partida = cargarPartida(almacenLocal());
   private menuAbierto = false;
-  private menuContenedor: Phaser.GameObjects.Container | null = null;
+  private objetosMenu: Phaser.GameObjects.GameObject[] = [];
   private itemsMenu: ItemMenuPueblo[] = [];
   private cursorMenu = 0;
-  private celdasMenu: { fondo: Phaser.GameObjects.Rectangle; texto: Phaser.GameObjects.Text }[] = [];
+  private celdasMenu: {
+    fondo: Phaser.GameObjects.Rectangle;
+    texto: Phaser.GameObjects.Text;
+    detalle: Phaser.GameObjects.Text;
+  }[] = [];
   private hud!: Phaser.GameObjects.Text;
+  private enPantallaGrupo = false;
 
   constructor() {
     super('pueblo');
@@ -210,7 +219,9 @@ export class EscenaPueblo extends Phaser.Scene {
     this.lider.setDepth(this.lider.y);
 
     const cercano = this.interactuableCercano();
-    this.aviso.setText(cercano ? `${cercano.combate ? 'Combatir' : cercano.tienda || cercano.posada ? 'Entrar' : 'Hablar'}: ${cercano.nombre}  [E / botón]` : '');
+    this.aviso.setText(cercano
+      ? unaLinea(`${cercano.combate ? 'Combatir' : cercano.tienda || cercano.posada ? 'Entrar' : 'Hablar'}: ${cercano.nombre}  [E / botón]`, 300, 10)
+      : '');
   }
 
   private interactuableCercano(): Interactuable | null {
@@ -231,7 +242,7 @@ export class EscenaPueblo extends Phaser.Scene {
       this.dialogo.indice += 1;
       if (this.dialogo.indice >= this.dialogo.lineas.length) {
         this.dialogo = null;
-        this.caja.setVisible(false);
+        this.mostrarCajaDialogo(false);
       } else {
         this.textoDialogo.setText(this.dialogo.lineas[this.dialogo.indice]);
       }
@@ -255,7 +266,7 @@ export class EscenaPueblo extends Phaser.Scene {
       this.dialogo = { nombre: cercano.nombre, lineas: cercano.lineas, indice: 0 };
       this.textoNombre.setText(cercano.nombre);
       this.textoDialogo.setText(cercano.lineas[0]);
-      this.caja.setVisible(true);
+      this.mostrarCajaDialogo(true);
     }
   }
 
@@ -320,22 +331,29 @@ export class EscenaPueblo extends Phaser.Scene {
   }
 
   private crearCajaDialogo(): void {
-    const fondo = this.add.rectangle(240, 232, 456, 64, 0x0b0e14, 0.92)
-      .setStrokeStyle(2, 0xc9a86a);
+    // Objetos directos opacos en capa alta: nada del pueblo se pinta encima
+    // ni se ve a través (playtest con capturas de Javi, 2026-12-30).
+    const fondo = this.add.rectangle(240, 232, 456, 64, 0x0b0e14, 1)
+      .setStrokeStyle(2, 0xc9a86a).setScrollFactor(0).setDepth(PROFUNDIDAD_PANEL);
     this.textoNombre = this.add.text(24, 206, '', {
       fontFamily: 'monospace', fontSize: '11px', color: '#c9a86a',
-    });
+    }).setScrollFactor(0).setDepth(PROFUNDIDAD_PANEL + 1);
     this.textoDialogo = this.add.text(24, 222, '', {
       fontFamily: 'monospace', fontSize: '12px', color: '#e8e3d3',
       wordWrap: { width: 432 },
-    });
+    }).setScrollFactor(0).setDepth(PROFUNDIDAD_PANEL + 1);
     const seguir = this.add.text(452, 252, '▼', {
       fontFamily: 'monospace', fontSize: '10px', color: '#9aa5b5',
-    }).setOrigin(1, 0.5);
-    this.caja = this.add.container(0, 0, [fondo, this.textoNombre, this.textoDialogo, seguir])
-      .setScrollFactor(0).setDepth(30).setVisible(false);
+    }).setOrigin(1, 0.5).setScrollFactor(0).setDepth(PROFUNDIDAD_PANEL + 1);
+    this.cajaObjetos = [fondo, this.textoNombre, this.textoDialogo, seguir];
+    this.mostrarCajaDialogo(false);
   }
 
+  private mostrarCajaDialogo(visible: boolean): void {
+    for (const objeto of this.cajaObjetos) {
+      objeto.setVisible(visible);
+    }
+  }
 
   // ---------- Tienda, posada y estado (progresión clásica) ----------
 
@@ -362,28 +380,56 @@ export class EscenaPueblo extends Phaser.Scene {
     this.interactuables.push({ x, y, ...datos });
   }
 
-  /** Menú táctil grande en rejilla de 2 columnas, como el de combate. */
+  /**
+   * Panel de menú opaco con objetos directos (sin Container: con cámara en
+   * movimiento la zona táctil de botones dentro de un contenedor se
+   * desalinea y el dedo no acierta, como le pasó a Javi con «Cerrar»).
+   * Capa PROFUNDIDAD_PANEL: ningún sprite del pueblo se pinta encima.
+   * Tocar fuera del panel cierra el menú; los botones confirman al soltar.
+   */
   private mostrarMenu(titulo: string, subtitulo: string, items: ItemMenuPueblo[]): void {
     this.cerrarMenu();
     this.menuAbierto = true;
+    this.enPantallaGrupo = false;
     this.itemsMenu = items;
     this.cursorMenu = Math.max(0, items.findIndex((i) => i.activo));
+    const D = PROFUNDIDAD_PANEL;
     const hijos: Phaser.GameObjects.GameObject[] = [];
-    hijos.push(this.add.rectangle(240, 135, 464, 254, 0x0b0e14, 0.96).setStrokeStyle(2, 0xc9a86a));
-    hijos.push(this.add.text(24, 16, titulo, {
-      fontFamily: 'monospace', fontSize: '14px', color: '#c9a86a',
-    }));
-    hijos.push(this.add.text(24, 36, subtitulo, {
-      fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', wordWrap: { width: 432 },
-    }));
+    // Bloqueador a pantalla completa: traga toques para que no lleguen al
+    // joystick/botón E de debajo, y cierra si el toque cae fuera del panel.
+    const bloqueador = this.add.rectangle(240, 135, 480, 270, 0x000000, 0.55)
+      .setScrollFactor(0).setDepth(D).setInteractive();
+    bloqueador.on('pointerup', (p: Phaser.Input.Pointer) => {
+      const fuera = p.x < PANEL.x || p.x > PANEL.x + PANEL.ancho
+        || p.y < PANEL.y || p.y > PANEL.y + PANEL.alto;
+      if (fuera) this.cerrarMenu();
+    });
+    hijos.push(bloqueador);
+    hijos.push(this.add.rectangle(
+      PANEL.x + PANEL.ancho / 2, PANEL.y + PANEL.alto / 2, PANEL.ancho, PANEL.alto, 0x0b0e14, 1,
+    ).setStrokeStyle(2, 0xc9a86a).setScrollFactor(0).setDepth(D + 1));
+    hijos.push(this.add.text(PANEL_CONTENIDO_X, PANEL.y + 12,
+      unaLinea(titulo, PANEL_CONTENIDO_ANCHO, 14), {
+        fontFamily: 'monospace', fontSize: '14px', color: '#c9a86a',
+      }).setScrollFactor(0).setDepth(D + 2));
+    hijos.push(this.add.text(PANEL_CONTENIDO_X, PANEL.y + 34,
+      ajustarTexto(subtitulo, PANEL_CONTENIDO_ANCHO, 10, 2), {
+        fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 3,
+      }).setScrollFactor(0).setDepth(D + 2));
     this.celdasMenu = items.map((item, i) => {
-      const x = 24 + (i % 2) * 224;
-      const y = 66 + Math.floor(i / 2) * 42;
-      const fondo = this.add.rectangle(x + 104, y + 17, 208, 34, 0x1a2130, 0.95)
-        .setStrokeStyle(1, 0x4a5468).setInteractive({ useHandCursor: item.activo });
-      const texto = this.add.text(x + 104, y + 17, '', {
-        fontFamily: 'monospace', fontSize: '11px', color: '#e8e3d3', align: 'center',
-      }).setOrigin(0.5);
+      const { x, y } = posicionCeldaPueblo(i);
+      const fondo = this.add.rectangle(
+        x + MENU_PUEBLO.celdaAncho / 2, y + MENU_PUEBLO.celdaAlto / 2,
+        MENU_PUEBLO.celdaAncho, MENU_PUEBLO.celdaAlto, 0x1a2130, 1,
+      ).setStrokeStyle(1, 0x4a5468).setScrollFactor(0).setDepth(D + 2)
+        .setInteractive({ useHandCursor: item.activo });
+      const texto = this.add.text(x + MENU_PUEBLO.margenTexto, y + 5, '', {
+        fontFamily: 'monospace', fontSize: `${MENU_PUEBLO.tituloFuente}px`, color: '#e8e3d3',
+      }).setScrollFactor(0).setDepth(D + 3);
+      const detalle = this.add.text(x + MENU_PUEBLO.margenTexto, y + 21, '', {
+        fontFamily: 'monospace', fontSize: `${MENU_PUEBLO.detalleFuente}px`,
+        color: '#9aa5b5', lineSpacing: 2,
+      }).setScrollFactor(0).setDepth(D + 3);
       let tocada = false;
       fondo.on('pointerdown', () => {
         if (!item.activo) return;
@@ -396,21 +442,27 @@ export class EscenaPueblo extends Phaser.Scene {
         if (tocada && item.activo) item.accion();
         tocada = false;
       });
-      hijos.push(fondo, texto);
-      return { fondo, texto };
+      hijos.push(fondo, texto, detalle);
+      return { fondo, texto, detalle };
     });
-    this.menuContenedor = this.add.container(0, 0, hijos).setScrollFactor(0).setDepth(40);
+    this.objetosMenu = hijos;
     this.pintarMenu();
   }
 
   private pintarMenu(presionada = false): void {
     this.celdasMenu.forEach((celda, i) => {
       const item = this.itemsMenu[i];
+      if (!item) return;
       const elegida = i === this.cursorMenu && item.activo;
-      celda.texto.setText(item.detalle ? `${item.texto}\n${item.detalle}` : item.texto);
-      celda.texto.setFontSize(item.detalle ? '10px' : '11px');
+      const textos = textoCeldaPueblo(item.texto, item.detalle);
+      celda.texto.setText(textos.titulo);
+      celda.detalle.setText(textos.detalle);
+      // Sin detalle, el título se centra en la celda.
+      const { y } = posicionCeldaPueblo(i);
+      celda.texto.setY(textos.detalle ? y + 5 : y + MENU_PUEBLO.celdaAlto / 2 - 6);
       celda.texto.setColor(elegida ? '#14100c' : item.activo ? '#e8e3d3' : '#5a6274');
-      celda.fondo.setFillStyle(elegida ? (presionada ? 0xffc46b : 0xc9a86a) : 0x1a2130, item.activo ? 0.95 : 0.55);
+      celda.detalle.setColor(elegida ? '#3a2f1a' : item.activo ? '#9aa5b5' : '#5a6274');
+      celda.fondo.setFillStyle(elegida ? (presionada ? 0xffc46b : 0xc9a86a) : 0x1a2130, 1);
       celda.fondo.setStrokeStyle(elegida ? 2 : 1, elegida ? 0xffc46b : 0x4a5468);
     });
   }
@@ -421,13 +473,15 @@ export class EscenaPueblo extends Phaser.Scene {
       this.cursorMenu = (this.cursorMenu + delta + this.itemsMenu.length) % this.itemsMenu.length;
       if (this.itemsMenu[this.cursorMenu].activo) break;
     }
-    this.pintarMenu();
+    if (this.enPantallaGrupo) this.pintarBotonesGrupo();
+    else this.pintarMenu();
   }
 
   private cerrarMenu(): void {
-    this.menuContenedor?.destroy();
-    this.menuContenedor = null;
+    for (const objeto of this.objetosMenu) objeto.destroy();
+    this.objetosMenu = [];
     this.menuAbierto = false;
+    this.enPantallaGrupo = false;
     this.itemsMenu = [];
     this.celdasMenu = [];
   }
@@ -512,53 +566,106 @@ export class EscenaPueblo extends Phaser.Scene {
 
   private abrirEstado(): void {
     const nombres: Record<string, string> = { fluxor: 'Fluxor', pristel: 'Pristel', crawly: 'Crawly' };
-    const lineas = this.partida.grupo.map((p) => {
+    this.cerrarMenu();
+    this.menuAbierto = true;
+    this.enPantallaGrupo = true;
+    const D = PROFUNDIDAD_PANEL;
+    const hijos: Phaser.GameObjects.GameObject[] = [];
+    const bloqueador = this.add.rectangle(240, 135, 480, 270, 0x000000, 0.55)
+      .setScrollFactor(0).setDepth(D).setInteractive();
+    bloqueador.on('pointerup', (p: Phaser.Input.Pointer) => {
+      const fuera = p.x < PANEL.x || p.x > PANEL.x + PANEL.ancho
+        || p.y < PANEL.y || p.y > PANEL.y + PANEL.alto;
+      if (fuera) this.cerrarMenu();
+    });
+    hijos.push(bloqueador);
+    hijos.push(this.add.rectangle(
+      PANEL.x + PANEL.ancho / 2, PANEL.y + PANEL.alto / 2, PANEL.ancho, PANEL.alto, 0x0b0e14, 1,
+    ).setStrokeStyle(2, 0xc9a86a).setScrollFactor(0).setDepth(D + 1));
+    hijos.push(this.add.text(PANEL_CONTENIDO_X, GRUPO_LAYOUT.tituloY, 'Grupo · Expediente 0', {
+      fontFamily: 'monospace', fontSize: '14px', color: '#c9a86a',
+    }).setScrollFactor(0).setDepth(D + 2));
+
+    // Tres bloques compactos de 3 líneas; los botones van en su zona al
+    // final y no tapan a nadie (antes tapaban a Crawly).
+    this.partida.grupo.forEach((p, indice) => {
       const s = estadisticasDe(p);
       const falta = experienciaParaNivel(p.nivel + 1) - p.experiencia;
       const equipo = (['arma', 'proteccion', 'sello'] as const)
         .map((r) => piezaPorId(p.equipo[r])?.nombre ?? '—').join(' · ');
-      return `${nombres[p.id]}  Nv ${p.nivel}  EXP ${p.experiencia} (faltan ${falta})\n`
-        + `PV ${p.pv}/${s.pvMax}  PM ${p.pm}/${s.pmMax}  COR ${p.cordura}/${s.corduraMax}\n`
-        + `FUE ${s.fuerza} DEF ${s.defensa} AGI ${s.agilidad} INT ${s.inteligencia} CAR ${s.carisma}\n`
-        + equipo;
+      const y = GRUPO_LAYOUT.bloqueY + indice * GRUPO_LAYOUT.bloqueAlto;
+      const linea1 = `${nombres[p.id]}  Nv ${p.nivel}  EXP ${p.experiencia} (faltan ${falta})`
+        + `   PV ${p.pv}/${s.pvMax}  PM ${p.pm}/${s.pmMax}  COR ${p.cordura}/${s.corduraMax}`;
+      hijos.push(this.add.text(PANEL_CONTENIDO_X, y,
+        unaLinea(linea1, PANEL_CONTENIDO_ANCHO, 10), {
+          fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
+        }).setScrollFactor(0).setDepth(D + 2));
+      hijos.push(this.add.text(PANEL_CONTENIDO_X, y + 14,
+        `FUE ${s.fuerza}  DEF ${s.defensa}  AGI ${s.agilidad}  INT ${s.inteligencia}  CAR ${s.carisma}`, {
+          fontFamily: 'monospace', fontSize: '10px', color: '#9aa5b5',
+        }).setScrollFactor(0).setDepth(D + 2));
+      hijos.push(this.add.text(PANEL_CONTENIDO_X, y + 28,
+        unaLinea(equipo, PANEL_CONTENIDO_ANCHO, 9), {
+          fontFamily: 'monospace', fontSize: '9px', color: '#c9a86a',
+        }).setScrollFactor(0).setDepth(D + 2));
     });
+
     const inventario = this.partida.inventario.map((o) => `${o.nombre} ×${o.cantidad}`).join(' · ');
-    const texto = `${lineas.join('\n\n')}\n\n${this.partida.dinero} monedas · ${inventario}`
-      + `\nClaves: ${this.partida.claves.length} · Combates ganados: ${this.partida.combatesGanados}`
-      + '\nPartida guardada automáticamente en este dispositivo.';
-    this.cerrarMenu();
-    this.menuAbierto = true;
-    const hijos: Phaser.GameObjects.GameObject[] = [
-      this.add.rectangle(240, 135, 464, 254, 0x0b0e14, 0.96).setStrokeStyle(2, 0xc9a86a),
-      this.add.text(24, 14, 'Grupo · Expediente 0', {
-        fontFamily: 'monospace', fontSize: '14px', color: '#c9a86a',
-      }),
-      this.add.text(24, 36, texto, {
-        fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 3,
-        wordWrap: { width: 432 },
-      }),
-    ];
+    const pie = ajustarTexto(
+      `${this.partida.dinero} monedas · ${inventario} · Claves: ${this.partida.claves.length}`
+      + ` · Combates ganados: ${this.partida.combatesGanados}`,
+      PANEL_CONTENIDO_ANCHO, 10, 2,
+    );
+    hijos.push(this.add.text(PANEL_CONTENIDO_X, GRUPO_LAYOUT.pieY, pie, {
+      fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 3,
+    }).setScrollFactor(0).setDepth(D + 2));
+    hijos.push(this.add.text(PANEL_CONTENIDO_X, GRUPO_LAYOUT.pieY + 28,
+      'Partida guardada automáticamente en este dispositivo.', {
+        fontFamily: 'monospace', fontSize: '9px', color: '#9aa5b5',
+      }).setScrollFactor(0).setDepth(D + 2));
+
     this.itemsMenu = [
       { texto: 'Cerrar', activo: true, accion: () => this.cerrarMenu() },
       { texto: 'Borrar partida', detalle: 'Empezar de cero', activo: true, accion: () => this.confirmarBorrar() },
     ];
     this.cursorMenu = 0;
     this.celdasMenu = this.itemsMenu.map((item, i) => {
-      const x = 24 + i * 224;
-      const fondo = this.add.rectangle(x + 104, 238, 208, 34, 0x1a2130, 0.95)
-        .setStrokeStyle(1, 0x4a5468).setInteractive({ useHandCursor: true });
-      const textoCelda = this.add.text(x + 104, 238, '', {
-        fontFamily: 'monospace', fontSize: '11px', color: '#e8e3d3', align: 'center',
-      }).setOrigin(0.5);
+      const x = PANEL_CONTENIDO_X + i * (GRUPO_LAYOUT.botonAncho + 8);
+      const fondo = this.add.rectangle(
+        x + GRUPO_LAYOUT.botonAncho / 2, GRUPO_LAYOUT.botonesY,
+        GRUPO_LAYOUT.botonAncho, GRUPO_LAYOUT.botonAlto, 0x1a2130, 1,
+      ).setStrokeStyle(1, 0x4a5468).setScrollFactor(0).setDepth(D + 2)
+        .setInteractive({ useHandCursor: true });
+      const texto = this.add.text(x + 8, GRUPO_LAYOUT.botonesY - 14, '', {
+        fontFamily: 'monospace', fontSize: '11px', color: '#e8e3d3',
+      }).setScrollFactor(0).setDepth(D + 3);
+      const detalle = this.add.text(x + 8, GRUPO_LAYOUT.botonesY + 2, '', {
+        fontFamily: 'monospace', fontSize: '9px', color: '#9aa5b5',
+      }).setScrollFactor(0).setDepth(D + 3);
       let tocada = false;
-      fondo.on('pointerdown', () => { tocada = true; this.cursorMenu = i; this.pintarMenu(true); });
-      fondo.on('pointerout', () => { tocada = false; this.pintarMenu(); });
+      fondo.on('pointerdown', () => { tocada = true; this.cursorMenu = i; this.pintarBotonesGrupo(true); });
+      fondo.on('pointerout', () => { tocada = false; this.pintarBotonesGrupo(); });
       fondo.on('pointerup', () => { if (tocada) item.accion(); tocada = false; });
-      hijos.push(fondo, textoCelda);
-      return { fondo, texto: textoCelda };
+      hijos.push(fondo, texto, detalle);
+      return { fondo, texto, detalle };
     });
-    this.menuContenedor = this.add.container(0, 0, hijos).setScrollFactor(0).setDepth(40);
-    this.pintarMenu();
+    this.objetosMenu = hijos;
+    this.pintarBotonesGrupo();
+  }
+
+  private pintarBotonesGrupo(presionada = false): void {
+    this.celdasMenu.forEach((celda, i) => {
+      const item = this.itemsMenu[i];
+      if (!item) return;
+      const elegida = i === this.cursorMenu;
+      celda.texto.setText(item.texto);
+      celda.detalle.setText(item.detalle ?? '');
+      celda.texto.setY(item.detalle ? GRUPO_LAYOUT.botonesY - 14 : GRUPO_LAYOUT.botonesY - 6);
+      celda.texto.setColor(elegida ? '#14100c' : '#e8e3d3');
+      celda.detalle.setColor(elegida ? '#3a2f1a' : '#9aa5b5');
+      celda.fondo.setFillStyle(elegida ? (presionada ? 0xffc46b : 0xc9a86a) : 0x1a2130, 1);
+      celda.fondo.setStrokeStyle(elegida ? 2 : 1, elegida ? 0xffc46b : 0x4a5468);
+    });
   }
 
   private confirmarBorrar(): void {

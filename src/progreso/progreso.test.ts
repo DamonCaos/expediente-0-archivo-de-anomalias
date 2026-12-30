@@ -153,7 +153,27 @@ describe('aplicar resultado de combate', () => {
     estado.grupo.forEach((c) => { c.pv = 0; });
     const r = aplicarResultadoCombate(partida, estado);
     expect(r.partida.dinero).toBe(180);
+    expect(r.dineroPerdido).toBe(20);
+    expect(r.botin).toHaveLength(0);
     expect(r.partida.grupo[0].pv).toBe(Math.ceil(86 / 2));
+  });
+
+  it('detalle para la pantalla de resultados: antes→después por personaje', () => {
+    const partida = partidaNueva();
+    const estado = combateGanado(partida);
+    estado.grupo[2].pv = 0;
+    const r = aplicarResultadoCombate(partida, estado);
+    expect(r.botin).toHaveLength(1);
+    expect(r.dineroPerdido).toBe(0);
+    const fluxor = r.detalleGrupo[0];
+    expect(fluxor.nivelAntes).toBe(1);
+    expect(fluxor.nivelDespues).toBe(2);
+    expect(fluxor.experienciaGanada).toBe(54);
+    expect(fluxor.statsDespues.pvMax).toBeGreaterThan(fluxor.statsAntes.pvMax);
+    const crawly = r.detalleGrupo[2];
+    expect(crawly.cayo).toBe(true);
+    expect(crawly.experienciaGanada).toBe(0);
+    expect(crawly.nivelDespues).toBe(1);
   });
 
   it('quien cae en combate no gana experiencia', () => {

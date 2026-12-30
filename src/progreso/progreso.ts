@@ -269,12 +269,32 @@ export function combatientesDesdePartida(partida: Partida): Combatiente[] {
   });
 }
 
+export interface DetallePersonajeResultado {
+  id: string;
+  nombre: string;
+  nivelAntes: number;
+  nivelDespues: number;
+  experienciaAntes: number;
+  experienciaDespues: number;
+  /** Experiencia que recibió este personaje (0 si cayó en combate). */
+  experienciaGanada: number;
+  statsAntes: Estadisticas;
+  statsDespues: Estadisticas;
+  cayo: boolean;
+}
+
 export interface ResultadoAplicado {
   partida: Partida;
   mensajes: string[];
   subidas: { id: string; nombre: string; nivel: number }[];
   experienciaRecibida: number;
   dineroRecibido: number;
+  /** Dinero perdido (derrota); 0 en el resto de casos. */
+  dineroPerdido: number;
+  /** Botín narrativo/objetos de la victoria; vacío en huida/derrota. */
+  botin: string[];
+  /** Detalle por personaje para la pantalla de resultados estilo FF. */
+  detalleGrupo: DetallePersonajeResultado[];
 }
 
 const clonarPartida = (p: Partida): Partida => JSON.parse(JSON.stringify(p)) as Partida;
@@ -295,6 +315,15 @@ export function aplicarResultadoCombate(
   const subidas: ResultadoAplicado['subidas'] = [];
   let experienciaRecibida = 0;
   let dineroRecibido = 0;
+  let dineroPerdido = 0;
+  const botin: string[] = [];
+  // Foto de antes para la pantalla de resultados: nivel, experiencia y
+  // estadísticas tal como entraron al combate.
+  const antesPorId = new Map(partidaPrevia.grupo.map((p) => [p.id, {
+    nivel: p.nivel,
+    experiencia: p.experiencia,
+    stats: estadisticasDe(p),
+  }]));
 
   // Estado e inventario quedan como salieron del combate.
   for (const guardado of partida.grupo) {
@@ -316,6 +345,9 @@ export function aplicarResultadoCombate(
     );
     partida.dinero += dineroRecibido;
     partida.combatesGanados += 1;
+    botin.push(estado.resultado === 'contenido'
+      ? 'Expediente sellado y firmado (información para el Archivo)'
+      : 'Papel mojado de las anomalías (y una sanción del Archivo)');
     mensajes.push(
       `Experiencia: +${experienciaRecibida} para cada uno`
       + (factorExperiencia(nivelGrupo, nivelZona) < 1
@@ -349,6 +381,7 @@ export function aplicarResultadoCombate(
     }
   } else if (estado.resultado === 'derrota') {
     const perdido = Math.floor(partida.dinero * 0.1);
+    dineroPerdido = perdido;
     partida.dinero -= perdido;
     for (const guardado of partida.grupo) {
       const stats = estadisticasDe(guardado);
@@ -364,7 +397,29 @@ export function aplicarResultadoCombate(
     mensajes.push('Sin experiencia ni dinero: huir también es una decisión.');
   }
 
-  return { partida, mensajes, subidas, experienciaRecibida, dineroRecibido };
+  const detalleGrupo: DetallePersonajeResultado[] = partida.grupo.map((guardado) => {
+    const antes = antesPorId.get(guardado.id)!;
+    const enCombate = estado.grupo.find((c) => c.id === guardado.id);
+    const cayo = (enCombate?.pv ?? guardado.pv) <= 0
+      && (estado.resultado === 'eliminado' || estado.resultado === 'contenido');
+    return {
+      id: guardado.id,
+      nombre: grupoInicial().find((c) => c.id === guardado.id)?.nombre ?? guardado.id,
+      nivelAntes: antes.nivel,
+      nivelDespues: guardado.nivel,
+      experienciaAntes: antes.experiencia,
+      experienciaDespues: guardado.experiencia,
+      experienciaGanada: guardado.experiencia - antes.experiencia,
+      statsAntes: antes.stats,
+      statsDespues: estadisticasDe(guardado),
+      cayo,
+    };
+  });
+
+  return {
+    partida, mensajes, subidas, experienciaRecibida, dineroRecibido,
+    dineroPerdido, botin, detalleGrupo,
+  };
 }
 
 /** Comprar un objeto consumible. Devuelve partida nueva o error legible. */

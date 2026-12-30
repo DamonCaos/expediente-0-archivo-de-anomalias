@@ -9,8 +9,13 @@ import {
 } from '../combate/interfaz';
 import {
   almacenLocal, aplicarResultadoCombate, cargarPartida, combatientesDesdePartida,
-  enemigosEscalados, guardarPartida, nivelMedioGrupo, type Partida,
+  enemigosEscalados, experienciaParaNivel, guardarPartida, nivelMedioGrupo,
+  type Partida, type ResultadoAplicado,
 } from '../progreso/progreso';
+import {
+  PROFUNDIDAD_PANEL, RESULTADOS_LAYOUT, ajustarTexto, fraccionExperiencia,
+  resumenSubidaStats, unaLinea,
+} from '../interfaz/paneles';
 
 /**
  * Adelanto del hito 4: primer combate jugable de prueba.
@@ -59,6 +64,8 @@ export class EscenaCombate extends Phaser.Scene {
   private terminado = false;
   private partida: Partida = cargarPartida(almacenLocal());
   private resultadoAplicado = false;
+  /** Resuelve la pantalla de resultados cuando el jugador toca/pulsa. */
+  private avanceResultados: (() => void) | null = null;
 
   constructor() {
     super('combate');
@@ -84,6 +91,7 @@ export class EscenaCombate extends Phaser.Scene {
     this.ocupado = false;
     this.terminado = false;
     this.avanceMensaje = null;
+    this.avanceResultados = null;
     this.generarTexturas();
     this.pintarFondo();
     this.pintarCombatientes();
@@ -286,7 +294,7 @@ export class EscenaCombate extends Phaser.Scene {
     this.menuContenedor.removeAll(true);
     this.items = items;
     this.cursor = Math.max(0, items.findIndex((i) => i.activo));
-    const cabecera = this.add.text(CAJA_MENU.x + 10, PANEL_Y + 5, titulo, {
+    const cabecera = this.add.text(CAJA_MENU.x + 10, PANEL_Y + 5, unaLinea(titulo, CAJA_MENU.ancho - 20, 11), {
       ...FUENTE, fontSize: '11px', color: '#c9a86a',
     });
     this.menuContenedor.add(cabecera);
@@ -324,7 +332,10 @@ export class EscenaCombate extends Phaser.Scene {
     this.celdasMenu.forEach((celda, i) => {
       const item = this.items[i];
       const elegida = i === this.cursor && item.activo;
-      celda.texto.setText(item.detalle ? `${item.texto}\n${item.detalle}` : item.texto);
+      // Título y detalle recortados a la celda: nada se sale del botón.
+      celda.texto.setText(item.detalle
+        ? `${unaLinea(item.texto, CELDA_ANCHO - 10, 10)}\n${unaLinea(item.detalle, CELDA_ANCHO - 10, 10)}`
+        : unaLinea(item.texto, CELDA_ANCHO - 10, 11));
       celda.texto.setFontSize(item.detalle ? '10px' : '11px');
       celda.texto.setColor(elegida ? '#14100c' : item.activo ? '#e8e3d3' : '#5a6274');
       celda.fondo.setFillStyle(
@@ -356,6 +367,7 @@ export class EscenaCombate extends Phaser.Scene {
     kb.on('keydown-DOWN', () => mover(2));
     kb.on('keydown-S', () => mover(2));
     const confirmar = () => {
+      if (this.avanceResultados) { this.avanceResultados(); return; }
       if (this.avanceMensaje) { this.avanceMensaje(); return; }
       if (this.terminado) { this.volverAlPueblo(); return; }
       if (this.items.length && !this.ocupado) this.items[this.cursor]?.alElegir();
@@ -482,31 +494,156 @@ export class EscenaCombate extends Phaser.Scene {
       this.terminado = true;
       // Aplicar y guardar una sola vez: experiencia ajustada, dinero,
       // subidas de nivel y estado persistente para el siguiente combate.
-      let detalle = '';
+      let aplicado: ResultadoAplicado | null = null;
       if (!this.resultadoAplicado) {
         this.resultadoAplicado = true;
-        const aplicado = aplicarResultadoCombate(this.partida, this.estado);
+        aplicado = aplicarResultadoCombate(this.partida, this.estado);
         this.partida = aplicado.partida;
         guardarPartida(almacenLocal(), this.partida);
-        detalle = aplicado.mensajes.join('\n');
       }
-      const cierre = {
-        eliminado: 'Victoria por eliminación. Botín: papel mojado y una sanción.',
-        contenido: 'Victoria por contención. Expediente cerrado con sello y firma.',
-        huida: 'Habéis huido. La anomalía sigue junto al archivo.',
-        derrota: 'Derrota… pero el día se repite en Brumalta.',
-        'en-curso': '',
-      }[this.estado.resultado] + (detalle ? `\n${detalle}` : '');
-      // Sin autoavance: vuelve a Brumalta cuando el jugador toca/pulsa.
-      await this.mostrarMensajeYEsperar(
-        `${cierre}\nToca o pulsa E para volver a Brumalta.`, false,
-      );
+      if (aplicado) {
+        // Pantalla de resultados estilo FF: experiencia, dinero, botín,
+        // nivel y barra de experiencia por personaje, y estadísticas que
+        // suben antes→después. Avanza con toque o tecla, sin autoavance.
+        await this.mostrarResultados(aplicado);
+      }
       if (this.scene.isActive()) this.volverAlPueblo();
       return;
     }
     this.estado = { ...this.estado, ronda: this.estado.ronda + 1 };
     this.refrescar();
     this.empezarEleccion();
+  }
+
+  /**
+   * Pantalla tras combate estilo Final Fantasy: título según la salida,
+   * experiencia/dinero/botín, y por personaje nivel (antes→después si
+   * sube), experiencia ganada, barra de progreso hacia el siguiente
+   * nivel animada y estadísticas que suben. Derrota/huida: versión breve
+   * con el mismo panel. Panel opaco en capa alta, botón grande y avance
+   * también tocando en cualquier parte o con tecla, tras una gracia
+   * inicial para que el toque anterior no se la salte.
+   */
+  private mostrarResultados(aplicado: ResultadoAplicado): Promise<void> {
+    const D = PROFUNDIDAD_PANEL;
+    const L = RESULTADOS_LAYOUT;
+    const victoria = this.estado.resultado === 'eliminado' || this.estado.resultado === 'contenido';
+    const titulo = {
+      eliminado: 'VICTORIA · Eliminación',
+      contenido: 'VICTORIA · Contención',
+      huida: 'HUIDA',
+      derrota: 'DERROTA',
+      'en-curso': '',
+    }[this.estado.resultado];
+    const subtitulo = {
+      eliminado: 'Botín: papel mojado y una sanción del Archivo.',
+      contenido: 'Expediente cerrado con sello y firma.',
+      huida: 'La anomalía sigue junto al archivo. Sin experiencia ni dinero.',
+      derrota: 'Despertáis en la posada de Brumalta, a media recuperación.',
+      'en-curso': '',
+    }[this.estado.resultado];
+
+    const objetos: Phaser.GameObjects.GameObject[] = [];
+    objetos.push(this.add.rectangle(240, 135, 480, 270, 0x0b0e14, 1).setDepth(D));
+    objetos.push(this.add.rectangle(240, 135, 464, 254, 0x0b0e14, 1)
+      .setStrokeStyle(2, 0xc9a86a).setDepth(D + 1));
+    objetos.push(this.add.text(24, L.tituloY, titulo, {
+      ...FUENTE, fontSize: '16px', color: victoria ? '#ffc46b' : '#d98a7a',
+    }).setDepth(D + 2));
+    objetos.push(this.add.text(24, L.tituloY + 22, unaLinea(subtitulo, 432, 10), {
+      ...FUENTE, fontSize: '10px', color: '#9aa5b5',
+    }).setDepth(D + 2));
+
+    const resumen = victoria
+      ? `Experiencia +${aplicado.experienciaRecibida} por personaje   ·   `
+        + `Dinero +${aplicado.dineroRecibido} monedas (total ${this.partida.dinero})`
+      : this.estado.resultado === 'derrota'
+        ? `La posadera cobra ${aplicado.dineroPerdido} monedas. Quedan ${this.partida.dinero}.`
+        : 'Huir también es una decisión.';
+    objetos.push(this.add.text(24, L.resumenY, unaLinea(resumen, 432, 11), {
+      ...FUENTE, fontSize: '11px', color: '#e8e3d3',
+    }).setDepth(D + 2));
+    if (aplicado.botin.length) {
+      objetos.push(this.add.text(24, L.resumenY + 16,
+        ajustarTexto(`Botín: ${aplicado.botin.join(' · ')}`, 432, 10, 2), {
+          ...FUENTE, fontSize: '10px', color: '#c9a86a', lineSpacing: 3,
+        }).setDepth(D + 2));
+    }
+
+    aplicado.detalleGrupo.forEach((detalle, i) => {
+      const y = L.filaY + i * L.filaAlto;
+      const subio = detalle.nivelDespues > detalle.nivelAntes;
+      objetos.push(this.add.sprite(40, y + 14, detalle.id).setScale(1.6).setDepth(D + 2));
+      const nivelTexto = subio
+        ? `${detalle.nombre}  Nv ${detalle.nivelAntes} → ${detalle.nivelDespues}  ¡SUBE DE NIVEL!`
+        : `${detalle.nombre}  Nv ${detalle.nivelDespues}`;
+      objetos.push(this.add.text(64, y, unaLinea(nivelTexto, 392, 11), {
+        ...FUENTE, fontSize: '11px', color: subio ? '#ffc46b' : '#e8e3d3',
+      }).setDepth(D + 2));
+      const expTexto = detalle.cayo
+        ? 'Cayó en combate: sin experiencia esta vez.'
+        : `EXP ${detalle.experienciaDespues}  (+${detalle.experienciaGanada})`
+          + `  ·  faltan ${experienciaParaNivel(detalle.nivelDespues + 1) - detalle.experienciaDespues}`;
+      objetos.push(this.add.text(64, y + 15, unaLinea(expTexto, 392, 10), {
+        ...FUENTE, fontSize: '10px', color: '#9aa5b5',
+      }).setDepth(D + 2));
+      // Barra de experiencia hacia el siguiente nivel, animada de antes a después.
+      const fraccionAntes = fraccionExperiencia(
+        detalle.experienciaAntes,
+        experienciaParaNivel(detalle.nivelAntes),
+        experienciaParaNivel(detalle.nivelAntes + 1),
+      );
+      const fraccionDespues = fraccionExperiencia(
+        detalle.experienciaDespues,
+        experienciaParaNivel(detalle.nivelDespues),
+        experienciaParaNivel(detalle.nivelDespues + 1),
+      );
+      objetos.push(this.add.rectangle(L.barraX, y + 32, L.barraAncho, L.barraAlto, 0x232838)
+        .setOrigin(0, 0.5).setStrokeStyle(1, 0x4a5468).setDepth(D + 2));
+      const barra = this.add.rectangle(
+        L.barraX + 1, y + 32, Math.max(0, (L.barraAncho - 2) * fraccionAntes), L.barraAlto - 2,
+        subio ? 0xffc46b : 0xc9a86a,
+      ).setOrigin(0, 0.5).setDepth(D + 3);
+      objetos.push(barra);
+      this.tweens.add({
+        targets: barra,
+        width: Math.max(0, (L.barraAncho - 2) * fraccionDespues),
+        duration: 700, delay: 250, ease: 'Quad.easeOut',
+      });
+      const subida = resumenSubidaStats(detalle.statsAntes, detalle.statsDespues);
+      if (subida) {
+        objetos.push(this.add.text(L.barraX + L.barraAncho + 10, y + 27,
+          ajustarTexto(subida, 456 - (L.barraX + L.barraAncho + 10), 9, 2), {
+            ...FUENTE, fontSize: '9px', color: '#8ad98a', lineSpacing: 2,
+          }).setDepth(D + 2));
+      }
+    });
+
+    const boton = this.add.rectangle(240, L.botonY, L.botonAncho, L.botonAlto, 0xc9a86a, 1)
+      .setStrokeStyle(2, 0xffc46b).setDepth(D + 2).setInteractive({ useHandCursor: true });
+    const textoBoton = this.add.text(240, L.botonY, 'Continuar', {
+      ...FUENTE, fontSize: '13px', color: '#14100c',
+    }).setOrigin(0.5).setDepth(D + 3);
+    objetos.push(boton, textoBoton);
+
+    return new Promise((resolve) => {
+      let resuelto = false;
+      const listoEn = this.time.now + 450;
+      const terminar = () => {
+        if (resuelto || this.time.now < listoEn) return;
+        resuelto = true;
+        this.avanceResultados = null;
+        for (const objeto of objetos) objeto.destroy();
+        resolve();
+      };
+      this.avanceResultados = terminar;
+      boton.on('pointerdown', () => boton.setFillStyle(0xffc46b, 1));
+      boton.on('pointerup', terminar);
+      // Tocar en cualquier parte también avanza, tras la gracia inicial.
+      this.time.delayedCall(450, () => {
+        if (!resuelto) this.input.once('pointerdown', terminar);
+      });
+    });
   }
 
   private animarGolpe(orden: Orden, pvAntes: Map<string, number>): void {
