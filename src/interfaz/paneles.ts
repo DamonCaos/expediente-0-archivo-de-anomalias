@@ -18,7 +18,7 @@
  *    que caben de verdad, con tests.
  */
 
-import type { Estadisticas } from '../combate/tipos';
+import type { Estadisticas, ResultadoCombate } from '../combate/tipos';
 import { ANCHO_LIENZO, type Vista } from './vista';
 
 /** Profundidad de los paneles: por encima de cualquier sprite del pueblo. */
@@ -171,7 +171,8 @@ export const GRUPO_LAYOUT = {
   guardadaY: PANEL.y + 32 + 3 * 40 + 33,
   botonesY: PANEL.y + PANEL.alto - 24, // centro de los botones
   botonAlto: 36,
-  botonAncho: 212,
+  /** Tres botones: Cerrar, Archivo y Borrar partida. */
+  botonAncho: 138,
 };
 
 /** ¿El contenido de Grupo termina antes de que empiecen los botones? */
@@ -243,7 +244,7 @@ export function resultadosSinSolapes(): boolean {
 }
 
 export interface ResumenResultados {
-  resultado: 'eliminado' | 'contenido' | 'huida' | 'derrota' | 'en-curso';
+  resultado: ResultadoCombate;
   experienciaRecibida: number;
   dineroRecibido: number;
   dineroPerdido: number;
@@ -257,7 +258,7 @@ export interface ResumenResultados {
  */
 export function lineasResumenResultados(r: ResumenResultados): [string, string] {
   const ancho = PANEL_CONTENIDO_ANCHO;
-  if (r.resultado === 'eliminado' || r.resultado === 'contenido') {
+  if (r.resultado === 'victoria') {
     return [
       unaLinea(`Experiencia +${r.experienciaRecibida} por personaje`, ancho, 11),
       unaLinea(`Dinero +${r.dineroRecibido} monedas (total ${r.dineroTotal})`, ancho, 11),

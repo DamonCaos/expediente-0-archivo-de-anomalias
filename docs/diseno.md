@@ -85,12 +85,15 @@ Cada anomalía tiene una **regla obligatoria**, absurda y concreta. Ejemplos:
 - «Silencio en la sala»: el primer personaje que actúe cada ronda recibe daño si usa una habilidad ruidosa.
 - «Papel antes que plomo»: antes de poder dañarla, hay que sellarla con la habilidad de protocolo que se asigne al grupo.
 
-Reglas del sistema:
+Reglas del sistema (implementadas el 2026-12-30; los números, en `src/datos/` y `src/combate/motor.ts`):
 
-- Cumplir el protocolo debilita a la anomalía (pierde defensa/ataque) y carga la barra de **Contención**.
-- Romperlo la enfurece: gana ataque y puede usar su habilidad especial.
-- Con la Contención llena, el grupo puede ejecutar **Contención total**: fin del combate sin matar a la anomalía.
-- Un personaje puede gastar su turno en **Leer expediente** para revelar la regla si aún es oculta.
+- **La regla empieza oculta.** Se descubre leyendo su nota en el mapa, con **Inspeccionar** en combate o al recibir el primer castigo, y ya no se olvida, ni huyendo ni cayendo. Mientras no se conoce, el menú no avisa de nada.
+- **Cumplirla carga la Contención** (20 por acción; Inspeccionar y Sello del Archivo, 30; Defender, 10).
+- **Romperla la vacía siempre.** La primera vez solo avisa (si no se conoce, da una pista); desde la segunda, todas las anomalías ganan fuerza, quien la rompe pierde cordura y una anomalía le responde al momento con su especial.
+- **Contener pide dos cosas**: la barra llena y una anomalía **debilitada** (35 % de vida o menos; su barra se pone dorada al pasar la marca). Sella a una, gasta la barra entera y el combate sigue con las demás. Uno por ronda.
+- **Defender** corta la mirada, no hace ruido y deja el daño en la mitad hasta el siguiente turno: es la salida cuando todo lo demás rompería la regla.
+
+En el juego ya: «Nunca repitas» (archivo municipal), «No mires directamente» (callejón oeste) y «Silencio en la sala» (calle sur, la más dura). En las dos últimas la versión jugable es: nadie va dos veces seguidas a por la misma anomalía; y quien abre la ronda no puede hacer ruido (armas y frascos suenan, las magias no).
 
 ### Cómo se aprende el protocolo: híbrido
 
@@ -100,7 +103,10 @@ Reglas del sistema:
 
 ### Contener o eliminar: elección mezclada
 
-- **Enemigos comunes**: merecerá la pena elegir. Contener da expediente, historia y aprobación del Archivo. Eliminar da botín único y una salida rápida pero arriesgada, con sanción del Archivo y pérdida de la información que la anomalía guardaba.
+- **Enemigos comunes**: merece la pena elegir, anomalía por anomalía, en el mismo combate. La experiencia es la misma.
+  - **Contener** deja su expediente y paga el 40 %. Reunir expedientes de una especie enseña poderes: 3 de Archivero, *Marea de tinta* (Crawly, daño a todas); 8, *Respirar juntos* (Pristel, cura a todo el grupo); 3 de Sello viviente, *Precinto* (Fluxor, golpe fuerte que nunca remata). Se consultan en Grupo › Archivo.
+  - **Eliminar** paga entero, es más rápido y puede soltar equipo (se equipa solo) u objetos.
+  - Pendiente: historia y aprobación o sanción del Archivo.
 - **Jefes / bosses**: la elección depende de la historia. Algunos serán realmente decidibles, con consecuencias distintas y válidas.
 - Algún jefe tendrá una salida incorrecta: contener o matar mal acaba el juego y hay que repetir. Será un game over con sentido narrativo, avisado con justicia mediante claves previas, nunca una trampa sin información.
 
@@ -146,7 +152,8 @@ los enemigos también serán más difíciles—. Implementado en
   las estadísticas derivadas; tienda y posada en Brumalta; dinero de los
   combates. PV/PM/cordura e inventario **persisten entre combates**: sin
   reseteo gratis. Derrota: despertar en la posada al 50% y perder el 10%
-  del dinero. Guardado automático en localStorage con versión para
+  del dinero, y nunca menos que lo que cuesta una noche (30), para que
+  caer no salga más barato que descansar. Guardado automático en localStorage con versión para
   migraciones futuras.
 
 ### Anti-rotura en dos capas
@@ -167,16 +174,32 @@ los enemigos también serán más difíciles—. Implementado en
 
 | Nivel grupo | Factor EXP | EXP/combate | Combates para subir | Factor enemigo | Archivero PV / fuerza |
 |---|---|---|---|---|---|
-| 3 (esperado) | 1,00 | 54 | ~2 | 1,00 | 70 / 11 |
-| 5 | 0,71 | 39 | ~4 | 1,00 | 70 / 11 |
-| 10 | 0,42 | 23 | ~9 | 1,00 | 70 / 11 |
-| 25 | 0,19 | 14 | ~26 | 1,81 | 127 / 33 |
-| 45 | 0,11 | 11 | ~46 | 2,66 | 186 / 61 |
+| 3 (esperado) | 1,00 | 54 | ~2 | 1,00 | 125 / 15 |
+| 5 | 0,71 | 39 | ~4 | 1,00 | 125 / 15 |
+| 10 | 0,42 | 23 | ~9 | 1,00 | 125 / 15 |
+| 25 | 0,19 | 14 | ~26 | 1,81 | 227 / 41 |
+| 45 | 0,11 | 11 | ~46 | 2,66 | 332 / 71 |
 
 Lectura: a nivel 10 Brumalta es claramente más fácil que a nivel 3
 (ventaja ganada), pero subir de 10 a 25 allí ya cuesta unos 200 combates
-y, si lo haces, el Archivero pasa de 70 a 127 PV y de 11 a 33 de fuerza:
+y, si lo haces, el Archivero pasa de 125 a 227 PV y de 15 a 41 de fuerza:
 sigue doliendo y aguantando más de un golpe. Libertad intacta, paseo no.
+
+### Balance de los combates (2026-12-30)
+
+Las anomalías aguantan y pegan más que antes: con 70 y 48 PV caían en dos
+rondas y no daba tiempo a decidir nada. Jugado por bots desde nivel 1 y
+sin objetos, 300 veces por caso:
+
+| Combate | Ignorando la regla | Cumpliéndola y eliminando | Conteniendo |
+|---|---|---|---|
+| Archivo municipal | gana 81 %, sale con 29 % de vida | 100 %, 68 % de vida, 5 rondas | 100 %, 76 %, 6 rondas |
+| Callejón oeste | gana 100 %, pero con 37 % de cordura | 100 %, 84 % de cordura, 4 rondas | 100 %, 77 %, 7 rondas |
+| Calle sur (nivel 1) | 8 % | 48 % | 64 % |
+| Calle sur (nivel 3) | 95 % | 100 % | 100 % |
+
+Un bot no se equivoca ni experimenta: una persona saldrá peor parada.
+`src/combate/balance.test.ts` vigila que se mantenga.
 
 
 ## 8. Alcance y ambición

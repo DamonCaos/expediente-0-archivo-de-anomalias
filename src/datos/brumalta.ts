@@ -1,6 +1,6 @@
 /**
- * Datos puros de Brumalta (sin Phaser): mapa por tiles, NPCs y la primera
- * clave del Protocolo. Contenido como datos, según docs/arquitectura.md,
+ * Datos puros de Brumalta (sin Phaser): mapa por tiles, NPCs, anomalías y
+ * las claves del Protocolo. Contenido como datos, según docs/arquitectura.md,
  * para que los capítulos siguientes añadan pueblos sin tocar sistemas.
  *
  * Leyenda del mapa:
@@ -51,14 +51,25 @@ export const RADIO_INTERACCION = 30;
 
 export const TIENDA: Casilla = { tileX: 10, tileY: 8 };
 export const POSADA: Casilla = { tileX: 29, tileY: 8 };
-/** Anomalía visible junto al archivo municipal. */
-export const ANOMALIA = { tileX: 33, tileY: 15, encuentro: 'archivo-exterior' };
 
-/**
- * Dónde se reaparece tras un combate. Fuera del alcance de todo: al lado
- * de la anomalía, una E de más al cerrar los resultados volvía a combatir.
- */
-export const VUELTA_COMBATE: Casilla = { tileX: 28, tileY: 16 };
+export interface AnomaliaMapa extends Casilla {
+  /** Id de src/datos/encuentros.ts. */
+  encuentro: string;
+  rotulo: string;
+  /**
+   * Dónde se reaparece tras el combate. Fuera del alcance de todo: al lado
+   * de la anomalía, una E de más al cerrar los resultados volvía a combatir.
+   */
+  vuelta: Casilla;
+}
+
+/** Anomalías visibles en el pueblo, cada una con su Protocolo. */
+export const ANOMALIAS: AnomaliaMapa[] = [
+  { tileX: 33, tileY: 15, encuentro: 'archivo-exterior', rotulo: '⚠ ANOMALÍA', vuelta: { tileX: 28, tileY: 16 } },
+  { tileX: 4, tileY: 8, encuentro: 'callejon-oeste', rotulo: '⚠ ANOMALÍA', vuelta: { tileX: 7, tileY: 6 } },
+  { tileX: 33, tileY: 21, encuentro: 'calle-sur', rotulo: '⚠ ANOMALÍA FUERTE', vuelta: { tileX: 29, tileY: 23 } },
+];
+
 /** Tras una derrota, delante de la posada, que es donde se despierta. */
 export const VUELTA_DERROTA: Casilla = { tileX: 28, tileY: 10 };
 
@@ -118,18 +129,42 @@ export interface ClaveProtocolo {
   texto: string[];
 }
 
-/** Primera clave del Protocolo, escondida junto al archivo municipal. */
-export const CLAVE_PROTOCOLO: ClaveProtocolo = {
-  id: 'clave-nunca-repitas',
-  titulo: 'Nota archivada sin expediente',
-  tileX: 31,
-  tileY: 15,
-  texto: [
-    '«Procedimiento provisional. Anomalía del reloj: NUNCA REPITAS.»',
-    '«La misma persona no debe hacer lo mismo dos veces seguidas. Lo cuenta. Lo cose.»',
-    '«Si lo rompes una vez, avisa. La segunda, cobra.» — Sin firma. Sin sello.',
-  ],
-};
+/** Una nota por regla: quien la lee entra al combate sabiéndola. */
+export const CLAVES: ClaveProtocolo[] = [
+  {
+    id: 'clave-nunca-repitas',
+    titulo: 'Nota archivada sin expediente',
+    tileX: 31,
+    tileY: 15,
+    texto: [
+      '«Procedimiento provisional. Anomalía del reloj: NUNCA REPITAS.»',
+      '«La misma persona no debe hacer lo mismo dos veces seguidas. Lo cuenta. Lo cose.»',
+      '«Si lo rompes una vez, avisa. La segunda, cobra.» — Sin firma. Sin sello.',
+    ],
+  },
+  {
+    id: 'clave-no-mires',
+    titulo: 'Hoja arrancada de un parte',
+    tileX: 3,
+    tileY: 14,
+    texto: [
+      '«Callejón oeste. Dos sujetos. NO MIRES DIRECTAMENTE.»',
+      '«Que nadie vaya dos veces seguidas a por el mismo. Cambia de objetivo, cúbrete o ayuda a otro.»',
+      '«El agente que redacta miró tres veces. El resto del parte está en blanco.»',
+    ],
+  },
+  {
+    id: 'clave-silencio',
+    titulo: 'Cartel de sala de lectura',
+    tileX: 36,
+    tileY: 24,
+    texto: [
+      '«SILENCIO EN LA SALA. Norma vigente también en la calle sur.»',
+      '«El primero en actuar cada vez no hará ruido: ni armas ni frascos. Después, da igual.»',
+      '«Las magias no suenan. Nadie sabe por qué. No pregunte en voz alta.»',
+    ],
+  },
+];
 
 /** ¿Es sólido el tile en coordenadas de mapa? Fuera del mapa = sólido. */
 export function esSolido(tileX: number, tileY: number): boolean {

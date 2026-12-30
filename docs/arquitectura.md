@@ -29,12 +29,15 @@ index.html            contenedor
 |---|---|
 | Una habilidad o magia | `acciones.ts` y la lista `acciones` de quien la use en `personajes.ts` |
 | Un objeto consumible | `objetos.ts` (sale solo en la tienda) |
-| Una anomalía | su ficha en `anomalias.ts` y su dibujo en `src/arte/anomalias.ts` |
-| Un combate | `encuentros.ts`: qué anomalías (hasta 4, se pueden repetir), qué Protocolo y qué nivel de zona |
-| Una regla de Protocolo | `protocolos.ts`: qué orden la rompe, cuánta Contención carga, cuántas veces avisa y qué castigo pone |
+| Una anomalía | su ficha en `anomalias.ts` (con su botín y los poderes que enseñan sus expedientes) y su dibujo en `src/arte/anomalias.ts` |
+| Un combate | `encuentros.ts`: qué anomalías (hasta 4, se pueden repetir), qué Protocolo y qué nivel de zona; y dónde está, en `ANOMALIAS` de `brumalta.ts` |
+| Una regla de Protocolo | `protocolos.ts`: qué orden la rompe, qué pista da, cuánta Contención carga, cuántas veces avisa y qué castigo pone; y su nota en `CLAVES` de `brumalta.ts` |
+| Un poder de expediente | la acción en `acciones.ts` y su entrada en `poderes` de la anomalía; no va en `personajes.ts` |
 | Un efecto que aún no existe | el tipo `Efecto` de `tipos.ts` y `EFECTOS` de `motor.ts`; si falta uno de los dos, no compila |
 
-`src/datos/catalogos.test.ts` comprueba que todo encaja: un nombre mal escrito falla en los tests y no jugando.
+`src/datos/catalogos.test.ts` comprueba que todo encaja: un nombre mal escrito falla en los tests y no jugando. La pantalla Archivo tiene sitio para cinco fichas (dos anomalías y tres reglas); con la sexta fallará el test y habrá que darle páginas.
+
+El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa) y `balance.test.ts` fija lo que tiene que sentirse: ignorar la regla sale peor, y con cabeza se gana. Al cambiar números de `src/datos/`, es lo primero que avisa.
 
 ## Resolución interna
 

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ANOMALIA, CLAVE_PROTOCOLO, INICIO, MAPA_BRUMALTA, NPCS, POSADA, RADIO_INTERACCION, TAM_TILE,
-  TIENDA, VUELTA_COMBATE, VUELTA_DERROTA, esSolido,
+  ANOMALIAS, CLAVES, INICIO, MAPA_BRUMALTA, NPCS, POSADA, RADIO_INTERACCION, TAM_TILE,
+  TIENDA, VUELTA_DERROTA, esSolido,
 } from './brumalta';
+import { ENCUENTROS } from './encuentros';
+import { PROTOCOLOS } from './protocolos';
 
 describe('datos de Brumalta', () => {
   it('el mapa es rectangular y el inicio es caminable', () => {
@@ -11,16 +13,34 @@ describe('datos de Brumalta', () => {
     expect(esSolido(INICIO.tileX, INICIO.tileY)).toBe(false);
   });
 
-  it('los NPCs y la clave están en tiles caminables', () => {
-    for (const npc of NPCS) expect(esSolido(npc.tileX, npc.tileY)).toBe(false);
-    expect(esSolido(CLAVE_PROTOCOLO.tileX, CLAVE_PROTOCOLO.tileY)).toBe(false);
-    expect(NPCS).toHaveLength(3);
-    expect(CLAVE_PROTOCOLO.texto.join(' ')).toContain('NUNCA REPITAS');
+  it('a todo se llega andando desde el inicio', () => {
+    const vistos = new Set([`${INICIO.tileX},${INICIO.tileY}`]);
+    const cola = [[INICIO.tileX, INICIO.tileY]];
+    for (const [x, y] of cola) {
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const clave = `${x + dx},${y + dy}`;
+        if (vistos.has(clave) || esSolido(x + dx, y + dy)) continue;
+        vistos.add(clave);
+        cola.push([x + dx, y + dy]);
+      }
+    }
+    for (const c of [...NPCS, ...CLAVES, ...ANOMALIAS, ...ANOMALIAS.map((a) => a.vuelta), TIENDA, POSADA, VUELTA_DERROTA]) {
+      expect(vistos, `${c.tileX},${c.tileY}`).toContain(`${c.tileX},${c.tileY}`);
+    }
+  });
+
+  it('cada anomalía del pueblo tiene su combate, y cada Protocolo su nota', () => {
+    for (const a of ANOMALIAS) expect(ENCUENTROS).toHaveProperty(a.encuentro);
+    const reglas = ANOMALIAS.map((a) => PROTOCOLOS[ENCUENTROS[a.encuentro].protocolo]);
+    for (const regla of reglas) {
+      const nota = CLAVES.find((c) => c.id === regla.claveId);
+      expect(nota?.texto.join(' ').toLowerCase(), regla.nombre).toContain(regla.nombre.toLowerCase());
+    }
   });
 
   it('se reaparece en suelo libre y lejos de todo: una pulsación de más no hace nada', () => {
-    const conAccion = [...NPCS, CLAVE_PROTOCOLO, TIENDA, POSADA, ANOMALIA];
-    for (const punto of [INICIO, VUELTA_COMBATE, VUELTA_DERROTA]) {
+    const conAccion = [...NPCS, ...CLAVES, TIENDA, POSADA, ...ANOMALIAS];
+    for (const punto of [INICIO, VUELTA_DERROTA, ...ANOMALIAS.map((a) => a.vuelta)]) {
       expect(esSolido(punto.tileX, punto.tileY)).toBe(false);
       for (const otro of conAccion) {
         const d = Math.hypot(punto.tileX - otro.tileX, punto.tileY - otro.tileY) * TAM_TILE;

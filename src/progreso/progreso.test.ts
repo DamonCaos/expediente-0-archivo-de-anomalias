@@ -6,7 +6,7 @@ import {
   almacenLocal, aplicarResultadoCombate, borrarPartida, cargarPartida, combatientesDesdePartida,
   comprarEquipo, comprarObjeto, descansarEnPosada, enemigosEscalados as escalar,
   estadisticasDe, experienciaAjustada, experienciaParaNivel, factorEscaladoEnemigo,
-  factorExperiencia, guardarPartida, nivelPorExperiencia, partidaNueva,
+  factorExperiencia, guardarPartida, nivelPorExperiencia, partidaNueva, poderesAprendidos, PRECIO_POSADA,
   registrarClave, type Almacen, type Partida,
 } from './progreso';
 
@@ -122,14 +122,16 @@ describe('aplicar resultado de combate', () => {
       PROTOCOLOS['nunca-repitas'],
     );
     estado.grupo[0].pv -= 20;
-    estado.resultado = 'eliminado';
+    estado.resultado = 'victoria';
     estado.experienciaGanada = estado.enemigos.reduce((s, e) => s + e.experiencia, 0);
     return estado;
   };
 
+  const sinBotin = () => 0.99;
+
   it('victoria: persiste PV, suma experiencia y dinero, sube de nivel', () => {
     const partida = partidaNueva();
-    const r = aplicarResultadoCombate(partida, combateGanado(partida));
+    const r = aplicarResultadoCombate(partida, combateGanado(partida), 3, sinBotin);
     expect(r.experienciaRecibida).toBe(54);
     expect(r.dineroRecibido).toBe(32);
     expect(r.partida.dinero).toBe(92);
@@ -151,15 +153,17 @@ describe('aplicar resultado de combate', () => {
     expect(r.partida.grupo[0].pv).toBe(66);
   });
 
-  it('derrota: posada al 50% y pierde el 10% del dinero', () => {
+  it('derrota: posada al 50% y nunca más barata que descansar', () => {
     const partida = partidaNueva();
     partida.dinero = 200;
     const estado = combateGanado(partida);
     estado.resultado = 'derrota';
     estado.grupo.forEach((c) => { c.pv = 0; });
     const r = aplicarResultadoCombate(partida, estado);
-    expect(r.partida.dinero).toBe(180);
-    expect(r.dineroPerdido).toBe(20);
+    expect(r.dineroPerdido).toBe(PRECIO_POSADA);
+    expect(r.partida.dinero).toBe(200 - PRECIO_POSADA);
+    expect(aplicarResultadoCombate({ ...partida, dinero: 1000 }, estado).dineroPerdido).toBe(100);
+    expect(aplicarResultadoCombate({ ...partida, dinero: 12 }, estado).partida.dinero).toBe(0);
     expect(r.botin).toHaveLength(0);
     expect(r.partida.grupo[0].pv).toBe(Math.ceil(86 / 2));
   });
@@ -168,8 +172,8 @@ describe('aplicar resultado de combate', () => {
     const partida = partidaNueva();
     const estado = combateGanado(partida);
     estado.grupo[2].pv = 0;
-    const r = aplicarResultadoCombate(partida, estado);
-    expect(r.botin).toHaveLength(1);
+    const r = aplicarResultadoCombate(partida, estado, 3, sinBotin);
+    expect(r.botin).toHaveLength(0);
     expect(r.dineroPerdido).toBe(0);
     const fluxor = r.detalleGrupo[0];
     expect(fluxor.nivelAntes).toBe(1);
@@ -180,6 +184,53 @@ describe('aplicar resultado de combate', () => {
     expect(crawly.cayo).toBe(true);
     expect(crawly.experienciaGanada).toBe(0);
     expect(crawly.nivelDespues).toBe(1);
+  });
+
+  it('contener deja expediente y paga menos; con varios se aprende un poder', () => {
+    const partida = partidaNueva();
+    partida.expedientes = { archivero: 2 };
+    expect(combatientesDesdePartida(partida)[2].acciones).not.toContain('marea-de-tinta');
+    const estado = combateGanado(partida);
+    estado.enemigos[0].sellada = true;
+    const r = aplicarResultadoCombate(partida, estado, 3, sinBotin);
+    expect(r.partida.expedientes).toEqual({ archivero: 3 });
+    expect(r.dineroRecibido).toBe(Math.round(18 * 0.4 + 14));
+    expect(r.experienciaRecibida).toBe(54); // la experiencia no depende de cómo
+    expect(r.botin).toEqual(['Expediente: Archivero ahogado (3)']);
+    expect(r.poderes.map((p) => p.accion)).toEqual(['marea-de-tinta']);
+    expect(combatientesDesdePartida(r.partida)[2].acciones).toContain('marea-de-tinta');
+    // Solo se anuncia una vez.
+    expect(aplicarResultadoCombate(r.partida, estado, 3, sinBotin).poderes).toHaveLength(0);
+    expect(poderesAprendidos(partida)).toHaveLength(0);
+  });
+
+  it('eliminar puede soltar una pieza que falte, que se equipa sola, u objetos', () => {
+    const partida = partidaNueva();
+    const siempre = () => 0;
+    const r = aplicarResultadoCombate(partida, combateGanado(partida), 3, siempre);
+    expect(r.botin).toEqual(['Abrigo reforzado (Fluxor)', 'Sello de investigador mayor (Fluxor)']);
+    expect(r.partida.equipoPoseido).toContain('fluxor-proteccion-1');
+    expect(r.partida.grupo[0].equipo.proteccion).toBe('fluxor-proteccion-1');
+    // Con todo el equipo, ya solo caen objetos.
+    const completo = { ...partida, equipoPoseido: ['fluxor', 'pristel', 'crawly'].flatMap((p) => ['arma', 'proteccion', 'sello'].map((x) => `${p}-${x}-1`)) };
+    const s = aplicarResultadoCombate(completo, combateGanado(completo), 3, siempre);
+    expect(s.botin).toEqual(['Poción', 'Tónico de cordura']);
+    expect(s.partida.inventario.find((o) => o.id === 'pocion')!.cantidad).toBe(4);
+    // Y a la que se contiene no se le quita nada.
+    const contenido = combateGanado(partida);
+    contenido.enemigos.forEach((e) => { e.sellada = true; });
+    expect(aplicarResultadoCombate(partida, contenido, 3, siempre).partida.equipoPoseido).toEqual(partida.equipoPoseido);
+  });
+
+  it('un Protocolo descubierto ya no se olvida, ni huyendo ni cayendo', () => {
+    for (const resultado of ['victoria', 'huida', 'derrota'] as const) {
+      const partida = partidaNueva();
+      const estado = combateGanado(partida);
+      estado.resultado = resultado;
+      expect(aplicarResultadoCombate(partida, estado).partida.claves).toEqual([]);
+      estado.protocoloConocido = true;
+      expect(aplicarResultadoCombate(partida, estado).partida.claves).toEqual(['clave-nunca-repitas']);
+    }
   });
 
   it('quien cae en combate no gana experiencia', () => {
@@ -251,6 +302,19 @@ describe('guardado en localStorage', () => {
     expect(cargarPartida(almacen).dinero).toBe(60);
     almacen.setItem('expediente-0-partida', JSON.stringify({ version: 99, grupo: [] }));
     expect(cargarPartida(almacen).grupo[0].nivel).toBe(1);
+  });
+
+  it('una partida de antes de los expedientes se carga entera, y los raros se descartan', () => {
+    const almacen = almacenMemoria();
+    const vieja: Partial<Partida> = partidaANivel(4);
+    delete vieja.expedientes;
+    almacen.setItem('expediente-0-partida', JSON.stringify(vieja));
+    expect(cargarPartida(almacen).grupo[0].nivel).toBe(4);
+    expect(cargarPartida(almacen).expedientes).toEqual({});
+    almacen.setItem('expediente-0-partida', JSON.stringify({
+      ...vieja, expedientes: { archivero: 2, 'sello-viviente': 'x', inventada: 9 },
+    }));
+    expect(cargarPartida(almacen).expedientes).toEqual({ archivero: 2 });
   });
 
   it('sin localStorage, la partida dura toda la sesión', () => {

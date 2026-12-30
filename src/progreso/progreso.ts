@@ -17,6 +17,7 @@
  */
 import { grupoInicial } from '../combate/combatientes';
 import type { Combatiente, Estadisticas, EstadoMotor, ObjetoInventario } from '../combate/tipos';
+import { ESPECIES } from '../datos/anomalias';
 import { OBJETOS, objetoPorId } from '../datos/objetos';
 import { nombreDe, personajePorId } from '../datos/personajes';
 
@@ -27,6 +28,11 @@ export const NIVEL_ZONA_CAP1 = 3;
 /** A partir de aquí los enemigos empiezan a escalar con el grupo. */
 export const NIVEL_INICIO_ESCALADO = 10;
 export const PRECIO_POSADA = 30;
+/**
+ * Parte del dinero que paga una anomalía contenida. El resto se cobra en
+ * expedientes: contener enseña, eliminar paga.
+ */
+export const PAGA_POR_CONTENER = 0.4;
 /** Consumibles con los que empieza una partida. */
 const OBJETOS_INICIALES: Record<string, number> = { pocion: 3, 'tonico-cordura': 2 };
 
@@ -87,9 +93,27 @@ export interface Partida {
   inventario: ObjetoInventario[];
   /** Ids de piezas de equipo compradas (las iniciales van incluidas). */
   equipoPoseido: string[];
+  /** Reglas del Protocolo que el grupo ya conoce. */
   claves: string[];
   combatesGanados: number;
+  /** Cuántas veces se ha contenido cada especie. */
+  expedientes: Record<string, number>;
 }
+
+export interface Poder {
+  especie: string;
+  /** Expedientes de esa especie que hacen falta. */
+  expedientes: number;
+  personaje: string;
+  accion: string;
+}
+
+/** Todos los poderes que se pueden aprender conteniendo anomalías. */
+export const PODERES: Poder[] = Object.values(ESPECIES)
+  .flatMap((e) => e.poderes.map((p) => ({ especie: e.id, ...p })));
+
+export const poderesAprendidos = (partida: Pick<Partida, 'expedientes'>): Poder[] =>
+  PODERES.filter((p) => (partida.expedientes[p.especie] ?? 0) >= p.expedientes);
 
 /** Estadísticas derivadas: base nivel 1 + crecimiento + bonos de equipo. */
 export function estadisticasDe(personaje: PersonajeGuardado): Estadisticas {
@@ -204,18 +228,24 @@ export function partidaNueva(): Partida {
     equipoPoseido: grupo.flatMap((p) => Object.values(p.equipo)),
     claves: [],
     combatesGanados: 0,
+    expedientes: {},
   };
 }
 
 /** Combatientes del grupo con nivel, equipo y estado actual de la partida. */
 export function combatientesDesdePartida(partida: Partida): Combatiente[] {
   const base = grupoInicial();
+  const poderes = poderesAprendidos(partida);
   return partida.grupo.map((p) => {
     const plantilla = base.find((c) => c.id === p.id)!;
     const stats = estadisticasDe(p);
     return {
       ...plantilla,
       ...stats,
+      acciones: [
+        ...plantilla.acciones,
+        ...poderes.filter((poder) => poder.personaje === p.id).map((poder) => poder.accion),
+      ],
       pv: Math.min(p.pv, stats.pvMax),
       pm: Math.min(p.pm, stats.pmMax),
       cordura: Math.min(p.cordura, stats.corduraMax),
@@ -246,8 +276,10 @@ export interface ResultadoAplicado {
   dineroRecibido: number;
   /** Dinero perdido (derrota); 0 en el resto de casos. */
   dineroPerdido: number;
-  /** Botín narrativo/objetos de la victoria; vacío en huida/derrota. */
+  /** Expedientes, equipo y objetos de la victoria; vacío en huida/derrota. */
   botin: string[];
+  /** Poderes que se aprenden justo ahora. */
+  poderes: Poder[];
   /** Detalle por personaje para la pantalla de resultados estilo FF. */
   detalleGrupo: DetallePersonajeResultado[];
 }
@@ -256,14 +288,19 @@ const clonarPartida = (p: Partida): Partida => JSON.parse(JSON.stringify(p)) as 
 
 /**
  * Aplica el fin de un combate a la partida: PV/PM/cordura e inventario
- * persisten tal cual quedaron; victoria suma experiencia ajustada y
- * dinero, con subidas de nivel; huida no da nada; derrota despierta en
- * la posada al 50% y pierde el 10% del dinero (penalización suave).
+ * persisten tal cual quedaron, y si se descubrió el Protocolo, también.
+ *
+ * Victoria: experiencia ajustada para todos y, por cada anomalía, según
+ * cómo acabó: contenida deja su expediente y paga menos; eliminada paga
+ * entero y puede soltar equipo u objetos. Huida no da nada. Derrota:
+ * despierta en la posada al 50% y cobra al menos lo que una noche, para
+ * que caer nunca salga más barato que descansar.
  */
 export function aplicarResultadoCombate(
   partidaPrevia: Partida,
   estado: EstadoMotor,
   nivelZona: number = NIVEL_ZONA_CAP1,
+  rng: () => number = Math.random,
 ): ResultadoAplicado {
   const partida = clonarPartida(partidaPrevia);
   const mensajes: string[] = [];
@@ -289,20 +326,28 @@ export function aplicarResultadoCombate(
     guardado.cordura = enCombate.cordura;
   }
   partida.inventario = estado.objetos.map((o) => ({ ...o }));
+  if (estado.protocoloConocido && !partida.claves.includes(estado.protocolo.claveId)) {
+    partida.claves.push(estado.protocolo.claveId);
+  }
 
-  if (estado.resultado === 'eliminado' || estado.resultado === 'contenido') {
+  if (estado.resultado === 'victoria') {
     const nivelGrupo = nivelMedioGrupo(partidaPrevia);
     experienciaRecibida = experienciaAjustada(estado.experienciaGanada, nivelGrupo, nivelZona);
     const factor = factorEscaladoEnemigo(nivelGrupo);
     dineroRecibido = Math.round(
-      estado.enemigos.reduce((s, e) => s + e.dinero, 0)
+      estado.enemigos.reduce((s, e) => s + e.dinero * (e.sellada ? PAGA_POR_CONTENER : 1), 0)
         * (1 + 0.5 * (factor - 1)),
     );
     partida.dinero += dineroRecibido;
     partida.combatesGanados += 1;
-    botin.push(estado.resultado === 'contenido'
-      ? 'Expediente sellado y firmado (información para el Archivo)'
-      : 'Papel mojado de las anomalías (y una sanción del Archivo)');
+    for (const e of estado.enemigos) {
+      if (e.sellada) partida.expedientes[e.especie] = (partida.expedientes[e.especie] ?? 0) + 1;
+      else botin.push(...soltarBotin(partida, e.especie, rng));
+    }
+    const contenidas = estado.enemigos.filter((e) => e.sellada).map((e) => e.especie);
+    for (const especie of [...new Set(contenidas)].reverse()) {
+      botin.unshift(`Expediente: ${ESPECIES[especie].nombre} (${partida.expedientes[especie]})`);
+    }
     mensajes.push(
       `Experiencia: +${experienciaRecibida} para cada uno`
       + (factorExperiencia(nivelGrupo, nivelZona) < 1
@@ -335,7 +380,7 @@ export function aplicarResultadoCombate(
       }
     }
   } else if (estado.resultado === 'derrota') {
-    const perdido = Math.floor(partida.dinero * 0.1);
+    const perdido = Math.min(partida.dinero, Math.max(PRECIO_POSADA, Math.floor(partida.dinero * 0.1)));
     dineroPerdido = perdido;
     partida.dinero -= perdido;
     for (const guardado of partida.grupo) {
@@ -355,8 +400,7 @@ export function aplicarResultadoCombate(
   const detalleGrupo: DetallePersonajeResultado[] = partida.grupo.map((guardado) => {
     const antes = antesPorId.get(guardado.id)!;
     const enCombate = estado.grupo.find((c) => c.id === guardado.id);
-    const cayo = (enCombate?.pv ?? guardado.pv) <= 0
-      && (estado.resultado === 'eliminado' || estado.resultado === 'contenido');
+    const cayo = (enCombate?.pv ?? guardado.pv) <= 0 && estado.resultado === 'victoria';
     return {
       id: guardado.id,
       nombre: nombreDe(guardado.id),
@@ -374,7 +418,50 @@ export function aplicarResultadoCombate(
   return {
     partida, mensajes, subidas, experienciaRecibida, dineroRecibido,
     dineroPerdido, botin, detalleGrupo,
+    poderes: poderesAprendidos(partida).filter(
+      (p) => (partidaPrevia.expedientes[p.especie] ?? 0) < p.expedientes,
+    ),
   };
+}
+
+/** Lo que suelta una anomalía eliminada: equipo que falte, u objeto. */
+function soltarBotin(partida: Partida, especie: string, rng: () => number): string[] {
+  const { botin } = ESPECIES[especie];
+  const nuevas = botin.piezas.filter((id) => !partida.equipoPoseido.includes(id));
+  if (nuevas.length && rng() < botin.probabilidadPieza) {
+    const encontrada = piezaPorId(nuevas[Math.floor(rng() * nuevas.length)] ?? nuevas[0])!;
+    equipar(partida, encontrada);
+    return [`${encontrada.nombre} (${nombreDe(encontrada.personajeId)})`];
+  }
+  if (rng() < botin.probabilidadObjeto) {
+    sumarObjeto(partida, botin.objeto);
+    return [objetoPorId(botin.objeto)!.nombre];
+  }
+  return [];
+}
+
+/** Suma un objeto a la bolsa. Cambia la partida que recibe. */
+function sumarObjeto(partida: Partida, objetoId: string): void {
+  const existente = partida.inventario.find((o) => o.id === objetoId);
+  if (existente) existente.cantidad += 1;
+  else partida.inventario.push({ id: objetoId, nombre: objetoPorId(objetoId)!.nombre, cantidad: 1 });
+}
+
+/** Pone una pieza nueva a su dueño, con lo que sube. Cambia la partida que recibe. */
+function equipar(partida: Partida, piezaEquipo: PiezaEquipo): void {
+  partida.equipoPoseido.push(piezaEquipo.id);
+  const personaje = partida.grupo.find((p) => p.id === piezaEquipo.personajeId)!;
+  const antes = estadisticasDe(personaje);
+  personaje.equipo[piezaEquipo.ranura] = piezaEquipo.id;
+  const despues = estadisticasDe(personaje);
+  // Al caído no lo levanta un abrigo.
+  if (personaje.pv > 0) {
+    personaje.pv = Math.min(despues.pvMax, personaje.pv + Math.max(0, despues.pvMax - antes.pvMax));
+  }
+  personaje.pm = Math.min(despues.pmMax, personaje.pm + Math.max(0, despues.pmMax - antes.pmMax));
+  personaje.cordura = Math.min(
+    despues.corduraMax, personaje.cordura + Math.max(0, despues.corduraMax - antes.corduraMax),
+  );
 }
 
 /** Comprar un objeto consumible. Devuelve partida nueva o error legible. */
@@ -386,9 +473,7 @@ export function comprarObjeto(partidaPrevia: Partida, objetoId: string): { parti
   }
   const partida = clonarPartida(partidaPrevia);
   partida.dinero -= articulo.precio;
-  const existente = partida.inventario.find((o) => o.id === objetoId);
-  if (existente) existente.cantidad += 1;
-  else partida.inventario.push({ id: objetoId, nombre: articulo.nombre, cantidad: 1 });
+  sumarObjeto(partida, objetoId);
   return { partida, mensaje: `Compra: ${articulo.nombre}, ${articulo.precio} monedas. Quedan ${partida.dinero}.` };
 }
 
@@ -404,18 +489,8 @@ export function comprarEquipo(partidaPrevia: Partida, piezaId: string): { partid
   }
   const partida = clonarPartida(partidaPrevia);
   partida.dinero -= piezaEquipo.precio;
-  partida.equipoPoseido.push(piezaId);
-  const personaje = partida.grupo.find((p) => p.id === piezaEquipo.personajeId)!;
-  const statsAntes = estadisticasDe(personaje);
-  personaje.equipo[piezaEquipo.ranura] = piezaId;
-  const statsDespues = estadisticasDe(personaje);
-  personaje.pv = Math.min(statsDespues.pvMax, personaje.pv + Math.max(0, statsDespues.pvMax - statsAntes.pvMax));
-  personaje.pm = Math.min(statsDespues.pmMax, personaje.pm + Math.max(0, statsDespues.pmMax - statsAntes.pmMax));
-  personaje.cordura = Math.min(
-    statsDespues.corduraMax,
-    personaje.cordura + Math.max(0, statsDespues.corduraMax - statsAntes.corduraMax),
-  );
-  const nombre = nombreDe(personaje.id);
+  equipar(partida, piezaEquipo);
+  const nombre = nombreDe(piezaEquipo.personajeId);
   return {
     partida,
     mensaje: `${nombre} se equipa ${piezaEquipo.nombre} (${piezaEquipo.descripcion}) por ${piezaEquipo.precio}. Quedan ${partida.dinero} monedas.`,
@@ -509,6 +584,9 @@ export function deserializarPartida(texto: string | null): Partida | null {
         : base.equipoPoseido,
       claves: Array.isArray(datos.claves) ? datos.claves.filter((c) => typeof c === 'string') : [],
       combatesGanados: typeof datos.combatesGanados === 'number' ? datos.combatesGanados : 0,
+      // Las partidas de antes de los expedientes no lo traen.
+      expedientes: Object.fromEntries(Object.entries(datos.expedientes ?? {})
+        .filter(([id, n]) => id in ESPECIES && Number.isInteger(n) && n > 0)),
     };
   } catch {
     return null;

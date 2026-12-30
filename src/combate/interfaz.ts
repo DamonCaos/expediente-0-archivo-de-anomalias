@@ -6,6 +6,7 @@
  * cortada en el HUD. Aquí quedan fijadas las medidas que lo corrigen para
  * que un cambio futuro no las rompa sin que un test avise.
  */
+import { caracteresQueCaben, partirEnLineas } from '../interfaz/paneles';
 import { ALTO_LIENZO, ANCHO_LIENZO, type Vista } from '../interfaz/vista';
 import type { Combatiente } from './tipos';
 
@@ -64,8 +65,9 @@ export function geometriaCombate(vista: Vista): GeometriaCombate {
 /**
  * Celdas de un menú de `total` opciones. Con dos columnas caben los nombres
  * largos; con tres, el menú principal. Si sobran filas, crecen de alto.
+ * Con `ultimaAncha`, la última ocupa ella sola la fila entera.
  */
-export function celdasMenu(g: GeometriaCombate, total: number, columnas = 2): Caja[] {
+export function celdasMenu(g: GeometriaCombate, total: number, columnas = 2, ultimaAncha = false): Caja[] {
   const filas = Math.max(2, Math.ceil(total / columnas));
   const altoTotal = FILAS_MENU * g.celdaAlto + (FILAS_MENU - 1) * SEPARACION_Y;
   const alto = Math.min(g.celdaAlto + 14, Math.floor((altoTotal - (filas - 1) * SEPARACION_Y) / filas));
@@ -73,7 +75,7 @@ export function celdasMenu(g: GeometriaCombate, total: number, columnas = 2): Ca
   return Array.from({ length: total }, (_, i) => ({
     x: g.menu.x + 6 + (i % columnas) * (ancho + SEPARACION_X),
     y: g.panelY + CABECERA_MENU + Math.floor(i / columnas) * (alto + SEPARACION_Y),
-    ancho,
+    ancho: ultimaAncha && i === total - 1 ? g.menu.ancho - 12 : ancho,
     alto,
   }));
 }
@@ -142,6 +144,34 @@ export const ANCHO_TEXTO_ESTADO = 186 - 12;
 /** Ancho estimado de un texto monospace: 0,6 × tamaño de fuente por carácter. */
 export function anchoEstimado(texto: string, tamanoFuente: number): number {
   return texto.length * tamanoFuente * 0.6;
+}
+
+/** Texto del panel de mensajes: 12 px con 4 de separación. */
+export const FUENTE_MENSAJE = 12;
+const LINEAS_MENSAJE = 4;
+
+/**
+ * Junta lo que pasa en una misma orden en el menor número de cajas, sin
+ * que ninguna se desborde: una por frase eran cuatro o cinco toques por
+ * turno. Cuenta con la pantalla más estrecha, para que girar el móvil a
+ * media lectura no corte nada.
+ */
+export function paginarMensajes(mensajes: string[]): string[] {
+  const anchoMinimo = geometriaCombate({
+    izq: 0, der: ANCHO_LIENZO, arr: 0, aba: ALTO_LIENZO, ancho: ANCHO_LIENZO, alto: ALTO_LIENZO,
+  }).menu.ancho - 20;
+  const paginas: string[][] = [];
+  let usadas = LINEAS_MENSAJE;
+  for (const mensaje of mensajes) {
+    const lineas = partirEnLineas(mensaje, caracteresQueCaben(anchoMinimo, FUENTE_MENSAJE));
+    for (let i = 0; i < lineas.length; i += LINEAS_MENSAJE) {
+      const trozo = lineas.slice(i, i + LINEAS_MENSAJE);
+      if (usadas + trozo.length > LINEAS_MENSAJE) { paginas.push([]); usadas = 0; }
+      paginas[paginas.length - 1].push(trozo.join(' '));
+      usadas += trozo.length;
+    }
+  }
+  return paginas.map((p) => p.join('\n'));
 }
 
 /**

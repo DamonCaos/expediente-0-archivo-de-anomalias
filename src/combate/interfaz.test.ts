@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { vistaDe } from '../interfaz/vista';
 import {
   ANCHO_TEXTO_ESTADO, MAX_ANOMALIAS, anchoEstimado, celdasMenu, geometriaCombate, lineasEstado,
-  puestosCombate, tiempoLecturaMensaje,
+  paginarMensajes, puestosCombate, tiempoLecturaMensaje,
 } from './interfaz';
+import { caracteresQueCaben, partirEnLineas } from '../interfaz/paneles';
+import { PROTOCOLOS } from '../datos/protocolos';
 import { grupoInicial } from './combatientes';
 
 /** Lienzos de pantallas de verdad: lo mínimo, móviles apaisados, tableta y móvil de pie. */
@@ -86,5 +88,31 @@ describe('interfaz de combate en cualquier pantalla', () => {
     const largo = '¡Fluxor repite otra vez! Las anomalías se enfurecen (+2 fuerza) y su cordura tiembla.';
     expect(tiempoLecturaMensaje(largo)).toBeGreaterThan(4000);
     expect(tiempoLecturaMensaje('x'.repeat(500))).toBeLessThanOrEqual(6000);
+  });
+});
+
+describe('mensajes de combate', () => {
+  const lineas = (caja: string) => caja.split('\n')
+    .flatMap((m) => partirEnLineas(m, caracteresQueCaben(262, 12))).length;
+
+  it('lo que pasa en una orden va junto, y ninguna caja se desborda', () => {
+    const golpe = ['Fluxor ataca a Archivero ahogado A.', 'Archivero ahogado A recibe 17 de daño.'];
+    expect(paginarMensajes(golpe)).toEqual([golpe.join('\n')]);
+    const largos = Object.values(PROTOCOLOS)
+      .map((p) => [...golpe, `Protocolo descubierto: «${p.nombre}». ${p.consejo}`, p.textoCastigo('Fluxor')]);
+    for (const mensajes of [...largos, Array(9).fill('Crawly recibe 12 de daño.')]) {
+      const cajas = paginarMensajes(mensajes);
+      for (const caja of cajas) expect(lineas(caja)).toBeLessThanOrEqual(4);
+      // Y no se pierde ni una palabra.
+      expect(cajas.join(' ').split(/\s+/)).toEqual(mensajes.join(' ').split(/\s+/));
+    }
+    expect(paginarMensajes([])).toEqual([]);
+  });
+
+  it('Contener ocupa él solo la última fila del menú principal', () => {
+    const g = geometriaCombate(vistaDe(480, 270));
+    const celdas = celdasMenu(g, 7, 3, true);
+    expect(celdas[6].ancho).toBe(g.menu.ancho - 12);
+    expect(celdas[6].y).toBeGreaterThan(celdas[5].y);
   });
 });

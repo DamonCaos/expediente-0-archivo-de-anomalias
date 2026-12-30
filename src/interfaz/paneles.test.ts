@@ -10,7 +10,7 @@ import {
   CATALOGO_EQUIPO, estadisticasDe, partidaNueva,
 } from '../progreso/progreso';
 import { OBJETOS } from '../datos/objetos';
-import { CLAVE_PROTOCOLO, MAPA_BRUMALTA, NPCS, TAM_TILE } from '../datos/brumalta';
+import { CLAVES, MAPA_BRUMALTA, NPCS, TAM_TILE } from '../datos/brumalta';
 
 describe('paneles del pueblo (playtest con capturas de Javi)', () => {
   it('los paneles van por encima de cualquier sprite del pueblo (depth = y)', () => {
@@ -49,7 +49,7 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
   });
 
   it('todos los menús del pueblo caben en el panel (tienda 5, equipo 4, objetos 3)', () => {
-    for (const total of [2, 3, 4, 5]) expect(menuPuebloCabe(total)).toBe(true);
+    for (const total of [2, 3, 4, 5, 6]) expect(menuPuebloCabe(total)).toBe(true);
   });
 
   it('la pantalla de Grupo no solapa contenido y botones', () => {
@@ -77,7 +77,7 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
   it('el diálogo del pueblo cabe en 2 líneas sin pisar el indicador', () => {
     // Caja de diálogo: texto a 11 px en 400 px útiles (el ▼ va a la derecha).
     const maxCaracteres = caracteresQueCaben(400, 11);
-    const lineas = [...NPCS.flatMap((n) => n.dialogo), ...CLAVE_PROTOCOLO.texto];
+    const lineas = [...NPCS.flatMap((n) => n.dialogo), ...CLAVES.flatMap((c) => c.texto)];
     for (const linea of lineas) {
       expect(partirEnLineas(linea, maxCaracteres).length).toBeLessThanOrEqual(2);
     }
@@ -128,7 +128,7 @@ describe('pantalla de resultados tras combate', () => {
 
   it('el resumen de victoria separa experiencia y dinero, y ambas caben', () => {
     const [experiencia, dinero] = lineasResumenResultados({
-      resultado: 'contenido', experienciaRecibida: 54,
+      resultado: 'victoria', experienciaRecibida: 54,
       dineroRecibido: 32, dineroPerdido: 0, dineroTotal: 124,
     });
     expect(experiencia).toBe('Experiencia +54 por personaje');

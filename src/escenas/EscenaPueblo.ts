@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import {
-  ANOMALIA, CLAVE_PROTOCOLO, INICIO, MAPA_BRUMALTA, NPCS, POSADA, RADIO_INTERACCION, TAM_TILE,
-  TIENDA, TILES_SOLIDOS, VUELTA_COMBATE, VUELTA_DERROTA, esSolido, type Npc,
+  ANOMALIAS, CLAVES, INICIO, MAPA_BRUMALTA, NPCS, POSADA, RADIO_INTERACCION, TAM_TILE,
+  TIENDA, TILES_SOLIDOS, VUELTA_DERROTA, esSolido, type Casilla, type Npc,
 } from '../datos/brumalta';
 import { ENCUENTROS } from '../datos/encuentros';
 import { OBJETOS } from '../datos/objetos';
@@ -19,6 +19,7 @@ import {
   GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X,
   PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, ajustarTexto, cajaDialogo, posicionCeldaPueblo, textoCeldaPueblo, unaLinea,
 } from '../interfaz/paneles';
+import { fichasArchivo } from '../interfaz/archivo';
 import { alternarPantallaCompleta, puedePantallaCompleta } from '../interfaz/pantalla';
 import { limitesCamara, zoomMapa, type Vista } from '../interfaz/vista';
 
@@ -26,8 +27,8 @@ import { limitesCamara, zoomMapa, type Vista } from '../interfaz/vista';
  * Hito 2 (+ adelanto del 3): Brumalta caminable.
  * Mapa por tiles generado por código, grupo en fila (Fluxor, Pristel,
  * Crawly), colisiones Arcade, cámara que sigue, teclado + joystick
- * táctil, 3 NPCs con diálogo y la primera clave del Protocolo.
- * Arte placeholder generado por código; sin combate ni mazmorra aún.
+ * táctil, 3 NPCs con diálogo, las claves del Protocolo y las anomalías.
+ * Arte placeholder generado por código; sin mazmorra aún.
  */
 
 const VELOCIDAD = 78;
@@ -42,6 +43,7 @@ interface Interactuable {
   lineas: string[];
   /** Id de src/datos/encuentros.ts: hablarle abre ese combate. */
   encuentro?: string;
+  vuelta?: Casilla;
   tienda?: boolean;
   posada?: boolean;
   claveId?: string;
@@ -51,6 +53,8 @@ interface ItemMenuPueblo {
   texto: string;
   detalle?: string;
   activo: boolean;
+  /** Solo se lee: no se puede elegir, pero tampoco sale apagada. */
+  info?: boolean;
   /** Lo que hace Escape: volver, salir o cerrar. */
   cancela?: boolean;
   accion: () => void;
@@ -140,14 +144,13 @@ export class EscenaPueblo extends Phaser.Scene {
 
     // NPCs y clave del Protocolo.
     for (const npc of NPCS) this.crearNpc(npc);
-    const cx = CLAVE_PROTOCOLO.tileX * TAM_TILE + 8;
-    const cy = CLAVE_PROTOCOLO.tileY * TAM_TILE + 8;
-    const nota = this.add.sprite(cx, cy, 'nota');
-    this.tweens.add({ targets: nota, y: cy - 3, duration: 600, yoyo: true, repeat: -1 });
-    this.interactuables.push({
-      x: cx, y: cy, nombre: CLAVE_PROTOCOLO.titulo, lineas: CLAVE_PROTOCOLO.texto,
-      claveId: CLAVE_PROTOCOLO.id,
-    });
+    for (const clave of CLAVES) {
+      const x = clave.tileX * TAM_TILE + 8;
+      const y = clave.tileY * TAM_TILE + 8;
+      const nota = this.add.sprite(x, y, 'nota');
+      this.tweens.add({ targets: nota, y: y - 3, duration: 600, yoyo: true, repeat: -1 });
+      this.interactuables.push({ x, y, nombre: clave.titulo, lineas: clave.texto, claveId: clave.id });
+    }
 
     // Tienda y posada de Brumalta (economía clásica del prototipo).
     this.crearServicio(TIENDA.tileX, TIENDA.tileY, 'npc-tienda', 0xc9a86a, 'TIENDA', {
@@ -157,16 +160,15 @@ export class EscenaPueblo extends Phaser.Scene {
       nombre: 'Posada de Brumalta', lineas: [], posada: true,
     });
 
-    // Anomalía menor visible: encuentro de prueba de combate (adelanto hito 4).
-    const ax = ANOMALIA.tileX * TAM_TILE + 8;
-    const ay = ANOMALIA.tileY * TAM_TILE + 8;
-    const anomalia = this.add.sprite(ax, ay, 'anomalia').setDepth(ay);
-    this.tweens.add({ targets: anomalia, y: ay - 3, scale: 1.12, duration: 650, yoyo: true, repeat: -1 });
-    this.rotulo(ax, ay - 22, '⚠ PROBAR COMBATE');
-    this.interactuables.push({
-      x: ax, y: ay, nombre: ENCUENTROS[ANOMALIA.encuentro].nombre, lineas: [],
-      encuentro: ANOMALIA.encuentro,
-    });
+    // Anomalías visibles: hablarles abre su combate.
+    for (const { tileX, tileY, encuentro, rotulo, vuelta } of ANOMALIAS) {
+      const x = tileX * TAM_TILE + 8;
+      const y = tileY * TAM_TILE + 8;
+      const anomalia = this.add.sprite(x, y, 'anomalia').setDepth(y);
+      this.tweens.add({ targets: anomalia, y: y - 3, scale: 1.12, duration: 650, yoyo: true, repeat: -1 });
+      this.rotulo(x, y - 22, rotulo);
+      this.interactuables.push({ x, y, nombre: ENCUENTROS[encuentro].nombre, lineas: [], encuentro, vuelta });
+    }
 
     // Cámara y mundo.
     this.physics.world.setBounds(0, 0, ancho * TAM_TILE, alto * TAM_TILE);
@@ -327,7 +329,7 @@ export class EscenaPueblo extends Phaser.Scene {
     if (cercano?.encuentro) {
       this.lider.setVelocity(0, 0);
       const datos: DatosCombate = {
-        encuentro: cercano.encuentro, vuelta: VUELTA_COMBATE, vueltaDerrota: VUELTA_DERROTA,
+        encuentro: cercano.encuentro, vuelta: cercano.vuelta!, vueltaDerrota: VUELTA_DERROTA,
       };
       this.scene.start('combate', datos);
       return;
@@ -560,8 +562,8 @@ export class EscenaPueblo extends Phaser.Scene {
       // Sin detalle, el título se centra en la celda.
       const { y } = posicionCeldaPueblo(i);
       celda.texto.setY(textos.detalle ? y + 5 : y + MENU_PUEBLO.celdaAlto / 2 - 6);
-      celda.texto.setColor(elegida ? '#14100c' : item.activo ? '#e8e3d3' : '#5a6274');
-      celda.detalle.setColor(elegida ? '#3a2f1a' : item.activo ? '#9aa5b5' : '#5a6274');
+      celda.texto.setColor(elegida ? '#14100c' : item.activo || item.info ? '#e8e3d3' : '#5a6274');
+      celda.detalle.setColor(elegida ? '#3a2f1a' : item.activo || item.info ? '#9aa5b5' : '#5a6274');
       celda.fondo.setFillStyle(elegida ? (presionada ? 0xffc46b : 0xc9a86a) : 0x1a2130, 1);
       celda.fondo.setStrokeStyle(elegida ? 2 : 1, elegida ? 0xffc46b : 0x4a5468);
     });
@@ -714,8 +716,7 @@ export class EscenaPueblo extends Phaser.Scene {
 
     const inventario = this.partida.inventario.map((o) => `${o.nombre} ×${o.cantidad}`).join(' · ');
     const pie = ajustarTexto(
-      `${this.partida.dinero} monedas · ${inventario} · Claves: ${this.partida.claves.length}`
-      + ` · Combates ganados: ${this.partida.combatesGanados}`,
+      `${this.partida.dinero} monedas · ${inventario} · Combates ganados: ${this.partida.combatesGanados}`,
       PANEL_CONTENIDO_ANCHO, 10, 2,
     );
     hijos.push(this.add.text(PANEL_CONTENIDO_X, GRUPO_LAYOUT.pieY, pie, {
@@ -728,6 +729,7 @@ export class EscenaPueblo extends Phaser.Scene {
 
     this.itemsMenu = [
       { texto: 'Cerrar', activo: true, cancela: true, accion: () => this.cerrarMenu() },
+      { texto: 'Archivo', detalle: 'Expedientes y reglas', activo: true, accion: () => this.abrirArchivo() },
       { texto: 'Borrar partida', detalle: 'Empezar de cero', activo: true, accion: () => this.confirmarBorrar() },
     ];
     this.cursorMenu = 0;
@@ -771,8 +773,17 @@ export class EscenaPueblo extends Phaser.Scene {
     });
   }
 
+  /** Lo aprendido: expedientes, poderes que faltan y reglas conocidas. */
+  private abrirArchivo(): void {
+    this.mostrarMenu('Archivo · Expedientes y Protocolos',
+      'Contener una anomalía deja su expediente, y con varios se aprende un poder.', [
+        ...fichasArchivo(this.partida).map((f) => ({ ...f, activo: false, info: true, accion: () => {} })),
+        { texto: 'Volver', activo: true, cancela: true, accion: () => this.abrirEstado() },
+      ]);
+  }
+
   private confirmarBorrar(): void {
-    this.mostrarMenu('¿Borrar la partida?', 'Se pierden niveles, equipo, dinero y claves. No hay expediente de respaldo.', [
+    this.mostrarMenu('¿Borrar la partida?', 'Se pierden niveles, equipo, dinero y expedientes. No hay expediente de respaldo.', [
       {
         texto: 'Sí, empezar de cero', activo: true,
         accion: () => {

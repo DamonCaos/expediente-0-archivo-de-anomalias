@@ -17,6 +17,8 @@ function combatiente(
     pm: base.pmMax,
     cordura: base.corduraMax,
     locura: false,
+    sellada: false,
+    defendiendo: false,
     experiencia: 0,
     dinero: 0,
     ...resto,

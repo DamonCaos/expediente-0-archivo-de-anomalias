@@ -2,15 +2,16 @@ import Phaser from 'phaser';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { crearAnomalias } from '../combate/combatientes';
 import {
-  buscar, crearCombate, ejecutarOrden, ordenDeRonda, ordenEnemiga, rompeProtocolo, vivos,
+  UMBRAL_SELLADO, avisaRuptura, buscar, crearCombate, debilitada, ejecutarOrden, enPie, ordenDeRonda,
+  ordenEnemiga, sellables, vivos,
 } from '../combate/motor';
-import type { Combatiente, Encuentro, EstadoMotor, Orden } from '../combate/tipos';
+import type { Alcance, Combatiente, Encuentro, EstadoMotor, Orden } from '../combate/tipos';
 import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
 import { PROTOCOLOS } from '../datos/protocolos';
 import {
-  celdasMenu, geometriaCombate, lineasEstado, puestosCombate, tiempoLecturaMensaje,
+  FUENTE_MENSAJE, celdasMenu, geometriaCombate, lineasEstado, paginarMensajes, puestosCombate, tiempoLecturaMensaje,
   type Caja, type GeometriaCombate, type PuestosCombate,
 } from '../combate/interfaz';
 import {
@@ -22,15 +23,16 @@ import {
   PROFUNDIDAD_PANEL, RESULTADOS_LAYOUT, fraccionExperiencia,
   lineasResumenResultados, lineasSubidaStats, unaLinea,
 } from '../interfaz/paneles';
+import { nombrePoder } from '../interfaz/archivo';
 import { porPulsacion } from '../entrada/teclado';
 import type { Casilla } from '../datos/brumalta';
 import { alCambiarTamano, vistaDeEscena } from './vistaEscena';
 
 /**
- * Adelanto del hito 4: primer combate jugable de prueba.
- * Núcleo clásico FF6/Wild Arms (Atacar/Habilidades/Magias/Objetos/Huir,
- * PV/PM/cordura, orden por agilidad) con la capa Protocolo «Nunca repitas»
- * y Contención encima. Arte placeholder generado por código.
+ * Adelanto del hito 4: combate por turnos.
+ * Núcleo clásico FF6/Wild Arms (Atacar/Habilidades/Magias/Objetos/
+ * Defender/Huir, PV/PM/cordura, orden por agilidad) con el Protocolo y la
+ * Contención encima. Arte placeholder generado por código.
  *
  * Correcciones del playtest en móvil de Javi (2026-12-30): menú en rejilla
  * de celdas grandes para el dedo con feedback al tocar, mensajes que se
@@ -44,8 +46,10 @@ interface ItemMenu {
   /** Segunda línea pequeña de la celda: coste PM, PV del objetivo, cantidad… */
   detalle?: string;
   activo: boolean;
-  /** Rompería el Protocolo: se marca y el cursor la evita. */
+  /** Rompería un Protocolo que ya se conoce: se marca y el cursor la evita. */
   rompe?: boolean;
+  /** Lo que hay que ver: sale en dorado. */
+  destaca?: boolean;
   /** Lo que hace Escape. */
   cancela?: boolean;
   alElegir: () => void;
@@ -73,6 +77,7 @@ export class EscenaCombate extends Phaser.Scene {
   private estado!: EstadoMotor;
   private sprites = new Map<string, Phaser.GameObjects.Container>();
   private barrasEnemigo = new Map<string, Phaser.GameObjects.Rectangle>();
+  private nombresEnemigo = new Map<string, Phaser.GameObjects.Text>();
   private textosEstado = new Map<string, [Phaser.GameObjects.Text, Phaser.GameObjects.Text]>();
   private barrasEstado = new Map<string, {
     pv: Phaser.GameObjects.Rectangle; pm: Phaser.GameObjects.Rectangle; cor: Phaser.GameObjects.Rectangle;
@@ -83,9 +88,11 @@ export class EscenaCombate extends Phaser.Scene {
   private avanceMensaje: (() => void) | null = null;
   private textoProtocolo!: Phaser.GameObjects.Text;
   private barraContencion!: Phaser.GameObjects.Rectangle;
+  private textoContencion!: Phaser.GameObjects.Text;
   private menuContenedor!: Phaser.GameObjects.Container;
   private items: ItemMenu[] = [];
   private cursor = 0;
+  private columnas = 2;
   /** Volver al personaje anterior desde el menú principal, si lo hay. */
   private atras: (() => void) | null = null;
   private celdasMenu: { fondo: Phaser.GameObjects.Rectangle; texto: Phaser.GameObjects.Text; ancho: number }[] = [];
@@ -121,6 +128,7 @@ export class EscenaCombate extends Phaser.Scene {
       enemigosEscalados(nivelGrupo, crearAnomalias(this.encuentro.anomalias)),
       this.partida.inventario,
       PROTOCOLOS[this.encuentro.protocolo],
+      this.partida.claves.includes(PROTOCOLOS[this.encuentro.protocolo].claveId),
     );
     this.ordenes = [];
     this.ocupado = false;
@@ -137,16 +145,27 @@ export class EscenaCombate extends Phaser.Scene {
   }
 
   private async presentarCombate(): Promise<void> {
-    await this.mostrarMensajeYEsperar(
-      `${this.encuentro.presentacion} Protocolo: «${this.estado.protocolo.nombre}».`,
-    );
-    if (!this.scene.isActive()) return;
-    await this.mostrarMensajeYEsperar(
-      nivelMedioGrupo(this.partida) > NIVEL_INICIO_ESCALADO
-        ? 'Las anomalías notan vuestro nivel y se han hecho más duras. Aun así, lleváis ventaja.'
-        : this.estado.protocolo.consejo,
-    );
-    if (!this.scene.isActive()) return;
+    const { protocolo, protocoloConocido } = this.estado;
+    const cajas = [
+      ...paginarMensajes([
+        this.encuentro.presentacion,
+        protocoloConocido ? `Protocolo: «${protocolo.nombre}».` : 'Aquí rige un Protocolo, y no sabéis cuál.',
+      ]),
+      protocoloConocido
+        ? protocolo.consejo
+        : 'Cumplirlo carga la Contención; romperlo la vacía. Fluxor puede descubrirlo con Inspeccionar.',
+    ];
+    if (nivelMedioGrupo(this.partida) > NIVEL_INICIO_ESCALADO) {
+      cajas.push('Las anomalías notan vuestro nivel y se han hecho más duras. Aun así, lleváis ventaja.');
+    }
+    // Hasta la primera vez que se contiene una, se explica para qué sirve.
+    if (!Object.keys(this.partida.expedientes).length) {
+      cajas.push('Contención llena y barra de vida dorada: se puede Contener. Da su expediente, y con varios se aprenden poderes. Eliminar paga más.');
+    }
+    for (const caja of cajas.flatMap((c) => paginarMensajes([c]))) {
+      await this.mostrarMensajeYEsperar(caja);
+      if (!this.scene.isActive()) return;
+    }
     this.empezarEleccion();
   }
 
@@ -162,6 +181,7 @@ export class EscenaCombate extends Phaser.Scene {
     this.children.removeAll(true);
     this.sprites.clear();
     this.barrasEnemigo.clear();
+    this.nombresEnemigo.clear();
     this.textosEstado.clear();
     this.barrasEstado.clear();
     this.celdasMenu = [];
@@ -217,7 +237,10 @@ export class EscenaCombate extends Phaser.Scene {
       const nombre = this.add.text(0, 38, e.nombre, { ...FUENTE, fontSize: '9px' }).setOrigin(0.5);
       const fondo = this.add.rectangle(0, 48, 56, 5, 0x0b0e14).setStrokeStyle(1, 0x9aa5b5);
       const barra = this.add.rectangle(-27, 48, 54, 3, 0xc94f4f).setOrigin(0, 0.5);
-      c.add([g, nombre, fondo, barra]);
+      // Por debajo de la marca, se puede sellar.
+      const marca = this.add.rectangle(-27 + Math.round(54 * UMBRAL_SELLADO), 48, 1, 7, 0xffc46b);
+      c.add([g, nombre, fondo, barra, marca]);
+      this.nombresEnemigo.set(e.id, nombre);
       this.sprites.set(e.id, c);
       this.barrasEnemigo.set(e.id, barra);
       this.tweens.add({ targets: c, y: y - 4, duration: 1100 + i * 200, yoyo: true, repeat: -1 });
@@ -238,8 +261,9 @@ export class EscenaCombate extends Phaser.Scene {
     // Barra superior: protocolo y contención.
     this.add.rectangle((vista.izq + vista.der) / 2, vista.arr + 11, vista.ancho, 22, 0x0b0e14, 0.88);
     this.textoProtocolo = this.add.text(vista.izq + 8, vista.arr + 4, '', { ...FUENTE, fontSize: '10px', color: '#c9a86a' });
-    this.add.rectangle(vista.der - 82, vista.arr + 11, 104, 8, 0x232838).setStrokeStyle(1, 0xc9a86a);
-    this.barraContencion = this.add.rectangle(vista.der - 133, vista.arr + 11, 0, 6, 0xc9a86a).setOrigin(0, 0.5);
+    this.add.rectangle(vista.der - 70, vista.arr + 11, 128, 14, 0x232838).setStrokeStyle(1, 0xc9a86a);
+    this.barraContencion = this.add.rectangle(vista.der - 133, vista.arr + 11, 0, 12, 0x7a5f2e).setOrigin(0, 0.5);
+    this.textoContencion = this.add.text(vista.der - 70, vista.arr + 11, '', { ...FUENTE, fontSize: '9px' }).setOrigin(0.5);
 
     // Caja inferior clásica: mensaje/menú a la izquierda, estado a la derecha.
     const caja = (c: Caja, borde: number) =>
@@ -247,7 +271,7 @@ export class EscenaCombate extends Phaser.Scene {
     caja(menu, 0xc9a86a);
     caja(estado, 0x9aa5b5);
     this.cajaMensaje = this.add.text(menu.x + 10, menu.y + 8, '', {
-      ...FUENTE, fontSize: '12px', wordWrap: { width: menu.ancho - 20 }, lineSpacing: 4,
+      ...FUENTE, fontSize: `${FUENTE_MENSAJE}px`, wordWrap: { width: menu.ancho - 20 }, lineSpacing: 4,
     });
     this.indicadorAvance = this.add.text(
       menu.x + menu.ancho - 10, menu.y + menu.alto - 16, '▼ toca / E',
@@ -278,10 +302,11 @@ export class EscenaCombate extends Phaser.Scene {
   }
 
   private refrescar(): void {
-    this.textoProtocolo.setText(
-      `Protocolo: «${this.estado.protocolo.nombre}» · Contención ${this.estado.contencion}% · Ronda ${this.estado.ronda}`,
-    );
-    this.barraContencion.width = 102 * (this.estado.contencion / 100);
+    const { protocolo, protocoloConocido, contencion, ronda } = this.estado;
+    this.textoProtocolo.setText(`Protocolo: ${protocoloConocido ? `«${protocolo.nombre}»` : '¿?'} · Ronda ${ronda}`);
+    this.textoContencion.setText(contencion >= 100 ? 'CONTENCIÓN LLENA' : `Contención ${contencion}%`)
+      .setColor(contencion >= 100 ? '#14100c' : '#e8e3d3');
+    this.barraContencion.setFillStyle(contencion >= 100 ? 0xffc46b : 0x7a5f2e).width = 126 * (contencion / 100);
     for (const p of this.estado.grupo) {
       const [linea1, linea2] = this.textosEstado.get(p.id)!;
       const [texto1, texto2] = lineasEstado(p);
@@ -297,8 +322,11 @@ export class EscenaCombate extends Phaser.Scene {
       this.sprites.get(p.id)?.setAlpha(p.pv <= 0 ? 0.35 : 1);
     }
     for (const e of this.estado.enemigos) {
-      this.barrasEnemigo.get(e.id)!.width = 54 * Math.max(0, e.pv / e.pvMax);
-      this.sprites.get(e.id)?.setAlpha(e.pv <= 0 ? 0.18 : 1);
+      const barra = this.barrasEnemigo.get(e.id)!;
+      barra.width = 54 * Math.max(0, e.pv / e.pvMax);
+      barra.setFillStyle(debilitada(e) || e.sellada ? 0xffc46b : 0xc94f4f);
+      if (e.sellada) this.nombresEnemigo.get(e.id)!.setText('CONTENIDA').setColor('#ffc46b');
+      this.sprites.get(e.id)?.setAlpha(e.pv <= 0 ? 0.18 : e.sellada ? 0.7 : 1);
     }
   }
 
@@ -347,7 +375,10 @@ export class EscenaCombate extends Phaser.Scene {
 
   // ---------- Menús ----------
 
-  private mostrarMenu(titulo: string, items: ItemMenu[], atras?: { texto: string; accion: () => void }): void {
+  private mostrarMenu(
+    titulo: string, items: ItemMenu[], atras?: { texto: string; accion: () => void }, columnas = 2,
+  ): void {
+    this.columnas = columnas;
     // El cursor no cae en lo que rompería el Protocolo si hay otra opción.
     const libre = items.findIndex((i) => i.activo && !i.rompe);
     this.cursor = libre >= 0 ? libre : Math.max(0, items.findIndex((i) => i.activo));
@@ -368,10 +399,11 @@ export class EscenaCombate extends Phaser.Scene {
     });
     this.menuContenedor.add(cabecera);
     if (atras) this.pintarBotonAtras(atras.texto);
-    // Rejilla de 2 columnas con celdas grandes y separadas: el dedo cae
+    // Rejilla con celdas grandes y separadas: el dedo cae
     // en una opción, no entre dos. Al tocar, la celda se ilumina y la
     // elección se confirma al soltar sobre la misma celda.
-    const celdas = celdasMenu(this.geo, items.length);
+    // En el menú principal, Contener ocupa él solo la última fila.
+    const celdas = celdasMenu(this.geo, items.length, this.columnas, this.columnas === 3);
     this.celdasMenu = items.map((item, i) => {
       const { x, y, ancho, alto } = celdas[i];
       const fondo = this.add.rectangle(x + ancho / 2, y + alto / 2, ancho, alto, 0x1a2130, 0.95)
@@ -424,10 +456,10 @@ export class EscenaCombate extends Phaser.Scene {
       // Título y detalle recortados a la celda: nada se sale del botón.
       const titulo = item.rompe ? `⚠ ${item.texto}` : item.texto;
       celda.texto.setText(item.detalle
-        ? `${unaLinea(titulo, celda.ancho - 10, 10)}\n${unaLinea(item.detalle, celda.ancho - 10, 10)}`
+        ? `${unaLinea(titulo, celda.ancho - 10, 9)}\n${unaLinea(item.detalle, celda.ancho - 10, 9)}`
         : unaLinea(titulo, celda.ancho - 10, 11));
       celda.texto.setFontSize(item.detalle ? '9px' : '11px');
-      celda.texto.setColor(elegida ? '#14100c' : !item.activo ? '#5a6274' : item.rompe ? '#d98a7a' : '#e8e3d3');
+      celda.texto.setColor(elegida ? '#14100c' : !item.activo ? '#7d879b' : item.rompe ? '#d98a7a' : item.destaca ? '#ffc46b' : '#e8e3d3');
       celda.fondo.setFillStyle(
         elegida ? (presionada ? 0xffc46b : 0xc9a86a) : 0x1a2130,
         item.activo ? 0.95 : 0.55,
@@ -446,13 +478,13 @@ export class EscenaCombate extends Phaser.Scene {
       }
       this.pintarCursor();
     };
-    // Rejilla de 2 columnas: izquierda/derecha cambia de columna,
-    // arriba/abajo de fila.
-    const flechas: [string[], number][] = [
-      [['LEFT', 'A'], -1], [['RIGHT', 'D'], 1], [['UP', 'W'], -2], [['DOWN', 'S'], 2],
+    // Izquierda/derecha cambia de columna, arriba/abajo de fila.
+    const flechas: [string[], () => number][] = [
+      [['LEFT', 'A'], () => -1], [['RIGHT', 'D'], () => 1],
+      [['UP', 'W'], () => -this.columnas], [['DOWN', 'S'], () => this.columnas],
     ];
     for (const [nombres, delta] of flechas) {
-      for (const n of nombres) kb.on(`keydown-${n}`, porPulsacion(() => mover(delta)));
+      for (const n of nombres) kb.on(`keydown-${n}`, porPulsacion(() => mover(delta())));
     }
     const confirmar = () => {
       if (this.avanceResultados) { this.avanceResultados(); return; }
@@ -486,25 +518,29 @@ export class EscenaCombate extends Phaser.Scene {
     this.resaltar(actorId);
     // Si lo que rompería el Protocolo está dentro de un menú, se dice ya aquí.
     const recuerda = (tipo: 'habilidad' | 'magia' | 'objeto') => {
-      const opciones = tipo === 'objeto'
-        ? this.estado.objetos.map((o) => ({ clave: o.id, nombre: o.nombre }))
-        : this.accionesDe(actor, tipo);
-      const mala = opciones.find(({ clave }) => rompeProtocolo(this.estado, { actorId, tipo, clave }));
-      return mala && `⚠ ${mala.nombre}`;
+      const claves = tipo === 'objeto'
+        ? this.estado.objetos.map((o) => o.id)
+        : this.accionesDe(actor, tipo).map((a) => a.clave);
+      const malas = claves.filter((clave) => avisaRuptura(this.estado, { actorId, tipo, clave })).length;
+      return malas ? `⚠ ${malas} de ${claves.length}` : undefined;
+    };
+    const directa = (clave: string): Pick<ItemMenu, 'texto' | 'activo' | 'rompe' | 'alElegir'> => {
+      const { nombre, tipo, objetivo } = ACCIONES[clave];
+      const orden: Orden = { actorId, tipo, clave };
+      return {
+        texto: nombre, activo: true, rompe: avisaRuptura(this.estado, orden),
+        alElegir: () => this.elegirObjetivo(actor, orden, objetivo),
+      };
     };
     const items: ItemMenu[] = [
-      { texto: 'Atacar', activo: true, rompe: rompeProtocolo(this.estado, { actorId, tipo: 'atacar', clave: 'atacar' }), alElegir: () => this.elegirObjetivo(actor, { actorId, tipo: 'atacar', clave: 'atacar' }, 'enemigo') },
+      directa('atacar'),
       { texto: 'Habilidades', detalle: recuerda('habilidad'), activo: true, alElegir: () => this.submenuAcciones(actor, 'habilidad') },
       { texto: 'Magias', detalle: recuerda('magia'), activo: true, alElegir: () => this.submenuAcciones(actor, 'magia') },
       { texto: 'Objetos', detalle: recuerda('objeto'), activo: true, alElegir: () => this.submenuObjetos(actor) },
+      directa('defender'),
       { texto: 'Huir', activo: true, alElegir: () => this.registrarOrden({ actorId, tipo: 'huir', clave: 'huir' }) },
+      this.opcionContener(actor),
     ];
-    if (this.estado.contencion >= 100) {
-      items.unshift({
-        texto: '★ CONTENER', detalle: 'Contención llena', activo: true,
-        alElegir: () => this.registrarOrden({ actorId, tipo: 'contener', clave: 'contener' }),
-      });
-    }
     const anterior = buscar(this.estado, this.ordenes[this.ordenes.length - 1]?.actorId);
     this.mostrarMenu(`${actor.nombre} · ¿qué hace?`, items, anterior && {
       texto: `← ${anterior.nombre}`,
@@ -513,7 +549,28 @@ export class EscenaCombate extends Phaser.Scene {
         this.colaGrupo.unshift(anterior.id, actorId);
         this.elegirParaSiguiente();
       },
-    });
+    }, 3);
+  }
+
+  /** Siempre a la vista: cuando no se puede, dice qué falta. */
+  private opcionContener(actor: Combatiente): ItemMenu {
+    const { contencion } = this.estado;
+    const candidatas = sellables(this.estado);
+    const yaLoHace = this.ordenes.find((o) => o.tipo === 'contener');
+    const orden: Orden = { actorId: actor.id, tipo: 'contener', clave: 'contener' };
+    const falta = yaLoHace ? `ya lo hace ${buscar(this.estado, yaLoHace.actorId)!.nombre}`
+      : contencion < 100 ? `barra al ${contencion}%`
+        : !candidatas.length ? 'baja su vida hasta la marca' : null;
+    return {
+      // En una línea: la fila es ancha y así se lee también apagada.
+      texto: falta ? `Contener · ${falta}` : '★ CONTENER a la anomalía débil',
+      activo: !falta,
+      destaca: true,
+      alElegir: () => {
+        if (candidatas.length === 1) this.registrarOrden({ ...orden, objetivoId: candidatas[0].id });
+        else this.menuObjetivos(actor, orden, candidatas);
+      },
+    };
   }
 
   private accionesDe(actor: Combatiente, tipo: 'habilidad' | 'magia') {
@@ -523,9 +580,9 @@ export class EscenaCombate extends Phaser.Scene {
   private submenuAcciones(actor: Combatiente, tipo: 'habilidad' | 'magia'): void {
     const items: ItemMenu[] = this.accionesDe(actor, tipo).map((def) => ({
       texto: def.nombre,
-      detalle: def.costePm ? `${def.costePm} PM` : undefined,
+      detalle: def.costePm ? `${def.costePm} PM · ${def.breve}` : def.breve,
       activo: actor.pm >= def.costePm,
-      rompe: rompeProtocolo(this.estado, { actorId: actor.id, tipo, clave: def.clave }),
+      rompe: avisaRuptura(this.estado, { actorId: actor.id, tipo, clave: def.clave }),
       alElegir: () => this.elegirObjetivo(actor,
         { actorId: actor.id, tipo, clave: def.clave },
         def.objetivo),
@@ -539,21 +596,27 @@ export class EscenaCombate extends Phaser.Scene {
       texto: o.nombre,
       detalle: `×${o.cantidad}`,
       activo: o.cantidad > 0,
-      rompe: rompeProtocolo(this.estado, { actorId: actor.id, tipo: 'objeto', clave: o.id }),
+      rompe: avisaRuptura(this.estado, { actorId: actor.id, tipo: 'objeto', clave: o.id }),
       alElegir: () => this.elegirObjetivo(actor, { actorId: actor.id, tipo: 'objeto', clave: o.id }, 'aliado'),
     }));
     items.push({ texto: '← Volver', activo: true, cancela: true, alElegir: () => { this.colaGrupo.unshift(actor.id); this.elegirParaSiguiente(); } });
     this.mostrarMenu(`${actor.nombre} · Objetos`, items);
   }
 
-  private elegirObjetivo(actor: Combatiente, orden: Orden, bando: 'enemigo' | 'aliado'): void {
-    const objetivos = vivos(bando === 'enemigo' ? this.estado.enemigos : this.estado.grupo);
+  private elegirObjetivo(actor: Combatiente, orden: Orden, alcance: Alcance): void {
+    if (alcance === 'enemigo') this.menuObjetivos(actor, orden, vivos(this.estado.enemigos));
+    else if (alcance === 'aliado') this.menuObjetivos(actor, orden, vivos(this.estado.grupo));
+    else this.registrarOrden(orden);
+  }
+
+  private menuObjetivos(actor: Combatiente, orden: Orden, objetivos: Combatiente[]): void {
     const items: ItemMenu[] = objetivos.map((o) => ({
       texto: o.nombre,
-      detalle: bando === 'aliado'
-        ? `PV ${o.pv}/${o.pvMax} · COR ${o.cordura}/${o.corduraMax}`
-        : `PV ${o.pv}/${o.pvMax}`,
+      detalle: o.esAnomalia
+        ? `PV ${o.pv}/${o.pvMax}${debilitada(o) ? ' · débil' : ''}`
+        : `PV ${o.pv}/${o.pvMax} · COR ${o.cordura}/${o.corduraMax}`,
       activo: true,
+      rompe: avisaRuptura(this.estado, { ...orden, objetivoId: o.id }),
       alElegir: () => this.registrarOrden({ ...orden, objetivoId: o.id }),
     }));
     items.push({ texto: '← Volver', activo: true, cancela: true, alElegir: () => { this.colaGrupo.unshift(actor.id); this.elegirParaSiguiente(); } });
@@ -584,17 +647,17 @@ export class EscenaCombate extends Phaser.Scene {
     for (const orden of todas) {
       if (this.estado.resultado !== 'en-curso') break;
       const actor = buscar(this.estado, orden.actorId);
-      if (!actor || actor.pv <= 0) continue;
+      if (!actor || !enPie(actor)) continue;
       const pvAntes = new Map([...this.estado.grupo, ...this.estado.enemigos].map((c) => [c.id, c.pv]));
       this.resaltar(orden.actorId);
       const { estado, mensajes } = ejecutarOrden(this.estado, orden);
       this.estado = estado;
       this.refrescar();
       this.animarGolpe(orden, pvAntes);
-      // Mensajes uno a uno, al ritmo del jugador: toque/tecla para
+      // Una caja por orden, si cabe, al ritmo del jugador: toque/tecla para
       // avanzar, o avance solo tras tiempo de lectura suficiente.
-      for (const mensaje of mensajes) {
-        await this.mostrarMensajeYEsperar(mensaje);
+      for (const caja of paginarMensajes(mensajes)) {
+        await this.mostrarMensajeYEsperar(caja);
         if (!this.scene.isActive()) return;
       }
     }
@@ -658,18 +721,21 @@ export class EscenaCombate extends Phaser.Scene {
   private pintarResultados(aplicado: ResultadoAplicado, terminar: () => void): void {
     const D = PROFUNDIDAD_PANEL;
     const L = RESULTADOS_LAYOUT;
-    const victoria = this.estado.resultado === 'eliminado' || this.estado.resultado === 'contenido';
+    const victoria = this.estado.resultado === 'victoria';
+    const contenidas = this.estado.enemigos.filter((e) => e.sellada).length;
+    const comoAcabo = contenidas === 0 ? 'Eliminación'
+      : contenidas === this.estado.enemigos.length ? 'Contención' : 'Contención parcial';
     const titulo = {
-      eliminado: 'VICTORIA · Eliminación',
-      contenido: 'VICTORIA · Contención',
+      victoria: `VICTORIA · ${comoAcabo}`,
       huida: 'HUIDA',
       derrota: 'DERROTA',
       'en-curso': '',
     }[this.estado.resultado];
+    const aprendido = aplicado.poderes.map(nombrePoder).join(' y ');
     const subtitulo = {
-      eliminado: 'Botín: papel mojado y una sanción del Archivo.',
-      contenido: 'Expediente cerrado con sello y firma.',
-      huida: 'La anomalía sigue junto al archivo. Sin experiencia ni dinero.',
+      victoria: aprendido ? `¡Se aprende ${aprendido}!`
+        : contenidas ? 'Expediente cerrado con sello y firma.' : 'Papel mojado y una sanción del Archivo.',
+      huida: 'La anomalía sigue donde estaba.',
       derrota: 'Despertáis en la posada de Brumalta, a media recuperación.',
       'en-curso': '',
     }[this.estado.resultado];
@@ -687,7 +753,7 @@ export class EscenaCombate extends Phaser.Scene {
     // dinero, botín): antes subtítulo y resumen compartían Y y se
     // superponían como texto fantasma (captura de Javi, 2026-12-30).
     this.add.text(24, L.subtituloY, unaLinea(subtitulo, 432, 10), {
-      ...FUENTE, fontSize: '10px', color: '#9aa5b5',
+      ...FUENTE, fontSize: '10px', color: aprendido ? '#8ad98a' : '#9aa5b5',
     }).setDepth(D + 2);
     const [lineaExperiencia, lineaDinero] = lineasResumenResultados({
       resultado: this.estado.resultado,

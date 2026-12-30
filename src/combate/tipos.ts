@@ -27,9 +27,13 @@ export interface Combatiente extends Estadisticas {
   cordura: number;
   /** Estado locura: puede perder el turno; se cura restaurando cordura. */
   locura: boolean;
+  /** Sellada con Contener: sigue ahí, pero ya no pelea. */
+  sellada: boolean;
+  /** Hasta su próximo turno recibe la mitad de daño. */
+  defendiendo: boolean;
   /** Claves de las habilidades y magias que sabe usar. */
   acciones: string[];
-  /** Lo que da al ser eliminado o contenido (solo anomalías). */
+  /** Lo que da al vencerla (solo anomalías). */
   experiencia: number;
   dinero: number;
 }
@@ -42,8 +46,8 @@ export interface Combatiente extends Estadisticas {
  * y el compilador avisa si falta uno de los dos.
  */
 export type Efecto =
-  /** Fuerza × potencia − defensa. */
-  | { tipo: 'dano-fisico'; potencia: number }
+  /** Fuerza × potencia − defensa. Con `sinMatar`, deja como poco 1 PV. */
+  | { tipo: 'dano-fisico'; potencia: number; sinMatar?: true }
   /** Inteligencia × potencia − media defensa. */
   | { tipo: 'dano-magico'; potencia: number }
   | { tipo: 'curar-pv'; base: number; porInteligencia?: number }
@@ -52,19 +56,27 @@ export type Efecto =
   /** A cero de cordura, locura. */
   | { tipo: 'quitar-cordura'; base: number; azar: number; texto: string }
   | { tipo: 'bajar-defensa'; cantidad: number }
-  /** Enseña la ficha de la anomalía y el Protocolo. */
+  | { tipo: 'defenderse' }
+  /** Enseña la ficha de la anomalía y descubre el Protocolo. */
   | { tipo: 'leer-expediente' };
+
+/** A quién va: uno a elegir, un bando entero o quien la usa. */
+export type Alcance = 'enemigo' | 'aliado' | 'enemigos' | 'grupo' | 'uno-mismo';
 
 export interface Accion {
   clave: string;
   nombre: string;
-  tipo: 'atacar' | 'habilidad' | 'magia';
+  tipo: 'atacar' | 'defender' | 'habilidad' | 'magia';
   costePm: number;
-  objetivo: 'enemigo' | 'aliado';
+  objetivo: Alcance;
   descripcion: string;
+  /** Lo mismo en dos o tres palabras, para la celda del menú. */
+  breve: string;
   efectos: Efecto[];
   /** Contención que carga al cumplir; sin ella, la del Protocolo. */
   carga?: number;
+  /** Se oye en toda la sala: le importa a algún Protocolo. */
+  ruido?: true;
 }
 
 export interface Objeto {
@@ -114,6 +126,10 @@ export interface Especie {
   dibujo: string;
   /** Con qué probabilidad usa cada acción; el resto de las veces, ataca. */
   conducta: { clave: string; probabilidad: number }[];
+  /** Lo que se puede encontrar si se elimina; al contenerla se queda con ella. */
+  botin: { piezas: string[]; probabilidadPieza: number; objeto: string; probabilidadObjeto: number };
+  /** Lo que el grupo aprende al reunir expedientes suyos, conteniéndola. */
+  poderes: { expedientes: number; personaje: string; accion: string }[];
 }
 
 /** Lo que ganan las anomalías en fuerza y pierde en cordura quien rompe. */
@@ -122,8 +138,14 @@ export interface Castigo { fuerza: number; cordura: number }
 export interface Protocolo {
   id: string;
   nombre: string;
+  /** La regla en una frase corta, para el Archivo. */
+  resumen: string;
   /** Una línea que enseña a cumplirlo, al empezar el combate. */
   consejo: string;
+  /** Lo que se nota al romperlo sin conocerlo: da a entender la regla. */
+  pista: (nombre: string) => string;
+  /** Clave que lo identifica en la partida (nota del mapa o descubierto en combate). */
+  claveId: string;
   /** ¿Esta orden rompería la regla, tal como está el combate? */
   rompe: (orden: Orden, estado: EstadoMotor) => boolean;
   /** Contención que carga cada orden que cumple. */
@@ -132,7 +154,7 @@ export interface Protocolo {
   avisos: number;
   castigo: Castigo;
   textoAviso: (nombre: string) => string;
-  textoCastigo: (nombre: string, castigo: Castigo) => string;
+  textoCastigo: (nombre: string) => string;
 }
 
 export interface Encuentro {
@@ -150,18 +172,20 @@ export interface Encuentro {
 
 // ---------- Estado ----------
 
-export type ResultadoCombate = 'en-curso' | 'eliminado' | 'contenido' | 'huida' | 'derrota';
+export type ResultadoCombate = 'en-curso' | 'victoria' | 'huida' | 'derrota';
 
 export interface EstadoMotor {
   grupo: Combatiente[];
   enemigos: Combatiente[];
   objetos: ObjetoInventario[];
   protocolo: Protocolo;
-  /** 0-100. Al llegar a 100 se puede elegir Contener. */
+  /** Mientras no se conozca, ni el menú avisa ni se dice su nombre. */
+  protocoloConocido: boolean;
+  /** 0-100. Al llegar a 100 se puede sellar a una anomalía debilitada. */
   contencion: number;
   rupturas: number;
-  /** Última orden de cada personaje, para las reglas que miran atrás. */
-  ultimaOrden: Record<string, Orden>;
+  /** Última orden de cada personaje y su ronda, para las reglas que miran atrás. */
+  ultimaOrden: Record<string, Orden & { ronda: number }>;
   ronda: number;
   resultado: ResultadoCombate;
   experienciaGanada: number;

@@ -38,7 +38,9 @@ Escena de combate: grupo de tres contra una anomalía, menú clásico completo (
 - *Móvil:* aviso de girar la pantalla. El juego ocupa toda la pantalla, sea cual sea su forma, y pide pantalla completa al empezar; antes, al girar el móvil, se quedaba pequeño en el centro (Phaser recalculaba con el tamaño viejo).
 - *Datos:* acciones, objetos, personajes, anomalías, protocolos y encuentros son catálogos en `src/datos/` (cómo añadir contenido, en `docs/arquitectura.md`). Hasta 4 anomalías por combate y se pueden repetir. El balance no cambia: el motor anterior y el nuevo dan lo mismo en 6.000 combates al azar.
 
-**Pendiente de decidir por Javi:** la estrategia. Hoy Contener se llena en dos rondas sin importar la vida del enemigo, romper el Protocolo apenas cuesta y contener da lo mismo que eliminar.
+**La estrategia (2026-12-30, plan aprobado por Javi):** la regla empieza oculta y se descubre; para contener hay que debilitar antes; romper el Protocolo vacía la barra y trae represalia; contener da expedientes que enseñan poderes y eliminar da dinero y equipo. Con ello llegan Defender, dos Protocolos y dos combates más en Brumalta, sus dos notas y la pantalla Archivo. Reglas y números en `docs/diseno.md` §4 y §7.
+
+**Pendiente de validar por Javi jugando:** el umbral del 35 %, la dureza de la represalia, el 40 % de paga al contener, los expedientes que pide cada poder y lo que cuesta caer.
 
 ## Hito 5 — Archivo inundado y el Relojero
 
