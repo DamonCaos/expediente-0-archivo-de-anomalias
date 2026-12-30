@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { EscenaArranque } from './escenas/EscenaArranque';
-import { EscenaPueblo } from './escenas/EscenaPueblo';
+import { EscenaExpediente } from './escenas/EscenaExpediente';
+import { EscenaMapa } from './escenas/EscenaMapa';
 import { EscenaCombate } from './escenas/EscenaCombate';
 import { prepararAvisoGirar } from './interfaz/pantalla';
 import { ALTO_LIENZO, ANCHO_LIENZO } from './interfaz/vista';
@@ -29,7 +30,7 @@ const config: Phaser.Types.Core.GameConfig = {
     default: 'arcade',
     arcade: { debug: false },
   },
-  scene: [EscenaArranque, EscenaPueblo, EscenaCombate],
+  scene: [EscenaArranque, EscenaMapa, EscenaCombate, EscenaExpediente],
 };
 
 prepararAvisoGirar();

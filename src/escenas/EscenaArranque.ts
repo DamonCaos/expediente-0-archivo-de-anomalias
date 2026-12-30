@@ -87,14 +87,14 @@ export class EscenaArranque extends Phaser.Scene {
 
   private elegir(i: number): void {
     const { id } = this.opciones[i];
-    if (id === 'continuar') this.scene.start('pueblo');
+    if (id === 'continuar') this.scene.start(sesion.partida.fase === 'cerrada' ? 'expediente' : 'mapa');
     else if (!sesion.hayPartida && !sesion.problema) this.empezar();
     else this.confirmarNueva();
   }
 
   private empezar(): void {
     sesion.empezarDeCero();
-    this.scene.start('pueblo');
+    this.scene.start('mapa');
   }
 
   /** Nadie borra una partida, y menos una terminada, con dos pulsaciones seguidas. */

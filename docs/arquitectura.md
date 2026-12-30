@@ -5,17 +5,17 @@
 - **TypeScript + Vite + Phaser 3**, esta vez Phaser de verdad desde el día uno: escenas, tilemaps, sprites y física Arcade para colisiones. Sin capas mezcladas sin declarar.
 - **Lógica de combate separada de Phaser**: `src/combate/` contiene tipos y funciones puras (sin imports de Phaser), testeables con Vitest. La escena de combate solo pinta el estado y recoge órdenes.
 - **El combate son datos**: el motor no conoce a nadie por su nombre. Acciones, objetos, equipo, elementos, estados, personajes, anomalías, protocolos y encuentros son catálogos en `src/datos/`; el motor solo sabe aplicar sus efectos.
-- **Arte con permiso y por capas** (cambia el 2026-12-30; antes, solo por código): se usa la selección de *Starter Village* de `public/assets/brumalta/`, con su licencia y créditos en `public/assets/CREDITOS-ARTE.md`. Nada entra sin licencia confirmada, y no se suben packs enteros. Lo que el paquete no trae (anomalías, notas, vías, luces) se dibuja por código en `src/arte/`.
+- **Arte con permiso y por capas** (cambia el 2026-12-30; antes, solo por código): se usa la selección de *Starter Village* de `public/assets/brumalta/`, con su licencia y créditos en `public/assets/CREDITOS-ARTE.md`. Nada entra sin licencia confirmada, y no se suben packs enteros. Lo que el paquete no trae (anomalías, notas, vías, luces, el vagón y el Archivo por dentro) se dibuja por código en `src/arte/`.
 
 ## Estructura de carpetas
 
 ```
 docs/                 diseño, arquitectura, hoja de ruta
 src/main.ts           configuración de Phaser (tamaño, pixel art, escenas)
-src/escenas/          EscenaArranque, EscenaPueblo, EscenaCombate
+src/escenas/          EscenaArranque, EscenaMapa (con MenusMapa), EscenaCombate, EscenaExpediente
 src/combate/          tipos, motor, combatientes y geometría del combate (puro, con tests)
-src/datos/            catálogos de combate, equipo y mapa de Brumalta
-src/arte/             carga del pixel art, reparto de siluetas, suelo, noche y anomalías por código
+src/datos/            catálogos de combate y equipo, mapas, guion y pistas del capítulo
+src/arte/             carga del pixel art, reparto, suelo, noche; por código: interiores, objetos, láminas, anomalías y trazos de combate
 src/progreso/         niveles, equipo, economía y guardado (puro, con tests)
 src/mapa/             fila del grupo por el mapa (puro, con tests)
 src/entrada/          una pulsación, una acción; tocar fuera cierra el panel (puro, con tests)
@@ -43,7 +43,23 @@ index.html            contenedor
 
 **Lo que se puede ordenar sale de un solo sitio**: `ordenesLegales()` (`src/combate/ordenes.ts`) da las órdenes posibles de cada cual, con los objetos ya apartados y el sello de la ronda; la escena pinta sus menús con ella y los bots eligen de la misma lista. `planificarRonda()` ordena los turnos y `cerrarRonda()` pasa a la siguiente; ahí, y solo ahí, se deshace la ronda (`inicioRonda` es la foto del grupo al empezarla). Antes de aplicar nada, el motor pregunta `porQueNo()`: es la misma respuesta para el menú y para el combate.
 
+**Lo que se ve al ejecutar una orden** sale de sus efectos: `gestoDe()` (`src/arte/trazos.ts`) elige golpe, magia (con el color de su elemento), ayuda, mirada, guardia o Contención. Una acción nueva ya tiene gesto. Ninguno dura más que el mensaje más corto: ver más no alarga los turnos.
+
 El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa) y `balance.test.ts` fija lo que tiene que sentirse: ignorar la regla sale peor, y con cabeza se gana. Al cambiar números de `src/datos/`, es lo primero que avisa.
+
+## El capítulo y el mapa
+
+- **`src/historia/` decide y `EscenaMapa` pinta.** `cosasDe(partida)` dice qué hay en el mapa de ahora y con qué se puede tocar; `interactuar(partida, id)` devuelve un `Suceso`: la partida nueva, lo que se lee, la lámina que se enseña y qué viene después (viaje, combate, tienda, agua…). `alLlegar`, `trasCombate`, `darCuerda`, `volverALaPosada` y `subirAlTren` hacen lo mismo en sus momentos. La escena no sabe nada del argumento: guarda la partida, lee las líneas y atiende a `despues`.
+- **Una sola escena de mapa.** Mapa y casilla salen de la partida (`mapa`, `posicion`); viajar es volver a abrir la escena. La casilla se apunta al interactuar, cada dos segundos y medio si ha cambiado, al ocultar la página y al salir al título.
+- **Se guarda de una vez.** Lo que ocurre y lo que se cobra van en el mismo `sesion.guardar()`, antes de leerlo: recargar a mitad de un diálogo o en los resultados de un combate no repite nada.
+- **Se recorre en los tests.** `historia.test.ts` anda por la rejilla de casa en casa, prueba las dos vías y explora todas las situaciones del Archivo (compuertas, desagüe, combates, recargas) para asegurar que nunca se encierra a nadie.
+
+| Para añadir… | Se toca |
+|---|---|
+| Un mapa | `mapas.ts`: letras, entrada, ambiente; si trae una letra nueva, quién la pinta en `src/arte/interiores.ts` (un test avisa) |
+| Algo que tocar | su `cosa(...)` en `cosas.ts` y qué pasa en `historia.ts`; lo que se lee, en `guion.ts` |
+| Una pista del caso | `PISTAS` en `caso.ts`; sale sola en Grupo › El caso |
+| Una pantalla de menú del mapa | `MenusMapa.ts` |
 
 ## La partida y cómo se guarda
 
@@ -56,11 +72,12 @@ El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa) y `bala
 - **Rejilla lógica y dibujo van por separado.** La rejilla es de 16 px (`TAM_TILE`): con ella se camina, se choca y se interactúa. El arte viene a 32 px, que es el mismo dibujo de 16 doblado, y se pinta a la mitad (`ESCALA_ARTE`), nítido y sin filtrar.
 - **El suelo** es el texto de `MAPA_BRUMALTA` (`brumalta.ts`) y se pinta una vez en un lienzo (`suelo.ts`), con los bordes de cada camino sacados de sus esquinas. **Lo que se levanta del suelo** está en `decorado.ts`: qué dibujo, en qué casilla y cuánto ocupa. De ahí salen a la vez el choque y el orden de pintado, así que no se pueden desajustar; un test comprueba que nada tapa a un vecino, una nota o una anomalía.
 - **Quién lleva qué silueta**, en `REPARTO` (`src/arte/reparto.ts`). Cambiar a Crawly de aspecto es cambiar una palabra. Las láminas son `<gesto>_<dirección>.png`, de 48×64 por fotograma (4 en reposo, 6 andando), con los pies en el mismo punto.
-- **La noche** (`noche.ts`) es un velo por encima de todo, con las luces sumadas encima y los rótulos por encima de las luces.
+- **La noche** (`noche.ts`) es un velo por encima de todo, con las luces sumadas encima y los rótulos por encima de las luces. El vagón y el Archivo llevan su propio velo y sus lámparas.
+- **Los interiores** (`interiores.ts`) se pintan una vez por mapa en lienzos: suelo y paredes, una tira por fila de muebles (para que se ordenen con quien anda) y cuatro fotogramas de agua sacados de `water_tileset_animated.png`. Al mover una compuerta, el agua se funde y se ve el canal que ya estaba debajo.
 
 ## Resolución interna
 
-Diseño sobre 480×270 con `pixelArt: true` y `roundPixels`, pero el lienzo toma la forma de la pantalla (`Scale.EXPAND`): nunca menos que 480×270 y, lo que sobra, es más escenario en vez de franjas. Las coordenadas de diseño no cambian: `vistaDe()` (`src/interfaz/vista.ts`) dice hasta dónde llega cada borde y lo que va pegado a uno se ancla a él. En el pueblo hay dos cámaras, mapa e interfaz: todo lo que se cree en la interfaz pasa por `soloInterfaz()`. El combate se vuelve a pintar entero al cambiar de tamaño (`montar()`), y sus medidas salen de `geometriaCombate()`. Al empezar en un móvil se pide pantalla completa (`src/interfaz/pantalla.ts`); el iPhone no la ofrece en páginas web, solo si se añade a la pantalla de inicio.
+Diseño sobre 480×270 con `pixelArt: true` y `roundPixels`, pero el lienzo toma la forma de la pantalla (`Scale.EXPAND`): nunca menos que 480×270 y, lo que sobra, es más escenario en vez de franjas. Las coordenadas de diseño no cambian: `vistaDe()` (`src/interfaz/vista.ts`) dice hasta dónde llega cada borde y lo que va pegado a uno se ancla a él. En los mapas hay dos cámaras, mapa e interfaz: todo lo que se cree en la interfaz pasa por `soloInterfaz()`. El combate se vuelve a pintar entero al cambiar de tamaño (`montar()`), y sus medidas salen de `geometriaCombate()`. Al empezar en un móvil se pide pantalla completa (`src/interfaz/pantalla.ts`); el iPhone no la ofrece en páginas web, solo si se añade a la pantalla de inicio.
 
 ## Convenciones de trabajo
 

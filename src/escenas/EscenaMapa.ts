@@ -1,0 +1,871 @@
+import Phaser from 'phaser';
+import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
+import { ESCALA_ARTE, animar, vestir } from '../arte/cargar';
+import { ALZADO, FOTOGRAMAS_AGUA, pintarAgua, pintarInterior, pintarMuebles, tieneMuebles } from '../arte/interiores';
+import { LAMINA, pintarLamina } from '../arte/laminas';
+import { COLOR_FONDO, PROFUNDIDAD_ROTULO, pintarNoche, pintarPenumbra, ponerLuz } from '../arte/noche';
+import { crearObjetos } from '../arte/objetos';
+import { claveTira } from '../arte/reparto';
+import { pintarSuelo, ruido } from '../arte/suelo';
+import { ESPECIES } from '../datos/anomalias';
+import { RADIO_INTERACCION, TAM_TILE } from '../datos/brumalta';
+import { DIBUJOS } from '../datos/decorado';
+import { ANTESALA, TREN } from '../datos/guion';
+import { MAPAS } from '../datos/mapas';
+import { porPulsacion } from '../entrada/teclado';
+import { aguaBaja } from '../historia/agua';
+import { cosasDe, rotulosDe, sePisa, type Cosa } from '../historia/cosas';
+import {
+  alLlegar, darCuerda, interactuar, objetivo, subirAlTren, volverALaPosada, type Cuerda, type Despues, type Suceso,
+} from '../historia/historia';
+import { PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, cajaDialogo, unaLinea } from '../interfaz/paneles';
+import { alternarPantallaCompleta, esTactil, puedePantallaCompleta } from '../interfaz/pantalla';
+import { limitesCamara, zoomMapa, type Vista } from '../interfaz/vista';
+import { direccionDe, type Direccion } from '../mapa/direccion';
+import { Estela, SEPARACION_FILA, colaInicial } from '../mapa/estela';
+import type { Mapa } from '../mapa/tipos';
+import { sesion } from '../progreso/guardado';
+import type { Partida } from '../progreso/progreso';
+import type { DatosCombate } from './EscenaCombate';
+import { MenusMapa } from './MenusMapa';
+import { MenuPanel } from './menu';
+import { alCambiarTamano, puntoDiseno, vistaDeEscena } from './vistaEscena';
+
+/**
+ * Cualquier sitio por el que se anda: el vagón, Brumalta y el Archivo.
+ *
+ * Qué mapa es, dónde está el grupo y qué hay en él sale de la partida y de
+ * src/historia; aquí solo se pinta, se anda y se pregunta «¿qué pasa si toco
+ * esto?». Al cambiar de mapa, la escena se vuelve a abrir.
+ */
+
+const VELOCIDAD = 78;
+const VELOCIDAD_VECINO = 20;
+/** Lo que un vecino se queda en cada esquina de su ronda, y lo que dura su muletilla. */
+const PAUSA_VECINO = 1500;
+const DURA_MULETILLA = 2600;
+/** Cada cuánto se apunta dónde está el grupo, si se ha movido. */
+const CADA_APUNTE = 2500;
+const SEGUIDORES = ['pristel', 'crawly'];
+const GRUPO_MAPA = ['fluxor', ...SEGUIDORES];
+const FONDO: Record<Mapa['ambiente'], number> = { noche: COLOR_FONDO, tren: 0x1d1310, archivo: 0x171d27 };
+const centro = (tile: number): number => tile * TAM_TILE + TAM_TILE / 2;
+
+/** Una cosa del mapa, ya pintada. */
+interface Ficha {
+  cosa: Cosa;
+  /** Si esto no cambia, no hace falta volver a pintarla. */
+  firma: string;
+  x: number;
+  y: number;
+  objetos: Phaser.GameObjects.GameObject[];
+  vecino?: Phaser.GameObjects.Sprite;
+  marca?: Phaser.GameObjects.Image;
+  bocadillo?: Phaser.GameObjects.Text;
+  /** Ronda: hacia qué esquina va, y cuánto le queda de pausa. */
+  paso: number;
+  pausa: number;
+}
+
+interface Dialogo { nombre: string; lineas: string[]; indice: number; alCerrar: () => void }
+
+export class EscenaMapa extends Phaser.Scene {
+  private mapa!: Mapa;
+  private lider!: Phaser.Physics.Arcade.Sprite;
+  private seguidores: Phaser.GameObjects.Sprite[] = [];
+  /** Hacia dónde mira cada uno: el líder y los que le siguen. */
+  private miradas: Direccion[] = [];
+  private estela!: Estela;
+  private farol!: Phaser.GameObjects.Image;
+  private capa!: Phaser.Tilemaps.TilemapLayer;
+  private agua: Phaser.GameObjects.Image | null = null;
+  private papeles: Phaser.GameObjects.Image[] = [];
+  private fichas = new Map<string, Ficha>();
+  private teclas!: Record<string, Phaser.Input.Keyboard.Key>;
+  private joy = { activo: false, dx: 0, dy: 0, id: -1 };
+  private dialogo: Dialogo | null = null;
+  private lamina: Phaser.GameObjects.Container | null = null;
+  private cajaObjetos: (Phaser.GameObjects.Rectangle | Phaser.GameObjects.Text)[] = [];
+  private textoDialogo!: Phaser.GameObjects.Text;
+  private textoNombre!: Phaser.GameObjects.Text;
+  private aviso!: Phaser.GameObjects.Text;
+  private vista!: Vista;
+  /** Interfaz aparte del mapa: ni se desplaza ni aumenta con él. */
+  private camaraInterfaz!: Phaser.Cameras.Scene2D.Camera;
+  /** Lo que va pegado a un borde: se recoloca al cambiar la pantalla. */
+  private anclados: { objeto: Phaser.GameObjects.Components.Transform; x: (v: Vista) => number; y: (v: Vista) => number }[] = [];
+  private menu!: MenuPanel;
+  private menus!: MenusMapa;
+  private hud!: Phaser.GameObjects.Text;
+  /** Algo se está moviendo solo (agua, túnel, cambio de mapa): no se atiende a nadie. */
+  private ocupado = false;
+  /** Lo andado desde que se abrió la escena, para saber si ya se sabe andar. */
+  private andado = 0;
+  private reloj = { apunte: 0, agua: 0, fotograma: 0 };
+
+  constructor() {
+    super('mapa');
+  }
+
+  init(): void {
+    this.dialogo = null;
+    this.lamina = null;
+    this.fichas = new Map();
+    this.seguidores = [];
+    this.anclados = [];
+    this.papeles = [];
+    this.agua = null;
+    this.ocupado = false;
+    this.andado = 0;
+    this.reloj = { apunte: 0, agua: 0, fotograma: 0 };
+    this.joy = { activo: false, dx: 0, dy: 0, id: -1 };
+  }
+
+  private get partida(): Partida { return sesion.partida; }
+
+  create(): void {
+    this.mapa = MAPAS[this.partida.mapa];
+    this.menu = new MenuPanel(this, () => this.vista, (objetos) => this.soloInterfaz(objetos));
+    this.menus = new MenusMapa(this, this.menu, (p) => this.guardar(p), (escena) => {
+      this.apuntarSitio();
+      this.menu.cerrar();
+      this.scene.start(escena);
+    });
+    crearObjetos(this);
+    const { filas, ambiente } = this.mapa;
+    const [ancho, alto] = [filas[0].length * TAM_TILE, filas.length * TAM_TILE];
+
+    if (ambiente === 'noche') this.pintarPueblo(ancho, alto);
+    else this.pintarSala(ancho, alto);
+    // Se choca con una rejilla que no se ve: el dibujo va por su cuenta.
+    const rejilla = this.make.tilemap({
+      data: filas.map((fila) => [...fila].map(() => 0)), tileWidth: TAM_TILE, tileHeight: TAM_TILE,
+    });
+    this.capa = rejilla.createLayer(0, rejilla.addTilesetImage('suelo-piezas')!, 0, 0)!.setVisible(false);
+    this.capa.setCollision(1);
+    this.ponerParedes();
+    for (const { texto, x, y, tipo } of rotulosDe(this.partida)) this.rotulo(x * TAM_TILE, y * TAM_TILE, texto, tipo === 'hora');
+
+    const { tileX, tileY } = this.partida.posicion;
+    this.crearGrupo(centro(tileX), centro(tileY));
+    this.physics.world.setBounds(0, 0, ancho, alto);
+    this.cameras.main.setBackgroundColor(FONDO[ambiente]);
+    if (ambiente === 'noche') pintarNoche(this, ancho, alto, TAM_TILE);
+    else pintarPenumbra(this, this.mapa, TAM_TILE);
+    this.farol = ponerLuz(this, this.lider.x, this.lider.y, ambiente === 'archivo' ? 58 : 46, 0.38);
+
+    this.camaraInterfaz = this.cameras.add(0, 0, this.scale.width, this.scale.height);
+    this.camaraInterfaz.ignore(this.children.list);
+    this.ponerCosas();
+    const mapaListo = this.children.length;
+    this.crearInterfaz();
+    this.soloInterfaz(this.children.list.slice(mapaListo));
+    this.colocar();
+    // Centrada ya de entrada: seguir al líder solo la acerca poco a poco.
+    this.cameras.main.centerOn(this.lider.x, this.lider.y);
+    this.cameras.main.startFollow(this.lider, true, 0.12, 0.12);
+    this.cameras.main.fadeIn(260, 11, 14, 20);
+    alCambiarTamano(this, () => this.colocar());
+    const apuntar = () => this.apuntarSitio();
+    this.game.events.on('hidden', apuntar);
+    this.events.once('shutdown', () => this.game.events.off('hidden', apuntar));
+
+    const llegada = alLlegar(this.partida);
+    if (llegada) this.contar(llegada);
+  }
+
+  private crearInterfaz(): void {
+    this.crearControles();
+    this.crearCajaDialogo();
+    this.hud = this.add
+      .text(0, 0, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 2,
+        backgroundColor: '#0b0e14cc', padding: { x: 6, y: 3 } })
+      .setDepth(PROFUNDIDAD_HUD);
+    this.anclar(this.hud, (v) => v.izq + 8, (v) => v.arr + 8);
+    const botonGrupo = this.add.rectangle(0, 0, 76, 26, 0x0b0e14, 0.88)
+      .setStrokeStyle(1, 0xc9a86a).setDepth(PROFUNDIDAD_HUD)
+      .setInteractive({ useHandCursor: true });
+    const rotuloGrupo = this.add.text(0, 0, 'GRUPO', { fontFamily: 'monospace', fontSize: '11px', color: '#c9a86a' })
+      .setOrigin(0.5).setDepth(PROFUNDIDAD_HUD + 1);
+    for (const o of [botonGrupo, rotuloGrupo]) this.anclar(o, (v) => v.der - 42, (v) => v.arr + 16);
+    botonGrupo.on('pointerdown', () => { if (this.libre) this.menus.abrirGrupo(); });
+    this.refrescarHud();
+    this.aviso = this.add
+      .text(240, 0, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
+        backgroundColor: '#0b0e14cc', padding: { x: 6, y: 3 } })
+      .setOrigin(0.5).setDepth(PROFUNDIDAD_HUD);
+    this.anclar(this.aviso, () => 240, (v) => v.aba - 14);
+    if (puedePantallaCompleta()) this.crearBotonPantalla();
+  }
+
+  /** ¿Se puede empezar algo nuevo? */
+  private get libre(): boolean { return !this.dialogo && !this.menu.abierto && !this.ocupado; }
+
+  /** La cámara del mapa no pinta la interfaz; la otra no pinta el mapa. */
+  private soloInterfaz(objetos: Phaser.GameObjects.GameObject[]): void {
+    this.cameras.main.ignore(objetos);
+  }
+
+  private anclar(
+    objeto: Phaser.GameObjects.Components.Transform, x: (v: Vista) => number, y: (v: Vista) => number,
+  ): void {
+    this.anclados.push({ objeto, x, y });
+  }
+
+  /** Ajusta cámaras y bordes a la pantalla de ahora. */
+  private colocar(): void {
+    this.vista = vistaDeEscena(this);
+    const { ancho, alto, izq, arr } = this.vista;
+    const zoom = zoomMapa(this.vista);
+    const { filas } = this.mapa;
+    const limites = limitesCamara(this.vista, zoom, filas[0].length * TAM_TILE, filas.length * TAM_TILE);
+    this.cameras.main.setSize(ancho, alto).setZoom(zoom).setBounds(limites.x, limites.y, limites.ancho, limites.alto);
+    this.camaraInterfaz.setSize(ancho, alto).setScroll(izq, arr);
+    for (const { objeto, x, y } of this.anclados) objeto.setPosition(x(this.vista), y(this.vista));
+    this.colocarCajaDialogo();
+  }
+
+  private crearBotonPantalla(): void {
+    const fondo = this.add.rectangle(0, 0, 26, 26, 0x0b0e14, 0.88)
+      .setStrokeStyle(1, 0xc9a86a).setDepth(PROFUNDIDAD_HUD).setInteractive({ useHandCursor: true });
+    // Cuatro esquinas dibujadas: el símbolo ⛶ no está en todas las fuentes.
+    const icono = this.add.graphics().setDepth(PROFUNDIDAD_HUD + 1);
+    icono.fillStyle(0xc9a86a);
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      icono.fillRect(sx < 0 ? -7 : 2, sy < 0 ? -7 : 5, 5, 2);
+      icono.fillRect(sx < 0 ? -7 : 5, sy < 0 ? -7 : 2, 2, 5);
+    }
+    for (const o of [fondo, icono]) this.anclar(o, (v) => v.der - 99, (v) => v.arr + 16);
+    // Al soltar: con solo tocar, el navegador no deja.
+    fondo.on('pointerup', () => { if (this.libre) void alternarPantallaCompleta(); });
+  }
+
+  // ---------- Andar ----------
+
+  /** Grupo: Fluxor lidera; Pristel y Crawly siguen en fila. */
+  private crearGrupo(x: number, y: number): void {
+    const mira: Direccion = this.mapa.ambiente === 'archivo' ? 'up' : this.mapa.id === 'tren' ? 'right' : 'down';
+    this.miradas = [mira, mira, mira];
+    this.lider = this.physics.add.sprite(x, y, claveTira('fluxor', 'idle', mira));
+    vestir(this.lider, 'fluxor', mira);
+    // Solo chocan los pies: 10×8 en el mapa, el doble en la lámina. Caben en
+    // la casilla: medio píxel de más, y al aparecer se enganchaba con lo de abajo.
+    this.lider.setSize(20, 16).setOffset(14, 43);
+    this.lider.setCollideWorldBounds(true);
+    this.physics.add.collider(this.lider, this.capa);
+    this.seguidores = SEGUIDORES.map((id) => {
+      const sprite = this.add.sprite(x, y, claveTira(id, 'idle', mira));
+      vestir(sprite, id, mira);
+      return sprite;
+    });
+    const largoFila = SEPARACION_FILA * this.seguidores.length;
+    this.estela = new Estela({ x, y }, largoFila, colaInicial(
+      { x, y }, largoFila, (cx, cy) => sePisa(this.partida, Math.floor(cx / TAM_TILE), Math.floor(cy / TAM_TILE)),
+    ));
+  }
+
+  update(_ahora: number, delta: number): void {
+    this.contarTiempo(delta);
+    this.moverAgua(delta);
+    if (!this.libre) {
+      this.lider.setVelocity(0, 0);
+      [this.lider, ...this.seguidores].forEach((s, i) => animar(s, GRUPO_MAPA[i], 'idle', this.miradas[i]));
+      for (const f of this.fichas.values()) if (f.vecino) this.quieto(f);
+      return;
+    }
+    let dx = 0;
+    let dy = 0;
+    const k = this.teclas;
+    if (k.izq.isDown || k.a.isDown) dx -= 1;
+    if (k.der.isDown || k.d.isDown) dx += 1;
+    if (k.arr.isDown || k.w.isDown) dy -= 1;
+    if (k.aba.isDown || k.s.isDown) dy += 1;
+    if (dx === 0 && dy === 0 && this.joy.activo) {
+      dx = this.joy.dx;
+      dy = this.joy.dy;
+    }
+    const magnitud = Math.hypot(dx, dy);
+    if (magnitud > 0.15) {
+      this.lider.setVelocity((dx / magnitud) * VELOCIDAD, (dy / magnitud) * VELOCIDAD);
+      this.miradas[0] = direccionDe(dx, dy, this.miradas[0]);
+      this.andado += (VELOCIDAD * delta) / 1000;
+      animar(this.lider, 'fluxor', 'walk', this.miradas[0]);
+    } else {
+      this.lider.setVelocity(0, 0);
+      animar(this.lider, 'fluxor', 'idle', this.miradas[0]);
+    }
+    this.moverFila();
+    const cercana = this.cosaCercana();
+    for (const f of this.fichas.values()) if (f.vecino) this.moverVecino(f, delta, f === cercana);
+    this.mostrarAviso(cercana);
+  }
+
+  /** Seguidores: van por el camino del líder, a distancia fija. */
+  private moverFila(): void {
+    this.estela.avanzar(this.lider.x, this.lider.y);
+    this.seguidores.forEach((s, i) => {
+      const p = this.estela.aDistancia((i + 1) * SEPARACION_FILA);
+      const [mx, my] = [p.x - s.x, p.y - s.y];
+      const moviendose = Math.hypot(mx, my) > 0.1;
+      if (moviendose) this.miradas[i + 1] = direccionDe(mx, my, this.miradas[i + 1]);
+      animar(s, SEGUIDORES[i], moviendose ? 'walk' : 'idle', this.miradas[i + 1]);
+      s.setPosition(p.x, p.y);
+      s.setDepth(p.y);
+    });
+    this.lider.setDepth(this.lider.y);
+    this.farol.setPosition(this.lider.x, this.lider.y - 6);
+  }
+
+  // ---------- Vecinos ----------
+
+  private quieto(f: Ficha): void {
+    animar(f.vecino!, f.cosa.dibujo!, 'idle', (f.vecino!.getData('mira') as Direccion) ?? 'down');
+  }
+
+  /** Da su vuelta de siempre; si el grupo se le acerca, se para y le mira. */
+  private moverVecino(f: Ficha, delta: number, conGrupo: boolean): void {
+    const { ronda, muletilla, dibujo } = f.cosa;
+    const sprite = f.vecino!;
+    f.pausa -= delta;
+    f.bocadillo?.setVisible(!conGrupo && f.paso === 0 && f.pausa > -DURA_MULETILLA + PAUSA_VECINO && Boolean(muletilla))
+      .setPosition(f.x, f.y - 30);
+    if (conGrupo) {
+      const mira = ronda ? direccionDe(this.lider.x - f.x, this.lider.y - f.y, 'down') : 'down';
+      sprite.setData('mira', mira);
+      this.quieto(f);
+      return;
+    }
+    // Quien no tiene ronda repite lo suyo desde el sitio.
+    if (!ronda) {
+      if (f.pausa < -DURA_MULETILLA * 2) f.pausa = PAUSA_VECINO;
+      this.quieto(f);
+      return;
+    }
+    if (f.pausa > 0) { this.quieto(f); return; }
+    const meta = ronda[(f.paso + 1) % ronda.length];
+    const [mx, my] = [centro(meta.tileX) - f.x, centro(meta.tileY) - f.y];
+    const falta = Math.hypot(mx, my);
+    const avance = (VELOCIDAD_VECINO * delta) / 1000;
+    if (falta <= avance) {
+      Object.assign(f, { x: centro(meta.tileX), y: centro(meta.tileY), paso: (f.paso + 1) % ronda.length, pausa: PAUSA_VECINO });
+    } else {
+      f.x += (mx / falta) * avance;
+      f.y += (my / falta) * avance;
+      const mira = direccionDe(mx, my, 'down');
+      sprite.setData('mira', mira);
+      animar(sprite, dibujo!, 'walk', mira);
+    }
+    sprite.setPosition(f.x, f.y).setDepth(f.y);
+    f.marca?.setPosition(f.x, f.marca.y - f.marca.getData('base') + f.y);
+    f.marca?.setData('base', f.y);
+  }
+
+  // ---------- Lo que hay en el mapa ----------
+
+  /** Pinta lo que haya según la partida, y quita lo que ya no está. */
+  private ponerCosas(): void {
+    const cosas = cosasDe(this.partida);
+    for (const [id, f] of this.fichas) {
+      const ahora = cosas.find((c) => c.id === id);
+      if (ahora && firma(ahora) === f.firma) {
+        f.cosa = ahora;
+        f.marca?.setVisible(Boolean(ahora.pendiente));
+      } else {
+        for (const o of [...f.objetos, f.vecino, f.marca, f.bocadillo]) o?.destroy();
+        this.fichas.delete(id);
+      }
+    }
+    for (const cosa of cosas) if (!this.fichas.has(cosa.id)) this.fichas.set(cosa.id, this.pintarCosa(cosa));
+    this.ponerParedes();
+  }
+
+  private ponerParedes(): void {
+    const cosas = cosasDe(this.partida);
+    this.mapa.filas.forEach((fila, y) => [...fila].forEach((_, x) => {
+      const indice = sePisa(this.partida, x, y, cosas) ? 0 : 1;
+      if (this.capa.getTileAt(x, y).index !== indice) this.capa.putTileAt(indice, x, y);
+    }));
+  }
+
+  private pintarCosa(cosa: Cosa): Ficha {
+    const [x, y] = [centro(cosa.tileX), centro(cosa.tileY)];
+    const antes = this.children.length;
+    const f: Ficha = { cosa, firma: firma(cosa), x, y, objetos: [], paso: 0, pausa: PAUSA_VECINO };
+    const flotar = (objeto: Phaser.GameObjects.Components.Transform, duracion = 600) =>
+      this.tweens.add({ targets: objeto, y: '-=3', duration: duracion, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    let alturaMarca = 24;
+    switch (cosa.tipo) {
+      case 'vecino':
+        f.vecino = this.add.sprite(x, y, claveTira(cosa.dibujo!, 'idle', 'down')).setDepth(y);
+        vestir(f.vecino, cosa.dibujo!, 'down');
+        alturaMarca = 34;
+        if (cosa.muletilla) {
+          f.bocadillo = this.add.text(x, y - 30, cosa.muletilla, {
+            fontFamily: 'monospace', fontSize: '8px', color: '#14100c', backgroundColor: '#e8e3d3dd', padding: { x: 3, y: 1 },
+          }).setOrigin(0.5).setDepth(PROFUNDIDAD_ROTULO).setVisible(false);
+        }
+        break;
+      case 'nota': {
+        const enAlto = cosa.dibujo === 'nota' ? 0 : -6;
+        const nota = this.add.image(x, y + enAlto, cosa.dibujo!).setDepth(y + 9);
+        if (cosa.dibujo === 'nota') flotar(nota);
+        f.objetos.push(nota, ponerLuz(this, x, y - 2, 16, 0.6));
+        break;
+      }
+      case 'anomalia': {
+        // La silueta de quien espera, a la escala del mapa.
+        const especie = ESPECIES[cosa.dibujo!];
+        const g = this.add.graphics({ x, y: y - 6 }).setScale(0.42).setDepth(y);
+        DIBUJOS_ANOMALIA[especie.dibujo](g);
+        flotar(g, 650);
+        const luz = ponerLuz(this, x, y - 4, 32, 0.85, 0xb070ff);
+        this.tweens.add({ targets: luz, alpha: 0.5, duration: 650, yoyo: true, repeat: -1 });
+        f.objetos.push(g, luz);
+        break;
+      }
+      case 'mecanismo': {
+        const compuerta = cosa.dibujo === undefined;
+        const clave = compuerta ? `compuerta-${cosa.rotulo!.endsWith('ABIERTA') ? 'abierta' : 'cerrada'}` : cosa.dibujo!;
+        f.objetos.push(this.add.image(x, y + 8, clave).setOrigin(0.5, 1).setDepth(y + 7));
+        alturaMarca = 42;
+        break;
+      }
+      case 'mueble':
+        if (cosa.dibujo) f.objetos.push(this.add.image(x, y + 6, cosa.dibujo).setOrigin(0.5, 1).setDepth(y + 5));
+        break;
+      case 'puerta': break;
+    }
+    if (cosa.rotulo) f.objetos.push(this.rotulo(x, y - (cosa.tipo === 'mecanismo' ? 24 : 28), cosa.rotulo));
+    if (cosa.pendiente !== undefined) {
+      f.marca = this.add.image(x, y - alturaMarca, 'marca').setDepth(PROFUNDIDAD_ROTULO + 1).setVisible(cosa.pendiente).setData('base', y);
+      if (!cosa.ronda) flotar(f.marca, 700);
+    }
+    this.camaraInterfaz.ignore(this.children.list.slice(antes));
+    return f;
+  }
+
+  private cosaCercana(): Ficha | null {
+    let mejor: Ficha | null = null;
+    let distancia = RADIO_INTERACCION;
+    for (const f of this.fichas.values()) {
+      const d = Phaser.Math.Distance.Between(this.lider.x, this.lider.y, f.x, f.y);
+      if (d < distancia) {
+        distancia = d;
+        mejor = f;
+      }
+    }
+    return mejor;
+  }
+
+  /** Abajo, entre el joystick y el botón E: arriba tapaba el dinero. */
+  private mostrarAviso(cercana: Ficha | null): void {
+    const texto = cercana ? `[E] ${cercana.cosa.verbo}: ${cercana.cosa.nombre}` : this.ensenar();
+    this.aviso.setVisible(texto !== '');
+    if (texto) this.aviso.setText(unaLinea(texto, 290, 10));
+  }
+
+  /** En el tren, lo justo para saber andar y hablar, mientras no se sepa. */
+  private ensenar(): string {
+    if (this.partida.fase !== 'llegada' || this.partida.marcas.includes('billete-1')) return '';
+    if (this.andado > 40) return esTactil() ? 'Acércate al revisor: el botón E habla' : 'Acércate al revisor: la tecla E habla';
+    return esTactil() ? 'Arrastra el pulgar por la izquierda para andar' : 'Flechas o WASD para andar';
+  }
+
+  // ---------- Hablar, abrir, leer ----------
+
+  private accion(): void {
+    if (this.ocupado) return;
+    if (this.dialogo) { this.pasarLinea(); return; }
+    if (this.menu.abierto) { this.menu.confirmar(); return; }
+    const cercana = this.cosaCercana();
+    if (!cercana) return;
+    this.lider.setVelocity(0, 0);
+    const suceso = interactuar(this.partida, cercana.cosa.id, this.alguienEnElAgua());
+    if (suceso) this.contar(suceso);
+  }
+
+  private alguienEnElAgua(): boolean {
+    return [this.lider, ...this.seguidores].some((s) =>
+      this.mapa.filas[Math.floor(s.y / TAM_TILE)]?.[Math.floor(s.x / TAM_TILE)] === 'w');
+  }
+
+  /** Guarda lo que ha pasado y lo cuenta; al terminar de leer, lo que venga después. */
+  private contar(suceso: Suceso): void {
+    if (suceso.partida !== this.partida) this.guardar(suceso.partida);
+    const seguir = () => { if (suceso.despues) this.despues(suceso.despues); };
+    if (!suceso.lineas.length) { seguir(); return; }
+    this.dialogo = { nombre: suceso.nombre, lineas: suceso.lineas, indice: 0, alCerrar: seguir };
+    this.textoNombre.setText(suceso.nombre);
+    this.textoDialogo.setText(suceso.lineas[0]);
+    this.mostrarCajaDialogo(true);
+    if (suceso.lamina) {
+      this.lamina = pintarLamina(this, suceso.lamina).setDepth(PROFUNDIDAD_PANEL);
+      this.soloInterfaz([this.lamina]);
+      this.colocarCajaDialogo();
+    }
+    this.aviso.setVisible(false);
+  }
+
+  private pasarLinea(): void {
+    const d = this.dialogo!;
+    d.indice += 1;
+    if (d.indice < d.lineas.length) { this.textoDialogo.setText(d.lineas[d.indice]); return; }
+    this.dialogo = null;
+    this.lamina?.destroy();
+    this.lamina = null;
+    this.mostrarCajaDialogo(false);
+    d.alCerrar();
+  }
+
+  private despues(d: Despues): void {
+    switch (d.tipo) {
+      case 'viaje': this.cambiarDeSitio(() => this.scene.restart()); break;
+      case 'combate': {
+        const datos: DatosCombate = { encuentro: d.encuentro };
+        this.scene.start('combate', datos);
+        break;
+      }
+      case 'expediente': this.cambiarDeSitio(() => this.scene.start('expediente', { recienLeido: true })); break;
+      case 'tienda': this.menus.abrirTienda(); break;
+      case 'posada': this.menus.abrirPosada(); break;
+      case 'apagon': this.pasarTunel(); break;
+      case 'agua': this.cambiarNivel(); break;
+      case 'cuerda': this.abrirCuerda([]); break;
+      case 'umbral': this.abrirUmbral(); break;
+      case 'subir': this.abrirSubida(); break;
+    }
+  }
+
+  private cambiarDeSitio(ir: () => void): void {
+    this.ocupado = true;
+    this.cameras.main.fadeOut(220, 11, 14, 20);
+    this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, ir);
+  }
+
+  /** Se va la luz, y al volver el revisor está en otro sitio. */
+  private pasarTunel(): void {
+    this.ocupado = true;
+    this.cameras.main.fadeOut(260, 0, 0, 0);
+    this.time.delayedCall(700, () => {
+      this.ponerCosas();
+      this.cameras.main.fadeIn(420, 0, 0, 0);
+      this.ocupado = false;
+      this.contar({ partida: this.partida, nombre: 'Tren nocturno', lineas: [TREN.tunel] });
+    });
+  }
+
+  private abrirCuerda(pasos: Cuerda[]): void {
+    const dar = (gesto: Cuerda) => {
+      const r = darCuerda(this.partida, pasos, gesto);
+      if (!r.suceso) { this.abrirCuerda(r.pasos); return; }
+      this.menu.cerrar();
+      this.contar(r.suceso);
+    };
+    const dibujo = pasos.map((p) => (p === 'adelante' ? '→' : '←')).join(' ');
+    this.menu.mostrar('Reloj de pie', dibujo ? `Le habéis dado: ${dibujo}` : ANTESALA.reloj[0], [
+      { texto: 'Adelante →', detalle: 'Un paso', activo: true, accion: () => dar('adelante') },
+      { texto: '← Atrás', detalle: 'Un paso', activo: true, accion: () => dar('atras') },
+      { texto: 'Dejarlo', activo: true, cancela: true, accion: () => this.menu.cerrar() },
+    ]);
+  }
+
+  /** Última parada: qué hay detrás, las dos formas de acabar y por dónde volver. */
+  private abrirUmbral(): void {
+    this.menu.mostrar('Anomalía 001 · Sin expediente', `${ANTESALA.umbral} ${sesion.soloEnSesion
+      ? 'El navegador no deja guardar: solo queda en esta sesión.' : 'La partida está guardada aquí.'}`, [
+      { texto: 'Entrar', detalle: 'El Relojero espera', activo: true, accion: () => this.despues({ tipo: 'combate', encuentro: 'relojero' }) },
+      {
+        texto: 'Volver a la posada', detalle: 'Por el desagüe. La puerta no se mueve', activo: true,
+        accion: () => { this.menu.cerrar(); this.contar(volverALaPosada(this.partida)); },
+      },
+      { texto: 'Aún no', activo: true, cancela: true, accion: () => this.menu.cerrar() },
+    ]);
+  }
+
+  private abrirSubida(): void {
+    this.menu.mostrar('¿Subir al tren?', 'Al irse se acaba el capítulo. Brumalta se queda como la habéis dejado.', [
+      { texto: 'Subir', detalle: 'Salir de Brumalta', activo: true, accion: () => { this.menu.cerrar(); this.contar(subirAlTren(this.partida)); } },
+      { texto: 'Aún no', detalle: 'Dar una vuelta más', activo: true, cancela: true, accion: () => this.menu.cerrar() },
+    ], { enCancelar: true });
+  }
+
+  // ---------- Controles ----------
+
+  private crearControles(): void {
+    const kb = this.input.keyboard!;
+    this.teclas = {
+      izq: kb.addKey('LEFT'), der: kb.addKey('RIGHT'),
+      arr: kb.addKey('UP'), aba: kb.addKey('DOWN'),
+      a: kb.addKey('A'), d: kb.addKey('D'), w: kb.addKey('W'), s: kb.addKey('S'),
+    };
+    kb.on('keydown-F', porPulsacion(() => { void alternarPantallaCompleta(); }));
+    kb.on('keydown-G', porPulsacion(() => {
+      if (this.menu.abierto && this.menus.enGrupo) this.menu.cerrar();
+      else if (this.libre) this.menus.abrirGrupo();
+    }));
+    const mover: [string[], number][] = [
+      [['LEFT', 'A'], -1], [['RIGHT', 'D'], 1], [['UP', 'W'], -2], [['DOWN', 'S'], 2],
+    ];
+    for (const [nombres, delta] of mover) {
+      for (const n of nombres) kb.on(`keydown-${n}`, porPulsacion(() => this.menu.mover(delta)));
+    }
+    for (const n of ['E', 'SPACE', 'ENTER']) kb.on(`keydown-${n}`, porPulsacion(() => this.accion()));
+    for (const n of ['ESC', 'BACKSPACE']) kb.on(`keydown-${n}`, porPulsacion(() => this.menu.cancelar()));
+
+    // Joystick virtual (izquierda) + botón de acción (derecha), táctil.
+    const base = this.add.circle(0, 0, 30, 0x0b0e14, 0.45)
+      .setStrokeStyle(2, 0x9aa5b5, 0.7).setDepth(PROFUNDIDAD_HUD);
+    const pomo = this.add.circle(0, 0, 13, 0xe8e3d3, 0.75)
+      .setDepth(PROFUNDIDAD_HUD + 1);
+    const boton = this.add.circle(0, 0, 24, 0xc9a86a, 0.8)
+      .setStrokeStyle(2, 0xe8e3d3, 0.9).setDepth(PROFUNDIDAD_HUD)
+      .setInteractive({ useHandCursor: true });
+    const letra = this.add.text(0, 0, 'E', { fontFamily: 'monospace', fontSize: '16px', color: '#0b0e14' })
+      .setOrigin(0.5).setDepth(PROFUNDIDAD_HUD + 1);
+    const reposo = (v: Vista) => ({ x: v.izq + 52, y: v.aba - 52 });
+    for (const o of [base, pomo]) this.anclar(o, (v) => reposo(v).x, (v) => reposo(v).y);
+    for (const o of [boton, letra]) this.anclar(o, (v) => v.der - 52, (v) => v.aba - 52);
+
+    // Todos los toques pasan por aquí, también los del botón E: con el
+    // diálogo abierto avanza cualquier toque (antes el lado derecho, el
+    // del ▼, no respondía) y nunca cuenta dos veces.
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer, encima: Phaser.GameObjects.GameObject[]) => {
+      if (this.menu.abierto || this.ocupado) return;
+      if (this.dialogo || encima.includes(boton)) {
+        this.accion();
+        return;
+      }
+      // Ya hay un pulgar en el joystick: el segundo dedo no se lo quita.
+      if (this.joy.activo) return;
+      // El joystick nace donde cae el pulgar: tercio izquierdo, media altura abajo.
+      const { x, y } = puntoDiseno(p, this.vista);
+      if (x < this.vista.izq + Math.max(150, this.vista.ancho / 3) && y > this.vista.aba - 120) {
+        this.joy = { activo: true, dx: 0, dy: 0, id: p.id };
+        base.setPosition(x, y);
+        pomo.setPosition(x, y);
+      }
+    });
+    this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
+      if (!this.joy.activo || p.id !== this.joy.id) return;
+      const { x, y } = puntoDiseno(p, this.vista);
+      const dx = x - base.x;
+      const dy = y - base.y;
+      const d = Math.min(Math.hypot(dx, dy), 26);
+      const ang = Math.atan2(dy, dx);
+      pomo.setPosition(base.x + Math.cos(ang) * d, base.y + Math.sin(ang) * d);
+      this.joy.dx = Math.cos(ang) * (d / 26);
+      this.joy.dy = Math.sin(ang) * (d / 26);
+      if (d < 5) { this.joy.dx = 0; this.joy.dy = 0; }
+    });
+    const soltar = (p: Phaser.Input.Pointer) => {
+      if (p.id !== this.joy.id) return;
+      this.joy.activo = false;
+      this.joy.dx = 0;
+      this.joy.dy = 0;
+      const { x, y } = reposo(this.vista);
+      base.setPosition(x, y);
+      pomo.setPosition(x, y);
+    };
+    this.input.on('pointerup', soltar);
+    this.input.on('pointerupoutside', soltar);
+  }
+
+  // ---------- Caja de diálogo ----------
+
+  private crearCajaDialogo(): void {
+    // Objetos directos opacos en capa alta: nada del mapa se pinta encima
+    // ni se ve a través (playtest con capturas de Javi, 2026-12-30).
+    const fondo = this.add.rectangle(0, 0, 456, 68, 0x0b0e14, 1)
+      .setStrokeStyle(2, 0xc9a86a).setDepth(PROFUNDIDAD_PANEL);
+    this.textoNombre = this.add.text(0, 0, '', {
+      fontFamily: 'monospace', fontSize: '11px', color: '#c9a86a',
+    }).setDepth(PROFUNDIDAD_PANEL + 1);
+    this.textoDialogo = this.add.text(0, 0, '', {
+      fontFamily: 'monospace', fontSize: '11px', color: '#e8e3d3', lineSpacing: 2,
+      wordWrap: { width: 400 },
+    }).setDepth(PROFUNDIDAD_PANEL + 1);
+    const seguir = this.add.text(0, 0, '▼', {
+      fontFamily: 'monospace', fontSize: '10px', color: '#9aa5b5',
+    }).setOrigin(1, 0.5).setDepth(PROFUNDIDAD_PANEL + 1);
+    this.cajaObjetos = [fondo, this.textoNombre, this.textoDialogo, seguir];
+    this.mostrarCajaDialogo(false);
+  }
+
+  private colocarCajaDialogo(): void {
+    const { x, y, ancho, alto } = cajaDialogo(this.vista);
+    const [fondo, nombre, texto, seguir] = this.cajaObjetos;
+    (fondo as Phaser.GameObjects.Rectangle).setPosition(x + ancho / 2, y + alto / 2).setSize(ancho, alto);
+    nombre.setPosition(x + 12, y + 6);
+    (texto as Phaser.GameObjects.Text).setPosition(x + 12, y + 22).setWordWrapWidth(ancho - 56);
+    seguir.setPosition(x + ancho - 16, y + alto - 12);
+    this.lamina?.setPosition(240, y - LAMINA.alto / 2 - 10);
+  }
+
+  private mostrarCajaDialogo(visible: boolean): void {
+    for (const objeto of this.cajaObjetos) objeto.setVisible(visible);
+  }
+
+  // ---------- Guardar ----------
+
+  private refrescarHud(): void {
+    const niveles = this.partida.grupo.map((p) => p.nivel).join('/');
+    const estado = `Nv ${niveles} · ${this.partida.dinero} monedas${sesion.soloEnSesion ? ' · Solo en esta sesión' : ''}`;
+    this.hud.setText(`${estado}\n▸ ${objetivo(this.partida)}`);
+  }
+
+  /** Lo que ha pasado manda desde ya; y si aún se está en este mapa, se ve. */
+  private guardar(partida: Partida): void {
+    const enTunel = partida.marcas.includes('billete-1') && !this.partida.marcas.includes('billete-1');
+    sesion.guardar(partida);
+    this.refrescarHud();
+    if (partida.mapa === this.mapa.id && !enTunel) this.ponerCosas();
+  }
+
+  /** Apunta en qué casilla está el grupo, si se puede volver a aparecer en ella. */
+  private apuntarSitio(): void {
+    const p = this.partida;
+    const [tileX, tileY] = [Math.floor(this.lider.x / TAM_TILE), Math.floor(this.lider.y / TAM_TILE)];
+    if (p.mapa !== this.mapa.id || this.ocupado || !sePisa(p, tileX, tileY)) return;
+    if (p.posicion.tileX === tileX && p.posicion.tileY === tileY) return;
+    sesion.guardar({ ...p, posicion: { tileX, tileY } });
+  }
+
+  private contarTiempo(delta: number): void {
+    sesion.sumarTiempo(delta);
+    this.reloj.apunte += delta;
+    if (this.reloj.apunte < CADA_APUNTE) return;
+    this.reloj.apunte = 0;
+    this.apuntarSitio();
+  }
+
+  // ---------- Agua ----------
+
+  private moverAgua(delta: number): void {
+    if (!this.agua?.visible) return;
+    this.reloj.agua += delta;
+    if (this.reloj.agua < 280) return;
+    this.reloj.agua = 0;
+    this.reloj.fotograma = (this.reloj.fotograma + 1) % FOTOGRAMAS_AGUA;
+    this.agua.setTexture(`agua-${this.mapa.id}-${this.reloj.fotograma}`);
+  }
+
+  /** El nivel sube o baja a la vista: la cámara va al canal y vuelve. */
+  private cambiarNivel(): void {
+    if (!this.agua) return;
+    const baja = aguaBaja(this.partida);
+    this.ocupado = true;
+    const camara = this.cameras.main;
+    camara.stopFollow();
+    const canal = { x: (this.mapa.filas[0].length * TAM_TILE) / 2, y: centro(9) };
+    camara.pan(canal.x, canal.y, 550, 'Sine.easeInOut');
+    this.agua.setVisible(true).setAlpha(baja ? ALFA_AGUA : 0).setY(baja ? 0 : 3);
+    for (const p of this.papeles) this.flotarPapel(p, !baja);
+    this.tweens.add({
+      targets: this.agua, alpha: baja ? 0 : ALFA_AGUA, y: baja ? 3 : 0, delay: 500, duration: 1500, ease: 'Sine.easeInOut',
+      onComplete: () => {
+        this.agua!.setVisible(!baja);
+        this.ponerParedes();
+        camara.pan(this.lider.x, this.lider.y, 450, 'Sine.easeInOut');
+        this.time.delayedCall(470, () => {
+          camara.startFollow(this.lider, true, 0.12, 0.12);
+          this.ocupado = false;
+        });
+      },
+    });
+  }
+
+  /** Con agua, a la deriva; sin ella, pegado al fondo. */
+  private flotarPapel(papel: Phaser.GameObjects.Image, flota: boolean): void {
+    this.tweens.killTweensOf(papel);
+    papel.setAlpha(flota ? 1 : 0.75);
+    if (!flota) return;
+    const n = ruido(papel.x, papel.y);
+    this.tweens.add({
+      targets: papel, x: papel.x + (n > 0.5 ? 7 : -7), y: papel.y + 3, angle: papel.angle + 25,
+      duration: 2600 + n * 2200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut',
+    });
+  }
+
+  // ---------- Pintar el sitio ----------
+
+  private rotulo(x: number, y: number, texto: string, hora = false): Phaser.GameObjects.Text {
+    return this.add.text(x, y, texto, hora ? {
+      fontFamily: 'monospace', fontSize: '10px', fontStyle: 'bold', color: '#ffd98a',
+      backgroundColor: '#0b0e14cc', padding: { x: 2, y: 0 },
+    } : {
+      fontFamily: 'monospace', fontSize: '8px', color: '#e8e3d3', backgroundColor: '#0b0e14aa', padding: { x: 3, y: 1 },
+    }).setOrigin(0.5).setDepth(PROFUNDIDAD_ROTULO);
+  }
+
+  /** Pinta una vez en un lienzo y lo guarda para las siguientes visitas. */
+  private lienzo(clave: string, ancho: number, alto: number, pintar: (ctx: CanvasRenderingContext2D) => void): string {
+    if (!this.textures.exists(clave)) {
+      const lienzo = this.textures.createCanvas(clave, ancho, alto)!;
+      pintar(lienzo.getContext());
+      lienzo.refresh();
+    }
+    return clave;
+  }
+
+  private lamina32(clave: string): HTMLImageElement {
+    return this.textures.get(clave).getSourceImage() as HTMLImageElement;
+  }
+
+  /** El suelo, en un solo lienzo; encima, casas y objetos ordenados por su base. */
+  private pintarPueblo(ancho: number, alto: number): void {
+    this.add.image(0, 0, this.lienzo('suelo', ancho, alto, (ctx) =>
+      pintarSuelo(ctx, this.lamina32('suelo-piezas'), this.mapa.filas, TAM_TILE))).setOrigin(0).setDepth(-1);
+    for (const [dibujo, tileX, tileY] of this.mapa.decorado) {
+      const { huella, fotogramas } = DIBUJOS[dibujo];
+      const base = (tileY + 1) * TAM_TILE;
+      // Dos píxeles más abajo: lo que ocupa la sombra que ya trae el dibujo.
+      const objeto = this.add.sprite((tileX + huella[0] / 2) * TAM_TILE, base + 2, dibujo)
+        .setOrigin(0.5, 1).setScale(ESCALA_ARTE).setDepth(base - 2);
+      if (fotogramas) objeto.play({ key: dibujo, startFrame: (tileX + tileY) % fotogramas });
+    }
+  }
+
+  /** Vagón o sala: suelo y paredes, muebles por filas y, si hay, el agua. */
+  private pintarSala(ancho: number, alto: number): void {
+    const { id, filas, ambiente } = this.mapa;
+    if (ambiente === 'tren') this.pintarFuera(ancho);
+    this.add.image(0, 0, this.lienzo(`suelo-${id}`, ancho, alto, (ctx) => pintarInterior(ctx, this.mapa))).setOrigin(0).setDepth(-4);
+    filas.forEach((_, y) => {
+      if (!tieneMuebles(this.mapa, y)) return;
+      const clave = this.lienzo(`muebles-${id}-${y}`, ancho, TAM_TILE + ALZADO, (ctx) => pintarMuebles(ctx, this.mapa, y));
+      this.add.image(0, y * TAM_TILE - ALZADO, clave).setOrigin(0).setDepth((y + 1) * TAM_TILE - 6);
+    });
+    if (!filas.some((f) => f.includes('w'))) return;
+    for (let f = 0; f < FOTOGRAMAS_AGUA; f++) {
+      this.lienzo(`agua-${id}-${f}`, ancho, alto, (ctx) => pintarAgua(ctx, this.lamina32('agua-piezas'), this.mapa, f));
+    }
+    const baja = aguaBaja(this.partida);
+    this.agua = this.add.image(0, 0, `agua-${id}-0`).setOrigin(0).setDepth(-3).setAlpha(ALFA_AGUA).setVisible(!baja);
+    filas.forEach((fila, y) => [...fila].forEach((l, x) => {
+      if (l !== 'w' || ruido(x * 3, y * 7) < 0.82) return;
+      const papel = this.add.image(centro(x), centro(y), 'papel').setAngle(ruido(y, x) * 90 - 45).setDepth(-2);
+      this.papeles.push(papel);
+      this.flotarPapel(papel, !baja);
+    }));
+  }
+
+  /** Lo que se ve por las ventanillas: noche y, cada tanto, la misma farola. */
+  private pintarFuera(ancho: number): void {
+    this.add.rectangle(ancho / 2, TAM_TILE * 1.5, ancho, TAM_TILE, 0x16203a).setDepth(-8);
+    // Fuera del vagón no se ve nada: solo por las ventanillas.
+    for (const x of [-60, ancho + 60]) this.add.rectangle(x, TAM_TILE * 1.5, 120, TAM_TILE * 2, FONDO.tren).setDepth(-5);
+    const poste = this.add.rectangle(ancho + 20, TAM_TILE * 1.5, 2, TAM_TILE, 0x0b0e14).setDepth(-7);
+    const farola = this.add.circle(ancho + 21, TAM_TILE * 1.3, 4, 0xffd98a).setDepth(-6);
+    this.tweens.add({ targets: [poste, farola], x: -20, duration: 1500, repeat: -1, repeatDelay: 2400 });
+    for (let i = 0; i < 5; i++) {
+      const copa = this.add.ellipse(ancho + 40 + i * 90, TAM_TILE * 1.8, 40, 12, 0x0f1628).setDepth(-7);
+      this.tweens.add({ targets: copa, x: -40, duration: 5200, delay: i * 1040, repeat: -1 });
+    }
+  }
+}
+
+const ALFA_AGUA = 0.88;
+
+/** Lo que obliga a volver a pintar una cosa: sitio, dibujo, rótulo y rutina. */
+const firma = ({ tileX, tileY, tipo, dibujo, rotulo, muletilla, ronda }: Cosa): string =>
+  JSON.stringify([tileX, tileY, tipo, dibujo, rotulo, muletilla, Boolean(ronda)]);

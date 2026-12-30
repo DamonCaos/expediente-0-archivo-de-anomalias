@@ -1,10 +1,12 @@
 import Phaser from 'phaser';
 import { ESCALA_ARTE } from '../arte/cargar';
 import { claveTira } from '../arte/reparto';
-import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
+import { AGUJAS, DIBUJOS_ANOMALIA } from '../arte/anomalias';
+import { crearObjetos } from '../arte/objetos';
+import { DURA_TRAZO, gestoDe, pintarTrazo } from '../arte/trazos';
 import { crearAnomalias } from '../combate/combatientes';
 import {
-  UMBRAL_SELLADO, afinidadConocida, avisaRuptura, buscar, cerrarRonda, crearCombate, debilitada, ejecutarOrden, enPie, vivos,
+  UMBRAL_SELLADO, afinidadConocida, avisaRuptura, avisoRebobinado, buscar, cerrarRonda, crearCombate, debilitada, ejecutarOrden, enPie, vivos,
 } from '../combate/motor';
 import { disponibles, ordenesLegales, planificarRonda } from '../combate/ordenes';
 import { esNoticia, paginasParte, ultimasLineas, type Apunte } from '../combate/parte';
@@ -12,7 +14,9 @@ import type { Combatiente, Encuentro, EstadoMotor, Orden } from '../combate/tipo
 import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
+import { MAPAS } from '../datos/mapas';
 import { PROTOCOLOS } from '../datos/protocolos';
+import { trasCombate } from '../historia/historia';
 import {
   FUENTE_MENSAJE, LINEAS_MENSAJE, cajaParte, celdasMenu, detalleAnomalia, etiquetasEstado, geometriaCombate, lineasEstado,
   paginarMensajes, puestosCombate, tiempoLecturaMensaje, tiempoRutina,
@@ -30,7 +34,6 @@ import {
 } from '../interfaz/paneles';
 import { textoAprendido } from '../interfaz/archivo';
 import { porPulsacion } from '../entrada/teclado';
-import type { Casilla } from '../datos/brumalta';
 import { MenuPanel } from './menu';
 import { alCambiarTamano, vistaDeEscena } from './vistaEscena';
 
@@ -63,13 +66,15 @@ interface ItemMenu {
 
 /** Lo que la escena del mapa dice al abrir un combate. */
 export interface DatosCombate {
-  /** Id de src/datos/encuentros.ts. */
+  /** Id de src/datos/encuentros.ts. Dónde se vuelve lo decide `trasCombate`. */
   encuentro: string;
-  /** Dónde reaparece el grupo al ganar o huir. */
-  vuelta: Casilla;
-  /** Dónde despierta si cae. */
-  vueltaDerrota: Casilla;
 }
+
+/** Antes de dar órdenes, para que gastar o guardarse algo sea una decisión. */
+const AVISO_REBOBINADO = {
+  ahora: '«« Agujas al revés: esta ronda se deshará para el grupo',
+  proxima: '« Como en el dibujo: la próxima ronda se deshará',
+};
 
 const FUENTE = { fontFamily: 'monospace', color: '#e8e3d3' };
 
@@ -116,14 +121,18 @@ export class EscenaCombate extends Phaser.Scene {
   /** Resuelve la pantalla de resultados cuando el jugador toca/pulsa. */
   private avanceResultados: (() => void) | null = null;
 
-  private datos!: DatosCombate;
+  /** Lo que delata a la anomalía que rebobina: sus agujas y los papeles del aire. */
+  private agujas: { minutero: Phaser.GameObjects.Rectangle; horario: Phaser.GameObjects.Rectangle }[] = [];
+  private papeles: Phaser.GameObjects.Image[] = [];
+  private avisoReloj!: Phaser.GameObjects.Text;
+  /** Vueltas por segundo del minutero: despacio si se acerca, al revés si ya toca. */
+  private giro = 0.2;
 
   constructor() {
     super('combate');
   }
 
   init(datos: DatosCombate): void {
-    this.datos = datos;
     this.encuentro = ENCUENTROS[datos.encuentro];
   }
 
@@ -145,6 +154,7 @@ export class EscenaCombate extends Phaser.Scene {
     this.ordenes = [];
     this.apuntes = [];
     this.parte = new MenuPanel(this, () => this.geo.vista);
+    crearObjetos(this);
     this.ocupado = false;
     this.terminado = false;
     this.avanceMensaje = null;
@@ -199,6 +209,8 @@ export class EscenaCombate extends Phaser.Scene {
     this.etiquetas.clear();
     this.textosEstado.clear();
     this.barrasEstado.clear();
+    this.agujas = [];
+    this.papeles = [];
     this.celdasMenu = [];
     const vista = vistaDeEscena(this);
     this.geo = geometriaCombate(vista);
@@ -212,6 +224,7 @@ export class EscenaCombate extends Phaser.Scene {
   }
 
   private pintarFondo(): void {
+    if (MAPAS[this.partida.mapa].ambiente === 'archivo') { this.pintarSala(); return; }
     const { vista, campo } = this.geo;
     const { horizonte } = this.puestos;
     const cx = (vista.izq + vista.der) / 2;
@@ -242,6 +255,63 @@ export class EscenaCombate extends Phaser.Scene {
     franja(campo.aba - 8, 8, 0x9aa5b5, 0.1);
   }
 
+  /** Una sala del Archivo: estantes, la raya de la humedad y el agua a los pies. */
+  private pintarSala(): void {
+    const { vista, campo } = this.geo;
+    const { horizonte } = this.puestos;
+    const g = this.add.graphics();
+    const franja = (color: number, y: number, alto: number, alfa = 1) => {
+      g.fillStyle(color, alfa); g.fillRect(vista.izq, y, vista.ancho, alto);
+    };
+    franja(0x2b2620, vista.arr, vista.alto);
+    const lomos = [0x5a4a30, 0x4a3328, 0x3d4436, 0x444a54, 0x443038];
+    const alto = 26;
+    for (let y = horizonte - alto; y > campo.arr - alto; y -= alto) {
+      for (let x = Math.floor(vista.izq / 8) * 8, i = 0; x < vista.der; x += 8, i++) {
+        const n = Math.abs(Math.sin(x * 12.9 + y * 78.2) * 43758.5) % 1;
+        g.fillStyle(lomos[Math.floor(n * 5)]);
+        if (n > 0.1) g.fillRect(x + 1, y + 4 + Math.floor(n * 6), 6, alto - 6 - Math.floor(n * 6));
+      }
+      franja(0x1a1511, y + alto - 2, 3);
+    }
+    for (let x = Math.floor(vista.izq / 96) * 96; x < vista.der; x += 96) { g.fillStyle(0x1a1511); g.fillRect(x, campo.arr, 5, horizonte - campo.arr); }
+    // Hasta aquí llegó el agua.
+    franja(0x1c2b26, horizonte - 34, 34, 0.55); franja(0x8f9a86, horizonte - 35, 1, 0.5);
+    franja(0x0b0e14, campo.arr, horizonte - campo.arr, 0.35);
+    for (const f of [0.18, 0.55, 0.88]) {
+      const x = vista.izq + vista.ancho * f;
+      g.fillStyle(0xffc46b, 0.07); g.fillCircle(x, campo.arr + 18, 46); g.fillCircle(x, campo.arr + 18, 26);
+      g.fillStyle(0xffd98a, 0.8); g.fillCircle(x, campo.arr + 14, 3);
+    }
+    franja(0x22394a, horizonte, campo.aba - horizonte);
+    franja(0x9cc7d0, horizonte, 1, 0.5);
+    for (let i = 0; i < 16; i++) {
+      const y = horizonte + 5 + ((i * 37) % Math.max(8, campo.aba - horizonte - 8));
+      g.fillStyle(0x9cc7d0, 0.22); g.fillRect(vista.izq + ((i * 211) % vista.ancho), y, 26, 1);
+    }
+    // Papeles en el aire, o sobre el agua: van a la deriva en update().
+    this.papeles = Array.from({ length: 9 }, (_, i) => this.add
+      .image(vista.izq + ((i * 173) % vista.ancho), campo.arr + 16 + ((i * 61) % Math.max(40, campo.aba - campo.arr - 24)), 'papel')
+      .setAngle(i * 40).setAlpha(0.55).setTint(0x9aa5b5));
+  }
+
+  /** Agujas y papeles: despacio cuando se acerca el rebobinado, al revés cuando llega. */
+  update(_ahora: number, delta: number): void {
+    sesion.sumarTiempo(delta);
+    const paso = (delta / 1000) * this.giro;
+    for (const { minutero, horario } of this.agujas) {
+      minutero.rotation += paso * Math.PI * 2;
+      horario.rotation += (paso * Math.PI * 2) / 4;
+    }
+    const { vista } = this.geo;
+    this.papeles.forEach((p, i) => {
+      p.x += paso * (50 + (i % 3) * 22);
+      p.angle += paso * 60;
+      if (p.x > vista.der + 10) p.x = vista.izq - 10;
+      if (p.x < vista.izq - 10) p.x = vista.der + 10;
+    });
+  }
+
   private pintarCombatientes(): void {
     const { anomalias, grupo, escala } = this.puestos;
     this.estado.enemigos.forEach((e, i) => {
@@ -255,6 +325,14 @@ export class EscenaCombate extends Phaser.Scene {
       // Por debajo de la marca, se puede sellar.
       const marca = this.add.rectangle(-27 + Math.round(54 * UMBRAL_SELLADO), 48, 1, 7, 0xffc46b);
       c.add([g, nombre, fondo, barra, marca]);
+      const reloj = AGUJAS[ESPECIES[e.especie].dibujo];
+      if (reloj) {
+        const aguja = (largo: number, grueso: number) =>
+          this.add.rectangle(reloj.x, reloj.y, grueso, largo, 0x14100c).setOrigin(0.5, 1);
+        const agujas = { horario: aguja(reloj.horario, 2).setRotation(2), minutero: aguja(reloj.minutero, 1.5) };
+        c.add([agujas.horario, agujas.minutero]);
+        this.agujas.push(agujas);
+      }
       this.nombresEnemigo.set(e.id, nombre);
       this.sprites.set(e.id, c);
       this.barrasEnemigo.set(e.id, barra);
@@ -305,6 +383,9 @@ export class EscenaCombate extends Phaser.Scene {
     ).setOrigin(1, 0).setVisible(false);
     this.tweens.add({ targets: this.indicadorAvance, alpha: 0.25, duration: 550, yoyo: true, repeat: -1 });
     this.menuContenedor = this.add.container(0, 0);
+    this.avisoReloj = this.add.text(vista.izq + 6, this.geo.campo.arr + 2, '', {
+      ...FUENTE, fontSize: '10px', backgroundColor: '#4a2434', padding: { x: 5, y: 2 },
+    }).setVisible(false);
 
     // Estado por personaje en dos líneas cortas + tres barras (PV/PM/COR,
     // en ese orden, como las etiquetas de las líneas). Nada se corta:
@@ -333,6 +414,9 @@ export class EscenaCombate extends Phaser.Scene {
     this.textoContencion.setText(contencion >= 100 ? 'CONTENCIÓN LLENA' : `Contención ${contencion}%`)
       .setColor(contencion >= 100 ? '#14100c' : '#e8e3d3');
     this.barraContencion.setFillStyle(contencion >= 100 ? 0xffc46b : 0x7a5f2e).width = 126 * (contencion / 100);
+    const aviso = avisoRebobinado(this.estado, this.partida.pistas.includes('dibujo'));
+    this.giro = aviso === 'ahora' ? -0.55 : aviso === 'proxima' ? 0.06 : 0.2;
+    this.avisoReloj.setVisible(aviso !== null).setText(AVISO_REBOBINADO[aviso ?? 'ahora']);
     for (const p of this.estado.grupo) {
       const [linea1, linea2] = this.textosEstado.get(p.id)!;
       const [texto1, texto2] = lineasEstado(p);
@@ -420,9 +504,9 @@ export class EscenaCombate extends Phaser.Scene {
    * rutina se va acumulando en la misma caja y pasa sin pedir nada. Todo
    * queda en el parte.
    */
-  private async contar(mensajes: string[], noticia: boolean, racha: string[]): Promise<void> {
+  private async contar(mensajes: string[], noticia: boolean, racha: string[], ronda = this.estado.ronda): Promise<void> {
     if (!mensajes.length) return;
-    this.apuntes.push({ ronda: this.estado.ronda, texto: mensajes.join(' ') });
+    this.apuntes.push({ ronda, texto: mensajes.join(' ') });
     if (!noticia) {
       racha.push(mensajes.join(' '));
       await this.mostrarMensajeYEsperar(ultimasLineas(racha, this.geo.menu.ancho - 20, FUENTE_MENSAJE, LINEAS_MENSAJE), true);
@@ -571,7 +655,7 @@ export class EscenaCombate extends Phaser.Scene {
       if (this.parte.abierto) { this.parte.confirmar(); return; }
       if (this.avanceResultados) { this.avanceResultados(); return; }
       if (this.avanceMensaje) { this.avanceMensaje(); return; }
-      if (this.terminado) { this.volverAlPueblo(); return; }
+      if (this.terminado) { this.volverAlMapa(); return; }
       if (this.items.length && !this.ocupado) this.items[this.cursor]?.alElegir();
     };
     for (const n of ['E', 'ENTER', 'SPACE']) kb.on(`keydown-${n}`, porPulsacion(confirmar));
@@ -740,28 +824,31 @@ export class EscenaCombate extends Phaser.Scene {
       if (this.estado.resultado !== 'en-curso') break;
       const actor = buscar(this.estado, orden.actorId);
       if (!actor || !enPie(actor)) continue;
-      const pvAntes = new Map([...this.estado.grupo, ...this.estado.enemigos].map((c) => [c.id, c.pv]));
+      const pvAntes = this.vidas();
       this.resaltar(orden.actorId);
       const { estado, mensajes } = ejecutarOrden(this.estado, orden);
       const noticia = esNoticia(this.estado, estado);
       this.estado = estado;
       this.refrescar();
-      this.animarGolpe(orden, pvAntes);
+      this.animarOrden(orden, pvAntes);
       await this.contar(mensajes, noticia, racha);
       if (!this.scene.isActive()) return;
     }
 
     this.resaltar('');
-    this.ocupado = false;
     if (this.estado.resultado !== 'en-curso') {
+      this.ocupado = false;
       this.terminado = true;
       // Aplicar y guardar una sola vez: experiencia ajustada, dinero,
       // subidas de nivel y estado persistente para el siguiente combate.
       let aplicado: ResultadoAplicado | null = null;
       if (!this.resultadoAplicado) {
         this.resultadoAplicado = true;
-        aplicado = aplicarResultadoCombate(this.partida, this.estado, this.encuentro.nivelZona);
-        this.partida = aplicado.partida;
+        // La de la sesión: es la misma, con el tiempo jugado al día.
+        aplicado = aplicarResultadoCombate(sesion.partida, this.estado, this.encuentro.nivelZona);
+        // Botín, historia y sitio al que se vuelve van en el mismo guardado:
+        // recargar en los resultados no repite el combate ni la paga.
+        this.partida = trasCombate(aplicado.partida, this.encuentro.id, this.estado);
         sesion.guardar(this.partida);
       }
       if (aplicado) {
@@ -770,11 +857,21 @@ export class EscenaCombate extends Phaser.Scene {
         // suben antes→después. Avanza con toque o tecla, sin autoavance.
         await this.mostrarResultados(aplicado);
       }
-      if (this.scene.isActive()) this.volverAlPueblo();
+      if (this.scene.isActive()) this.volverAlMapa();
       return;
     }
-    this.estado = cerrarRonda(this.estado).estado;
+    const { ronda } = this.estado;
+    const pvAntes = this.vidas();
+    const cierre = cerrarRonda(this.estado);
+    this.estado = cierre.estado;
     this.refrescar();
+    if (cierre.mensajes.length) {
+      this.cameras.main.flash(260, 120, 90, 160);
+      this.animarVidas(pvAntes);
+      await this.contar(cierre.mensajes, true, racha, ronda);
+      if (!this.scene.isActive()) return;
+    }
+    this.ocupado = false;
     this.empezarEleccion();
   }
 
@@ -919,18 +1016,49 @@ export class EscenaCombate extends Phaser.Scene {
     boton.on('pointerup', () => { if (tocado) terminar(); });
   }
 
-  private animarGolpe(orden: Orden, pvAntes: Map<string, number>): void {
-    const actorSprite = this.sprites.get(orden.actorId);
-    if (actorSprite) {
-      const direccion = buscar(this.estado, orden.actorId)?.esAnomalia ? 14 : -14;
-      this.tweens.add({ targets: actorSprite, x: actorSprite.x + direccion, duration: 130, yoyo: true });
+  private vidas(): Map<string, number> {
+    return new Map([...this.estado.grupo, ...this.estado.enemigos].map((c) => [c.id, c.pv]));
+  }
+
+  /** Quién, a quién y qué: el que golpea se echa encima; el resto actúa desde su sitio. */
+  private animarOrden(orden: Orden, pvAntes: Map<string, number>): void {
+    const actor = buscar(this.estado, orden.actorId);
+    const desde = this.sprites.get(orden.actorId);
+    const gesto = gestoDe(orden);
+    if (desde && actor) {
+      const golpe = gesto?.trazo === 'golpe';
+      this.tweens.add(golpe
+        ? { targets: desde, x: desde.x + (actor.esAnomalia ? 18 : -18), duration: 130, yoyo: true }
+        : { targets: desde, y: desde.y - 4, duration: 130, yoyo: true });
     }
+    if (gesto && desde) {
+      for (const id of this.objetivosDe(orden, pvAntes)) {
+        const hasta = this.sprites.get(id);
+        if (hasta) pintarTrazo(this, gesto, desde, hasta, this.puestos.escala);
+      }
+    }
+    // El número sale cuando llega el golpe, no antes.
+    this.time.delayedCall(DURA_TRAZO / 3, () => this.animarVidas(pvAntes));
+  }
+
+  /** A quién llega una orden: su objetivo, él mismo o, si es de grupo, todo su lado. */
+  private objetivosDe({ actorId, objetivoId, clave, tipo }: Orden, pvAntes: Map<string, number>): string[] {
+    if (objetivoId) return [objetivoId];
+    const { grupo, enemigos } = this.estado;
+    const esAnomalia = enemigos.some((e) => e.id === actorId);
+    const alcance = tipo === 'objeto' ? undefined : ACCIONES[clave]?.objetivo;
+    if (alcance !== 'enemigos' && alcance !== 'grupo') return [actorId];
+    return ((alcance === 'enemigos') === esAnomalia ? grupo : enemigos)
+      .filter((c) => (pvAntes.get(c.id) ?? 0) > 0 && !c.sellada).map((c) => c.id);
+  }
+
+  private animarVidas(pvAntes: Map<string, number>): void {
     for (const c of [...this.estado.grupo, ...this.estado.enemigos]) {
       const diferencia = (pvAntes.get(c.id) ?? c.pv) - c.pv;
       if (diferencia === 0) continue;
       const sprite = this.sprites.get(c.id);
       if (!sprite) continue;
-      const texto = this.add.text(sprite.x, sprite.y - 44, diferencia > 0 ? `-${diferencia}` : `+${-diferencia}`, {
+      const texto = this.add.text(sprite.x, Math.max(this.geo.campo.arr + 30, sprite.y - 44), diferencia > 0 ? `-${diferencia}` : `+${-diferencia}`, {
         ...FUENTE, fontSize: '14px', color: diferencia > 0 ? '#ff8a7a' : '#8ad98a',
       }).setOrigin(0.5);
       this.tweens.add({ targets: texto, y: texto.y - 22, alpha: 0, duration: 900, onComplete: () => texto.destroy() });
@@ -938,8 +1066,7 @@ export class EscenaCombate extends Phaser.Scene {
     }
   }
 
-  private volverAlPueblo(): void {
-    const { vuelta, vueltaDerrota } = this.datos;
-    this.scene.start('pueblo', this.estado.resultado === 'derrota' ? vueltaDerrota : vuelta);
+  private volverAlMapa(): void {
+    this.scene.start('mapa');
   }
 }
