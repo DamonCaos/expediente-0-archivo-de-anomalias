@@ -17,10 +17,11 @@ import {
   type Caja, type GeometriaCombate, type PuestosCombate,
 } from '../combate/interfaz';
 import {
-  almacenLocal, aplicarResultadoCombate, cargarPartida, combatientesDesdePartida,
-  NIVEL_INICIO_ESCALADO, enemigosEscalados, experienciaParaNivel, guardarPartida, nivelMedioGrupo,
+  aplicarResultadoCombate, combatientesDesdePartida,
+  NIVEL_INICIO_ESCALADO, enemigosEscalados, experienciaParaNivel, nivelMedioGrupo,
   type Partida, type ResultadoAplicado,
 } from '../progreso/progreso';
+import { sesion } from '../progreso/guardado';
 import {
   PROFUNDIDAD_PANEL, RESULTADOS_LAYOUT, fraccionExperiencia,
   lineasResumenResultados, lineasSubidaStats, unaLinea,
@@ -104,7 +105,7 @@ export class EscenaCombate extends Phaser.Scene {
   private colaGrupo: string[] = [];
   private ocupado = false;
   private terminado = false;
-  private partida: Partida = cargarPartida(almacenLocal());
+  private partida!: Partida;
   private resultadoAplicado = false;
   /** Resuelve la pantalla de resultados cuando el jugador toca/pulsa. */
   private avanceResultados: (() => void) | null = null;
@@ -124,7 +125,7 @@ export class EscenaCombate extends Phaser.Scene {
     // Combate con estado persistente: nivel, equipo, PV/PM/cordura e
     // inventario vienen de la partida guardada; los enemigos escalan en
     // parte si el grupo supera el nivel 10 (ver progreso.ts).
-    this.partida = cargarPartida(almacenLocal());
+    this.partida = sesion.partida;
     this.resultadoAplicado = false;
     const nivelGrupo = nivelMedioGrupo(this.partida);
     this.estado = crearCombate(
@@ -702,7 +703,7 @@ export class EscenaCombate extends Phaser.Scene {
         this.resultadoAplicado = true;
         aplicado = aplicarResultadoCombate(this.partida, this.estado, this.encuentro.nivelZona);
         this.partida = aplicado.partida;
-        guardarPartida(almacenLocal(), this.partida);
+        sesion.guardar(this.partida);
       }
       if (aplicado) {
         // Pantalla de resultados estilo FF: experiencia, dinero, botín,

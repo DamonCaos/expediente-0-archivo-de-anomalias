@@ -135,7 +135,7 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 - **Diálogo**: caja clásica inferior, nombre del hablante, retratos placeholder generados por código hasta tener arte propio.
 - **Combate por turnos clásico**: orden por agilidad, menú Atacar / Habilidades / Magias / Objetos / Huir, barra de Contención como capa especial, registro de texto del combate. La mayoría de turnos son RPG clásico; el Protocolo modifica decisiones concretas, no sustituye el menú.
 - **Inventario y equipo**: objetos consumibles (tinta, vendas, baterías), equipo por personaje (arma, protección, accesorio/sello) con mejoras por capítulo y tiendas cuando el capítulo las pida.
-- **Guardado**: automático en localStorage con versión (tras combate, compra, descanso y al encontrar claves); puntos de guardado del Archivo quedan para capítulos posteriores.
+- **Guardado**: automático en localStorage con versión, cada vez que pasa algo. El título ofrece Continuar en cuanto hay algo guardado (una sola nota ya cuenta); borrar pregunta, y por defecto conserva.
 - **Progresión**: experiencia y subida de nivel, estadísticas clásicas (PV, PM o equivalente, fuerza, defensa, agilidad, inteligencia, carisma, cordura), habilidades y magias desbloqueadas por nivel/capítulo.
 
 ## 7. Progresión y balance de niveles (filosofía de Javi, 2026-12-30)

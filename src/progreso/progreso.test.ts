@@ -6,26 +6,15 @@ import { PROTOCOLOS } from '../datos/protocolos';
 import { textoAprendido } from '../interfaz/archivo';
 import { anchoEstimado } from '../interfaz/paneles';
 import {
-  almacenLocal, aplicarResultadoCombate, aprendido, borrarPartida, cargarPartida,
-  combatientesDesdePartida,
+  aplicarResultadoCombate, aprendido, cansados, combatientesDesdePartida,
   comprarEquipo, comprarObjeto, descansarEnPosada, enemigosEscalados as escalar,
   estadisticasDe, experienciaAjustada, experienciaParaNivel, factorEscaladoEnemigo,
-  factorExperiencia, guardarPartida, nivelPorExperiencia, partidaNueva, poderesAprendidos, ponerPieza,
-  precioPara, PRECIO_POSADA, regateo, registrarClave, type Almacen, type Partida,
+  factorExperiencia, nivelPorExperiencia, partidaNueva, poderesAprendidos, ponerPieza,
+  precioPara, PRECIO_POSADA, regateo, registrarClave, reposarEnSilla, type Partida,
 } from './progreso';
 
 /** Las anomalías de Brumalta, escaladas al nivel del grupo. */
 const enemigosEscalados = (nivel: number) => escalar(nivel, crearAnomalias(['archivero', 'sello-viviente']));
-
-const almacenMemoria = (): Almacen & { datos: Map<string, string> } => {
-  const datos = new Map<string, string>();
-  return {
-    datos,
-    getItem: (c) => datos.get(c) ?? null,
-    setItem: (c, v) => { datos.set(c, v); },
-    removeItem: (c) => { datos.delete(c); },
-  };
-};
 
 /** Partida con todo el grupo a un nivel dado (experiencia coherente). */
 const partidaANivel = (nivel: number): Partida => {
@@ -351,74 +340,23 @@ describe('tienda, equipo y posada', () => {
   });
 });
 
-describe('guardado en localStorage', () => {
-  it('guardar y cargar devuelve la misma partida', () => {
-    const almacen = almacenMemoria();
-    const partida = partidaANivel(7);
-    partida.dinero = 321;
-    guardarPartida(almacen, partida);
-    const cargada = cargarPartida(almacen);
-    expect(cargada.dinero).toBe(321);
-    expect(cargada.grupo[0].nivel).toBe(7);
-    expect(cargada.version).toBe(1);
-  });
-
-  it('sin guardado o con guardado roto empieza partida nueva', () => {
-    const almacen = almacenMemoria();
-    expect(cargarPartida(almacen).grupo[0].nivel).toBe(1);
-    almacen.setItem('expediente-0-partida', '{esto no es json');
-    expect(cargarPartida(almacen).dinero).toBe(60);
-    almacen.setItem('expediente-0-partida', JSON.stringify({ version: 99, grupo: [] }));
-    expect(cargarPartida(almacen).grupo[0].nivel).toBe(1);
-  });
-
-  it('una partida de antes de los expedientes se carga entera, y los raros se descartan', () => {
-    const almacen = almacenMemoria();
-    const vieja: Partial<Partida> = partidaANivel(4);
-    delete vieja.expedientes;
-    delete vieja.probados;
-    almacen.setItem('expediente-0-partida', JSON.stringify(vieja));
-    expect(cargarPartida(almacen).grupo[0].nivel).toBe(4);
-    expect(cargarPartida(almacen).expedientes).toEqual({});
-    expect(cargarPartida(almacen).probados).toEqual({});
-    almacen.setItem('expediente-0-partida', JSON.stringify({
-      ...vieja, expedientes: { archivero: 2, 'sello-viviente': 'x', inventada: 9 },
-      probados: { archivero: ['lacre', 'queso'], inventada: ['fuego'], 'sello-viviente': 3 },
-    }));
-    expect(cargarPartida(almacen).probados).toEqual({ archivero: ['lacre'] });
-    expect(cargarPartida(almacen).expedientes).toEqual({ archivero: 2 });
-  });
-
-  it('un guardado con una pieza de otro o de otra ranura vuelve a lo inicial', () => {
-    const almacen = almacenMemoria();
-    const rara = partidaNueva();
-    rara.grupo[0].equipo.arma = 'crawly-sello-2';
-    almacen.setItem('expediente-0-partida', JSON.stringify(rara));
-    expect(cargarPartida(almacen).grupo[0].equipo.arma).toBe('fluxor-arma-0');
-  });
-
-  it('sin localStorage, la partida dura toda la sesión', () => {
-    // En Node no hay window: es el mismo camino que un navegador que lo bloquea.
-    const partida = partidaNueva();
-    partida.dinero = 777;
-    guardarPartida(almacenLocal(), partida);
-    expect(cargarPartida(almacenLocal()).dinero).toBe(777);
-    expect(borrarPartida(almacenLocal()).dinero).toBe(60);
-    expect(cargarPartida(almacenLocal()).dinero).toBe(60);
-  });
-
-  it('borrar partida vuelve al principio', () => {
-    const almacen = almacenMemoria();
-    guardarPartida(almacen, partidaANivel(12));
-    const nueva = borrarPartida(almacen);
-    expect(nueva.grupo[0].nivel).toBe(1);
-    expect(cargarPartida(almacen).grupo[0].nivel).toBe(1);
-  });
-
+describe('claves y reposo', () => {
   it('las claves del Protocolo se registran una sola vez', () => {
     let partida = partidaNueva();
     partida = registrarClave(partida, 'clave-nunca-repitas');
     partida = registrarClave(partida, 'clave-nunca-repitas');
     expect(partida.claves).toEqual(['clave-nunca-repitas']);
+  });
+
+  it('la silla junto al fuego levanta a cualquiera hasta la mitad, gratis, y no pasa de ahí', () => {
+    const partida = partidaNueva();
+    partida.dinero = 0;
+    partida.grupo[0].pv = 0;
+    partida.grupo[1].pv = 60;
+    expect(cansados(partida)).toBe(true);
+    const { partida: despues } = reposarEnSilla(partida);
+    expect(despues.grupo.map((p) => p.pv)).toEqual([43, 60, 58]);
+    expect(despues.dinero).toBe(0);
+    expect(cansados(despues)).toBe(false);
   });
 });

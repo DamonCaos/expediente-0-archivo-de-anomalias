@@ -201,6 +201,8 @@ export interface Encuentro {
   protocolo: string;
   /** Nivel para el que está pensado: por encima, la experiencia baja. */
   nivelZona: number;
+  /** Se gana una sola vez y no vuelve. Los del pueblo se repiten. */
+  unico?: true;
 }
 
 // ---------- Estado ----------

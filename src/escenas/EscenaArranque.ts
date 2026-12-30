@@ -1,15 +1,20 @@
 import Phaser from 'phaser';
 import { entrarPantallaCompleta, esTactil } from '../interfaz/pantalla';
-import { almacenLocal, cargarPartida } from '../progreso/progreso';
+import { opcionesTitulo, resumenPartida, type OpcionTitulo } from '../interfaz/titulo';
+import type { Vista } from '../interfaz/vista';
+import { TEXTO_BORRAR, sesion } from '../progreso/guardado';
 import { cargarArte, crearAnimaciones } from '../arte/cargar';
-import { alCambiarTamano } from './vistaEscena';
+import { porPulsacion } from '../entrada/teclado';
+import { MenuPanel } from './menu';
+import { alCambiarTamano, vistaDeEscena } from './vistaEscena';
 
-/**
- * Escena de arranque (hito 1): título y aviso honesto de estado.
- * Carga el arte del pueblo; el título sigue dibujado por código.
- * En el hito 2, «pulsa para empezar» pasará a la escena del pueblo.
- */
+/** Título: continuar, empezar o releer cómo acabó. Aquí se carga el arte. */
 export class EscenaArranque extends Phaser.Scene {
+  private menu!: MenuPanel;
+  private opciones: OpcionTitulo[] = [];
+  private botones: { fondo: Phaser.GameObjects.Rectangle; texto: Phaser.GameObjects.Text }[] = [];
+  private cursor = 0;
+
   constructor() {
     super('arranque');
   }
@@ -25,74 +30,107 @@ export class EscenaArranque extends Phaser.Scene {
 
   create(): void {
     crearAnimaciones(this);
-    const width = Math.floor(this.scale.width);
-    const height = Math.floor(this.scale.height);
+    const vista = vistaDeEscena(this);
+    this.cameras.main.setSize(vista.ancho, vista.alto).setScroll(vista.izq, vista.arr);
     // Al girar el móvil cambia el tamaño: se vuelve a pintar entera.
     alCambiarTamano(this, () => this.scene.restart());
+    this.pintarFondo(vista);
 
-    // Fondo: niebla de Vesperia con farolas de gas, dibujado por código.
+    const rotulo = (y: number, texto: string, tamano: number, color: string) => this.add
+      .text(240, y, texto, { fontFamily: 'monospace', fontSize: `${tamano}px`, color, align: 'center' }).setOrigin(0.5);
+    rotulo(64, 'EXPEDIENTE 0', 36, '#e8e3d3');
+    rotulo(96, 'Archivo de anomalías', 14, '#9aa5b5');
+    rotulo(120, '«Lo que está archivado, no puede tocarte.»', 11, '#c9a86a');
+    rotulo(vista.aba - 11, 'Arte del pueblo: TheTogi (Starter Village)', 8, '#6e7686');
+
+    this.opciones = opcionesTitulo(sesion.partida, sesion.hayPartida, sesion.problema);
+    rotulo(146, resumenPartida(sesion.partida, sesion.hayPartida, sesion.problema), 10,
+      sesion.problema ? '#ffc46b' : '#e8e3d3');
+    if (sesion.soloEnSesion && !sesion.problema) {
+      rotulo(vista.aba - 26, 'Solo en esta sesión: el navegador no deja guardar.', 9, '#ffc46b');
+    }
+
+    this.menu = new MenuPanel(this, () => vista);
+    this.cursor = 0;
+    this.botones = this.opciones.map((opcion, i) => {
+      const y = 178 + i * 34;
+      const fondo = this.add.rectangle(240, y, 220, 28, 0x1a2130, 0.95).setInteractive({ useHandCursor: true });
+      const texto = this.add.text(240, y, opcion.texto, { fontFamily: 'monospace', fontSize: '13px' }).setOrigin(0.5);
+      let tocado = false;
+      fondo.on('pointerdown', () => { tocado = true; this.cursor = i; this.pintarBotones(true); });
+      fondo.on('pointerout', () => { tocado = false; this.pintarBotones(); });
+      // Al soltar y no al tocar: es cuando el navegador deja pasar a pantalla
+      // completa, que en el móvil quita las barras y casi dobla el juego.
+      fondo.on('pointerup', () => {
+        if (!tocado) return;
+        tocado = false;
+        if (esTactil()) void entrarPantallaCompleta();
+        this.elegir(i);
+      });
+      return { fondo, texto };
+    });
+    this.pintarBotones();
+
+    const kb = this.input.keyboard!;
+    const mover = (delta: number) => {
+      if (this.menu.abierto) { this.menu.mover(delta); return; }
+      this.cursor = (this.cursor + delta + this.botones.length) % this.botones.length;
+      this.pintarBotones();
+    };
+    for (const n of ['UP', 'W', 'LEFT', 'A']) kb.on(`keydown-${n}`, porPulsacion(() => mover(-1)));
+    for (const n of ['DOWN', 'S', 'RIGHT', 'D']) kb.on(`keydown-${n}`, porPulsacion(() => mover(1)));
+    for (const n of ['E', 'ENTER', 'SPACE']) {
+      kb.on(`keydown-${n}`, porPulsacion(() => { if (this.menu.abierto) this.menu.confirmar(); else this.elegir(this.cursor); }));
+    }
+    for (const n of ['ESC', 'BACKSPACE']) kb.on(`keydown-${n}`, porPulsacion(() => this.menu.cancelar()));
+  }
+
+  private elegir(i: number): void {
+    const { id } = this.opciones[i];
+    if (id === 'continuar') this.scene.start('pueblo');
+    else if (!sesion.hayPartida && !sesion.problema) this.empezar();
+    else this.confirmarNueva();
+  }
+
+  private empezar(): void {
+    sesion.empezarDeCero();
+    this.scene.start('pueblo');
+  }
+
+  /** Nadie borra una partida, y menos una terminada, con dos pulsaciones seguidas. */
+  private confirmarNueva(): void {
+    this.menu.mostrar('¿Empezar de cero?', sesion.problema
+      ? 'Se guarda aparte una copia de lo que hay, sin tocarla, y se empieza una partida nueva.'
+      : TEXTO_BORRAR, [
+      { texto: 'Sí, empezar de cero', activo: true, accion: () => this.empezar() },
+      { texto: 'No, conservar', activo: true, cancela: true, accion: () => this.menu.cerrar() },
+    ], { enCancelar: true });
+  }
+
+  private pintarBotones(presionado = false): void {
+    this.botones.forEach(({ fondo, texto }, i) => {
+      const elegido = i === this.cursor;
+      fondo.setFillStyle(elegido ? (presionado ? 0xffc46b : 0xc9a86a) : 0x1a2130, 0.95)
+        .setStrokeStyle(elegido ? 2 : 1, elegido ? 0xffc46b : 0x4a5468);
+      texto.setColor(elegido ? '#14100c' : '#e8e3d3');
+    });
+  }
+
+  /** Niebla de Vesperia con farolas de gas, dibujada por código. */
+  private pintarFondo({ izq, arr, aba, ancho, alto }: Vista): void {
     const fondo = this.add.graphics();
     fondo.fillGradientStyle(0x0b0e14, 0x0b0e14, 0x1a2233, 0x1a2233, 1);
-    fondo.fillRect(0, 0, width, height);
-    for (const x of [0.125, 0.3125, 0.6875, 0.875].map((f) => Math.round(f * width))) {
+    fondo.fillRect(izq, arr, ancho, alto);
+    for (const f of [0.08, 0.2, 0.8, 0.92]) {
+      const x = izq + Math.round(f * ancho);
       fondo.fillStyle(0x2a2f3a, 1);
-      fondo.fillRect(x, height - 90, 3, 70);
+      fondo.fillRect(x, aba - 90, 3, 70);
       fondo.fillStyle(0xffc46b, 0.9);
-      fondo.fillCircle(x + 1, height - 95, 5);
+      fondo.fillCircle(x + 1, aba - 95, 5);
       fondo.fillStyle(0xffc46b, 0.15);
-      fondo.fillCircle(x + 1, height - 95, 16);
+      fondo.fillCircle(x + 1, aba - 95, 16);
     }
     fondo.fillStyle(0x11151f, 1);
-    fondo.fillRect(0, height - 22, width, 22);
-
-    // Los rótulos, a media altura: de pie sobra mucho cielo.
-    const alto = Math.round(height / 2);
-    this.add
-      .text(width / 2, alto - 65, 'EXPEDIENTE 0', {
-        fontFamily: 'monospace',
-        fontSize: '36px',
-        color: '#e8e3d3',
-      })
-      .setOrigin(0.5);
-    this.add
-      .text(width / 2, alto - 33, 'Archivo de anomalías', {
-        fontFamily: 'monospace',
-        fontSize: '14px',
-        color: '#9aa5b5',
-      })
-      .setOrigin(0.5);
-    this.add
-      .text(width / 2, alto - 3, '«Lo que está archivado, no puede tocarte.»', {
-        fontFamily: 'monospace',
-        fontSize: '11px',
-        color: '#c9a86a',
-      })
-      .setOrigin(0.5);
-
-    this.add.text(width / 2, height - 11, 'Arte del pueblo: TheTogi (Starter Village)', {
-      fontFamily: 'monospace', fontSize: '8px', color: '#6e7686',
-    }).setOrigin(0.5);
-
-    const partida = cargarPartida(almacenLocal());
-    const hayPartida = partida.combatesGanados > 0 || partida.grupo.some((p) => p.nivel > 1);
-    const aviso = this.add
-      .text(width / 2, height - 60, hayPartida
-        ? `Partida guardada: grupo nivel ${partida.grupo.map((p) => p.nivel).join('/')}.\nPulsa para seguir en Brumalta`
-        : 'Demo en obras: Brumalta, combate y progresión.\nPulsa para entrar en el pueblo', {
-        fontFamily: 'monospace',
-        fontSize: '11px',
-        color: '#e8e3d3',
-        align: 'center',
-      })
-      .setOrigin(0.5);
-    this.tweens.add({ targets: aviso, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
-    const empezar = () => this.scene.start('pueblo');
-    // Al soltar y no al tocar: es cuando el navegador deja pasar a pantalla
-    // completa, que en el móvil quita las barras y casi dobla el juego.
-    this.input.once('pointerup', () => {
-      if (esTactil()) void entrarPantallaCompleta();
-      empezar();
-    });
-    this.input.keyboard?.once('keydown', empezar);
+    fondo.fillRect(izq, aba - 22, ancho, 22);
   }
 }

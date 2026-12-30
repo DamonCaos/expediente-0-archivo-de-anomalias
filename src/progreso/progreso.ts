@@ -1,5 +1,6 @@
 /**
- * Progresión clásica de Expediente 0: niveles, equipo, economía y guardado.
+ * Progresión clásica de Expediente 0: niveles, equipo y economía. Cómo se
+ * guarda está en guardado.ts, y por dónde va el capítulo, en src/historia.
  * Lógica pura, sin Phaser, testeable con Vitest.
  *
  * Filosofía de balance de Javi (2026-12-30): currarse niveles debe
@@ -18,15 +19,15 @@
 import { grupoInicial } from '../combate/combatientes';
 import type { Combatiente, Elemento, Estadisticas, EstadoMotor, ObjetoInventario } from '../combate/tipos';
 import { ESPECIES } from '../datos/anomalias';
-import { ELEMENTOS } from '../datos/elementos';
+import { INICIO } from '../datos/brumalta';
 import {
   RANURAS, efectosDeEquipo, piezaPorId, type PiezaEquipo, type RanuraEquipo,
 } from '../datos/equipo';
 import { OBJETOS, objetoPorId } from '../datos/objetos';
 import { PERSONAJES, nombreDe, personajePorId } from '../datos/personajes';
+import type { Desenlace, Fase } from '../historia/tipos';
+import type { Casilla, IdMapa } from '../mapa/tipos';
 
-export const VERSION_GUARDADO = 1;
-export const CLAVE_GUARDADO = 'expediente-0-partida';
 /** Nivel para el que está pensada la zona del capítulo 1 (Brumalta). */
 export const NIVEL_ZONA_CAP1 = 3;
 /** A partir de aquí los enemigos empiezan a escalar con el grupo. */
@@ -65,7 +66,30 @@ export interface Partida {
   expedientes: Record<string, number>;
   /** Elementos ya probados o leídos de cada especie. */
   probados: Record<string, Elemento[]>;
+
+  /** Por dónde va el capítulo. */
+  fase: Fase;
+  mapa: IdMapa;
+  /** Casilla libre donde se reaparece al continuar. */
+  posicion: Casilla;
+  /** Ids de lo averiguado del caso (src/datos/caso.ts). */
+  pistas: string[];
+  /** Combates que solo pasan una vez, ya ganados. */
+  resueltos: string[];
+  /** Lo demás que ya ha pasado: compuertas movidas, armarios vacíos… */
+  marcas: string[];
+  desenlace: Desenlace | null;
+  /** Tiempo jugado, para saber cuánto dura el capítulo de verdad. */
+  segundos: number;
 }
+
+/** Dónde queda una partida de antes del capítulo: en el pueblo y con todo por averiguar. */
+export const BRUMALTA_AL_LLEGAR: Pick<
+  Partida, 'fase' | 'mapa' | 'posicion' | 'pistas' | 'resueltos' | 'marcas' | 'desenlace' | 'segundos'
+> = {
+  fase: 'investigacion', mapa: 'brumalta', posicion: INICIO,
+  pistas: [], resueltos: [], marcas: [], desenlace: null, segundos: 0,
+};
 
 /** Una acción que alguien aprende, sea por nivel o por expedientes. */
 export interface Aprendizaje { personaje: string; accion: string }
@@ -196,7 +220,7 @@ export function partidaNueva(): Partida {
     },
   }));
   return {
-    version: VERSION_GUARDADO,
+    version: 2,
     grupo,
     dinero: 60,
     inventario: OBJETOS.map(({ id, nombre }) => ({ id, nombre, cantidad: OBJETOS_INICIALES[id] ?? 0 })),
@@ -205,6 +229,14 @@ export function partidaNueva(): Partida {
     combatesGanados: 0,
     expedientes: {},
     probados: {},
+    fase: 'llegada',
+    mapa: 'tren',
+    posicion: { tileX: 2, tileY: 4 },
+    pistas: [],
+    resueltos: [],
+    marcas: [],
+    desenlace: null,
+    segundos: 0,
   };
 }
 
@@ -535,124 +567,40 @@ export function descansarEnPosada(partidaPrevia: Partida): { partida: Partida; m
   };
 }
 
+/** Parte de cada máximo que devuelve la silla: lo mismo que despertar tras caer, sin caer. */
+const REPOSO_GRATIS = 0.5;
+
+/**
+ * La silla junto al fuego: gratis y hasta la mitad. Quien se queda sin
+ * monedas ni vida siempre puede volver a intentarlo.
+ */
+export function reposarEnSilla(partidaPrevia: Partida): { partida: Partida; mensaje: string } {
+  const partida = clonarPartida(partidaPrevia);
+  for (const guardado of partida.grupo) {
+    const stats = estadisticasDe(guardado);
+    guardado.pv = Math.max(guardado.pv, Math.ceil(stats.pvMax * REPOSO_GRATIS));
+    guardado.pm = Math.max(guardado.pm, Math.ceil(stats.pmMax * REPOSO_GRATIS));
+    guardado.cordura = Math.max(guardado.cordura, Math.ceil(stats.corduraMax * REPOSO_GRATIS));
+  }
+  return { partida, mensaje: 'Un rato junto al fuego. No es dormir, pero la mitad vuelve a su sitio.' };
+}
+
+/** ¿Le serviría la silla a alguien? */
+export const cansados = (partida: Partida): boolean =>
+  JSON.stringify(reposarEnSilla(partida).partida.grupo) !== JSON.stringify(partida.grupo);
+
+/** Suma objetos encontrados. Devuelve partida nueva. */
+export function recoger(partidaPrevia: Partida, objetos: string[], monedas = 0): Partida {
+  const partida = clonarPartida(partidaPrevia);
+  for (const id of objetos) sumarObjeto(partida, id);
+  partida.dinero += monedas;
+  return partida;
+}
+
 /** Registrar una clave del Protocolo encontrada explorando. */
 export function registrarClave(partidaPrevia: Partida, claveId: string): Partida {
   if (partidaPrevia.claves.includes(claveId)) return partidaPrevia;
   const partida = clonarPartida(partidaPrevia);
   partida.claves.push(claveId);
   return partida;
-}
-
-// ---------- Guardado ----------
-
-export interface Almacen {
-  getItem(clave: string): string | null;
-  setItem(clave: string, valor: string): void;
-  removeItem(clave: string): void;
-}
-
-export function serializarPartida(partida: Partida): string {
-  return JSON.stringify(partida);
-}
-
-/**
- * Lee una partida guardada con validación y migración por versión.
- * Si el guardado es ilegible o de una versión futura, devuelve null y
- * el juego empieza partida nueva sin romperse.
- */
-export function deserializarPartida(texto: string | null): Partida | null {
-  if (!texto) return null;
-  try {
-    const datos = JSON.parse(texto) as Partial<Partida>;
-    if (typeof datos.version !== 'number' || datos.version > VERSION_GUARDADO) return null;
-    // Migraciones futuras: transformar datos de versiones anteriores aquí.
-    const base = partidaNueva();
-    if (!Array.isArray(datos.grupo) || datos.grupo.length !== base.grupo.length) return null;
-    for (const guardado of datos.grupo) {
-      const conocido = base.grupo.find((p) => p.id === guardado.id);
-      if (!conocido) return null;
-      if (![guardado.nivel, guardado.experiencia, guardado.pv, guardado.pm, guardado.cordura]
-        .every((n) => typeof n === 'number' && Number.isFinite(n))) return null;
-      for (const ranura of Object.keys(RANURAS) as RanuraEquipo[]) {
-        const puesta = piezaPorId(guardado.equipo?.[ranura] ?? '');
-        if (puesta?.ranura !== ranura || puesta.personajeId !== guardado.id) {
-          guardado.equipo = { ...conocido.equipo };
-          break;
-        }
-      }
-      guardado.nivel = Math.max(1, Math.floor(guardado.nivel));
-      guardado.experiencia = Math.max(0, guardado.experiencia);
-      const stats = estadisticasDe(guardado);
-      guardado.pv = Math.min(Math.max(0, guardado.pv), stats.pvMax);
-      guardado.pm = Math.min(Math.max(0, guardado.pm), stats.pmMax);
-      guardado.cordura = Math.min(Math.max(0, guardado.cordura), stats.corduraMax);
-    }
-    return {
-      version: VERSION_GUARDADO,
-      grupo: datos.grupo,
-      dinero: typeof datos.dinero === 'number' ? Math.max(0, Math.floor(datos.dinero)) : base.dinero,
-      inventario: Array.isArray(datos.inventario) && datos.inventario.length
-        ? datos.inventario.filter((o) => typeof o?.cantidad === 'number')
-        : base.inventario,
-      equipoPoseido: Array.isArray(datos.equipoPoseido)
-        ? datos.equipoPoseido.filter((id) => piezaPorId(id))
-        : base.equipoPoseido,
-      claves: Array.isArray(datos.claves) ? datos.claves.filter((c) => typeof c === 'string') : [],
-      combatesGanados: typeof datos.combatesGanados === 'number' ? datos.combatesGanados : 0,
-      // Las partidas de antes de los expedientes y de los elementos no los traen.
-      expedientes: Object.fromEntries(Object.entries(datos.expedientes ?? {})
-        .filter(([id, n]) => id in ESPECIES && Number.isInteger(n) && n > 0)),
-      probados: Object.fromEntries(Object.entries(datos.probados ?? {})
-        .filter(([id, lista]) => id in ESPECIES && Array.isArray(lista))
-        .map(([id, lista]) => [id, lista.filter((e) => e in ELEMENTOS)])),
-    };
-  } catch {
-    return null;
-  }
-}
-
-export function cargarPartida(almacen: Almacen): Partida {
-  try {
-    return deserializarPartida(almacen.getItem(CLAVE_GUARDADO)) ?? partidaNueva();
-  } catch {
-    return partidaNueva();
-  }
-}
-
-export function guardarPartida(almacen: Almacen, partida: Partida): void {
-  try {
-    almacen.setItem(CLAVE_GUARDADO, serializarPartida(partida));
-  } catch {
-    // Sin almacenamiento (modo privado, etc.) el juego sigue en memoria.
-  }
-}
-
-export function borrarPartida(almacen: Almacen): Partida {
-  try {
-    almacen.removeItem(CLAVE_GUARDADO);
-  } catch {
-    // Igual que guardar: si no se puede, se sigue con partida nueva.
-  }
-  return partidaNueva();
-}
-
-/**
- * Respaldo en memoria. Es uno para toda la sesión: cada escena vuelve a
- * leer la partida al abrirse, y con uno nuevo cada vez se perdía al
- * salir del combate.
- */
-const memoria = new Map<string, string>();
-const almacenEnMemoria: Almacen = {
-  getItem: (c) => memoria.get(c) ?? null,
-  setItem: (c, v) => { memoria.set(c, v); },
-  removeItem: (c) => { memoria.delete(c); },
-};
-
-/** Almacén real del navegador, con red de seguridad para entornos sin él. */
-export function almacenLocal(): Almacen {
-  try {
-    return window.localStorage ?? almacenEnMemoria;
-  } catch {
-    return almacenEnMemoria;
-  }
 }

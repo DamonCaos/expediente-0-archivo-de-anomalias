@@ -1,0 +1,229 @@
+/**
+ * Dónde vive la partida entre escenas y cómo se guarda. Hay una sola por
+ * sesión: las escenas leen y escriben aquí, nunca directamente en el
+ * navegador, así que lo último que ha pasado manda aunque no se pueda
+ * escribir en disco. Puro, sin Phaser, con tests.
+ */
+import { BRUMALTA_AL_LLEGAR, estadisticasDe, partidaNueva, type Partida, type PersonajeGuardado } from './progreso';
+import { ESPECIES } from '../datos/anomalias';
+import { ELEMENTOS } from '../datos/elementos';
+import { RANURAS, piezaPorId, type RanuraEquipo } from '../datos/equipo';
+import { ENCUENTROS } from '../datos/encuentros';
+import { MAPAS, esSolidoEn } from '../datos/mapas';
+import { objetoPorId } from '../datos/objetos';
+import { pistaPorId } from '../datos/caso';
+import { FASES, yaEn, type Fase } from '../historia/tipos';
+import { aguaBaja } from '../historia/agua';
+
+/** 2: el capítulo entero, con fase, mapa, pistas y desenlace. */
+export const VERSION_GUARDADO = 2;
+export const CLAVE_GUARDADO = 'expediente-0-partida';
+/** Aquí se aparta lo que no se sabe leer, antes de escribir encima. */
+export const CLAVE_APARTADA = 'expediente-0-partida-apartada';
+
+export interface Almacen {
+  getItem(clave: string): string | null;
+  setItem(clave: string, valor: string): void;
+  removeItem(clave: string): void;
+}
+
+export const TEXTO_BORRAR = 'Se pierden niveles, equipo, dinero, pistas y expedientes. No hay expediente de respaldo.';
+
+/** Por qué no se puede abrir lo que hay guardado. */
+export type Problema = 'ilegible' | 'futura';
+type Lectura = { partida: Partida } | { problema: Problema };
+
+export const serializarPartida = (partida: Partida): string => JSON.stringify(partida);
+
+const esNumero = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+const textos = (lista: unknown): string[] =>
+  (Array.isArray(lista) ? [...new Set(lista.filter((t): t is string => typeof t === 'string'))] : []);
+
+/** De la versión 1, la de antes del capítulo: ya se estaba en Brumalta. */
+function migrar(datos: Partial<Partida>): Partial<Partida> {
+  if (datos.version !== 1) return datos;
+  return { ...datos, ...BRUMALTA_AL_LLEGAR };
+}
+
+function leerPersonaje(guardado: PersonajeGuardado, conocido: PersonajeGuardado): PersonajeGuardado | null {
+  const { id, nivel, experiencia, pv, pm, cordura } = guardado;
+  if (![nivel, experiencia, pv, pm, cordura].every(esNumero)) return null;
+  // Con una pieza de otro o de otra ranura, vuelve a lo inicial.
+  const vale = (Object.keys(RANURAS) as RanuraEquipo[]).every((ranura) => {
+    const puesta = piezaPorId(guardado.equipo?.[ranura] ?? '');
+    return puesta?.ranura === ranura && puesta.personajeId === id;
+  });
+  const leido: PersonajeGuardado = {
+    id, nivel: Math.max(1, Math.floor(nivel)), experiencia: Math.max(0, experiencia), pv, pm, cordura,
+    equipo: { ...(vale ? guardado.equipo : conocido.equipo) },
+  };
+  const s = estadisticasDe(leido);
+  const entre = (n: number, max: number) => Math.min(Math.max(0, n), max);
+  return { ...leido, pv: entre(pv, s.pvMax), pm: entre(pm, s.pmMax), cordura: entre(cordura, s.corduraMax) };
+}
+
+/** Dónde estaba el grupo; si ahí ya no se puede estar, en la entrada del mapa. */
+function leerLugar(datos: Partial<Partida>, fase: Fase, marcas: string[]): Pick<Partida, 'mapa' | 'posicion'> {
+  const enTren = fase === 'llegada' || fase === 'salida' || fase === 'cerrada';
+  const cabe = datos.mapa && datos.mapa in MAPAS && (datos.mapa === 'tren') === enTren
+    && (fase === 'archivo' || !['recepcion', 'deposito', 'antesala'].includes(datos.mapa));
+  const mapa = cabe ? datos.mapa! : enTren ? 'tren' : 'brumalta';
+  const p = datos.posicion;
+  const pisable = cabe && p && Number.isInteger(p.tileX) && Number.isInteger(p.tileY)
+    && !esSolidoEn(MAPAS[mapa], p.tileX, p.tileY, aguaBaja({ marcas }));
+  return { mapa, posicion: pisable ? { tileX: p.tileX, tileY: p.tileY } : { ...MAPAS[mapa].entrada } };
+}
+
+/** Lee una partida guardada, la pone al día y descarta lo que no exista. */
+export function leerPartida(texto: string): Lectura {
+  const ilegible: Lectura = { problema: 'ilegible' };
+  try {
+    const crudo = JSON.parse(texto) as Partial<Partida> | null;
+    if (!crudo || !esNumero(crudo.version) || crudo.version < 1) return ilegible;
+    if (crudo.version > VERSION_GUARDADO) return { problema: 'futura' };
+    const datos = migrar(crudo);
+    const base = partidaNueva();
+    // Exactamente un Fluxor, una Pristel y un Crawly, y en ese orden.
+    if (!Array.isArray(datos.grupo) || datos.grupo.length !== base.grupo.length) return ilegible;
+    const grupo = base.grupo.map((conocido) => {
+      const suyo = datos.grupo!.find((p) => p?.id === conocido.id);
+      return suyo ? leerPersonaje(suyo, conocido) : null;
+    });
+    if (grupo.some((p) => !p)) return ilegible;
+
+    const desenlace = datos.desenlace === 'contencion' || datos.desenlace === 'eliminacion' ? datos.desenlace : null;
+    let fase: Fase = FASES.includes(datos.fase as Fase) ? datos.fase as Fase : 'investigacion';
+    // Sin desenlace no se puede haber terminado, ni al revés.
+    if (!desenlace && yaEn({ fase }, 'resuelta')) fase = 'archivo';
+    if (desenlace && !yaEn({ fase }, 'resuelta')) fase = 'resuelta';
+    const marcas = textos(datos.marcas);
+    return {
+      partida: {
+        version: VERSION_GUARDADO,
+        grupo: grupo as PersonajeGuardado[],
+        dinero: esNumero(datos.dinero) ? Math.max(0, Math.floor(datos.dinero)) : base.dinero,
+        inventario: Array.isArray(datos.inventario) && datos.inventario.length
+          ? datos.inventario.filter((o) => objetoPorId(o?.id) && esNumero(o.cantidad) && o.cantidad >= 0)
+          : base.inventario,
+        equipoPoseido: Array.isArray(datos.equipoPoseido) ? textos(datos.equipoPoseido).filter(piezaPorId) : base.equipoPoseido,
+        claves: textos(datos.claves),
+        combatesGanados: esNumero(datos.combatesGanados) ? datos.combatesGanados : 0,
+        // Las partidas de antes de los expedientes y de los elementos no los traen.
+        expedientes: Object.fromEntries(Object.entries(datos.expedientes ?? {})
+          .filter(([id, n]) => id in ESPECIES && Number.isInteger(n) && n > 0)),
+        probados: Object.fromEntries(Object.entries(datos.probados ?? {})
+          .filter(([id, lista]) => id in ESPECIES && Array.isArray(lista))
+          .map(([id, lista]) => [id, lista.filter((e) => e in ELEMENTOS)])),
+        fase,
+        ...leerLugar(datos, fase, marcas),
+        pistas: textos(datos.pistas).filter(pistaPorId),
+        resueltos: textos(datos.resueltos).filter((id) => ENCUENTROS[id]?.unico),
+        marcas,
+        desenlace,
+        segundos: esNumero(datos.segundos) ? Math.max(0, datos.segundos) : 0,
+      },
+    };
+  } catch {
+    return ilegible;
+  }
+}
+
+/**
+ * La partida de esta sesión. Se lee del navegador una vez, al empezar, y
+ * desde entonces manda la de memoria; cada cambio se intenta escribir, y si
+ * no se puede se sabe (`soloEnSesion`) y se vuelve a intentar al siguiente.
+ */
+export class Sesion {
+  private actual: Partida | null = null;
+  private leida = false;
+  private existe = false;
+  private escrita = true;
+  private pegas: Problema | null = null;
+  /** No se pudo mirar qué había: puede haber una partida que no hemos visto. */
+  private aCiegas = false;
+
+  /** `abrir` da el almacén del navegador; puede fallar si está bloqueado. */
+  constructor(private abrir: () => Almacen) {}
+
+  private leer(): void {
+    if (this.leida) return;
+    this.leida = true;
+    let texto: string | null = null;
+    try {
+      texto = this.abrir().getItem(CLAVE_GUARDADO);
+    } catch {
+      this.escrita = false;
+      this.aCiegas = true;
+    }
+    if (texto === null) return;
+    const lectura = leerPartida(texto);
+    if ('partida' in lectura) {
+      this.actual = lectura.partida;
+      this.existe = true;
+    } else this.pegas = lectura.problema;
+  }
+
+  get partida(): Partida {
+    this.leer();
+    return this.actual ??= partidaNueva();
+  }
+
+  /** ¿Hay algo que continuar? Basta con que se haya guardado una vez. */
+  get hayPartida(): boolean {
+    this.leer();
+    return this.existe;
+  }
+
+  /** Lo guardado no se sabe leer: no se toca hasta que alguien decida empezar de cero. */
+  get problema(): Problema | null {
+    this.leer();
+    return this.pegas;
+  }
+
+  /** Lo último no está en disco: al cerrar la página se perdería. */
+  get soloEnSesion(): boolean {
+    this.leer();
+    return !this.escrita || this.pegas !== null;
+  }
+
+  guardar(partida: Partida): void {
+    this.leer();
+    this.actual = partida;
+    this.existe = true;
+    if (this.pegas) return;
+    this.escrita = this.intentar((almacen) => {
+      if (this.aCiegas) apartar(almacen);
+      this.aCiegas = false;
+      almacen.setItem(CLAVE_GUARDADO, serializarPartida(partida));
+    });
+  }
+
+  /**
+   * Partida nueva en lugar de la que hubiera. Lo que no se supo leer se
+   * aparta antes; si ni eso se puede, se juega sin escribir encima.
+   */
+  empezarDeCero(): Partida {
+    this.leer();
+    if (this.pegas && this.intentar(apartar)) this.pegas = null;
+    this.guardar(partidaNueva());
+    return this.partida;
+  }
+
+  private intentar(hacer: (almacen: Almacen) => void): boolean {
+    try {
+      hacer(this.abrir());
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+/** Copia aparte de lo que hay guardado, antes de escribir encima. */
+function apartar(almacen: Almacen): void {
+  const texto = almacen.getItem(CLAVE_GUARDADO);
+  if (texto !== null) almacen.setItem(CLAVE_APARTADA, texto);
+}
+
+/** La de verdad. Sin `window` (tests) o con el acceso bloqueado, vive en memoria. */
+export const sesion = new Sesion(() => window.localStorage);

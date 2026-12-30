@@ -157,12 +157,14 @@ export function menuPuebloCabe(total: number): boolean {
   );
 }
 
-/** Título de celda en una línea que cabe; detalle en hasta dos líneas. */
-export function textoCeldaPueblo(titulo: string, detalle?: string): { titulo: string; detalle: string } {
-  const anchoTexto = MENU_PUEBLO.celdaAncho - MENU_PUEBLO.margenTexto * 2;
+/** Título de celda en una línea que cabe; detalle en hasta dos líneas, o una en los botones bajos. */
+export function textoCeldaPueblo(
+  titulo: string, detalle?: string, { ancho, alto } = { ancho: MENU_PUEBLO.celdaAncho, alto: MENU_PUEBLO.celdaAlto },
+): { titulo: string; detalle: string } {
+  const anchoTexto = ancho - MENU_PUEBLO.margenTexto * 2;
   return {
     titulo: unaLinea(titulo, anchoTexto, MENU_PUEBLO.tituloFuente),
-    detalle: detalle ? ajustarTexto(detalle, anchoTexto, MENU_PUEBLO.detalleFuente, 2) : '',
+    detalle: detalle ? ajustarTexto(detalle, anchoTexto, MENU_PUEBLO.detalleFuente, alto < 40 ? 1 : 2) : '',
   };
 }
 

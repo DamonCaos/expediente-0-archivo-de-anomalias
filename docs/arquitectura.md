@@ -19,7 +19,8 @@ src/arte/             carga del pixel art, reparto de siluetas, suelo, noche y a
 src/progreso/         niveles, equipo, economía y guardado (puro, con tests)
 src/mapa/             fila del grupo por el mapa (puro, con tests)
 src/entrada/          una pulsación, una acción; tocar fuera cierra el panel (puro, con tests)
-src/interfaz/         geometría de paneles (puro, con tests) de la pantalla adaptable, y pantalla completa
+src/interfaz/         geometría de paneles y del título (puro, con tests), pantalla adaptable y pantalla completa
+src/historia/         por dónde va el capítulo (puro, con tests)
 index.html            contenedor
 ```
 
@@ -42,6 +43,12 @@ index.html            contenedor
 **Lo que se puede ordenar sale de un solo sitio**: `ordenesLegales()` (`src/combate/ordenes.ts`) da las órdenes posibles de cada cual, con los objetos ya apartados y el sello de la ronda; la escena pinta sus menús con ella y los bots eligen de la misma lista. `planificarRonda()` ordena los turnos y `cerrarRonda()` pasa a la siguiente. Antes de aplicar nada, el motor pregunta `porQueNo()`: es la misma respuesta para el menú y para el combate.
 
 El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa) y `balance.test.ts` fija lo que tiene que sentirse: ignorar la regla sale peor, y con cabeza se gana. Al cambiar números de `src/datos/`, es lo primero que avisa.
+
+## La partida y cómo se guarda
+
+- **Una partida por sesión** (`sesion`, en `src/progreso/guardado.ts`). Las escenas leen `sesion.partida` y escriben con `sesion.guardar()`; ninguna toca `localStorage`. Manda la de memoria: si el navegador no deja escribir, no se pierde nada mientras la página siga abierta, se dice («Solo en esta sesión») y se vuelve a intentar en cada cambio.
+- **Versión 2**: a lo de siempre (grupo, dinero, bolsa, equipo, claves, expedientes, afinidades) añade fase, mapa, casilla, pistas, encuentros resueltos, marcas (compuertas, armarios) y desenlace. Una de la versión 1 se migra entera y queda en Brumalta con el caso por investigar. Al subir la versión, el paso va en `migrar()` y su prueba en `guardado.test.ts`.
+- **`leerPartida()` no se fía**: exactamente un Fluxor, una Pristel y un Crawly, una casilla que se pueda pisar y una fase que cuadre con el desenlace. Lo que no se entiende o viene de una versión más nueva no se pisa: solo al empezar de cero se aparta una copia (`expediente-0-partida-apartada`) y se escribe encima.
 
 ## El mapa y su arte
 

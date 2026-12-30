@@ -15,19 +15,19 @@ import { nombreDe } from '../datos/personajes';
 import type { DatosCombate } from './EscenaCombate';
 import { alCambiarTamano, puntoDiseno, vistaDeEscena } from './vistaEscena';
 import { porPulsacion } from '../entrada/teclado';
-import { alTocarFuera } from '../entrada/toque';
 import { Estela, SEPARACION_FILA, colaInicial } from '../mapa/estela';
 import {
-  PRECIO_POSADA, almacenLocal, borrarPartida, cargarPartida, comprarEquipo, comprarObjeto,
-  descansarEnPosada, estadisticasDe, experienciaParaNivel, guardarPartida, ponerPieza, precioPara, regateo,
+  PRECIO_POSADA, comprarEquipo, comprarObjeto, descansarEnPosada, estadisticasDe, experienciaParaNivel,
+  ponerPieza, precioPara, regateo,
   registrarClave, type Partida,
 } from '../progreso/progreso';
+import { TEXTO_BORRAR, sesion } from '../progreso/guardado';
+import { MenuPanel, type ItemPanel } from './menu';
 import { RANURAS, piezaPorId, type RanuraEquipo } from '../datos/equipo';
 import { fichasPiezas } from '../interfaz/equipo';
 import {
-  GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X, PROFUNDIDAD_HUD,
-  PROFUNDIDAD_PANEL, ajustarTexto, cajaDialogo, paginaMenu, posicionCeldaPueblo, textoCeldaPueblo,
-  unaLinea,
+  GRUPO_LAYOUT, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, ajustarTexto,
+  cajaDialogo, unaLinea,
 } from '../interfaz/paneles';
 import { fichasArchivo, fichasTecnicas, proximaTecnica } from '../interfaz/archivo';
 import { alternarPantallaCompleta, puedePantallaCompleta } from '../interfaz/pantalla';
@@ -58,17 +58,6 @@ interface Interactuable {
   claveId?: string;
 }
 
-interface ItemMenuPueblo {
-  texto: string;
-  detalle?: string;
-  activo: boolean;
-  /** Solo se lee: no se puede elegir, pero tampoco sale apagada. */
-  info?: boolean;
-  /** Lo que hace Escape: volver, salir o cerrar. */
-  cancela?: boolean;
-  accion: () => void;
-}
-
 export class EscenaPueblo extends Phaser.Scene {
   private lider!: Phaser.Physics.Arcade.Sprite;
   private seguidores: Phaser.GameObjects.Sprite[] = [];
@@ -90,16 +79,8 @@ export class EscenaPueblo extends Phaser.Scene {
   /** Lo que va pegado a un borde: se recoloca al cambiar la pantalla. */
   private anclados: { objeto: Phaser.GameObjects.Components.Transform; x: (v: Vista) => number; y: (v: Vista) => number }[] = [];
   private spawn = INICIO;
-  private partida: Partida = cargarPartida(almacenLocal());
-  private menuAbierto = false;
-  private objetosMenu: Phaser.GameObjects.GameObject[] = [];
-  private itemsMenu: ItemMenuPueblo[] = [];
-  private cursorMenu = 0;
-  private celdasMenu: {
-    fondo: Phaser.GameObjects.Rectangle;
-    texto: Phaser.GameObjects.Text;
-    detalle: Phaser.GameObjects.Text;
-  }[] = [];
+  private partida!: Partida;
+  private menu!: MenuPanel;
   private hud!: Phaser.GameObjects.Text;
   private enPantallaGrupo = false;
 
@@ -112,7 +93,7 @@ export class EscenaPueblo extends Phaser.Scene {
       ? { tileX: datos.tileX, tileY: datos.tileY }
       : INICIO;
     this.dialogo = null;
-    this.menuAbierto = false;
+    this.enPantallaGrupo = false;
     this.interactuables = [];
     this.seguidores = [];
     this.anclados = [];
@@ -120,7 +101,8 @@ export class EscenaPueblo extends Phaser.Scene {
   }
 
   create(): void {
-    this.partida = cargarPartida(almacenLocal());
+    this.partida = sesion.partida;
+    this.menu = new MenuPanel(this, () => this.vista, (objetos) => this.soloInterfaz(objetos));
     this.generarTexturas();
     const alto = MAPA_BRUMALTA.length;
     const ancho = MAPA_BRUMALTA[0].length;
@@ -219,7 +201,7 @@ export class EscenaPueblo extends Phaser.Scene {
     const rotuloGrupo = this.add.text(0, 0, 'GRUPO', { fontFamily: 'monospace', fontSize: '11px', color: '#c9a86a' })
       .setOrigin(0.5).setDepth(PROFUNDIDAD_HUD + 1);
     for (const o of [botonGrupo, rotuloGrupo]) this.anclar(o, (v) => v.der - 42, (v) => v.arr + 16);
-    botonGrupo.on('pointerdown', () => { if (!this.dialogo && !this.menuAbierto) this.abrirEstado(); });
+    botonGrupo.on('pointerdown', () => { if (!this.dialogo && !this.menu.abierto) this.abrirEstado(); });
     this.refrescarHud();
     this.aviso = this.add
       .text(240, 0, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
@@ -273,11 +255,11 @@ export class EscenaPueblo extends Phaser.Scene {
     }
     for (const o of [fondo, icono]) this.anclar(o, (v) => v.der - 99, (v) => v.arr + 16);
     // Al soltar: con solo tocar, el navegador no deja.
-    fondo.on('pointerup', () => { if (!this.dialogo && !this.menuAbierto) void alternarPantallaCompleta(); });
+    fondo.on('pointerup', () => { if (!this.dialogo && !this.menu.abierto) void alternarPantallaCompleta(); });
   }
 
   update(): void {
-    if (this.dialogo || this.menuAbierto) {
+    if (this.dialogo || this.menu.abierto) {
       this.lider.setVelocity(0, 0);
       [this.lider, ...this.seguidores].forEach((s, i) => animar(s, GRUPO_MAPA[i], 'idle', this.miradas[i]));
       return;
@@ -351,7 +333,7 @@ export class EscenaPueblo extends Phaser.Scene {
       }
       return;
     }
-    if (this.menuAbierto) { this.itemsMenu[this.cursorMenu]?.accion(); return; }
+    if (this.menu.abierto) { this.menu.confirmar(); return; }
     const cercano = this.interactuableCercano();
     if (cercano?.tienda) { this.abrirTienda(); return; }
     if (cercano?.posada) { this.abrirPosada(); return; }
@@ -366,7 +348,7 @@ export class EscenaPueblo extends Phaser.Scene {
     if (cercano) {
       if (cercano.claveId) {
         this.partida = registrarClave(this.partida, cercano.claveId);
-        guardarPartida(almacenLocal(), this.partida);
+        this.guardar();
       }
       this.dialogo = { nombre: cercano.nombre, lineas: cercano.lineas, indice: 0 };
       this.textoNombre.setText(cercano.nombre);
@@ -384,17 +366,17 @@ export class EscenaPueblo extends Phaser.Scene {
     };
     kb.on('keydown-F', porPulsacion(() => { void alternarPantallaCompleta(); }));
     kb.on('keydown-G', porPulsacion(() => {
-      if (this.enPantallaGrupo) this.cerrarMenu();
-      else if (!this.dialogo && !this.menuAbierto) this.abrirEstado();
+      if (this.menu.abierto && this.enPantallaGrupo) this.menu.cerrar();
+      else if (!this.dialogo && !this.menu.abierto) this.abrirEstado();
     }));
     const mover: [string[], number][] = [
       [['LEFT', 'A'], -1], [['RIGHT', 'D'], 1], [['UP', 'W'], -2], [['DOWN', 'S'], 2],
     ];
     for (const [nombres, delta] of mover) {
-      for (const n of nombres) kb.on(`keydown-${n}`, porPulsacion(() => this.moverMenu(delta)));
+      for (const n of nombres) kb.on(`keydown-${n}`, porPulsacion(() => this.menu.mover(delta)));
     }
     for (const n of ['E', 'SPACE', 'ENTER']) kb.on(`keydown-${n}`, porPulsacion(() => this.accion()));
-    for (const n of ['ESC', 'BACKSPACE']) kb.on(`keydown-${n}`, porPulsacion(() => this.cancelarMenu()));
+    for (const n of ['ESC', 'BACKSPACE']) kb.on(`keydown-${n}`, porPulsacion(() => this.menu.cancelar()));
 
     // Joystick virtual (izquierda) + botón de acción (derecha), táctil.
     const base = this.add.circle(0, 0, 30, 0x0b0e14, 0.45)
@@ -414,7 +396,7 @@ export class EscenaPueblo extends Phaser.Scene {
     // diálogo abierto avanza cualquier toque (antes el lado derecho, el
     // del ▼, no respondía) y nunca cuenta dos veces.
     this.input.on('pointerdown', (p: Phaser.Input.Pointer, encima: Phaser.GameObjects.GameObject[]) => {
-      if (this.menuAbierto) return;
+      if (this.menu.abierto) return;
       if (this.dialogo || encima.includes(boton)) {
         this.accion();
         return;
@@ -492,11 +474,11 @@ export class EscenaPueblo extends Phaser.Scene {
 
   private refrescarHud(): void {
     const niveles = this.partida.grupo.map((p) => p.nivel).join('/');
-    this.hud?.setText(`Nv ${niveles} · ${this.partida.dinero} monedas`);
+    this.hud.setText(`Nv ${niveles} · ${this.partida.dinero} monedas${sesion.soloEnSesion ? ' · Solo en esta sesión' : ''}`);
   }
 
   private guardar(): void {
-    guardarPartida(almacenLocal(), this.partida);
+    sesion.guardar(this.partida);
     this.refrescarHud();
   }
 
@@ -511,138 +493,11 @@ export class EscenaPueblo extends Phaser.Scene {
     this.interactuables.push({ x, y, ...datos });
   }
 
-  /**
-   * Panel de menú opaco con objetos directos (sin Container: con cámara en
-   * movimiento la zona táctil de botones dentro de un contenedor se
-   * desalinea y el dedo no acierta, como le pasó a Javi con «Cerrar»).
-   * Capa PROFUNDIDAD_PANEL: ningún sprite del pueblo se pinta encima.
-   * Tocar fuera del panel cierra el menú; los botones confirman al soltar.
-   */
-  private mostrarMenu(titulo: string, subtitulo: string, todos: ItemMenuPueblo[], pagina = 0): void {
-    this.cerrarMenu();
-    const { visibles, paginas } = paginaMenu(todos, pagina);
-    const items = paginas === 1 ? visibles : [
-      ...visibles,
-      {
-        texto: 'Más →', detalle: `Página ${pagina + 1} de ${paginas}`, activo: true,
-        accion: () => this.mostrarMenu(titulo, subtitulo, todos, (pagina + 1) % paginas),
-      },
-      todos[todos.length - 1],
-    ];
-    this.menuAbierto = true;
-    this.enPantallaGrupo = false;
-    this.itemsMenu = items;
-    this.cursorMenu = Math.max(0, items.findIndex((i) => i.activo));
-    const D = PROFUNDIDAD_PANEL;
-    const hijos: Phaser.GameObjects.GameObject[] = [];
-    hijos.push(this.crearBloqueador());
-    hijos.push(this.add.rectangle(
-      PANEL.x + PANEL.ancho / 2, PANEL.y + PANEL.alto / 2, PANEL.ancho, PANEL.alto, 0x0b0e14, 1,
-    ).setStrokeStyle(2, 0xc9a86a).setDepth(D + 1));
-    hijos.push(this.add.text(PANEL_CONTENIDO_X, PANEL.y + 12,
-      unaLinea(titulo, PANEL_CONTENIDO_ANCHO, 14), {
-        fontFamily: 'monospace', fontSize: '14px', color: '#c9a86a',
-      }).setDepth(D + 2));
-    hijos.push(this.add.text(PANEL_CONTENIDO_X, PANEL.y + 34,
-      ajustarTexto(subtitulo, PANEL_CONTENIDO_ANCHO, 10, 2), {
-        fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 3,
-      }).setDepth(D + 2));
-    this.celdasMenu = items.map((item, i) => {
-      const { x, y } = posicionCeldaPueblo(i);
-      const fondo = this.add.rectangle(
-        x + MENU_PUEBLO.celdaAncho / 2, y + MENU_PUEBLO.celdaAlto / 2,
-        MENU_PUEBLO.celdaAncho, MENU_PUEBLO.celdaAlto, 0x1a2130, 1,
-      ).setStrokeStyle(1, 0x4a5468).setDepth(D + 2)
-        .setInteractive({ useHandCursor: item.activo });
-      const texto = this.add.text(x + MENU_PUEBLO.margenTexto, y + 5, '', {
-        fontFamily: 'monospace', fontSize: `${MENU_PUEBLO.tituloFuente}px`, color: '#e8e3d3',
-      }).setDepth(D + 3);
-      const detalle = this.add.text(x + MENU_PUEBLO.margenTexto, y + 20, '', {
-        fontFamily: 'monospace', fontSize: `${MENU_PUEBLO.detalleFuente}px`, color: '#9aa5b5',
-      }).setDepth(D + 3);
-      let tocada = false;
-      fondo.on('pointerdown', () => {
-        if (!item.activo) return;
-        tocada = true;
-        this.cursorMenu = i;
-        this.pintarMenu(true);
-      });
-      fondo.on('pointerout', () => { tocada = false; this.pintarMenu(); });
-      fondo.on('pointerup', () => {
-        if (tocada && item.activo) item.accion();
-        tocada = false;
-      });
-      hijos.push(fondo, texto, detalle);
-      return { fondo, texto, detalle };
-    });
-    this.objetosMenu = hijos;
-    this.soloInterfaz(hijos);
-    this.pintarMenu();
-  }
-
-  /**
-   * Fondo a pantalla completa: traga toques para que no lleguen al joystick
-   * ni al botón E de debajo, y cierra el menú si se toca fuera del panel.
-   */
-  private crearBloqueador(): Phaser.GameObjects.Rectangle {
-    const bloqueador = this.add.rectangle(240, 135, 3000, 3000, 0x000000, 0.55)
-      .setDepth(PROFUNDIDAD_PANEL).setInteractive();
-    const toque = alTocarFuera(PANEL, () => this.cerrarMenu());
-    for (const [evento, avisar] of [['pointerdown', toque.pulsar], ['pointerup', toque.soltar]] as const) {
-      bloqueador.on(evento, (p: Phaser.Input.Pointer) => {
-        const { x, y } = puntoDiseno(p, this.vista);
-        avisar(p.id, x, y);
-      });
-    }
-    return bloqueador;
-  }
-
-  private pintarMenu(presionada = false): void {
-    this.celdasMenu.forEach((celda, i) => {
-      const item = this.itemsMenu[i];
-      if (!item) return;
-      const elegida = i === this.cursorMenu && item.activo;
-      const textos = textoCeldaPueblo(item.texto, item.detalle);
-      celda.texto.setText(textos.titulo);
-      celda.detalle.setText(textos.detalle);
-      // Sin detalle, el título se centra en la celda.
-      const { y } = posicionCeldaPueblo(i);
-      celda.texto.setY(textos.detalle ? y + 5 : y + MENU_PUEBLO.celdaAlto / 2 - 6);
-      celda.texto.setColor(elegida ? '#14100c' : item.activo || item.info ? '#e8e3d3' : '#5a6274');
-      celda.detalle.setColor(elegida ? '#3a2f1a' : item.activo || item.info ? '#9aa5b5' : '#5a6274');
-      celda.fondo.setFillStyle(elegida ? (presionada ? 0xffc46b : 0xc9a86a) : 0x1a2130, 1);
-      celda.fondo.setStrokeStyle(elegida ? 2 : 1, elegida ? 0xffc46b : 0x4a5468);
-    });
-  }
-
-  private moverMenu(delta: number): void {
-    if (!this.menuAbierto || !this.itemsMenu.length) return;
-    for (let n = 0; n < this.itemsMenu.length; n++) {
-      this.cursorMenu = (this.cursorMenu + delta + this.itemsMenu.length) % this.itemsMenu.length;
-      if (this.itemsMenu[this.cursorMenu].activo) break;
-    }
-    if (this.enPantallaGrupo) this.pintarBotonesGrupo();
-    else this.pintarMenu();
-  }
-
-  private cancelarMenu(): void {
-    if (this.menuAbierto) this.itemsMenu.find((i) => i.cancela)?.accion();
-  }
-
-  private cerrarMenu(): void {
-    for (const objeto of this.objetosMenu) objeto.destroy();
-    this.objetosMenu = [];
-    this.menuAbierto = false;
-    this.enPantallaGrupo = false;
-    this.itemsMenu = [];
-    this.celdasMenu = [];
-  }
-
   private abrirTienda(): void {
     const descuento = Math.round(regateo(this.partida) * 100);
     const mensaje = '«Todo con sello y factura, agentes.»'
       + (descuento ? ` Vuestro carisma rebaja un ${descuento} % los precios.` : '');
-    const items: ItemMenuPueblo[] = [
+    const items: ItemPanel[] = [
       { texto: 'Objetos', detalle: 'Pociones y tónicos', activo: true, accion: () => this.tiendaObjetos() },
       ...this.partida.grupo.map((p) => ({
         texto: `Equipo: ${nombreDe(p.id)}`,
@@ -650,13 +505,13 @@ export class EscenaPueblo extends Phaser.Scene {
         activo: true,
         accion: () => this.abrirRanuras(p.id, true),
       })),
-      { texto: 'Salir', activo: true, cancela: true, accion: () => this.cerrarMenu() },
+      { texto: 'Salir', activo: true, cancela: true, accion: () => this.menu.cerrar() },
     ];
-    this.mostrarMenu(`Tienda de Brumalta · ${this.partida.dinero} monedas`, mensaje, items);
+    this.menu.mostrar(`Tienda de Brumalta · ${this.partida.dinero} monedas`, mensaje, items);
   }
 
   private tiendaObjetos(mensaje = ''): void {
-    const items: ItemMenuPueblo[] = OBJETOS.map((articulo) => {
+    const items: ItemPanel[] = OBJETOS.map((articulo) => {
       const cantidad = this.partida.inventario.find((o) => o.id === articulo.id)?.cantidad ?? 0;
       const precio = precioPara(this.partida, articulo.precio);
       return {
@@ -672,13 +527,13 @@ export class EscenaPueblo extends Phaser.Scene {
       };
     });
     items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirTienda() });
-    this.mostrarMenu(`Objetos · ${this.partida.dinero} monedas`, mensaje || 'Consumibles para el archivo inundado.', items);
+    this.menu.mostrar(`Objetos · ${this.partida.dinero} monedas`, mensaje || 'Consumibles para el archivo inundado.', items);
   }
 
   /** Arma, protección o sello de un agente. En la tienda además se compra. */
   private abrirRanuras(personajeId: string, enTienda: boolean): void {
     const personaje = this.partida.grupo.find((p) => p.id === personajeId)!;
-    const items: ItemMenuPueblo[] = (Object.keys(RANURAS) as RanuraEquipo[]).map((ranura) => ({
+    const items: ItemPanel[] = (Object.keys(RANURAS) as RanuraEquipo[]).map((ranura) => ({
       texto: RANURAS[ranura],
       detalle: piezaPorId(personaje.equipo[ranura])?.nombre,
       activo: true,
@@ -691,12 +546,12 @@ export class EscenaPueblo extends Phaser.Scene {
       texto: '← Volver', activo: true, cancela: true,
       accion: () => (enTienda ? this.abrirTienda() : this.abrirAgentes()),
     });
-    this.mostrarMenu(enTienda ? `Equipo de ${nombreDe(personajeId)} · ${this.partida.dinero} monedas` : nombreDe(personajeId),
+    this.menu.mostrar(enTienda ? `Equipo de ${nombreDe(personajeId)} · ${this.partida.dinero} monedas` : nombreDe(personajeId),
       enTienda ? '¿Qué le cambiamos?' : 'Su equipo y lo que sabe hacer. Cambiar de pieza es gratis.', items);
   }
 
   private elegirPieza(personajeId: string, ranura: RanuraEquipo, enTienda: boolean, mensaje = ''): void {
-    const items: ItemMenuPueblo[] = fichasPiezas(this.partida, personajeId, ranura, enTienda).map((f) => ({
+    const items: ItemPanel[] = fichasPiezas(this.partida, personajeId, ranura, enTienda).map((f) => ({
       texto: f.texto,
       detalle: f.detalle,
       activo: f.gesto !== null,
@@ -709,7 +564,7 @@ export class EscenaPueblo extends Phaser.Scene {
       },
     }));
     items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirRanuras(personajeId, enTienda) });
-    this.mostrarMenu(`${RANURAS[ranura]} de ${nombreDe(personajeId)}${enTienda ? ` · ${this.partida.dinero} monedas` : ''}`,
+    this.menu.mostrar(`${RANURAS[ranura]} de ${nombreDe(personajeId)}${enTienda ? ` · ${this.partida.dinero} monedas` : ''}`,
       mensaje || (enTienda ? 'Se pone al comprarla. Las demás se guardan: se cambian cuando queráis.'
         : 'Una de cada. Ninguna es la mejor para todo.'), items);
   }
@@ -719,7 +574,7 @@ export class EscenaPueblo extends Phaser.Scene {
       const s = estadisticasDe(p);
       return `${nombreDe(p.id)} ${p.pv}/${s.pvMax}`;
     }).join(' · ');
-    this.mostrarMenu(`Posada · ${this.partida.dinero} monedas`, mensaje, [
+    this.menu.mostrar(`Posada · ${this.partida.dinero} monedas`, mensaje, [
       {
         texto: `Dormir · ${PRECIO_POSADA}`,
         detalle: `PV: ${estado}`,
@@ -731,110 +586,56 @@ export class EscenaPueblo extends Phaser.Scene {
           this.abrirPosada(r.mensaje);
         },
       },
-      { texto: 'Salir', activo: true, cancela: true, accion: () => this.cerrarMenu() },
+      { texto: 'Salir', activo: true, cancela: true, accion: () => this.menu.cerrar() },
     ]);
   }
 
   private abrirEstado(): void {
-    this.cerrarMenu();
-    this.menuAbierto = true;
-    this.enPantallaGrupo = true;
     const D = PROFUNDIDAD_PANEL;
-    const hijos: Phaser.GameObjects.GameObject[] = [];
-    hijos.push(this.crearBloqueador());
-    hijos.push(this.add.rectangle(
-      PANEL.x + PANEL.ancho / 2, PANEL.y + PANEL.alto / 2, PANEL.ancho, PANEL.alto, 0x0b0e14, 1,
-    ).setStrokeStyle(2, 0xc9a86a).setDepth(D + 1));
-    hijos.push(this.add.text(PANEL_CONTENIDO_X, GRUPO_LAYOUT.tituloY, 'Grupo · Expediente 0', {
-      fontFamily: 'monospace', fontSize: '14px', color: '#c9a86a',
-    }).setDepth(D + 2));
-
+    const texto = (y: number, contenido: string, tamano: number, color: string) =>
+      this.add.text(PANEL_CONTENIDO_X, y, contenido, {
+        fontFamily: 'monospace', fontSize: `${tamano}px`, color, lineSpacing: 3,
+      }).setDepth(D + 2);
     // Tres bloques compactos de 3 líneas; los botones van en su zona al
     // final y no tapan a nadie (antes tapaban a Crawly).
-    this.partida.grupo.forEach((p, indice) => {
-      const s = estadisticasDe(p);
-      const falta = experienciaParaNivel(p.nivel + 1) - p.experiencia;
-      const equipo = (Object.keys(RANURAS) as RanuraEquipo[])
-        .map((r) => piezaPorId(p.equipo[r])?.nombre ?? '—').join(' · ');
-      const y = GRUPO_LAYOUT.bloqueY + indice * GRUPO_LAYOUT.bloqueAlto;
-      const linea1 = `${nombreDe(p.id)}  Nv ${p.nivel}  EXP ${p.experiencia} (faltan ${falta})`
-        + `   PV ${p.pv}/${s.pvMax}  PM ${p.pm}/${s.pmMax}  COR ${p.cordura}/${s.corduraMax}`;
-      hijos.push(this.add.text(PANEL_CONTENIDO_X, y,
-        unaLinea(linea1, PANEL_CONTENIDO_ANCHO, 10), {
-          fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
-        }).setDepth(D + 2));
-      hijos.push(this.add.text(PANEL_CONTENIDO_X, y + GRUPO_LAYOUT.bloqueLinea2,
-        `FUE ${s.fuerza}  DEF ${s.defensa}  AGI ${s.agilidad}  INT ${s.inteligencia}  CAR ${s.carisma}`, {
-          fontFamily: 'monospace', fontSize: '10px', color: '#9aa5b5',
-        }).setDepth(D + 2));
-      hijos.push(this.add.text(PANEL_CONTENIDO_X, y + GRUPO_LAYOUT.bloqueLinea3,
-        unaLinea(equipo, PANEL_CONTENIDO_ANCHO, 9), {
-          fontFamily: 'monospace', fontSize: '9px', color: '#c9a86a',
-        }).setDepth(D + 2));
-    });
-
-    const inventario = this.partida.inventario.map((o) => `${o.nombre} ×${o.cantidad}`).join(' · ');
-    const pie = ajustarTexto(
-      `${this.partida.dinero} monedas · ${inventario} · Combates ganados: ${this.partida.combatesGanados}`,
-      PANEL_CONTENIDO_ANCHO, 10, 2,
-    );
-    hijos.push(this.add.text(PANEL_CONTENIDO_X, GRUPO_LAYOUT.pieY, pie, {
-      fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 3,
-    }).setDepth(D + 2));
-    hijos.push(this.add.text(PANEL_CONTENIDO_X, GRUPO_LAYOUT.guardadaY,
-      'Partida guardada automáticamente en este dispositivo.', {
-        fontFamily: 'monospace', fontSize: '9px', color: '#9aa5b5',
-      }).setDepth(D + 2));
-
-    this.itemsMenu = [
-      { texto: 'Cerrar', activo: true, cancela: true, accion: () => this.cerrarMenu() },
-      { texto: 'Agentes', detalle: 'Equipo, técnicas', activo: true, accion: () => this.abrirAgentes() },
-      { texto: 'Archivo', detalle: 'Expedientes', activo: true, accion: () => this.abrirArchivo() },
-      { texto: 'Borrar', detalle: 'Empezar de cero', activo: true, accion: () => this.confirmarBorrar() },
+    const pintar = () => [
+      texto(GRUPO_LAYOUT.tituloY, 'Grupo · Expediente 0', 14, '#c9a86a'),
+      ...this.partida.grupo.flatMap((p, indice) => {
+        const s = estadisticasDe(p);
+        const falta = experienciaParaNivel(p.nivel + 1) - p.experiencia;
+        const equipo = (Object.keys(RANURAS) as RanuraEquipo[])
+          .map((r) => piezaPorId(p.equipo[r])?.nombre ?? '—').join(' · ');
+        const y = GRUPO_LAYOUT.bloqueY + indice * GRUPO_LAYOUT.bloqueAlto;
+        const linea1 = `${nombreDe(p.id)}  Nv ${p.nivel}  EXP ${p.experiencia} (faltan ${falta})`
+          + `   PV ${p.pv}/${s.pvMax}  PM ${p.pm}/${s.pmMax}  COR ${p.cordura}/${s.corduraMax}`;
+        return [
+          texto(y, unaLinea(linea1, PANEL_CONTENIDO_ANCHO, 10), 10, '#e8e3d3'),
+          texto(y + GRUPO_LAYOUT.bloqueLinea2,
+            `FUE ${s.fuerza}  DEF ${s.defensa}  AGI ${s.agilidad}  INT ${s.inteligencia}  CAR ${s.carisma}`, 10, '#9aa5b5'),
+          texto(y + GRUPO_LAYOUT.bloqueLinea3, unaLinea(equipo, PANEL_CONTENIDO_ANCHO, 9), 9, '#c9a86a'),
+        ];
+      }),
+      texto(GRUPO_LAYOUT.pieY, ajustarTexto(
+        `${this.partida.dinero} monedas · ${this.partida.inventario.map((o) => `${o.nombre} ×${o.cantidad}`).join(' · ')}`
+        + ` · Combates ganados: ${this.partida.combatesGanados}`, PANEL_CONTENIDO_ANCHO, 10, 2), 10, '#e8e3d3'),
+      sesion.soloEnSesion
+        ? texto(GRUPO_LAYOUT.guardadaY, 'Solo en esta sesión: el navegador no deja guardar. Al cerrar, se pierde.', 9, '#ffc46b')
+        : texto(GRUPO_LAYOUT.guardadaY, 'Partida guardada automáticamente en este dispositivo.', 9, '#9aa5b5'),
     ];
-    this.cursorMenu = 0;
-    this.celdasMenu = this.itemsMenu.map((item, i) => {
-      const x = PANEL_CONTENIDO_X + i * (GRUPO_LAYOUT.botonAncho + GRUPO_LAYOUT.botonSeparacion);
-      const fondo = this.add.rectangle(
-        x + GRUPO_LAYOUT.botonAncho / 2, GRUPO_LAYOUT.botonesY,
-        GRUPO_LAYOUT.botonAncho, GRUPO_LAYOUT.botonAlto, 0x1a2130, 1,
-      ).setStrokeStyle(1, 0x4a5468).setDepth(D + 2)
-        .setInteractive({ useHandCursor: true });
-      const texto = this.add.text(x + 8, GRUPO_LAYOUT.botonesY - 14, '', {
-        fontFamily: 'monospace', fontSize: '11px', color: '#e8e3d3',
-      }).setDepth(D + 3);
-      const detalle = this.add.text(x + 8, GRUPO_LAYOUT.botonesY + 2, '', {
-        fontFamily: 'monospace', fontSize: '9px', color: '#9aa5b5',
-      }).setDepth(D + 3);
-      let tocada = false;
-      fondo.on('pointerdown', () => { tocada = true; this.cursorMenu = i; this.pintarBotonesGrupo(true); });
-      fondo.on('pointerout', () => { tocada = false; this.pintarBotonesGrupo(); });
-      fondo.on('pointerup', () => { if (tocada) item.accion(); tocada = false; });
-      hijos.push(fondo, texto, detalle);
-      return { fondo, texto, detalle };
-    });
-    this.objetosMenu = hijos;
-    this.soloInterfaz(hijos);
-    this.pintarBotonesGrupo();
-  }
-
-  private pintarBotonesGrupo(presionada = false): void {
-    this.celdasMenu.forEach((celda, i) => {
-      const item = this.itemsMenu[i];
-      if (!item) return;
-      const elegida = i === this.cursorMenu;
-      celda.texto.setText(item.texto);
-      celda.detalle.setText(item.detalle ?? '');
-      celda.texto.setY(item.detalle ? GRUPO_LAYOUT.botonesY - 14 : GRUPO_LAYOUT.botonesY - 6);
-      celda.texto.setColor(elegida ? '#14100c' : '#e8e3d3');
-      celda.detalle.setColor(elegida ? '#3a2f1a' : '#9aa5b5');
-      celda.fondo.setFillStyle(elegida ? (presionada ? 0xffc46b : 0xc9a86a) : 0x1a2130, 1);
-      celda.fondo.setStrokeStyle(elegida ? 2 : 1, elegida ? 0xffc46b : 0x4a5468);
-    });
+    this.menu.montar(pintar, [
+      { texto: 'Cerrar', activo: true, cancela: true, accion: () => this.menu.cerrar() },
+      { texto: 'Agentes', detalle: 'Equipo, magia', activo: true, accion: () => this.abrirAgentes() },
+      { texto: 'Archivo', detalle: 'Expedientes', activo: true, accion: () => this.abrirArchivo() },
+      { texto: 'Partida', detalle: 'Título, borrar', activo: true, accion: () => this.abrirPartida() },
+    ], [0, 1, 2, 3].map((i) => ({
+      x: PANEL_CONTENIDO_X + i * (GRUPO_LAYOUT.botonAncho + GRUPO_LAYOUT.botonSeparacion),
+      y: GRUPO_LAYOUT.botonesY - GRUPO_LAYOUT.botonAlto / 2, ancho: GRUPO_LAYOUT.botonAncho, alto: GRUPO_LAYOUT.botonAlto,
+    })));
+    this.enPantallaGrupo = true;
   }
 
   private abrirAgentes(): void {
-    this.mostrarMenu('Agentes', 'Equipo de cada cual, qué sabe hacer y qué aprenderá.', [
+    this.menu.mostrar('Agentes', 'Equipo de cada cual, qué sabe hacer y qué aprenderá.', [
       ...this.partida.grupo.map((p) => ({
         texto: nombreDe(p.id), detalle: proximaTecnica(p), activo: true, accion: () => this.abrirRanuras(p.id, false),
       })),
@@ -843,7 +644,7 @@ export class EscenaPueblo extends Phaser.Scene {
   }
 
   private abrirTecnicas(personajeId: string): void {
-    this.mostrarMenu(`Técnicas de ${nombreDe(personajeId)}`, 'Se aprenden al subir de nivel y con los expedientes.', [
+    this.menu.mostrar(`Técnicas de ${nombreDe(personajeId)}`, 'Se aprenden al subir de nivel y con los expedientes.', [
       ...fichasTecnicas(this.partida, personajeId)
         .map((f) => ({ ...f, activo: false, info: !f.pendiente, accion: () => {} })),
       { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirRanuras(personajeId, false) },
@@ -852,26 +653,35 @@ export class EscenaPueblo extends Phaser.Scene {
 
   /** Lo aprendido: expedientes, poderes que faltan y reglas conocidas. */
   private abrirArchivo(): void {
-    this.mostrarMenu('Archivo · Expedientes y Protocolos',
+    this.menu.mostrar('Archivo · Expedientes y Protocolos',
       'Contener una anomalía deja su expediente, y con varios se aprende un poder.', [
         ...fichasArchivo(this.partida).map((f) => ({ ...f, activo: false, info: true, accion: () => {} })),
         { texto: 'Volver', activo: true, cancela: true, accion: () => this.abrirEstado() },
       ]);
   }
 
+  private abrirPartida(): void {
+    this.menu.mostrar('Partida', sesion.soloEnSesion
+      ? 'El navegador no deja guardar: lo jugado dura hasta que se cierre la página.'
+      : 'Se guarda sola, cada vez que pasa algo.', [
+      { texto: 'Volver al título', detalle: 'Se sigue luego desde aquí', activo: true, accion: () => { this.scene.start('arranque'); } },
+      { texto: 'Borrar la partida', detalle: 'Empezar de cero', activo: true, accion: () => this.confirmarBorrar() },
+      { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirEstado() },
+    ]);
+  }
+
   private confirmarBorrar(): void {
-    this.mostrarMenu('¿Borrar la partida?', 'Se pierden niveles, equipo, dinero y expedientes. No hay expediente de respaldo.', [
+    this.menu.mostrar('¿Borrar la partida?', TEXTO_BORRAR, [
       {
         texto: 'Sí, empezar de cero', activo: true,
         accion: () => {
-          this.partida = borrarPartida(almacenLocal());
-          this.guardar();
-          this.cerrarMenu();
+          sesion.empezarDeCero();
+          this.menu.cerrar();
           this.scene.restart();
         },
       },
-      { texto: 'No, conservar', activo: true, cancela: true, accion: () => this.abrirEstado() },
-    ]);
+      { texto: 'No, conservar', activo: true, cancela: true, accion: () => this.abrirPartida() },
+    ], { enCancelar: true });
   }
 
   private crearNpc(npc: Npc): void {

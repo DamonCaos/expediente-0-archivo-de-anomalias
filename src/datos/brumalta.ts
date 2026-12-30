@@ -7,7 +7,10 @@
  *  . hierba   , calle/plaza   ; tierra   = andén   E vías   ~ borde del bosque
  * Lo que hay encima (casas, farolas, árboles…), en decorado.ts.
  */
+import type { Casilla } from '../mapa/tipos';
 import { OCUPADAS } from './decorado';
+
+export type { Casilla } from '../mapa/tipos';
 
 export const TAM_TILE = 16;
 
@@ -45,8 +48,6 @@ export const SUELO_SOLIDO = new Set(['E', '~']);
 
 /** Posición inicial del grupo: junto a la estación, al sur del pueblo. */
 export const INICIO = { tileX: 16, tileY: 22 };
-
-export interface Casilla { tileX: number; tileY: number }
 
 /** A menos de estos píxeles se puede hablar, entrar, leer o combatir. */
 export const RADIO_INTERACCION = 30;
