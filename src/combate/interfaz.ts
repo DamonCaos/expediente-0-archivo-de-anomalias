@@ -21,16 +21,26 @@ export const CAJA_ESTADO = { x: 290, ancho: 186 };
 /**
  * Menú en rejilla de 2 columnas con celdas grandes para el dedo.
  * Antes: filas de 13 px de alto a todo el ancho. Ahora: celdas de
- * 136×25 px con separación, que en un móvil apaisado (~800 px CSS de
- * ancho, escala ≈1,66) son unos 226×42 px CSS por opción.
+ * 133×25 px con separación, que en un móvil apaisado (~800 px CSS de
+ * ancho, escala ≈1,66) son unos 220×42 px CSS por opción.
  */
 export const MENU_COLUMNAS = 2;
-export const CELDA_ANCHO = 136;
+export const CELDA_ANCHO = 133;
 export const CELDA_ALTO = 25;
 export const CELDA_SEPARACION_X = 4;
 export const CELDA_SEPARACION_Y = 3;
 export const MENU_X = CAJA_MENU.x + 6;
 export const MENU_Y = PANEL_Y + 22;
+
+/**
+ * Botón para corregir la orden del personaje anterior, a la derecha del
+ * título del menú. El área táctil es mayor que el dibujo: sube sobre el
+ * campo de batalla, donde no hay nada que tocar.
+ */
+export const BOTON_ATRAS = { x: 200, y: PANEL_Y + 3, ancho: 80, alto: 17, tactilY: PANEL_Y - 10, tactilAlto: 31 };
+
+/** Pies del grupo en el campo de batalla: en zigzag para que se lean los nombres. */
+export const POSICIONES_GRUPO = [{ x: 416, y: 52 }, { x: 350, y: 86 }, { x: 416, y: 120 }];
 
 /** Esquina superior izquierda de la celda `indice` del menú. */
 export function posicionCeldaMenu(indice: number): { x: number; y: number } {

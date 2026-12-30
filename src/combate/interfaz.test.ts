@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ANCHO_TEXTO_ESTADO, CELDA_ALTO, CELDA_ANCHO, anchoEstimado, lineasEstado,
+  ANCHO_TEXTO_ESTADO, BOTON_ATRAS, CAJA_MENU, CELDA_ALTO, CELDA_ANCHO, anchoEstimado, lineasEstado,
   menuCabeEnCaja, posicionCeldaMenu, tiempoLecturaMensaje,
 } from './interfaz';
 import { grupoInicial } from './motor';
@@ -19,6 +19,12 @@ describe('interfaz de combate en móvil (playtest 2026-12-30)', () => {
     const c = posicionCeldaMenu(2);
     expect(b.x).toBeGreaterThan(a.x + CELDA_ANCHO);
     expect(c.y).toBeGreaterThan(a.y + CELDA_ALTO);
+  });
+
+  it('el botón de corregir se toca bien y no pisa el menú', () => {
+    expect(BOTON_ATRAS.tactilAlto).toBeGreaterThanOrEqual(CELDA_ALTO);
+    expect(BOTON_ATRAS.tactilY + BOTON_ATRAS.tactilAlto).toBeLessThan(posicionCeldaMenu(0).y);
+    expect(BOTON_ATRAS.x + BOTON_ATRAS.ancho).toBeLessThan(CAJA_MENU.x + CAJA_MENU.ancho);
   });
 
   it('PV, PM y cordura caben en la caja de estado sin cortarse', () => {

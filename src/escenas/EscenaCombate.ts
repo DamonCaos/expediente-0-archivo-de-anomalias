@@ -4,8 +4,8 @@ import {
   ordenEnemiga, vivos, type Combatiente, type EstadoMotor, type Orden,
 } from '../combate/motor';
 import {
-  CAJA_ESTADO, CAJA_MENU, CELDA_ALTO, CELDA_ANCHO, PANEL_ALTO, PANEL_Y,
-  lineasEstado, posicionCeldaMenu, tiempoLecturaMensaje,
+  BOTON_ATRAS, CAJA_ESTADO, CAJA_MENU, CELDA_ALTO, CELDA_ANCHO, PANEL_ALTO, PANEL_Y,
+  POSICIONES_GRUPO,  lineasEstado, posicionCeldaMenu, tiempoLecturaMensaje,
 } from '../combate/interfaz';
 import {
   almacenLocal, aplicarResultadoCombate, cargarPartida, combatientesDesdePartida,
@@ -37,6 +37,10 @@ interface ItemMenu {
   /** Segunda línea pequeña de la celda: coste PM, PV del objetivo, cantidad… */
   detalle?: string;
   activo: boolean;
+  /** Repetiría la última acción del personaje: se marca y el cursor la evita. */
+  repite?: boolean;
+  /** Lo que hace Escape. */
+  cancela?: boolean;
   alElegir: () => void;
 }
 
@@ -67,6 +71,8 @@ export class EscenaCombate extends Phaser.Scene {
   private menuContenedor!: Phaser.GameObjects.Container;
   private items: ItemMenu[] = [];
   private cursor = 0;
+  /** Volver al personaje anterior desde el menú principal, si lo hay. */
+  private atras: (() => void) | null = null;
   private celdasMenu: { fondo: Phaser.GameObjects.Rectangle; texto: Phaser.GameObjects.Text }[] = [];
   private ordenes: Orden[] = [];
   private colaGrupo: string[] = [];
@@ -124,7 +130,7 @@ export class EscenaCombate extends Phaser.Scene {
     await this.mostrarMensajeYEsperar(
       nivelMedioGrupo(this.partida) > 10
         ? 'Las anomalías notan vuestro nivel y se han hecho más duras. Aun así, lleváis ventaja.'
-        : 'Alterna las acciones de cada personaje para cargar la Contención.',
+        : 'Alterna las acciones de cada personaje para cargar la Contención. ⚠ marca la que se repetiría.',
     );
     if (!this.scene.isActive()) return;
     this.empezarEleccion();
@@ -181,9 +187,8 @@ export class EscenaCombate extends Phaser.Scene {
       this.tweens.add({ targets: c, y: posEnemigos[i].y - 4, duration: 1100 + i * 200, yoyo: true, repeat: -1 });
     });
 
-    const posGrupo = [{ x: 396, y: 52 }, { x: 368, y: 86 }, { x: 396, y: 120 }];
     this.estado.grupo.forEach((p, i) => {
-      const c = this.add.container(posGrupo[i].x, posGrupo[i].y);
+      const c = this.add.container(POSICIONES_GRUPO[i].x, POSICIONES_GRUPO[i].y);
       const sombra = this.add.ellipse(0, 20, 30, 8, 0x000000, 0.35);
       const sprite = this.add.sprite(0, 0, p.id).setScale(2.3).setFlipX(true);
       const nombre = this.add.text(0, 30, p.nombre, { ...FUENTE, fontSize: '9px' }).setOrigin(0.5);
@@ -266,6 +271,7 @@ export class EscenaCombate extends Phaser.Scene {
   private mostrarMensaje(texto: string): void {
     this.menuContenedor.removeAll(true);
     this.items = [];
+    this.atras = null;
     this.celdasMenu = [];
     this.cajaMensaje.setVisible(true).setText(texto);
   }
@@ -304,16 +310,21 @@ export class EscenaCombate extends Phaser.Scene {
 
   // ---------- Menús ----------
 
-  private mostrarMenu(titulo: string, items: ItemMenu[]): void {
+  private mostrarMenu(titulo: string, items: ItemMenu[], atras?: { texto: string; accion: () => void }): void {
     this.cajaMensaje.setVisible(false);
     this.indicadorAvance.setVisible(false);
     this.menuContenedor.removeAll(true);
     this.items = items;
-    this.cursor = Math.max(0, items.findIndex((i) => i.activo));
-    const cabecera = this.add.text(CAJA_MENU.x + 10, PANEL_Y + 5, unaLinea(titulo, CAJA_MENU.ancho - 20, 11), {
+    this.atras = atras?.accion ?? null;
+    // El cursor no cae en lo que rompería el Protocolo si hay otra opción.
+    const libre = items.findIndex((i) => i.activo && !i.repite);
+    this.cursor = libre >= 0 ? libre : Math.max(0, items.findIndex((i) => i.activo));
+    const anchoTitulo = (atras ? BOTON_ATRAS.x : CAJA_MENU.x + CAJA_MENU.ancho - 10) - CAJA_MENU.x - 10;
+    const cabecera = this.add.text(CAJA_MENU.x + 10, PANEL_Y + 5, unaLinea(titulo, anchoTitulo, 11), {
       ...FUENTE, fontSize: '11px', color: '#c9a86a',
     });
     this.menuContenedor.add(cabecera);
+    if (atras) this.pintarBotonAtras(atras.texto);
     // Rejilla de 2 columnas con celdas grandes y separadas: el dedo cae
     // en una opción, no entre dos. Al tocar, la celda se ilumina y la
     // elección se confirma al soltar sobre la misma celda.
@@ -344,16 +355,35 @@ export class EscenaCombate extends Phaser.Scene {
     this.pintarCursor();
   }
 
+  /** «← Fluxor»: deshace la orden del personaje anterior. */
+  private pintarBotonAtras(texto: string): void {
+    const B = BOTON_ATRAS;
+    const x = B.x + B.ancho / 2;
+    const fondo = this.add.rectangle(x, B.y + B.alto / 2, B.ancho, B.alto, 0x1a2130, 0.95)
+      .setStrokeStyle(1, 0x4a5468);
+    const rotulo = this.add.text(x, B.y + B.alto / 2, unaLinea(texto, B.ancho - 6, 10), {
+      ...FUENTE, fontSize: '10px',
+    }).setOrigin(0.5);
+    const zona = this.add.zone(x, B.tactilY + B.tactilAlto / 2, B.ancho, B.tactilAlto)
+      .setInteractive({ useHandCursor: true });
+    let tocada = false;
+    zona.on('pointerdown', () => { tocada = true; fondo.setFillStyle(0xffc46b); });
+    zona.on('pointerout', () => { tocada = false; fondo.setFillStyle(0x1a2130, 0.95); });
+    zona.on('pointerup', () => { if (tocada && !this.ocupado) this.atras?.(); });
+    this.menuContenedor.add([fondo, rotulo, zona]);
+  }
+
   private pintarCursor(presionada = false): void {
     this.celdasMenu.forEach((celda, i) => {
       const item = this.items[i];
       const elegida = i === this.cursor && item.activo;
       // Título y detalle recortados a la celda: nada se sale del botón.
+      const titulo = item.repite ? `⚠ ${item.texto}` : item.texto;
       celda.texto.setText(item.detalle
-        ? `${unaLinea(item.texto, CELDA_ANCHO - 10, 10)}\n${unaLinea(item.detalle, CELDA_ANCHO - 10, 10)}`
-        : unaLinea(item.texto, CELDA_ANCHO - 10, 11));
+        ? `${unaLinea(titulo, CELDA_ANCHO - 10, 10)}\n${unaLinea(item.detalle, CELDA_ANCHO - 10, 10)}`
+        : unaLinea(titulo, CELDA_ANCHO - 10, 11));
       celda.texto.setFontSize(item.detalle ? '10px' : '11px');
-      celda.texto.setColor(elegida ? '#14100c' : item.activo ? '#e8e3d3' : '#5a6274');
+      celda.texto.setColor(elegida ? '#14100c' : !item.activo ? '#5a6274' : item.repite ? '#d98a7a' : '#e8e3d3');
       celda.fondo.setFillStyle(
         elegida ? (presionada ? 0xffc46b : 0xc9a86a) : 0x1a2130,
         item.activo ? 0.95 : 0.55,
@@ -387,6 +417,13 @@ export class EscenaCombate extends Phaser.Scene {
       if (this.items.length && !this.ocupado) this.items[this.cursor]?.alElegir();
     };
     for (const n of ['E', 'ENTER', 'SPACE']) kb.on(`keydown-${n}`, porPulsacion(confirmar));
+    const cancelar = () => {
+      if (this.ocupado) return;
+      const volver = this.items.find((i) => i.cancela);
+      if (volver) volver.alElegir();
+      else this.atras?.();
+    };
+    for (const n of ['ESC', 'BACKSPACE']) kb.on(`keydown-${n}`, porPulsacion(cancelar));
   }
 
   // ---------- Flujo de elección ----------
@@ -403,11 +440,17 @@ export class EscenaCombate extends Phaser.Scene {
     if (!actorId) { void this.ejecutarRonda(); return; }
     const actor = buscar(this.estado, actorId)!;
     this.resaltar(actorId);
+    const ultima = this.estado.ultimaClave[actorId];
+    // Si lo último fue una habilidad, magia u objeto, su menú lo recuerda.
+    const ultimaDef = (ACCIONES_POR_PERSONAJE[actorId] ?? []).find((a) => a.clave === ultima);
+    const ultimoObjeto = this.estado.objetos.find((o) => o.id === ultima);
+    const recuerda = (tipo: 'habilidad' | 'magia') =>
+      (ultimaDef?.tipo === tipo ? `⚠ ${ultimaDef.nombre}` : undefined);
     const items: ItemMenu[] = [
-      { texto: 'Atacar', activo: true, alElegir: () => this.elegirObjetivo(actor, { actorId, tipo: 'atacar', clave: 'atacar' }, 'enemigo') },
-      { texto: 'Habilidades', activo: true, alElegir: () => this.submenuAcciones(actor, 'habilidad') },
-      { texto: 'Magias', activo: true, alElegir: () => this.submenuAcciones(actor, 'magia') },
-      { texto: 'Objetos', activo: true, alElegir: () => this.submenuObjetos(actor) },
+      { texto: 'Atacar', activo: true, repite: ultima === 'atacar', alElegir: () => this.elegirObjetivo(actor, { actorId, tipo: 'atacar', clave: 'atacar' }, 'enemigo') },
+      { texto: 'Habilidades', detalle: recuerda('habilidad'), activo: true, alElegir: () => this.submenuAcciones(actor, 'habilidad') },
+      { texto: 'Magias', detalle: recuerda('magia'), activo: true, alElegir: () => this.submenuAcciones(actor, 'magia') },
+      { texto: 'Objetos', detalle: ultimoObjeto && `⚠ ${ultimoObjeto.nombre}`, activo: true, alElegir: () => this.submenuObjetos(actor) },
       { texto: 'Huir', activo: true, alElegir: () => this.registrarOrden({ actorId, tipo: 'huir', clave: 'huir' }) },
     ];
     if (this.estado.contencion >= 100) {
@@ -416,11 +459,15 @@ export class EscenaCombate extends Phaser.Scene {
         alElegir: () => this.registrarOrden({ actorId, tipo: 'contener', clave: 'contener' }),
       });
     }
-    const ultima = this.estado.ultimaClave[actorId];
-    this.mostrarMenu(
-      `${actor.nombre}${ultima ? ` · no repitas: ${ultima}` : ''}`,
-      items,
-    );
+    const anterior = buscar(this.estado, this.ordenes[this.ordenes.length - 1]?.actorId);
+    this.mostrarMenu(`${actor.nombre} · ¿qué hace?`, items, anterior && {
+      texto: `← ${anterior.nombre}`,
+      accion: () => {
+        this.ordenes.pop();
+        this.colaGrupo.unshift(anterior.id, actorId);
+        this.elegirParaSiguiente();
+      },
+    });
   }
 
   private submenuAcciones(actor: Combatiente, tipo: 'habilidad' | 'magia'): void {
@@ -429,22 +476,24 @@ export class EscenaCombate extends Phaser.Scene {
       texto: def.nombre,
       detalle: def.costePm ? `${def.costePm} PM` : undefined,
       activo: actor.pm >= def.costePm,
+      repite: this.estado.ultimaClave[actor.id] === def.clave,
       alElegir: () => this.elegirObjetivo(actor,
         { actorId: actor.id, tipo, clave: def.clave },
         def.objetivo === 'enemigo' ? 'enemigo' : 'aliado'),
     }));
-    items.push({ texto: '← Volver', activo: true, alElegir: () => { this.colaGrupo.unshift(actor.id); this.elegirParaSiguiente(); } });
+    items.push({ texto: '← Volver', activo: true, cancela: true, alElegir: () => { this.colaGrupo.unshift(actor.id); this.elegirParaSiguiente(); } });
     this.mostrarMenu(`${actor.nombre} · ${tipo === 'magia' ? 'Magias' : 'Habilidades'}`, items);
   }
 
   private submenuObjetos(actor: Combatiente): void {
     const items: ItemMenu[] = this.estado.objetos.map((o) => ({
-      texto: o.id === 'tonico-cordura' ? 'Tónico de cordura' : o.nombre,
+      texto: o.nombre,
       detalle: `×${o.cantidad}`,
       activo: o.cantidad > 0,
+      repite: this.estado.ultimaClave[actor.id] === o.id,
       alElegir: () => this.elegirObjetivo(actor, { actorId: actor.id, tipo: 'objeto', clave: o.id }, 'aliado'),
     }));
-    items.push({ texto: '← Volver', activo: true, alElegir: () => { this.colaGrupo.unshift(actor.id); this.elegirParaSiguiente(); } });
+    items.push({ texto: '← Volver', activo: true, cancela: true, alElegir: () => { this.colaGrupo.unshift(actor.id); this.elegirParaSiguiente(); } });
     this.mostrarMenu(`${actor.nombre} · Objetos`, items);
   }
 
@@ -458,7 +507,7 @@ export class EscenaCombate extends Phaser.Scene {
       activo: true,
       alElegir: () => this.registrarOrden({ ...orden, objetivoId: o.id }),
     }));
-    items.push({ texto: '← Volver', activo: true, alElegir: () => { this.colaGrupo.unshift(actor.id); this.elegirParaSiguiente(); } });
+    items.push({ texto: '← Volver', activo: true, cancela: true, alElegir: () => { this.colaGrupo.unshift(actor.id); this.elegirParaSiguiente(); } });
     this.mostrarMenu(`${actor.nombre} · ¿objetivo?`, items);
   }
 
