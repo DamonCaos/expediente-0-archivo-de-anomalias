@@ -16,6 +16,7 @@ const SOLIDO_INTERIOR = new Set([...'#EMABDJSRC']);
 /** Honda con el agua alta. */
 const HONDA = 'w';
 
+/** `entrada` queda a dos casillas de la puerta: una E de más al llegar no devuelve atrás. */
 const interior = (
   id: IdMapa, nombre: string, ambiente: Mapa['ambiente'], entrada: Casilla, filas: string[],
 ): Mapa => ({ id, nombre, filas, solido: SOLIDO_INTERIOR, decorado: [], ocupadas: new Set(), ambiente, entrada });
@@ -34,7 +35,7 @@ export const MAPAS: Record<IdMapa, Mapa> = {
     '#.BB..BB..BB..BB..BB..BB..#',
     '###########################',
   ]),
-  recepcion: interior('recepcion', 'Archivo municipal · Recepción', 'archivo', { tileX: 10, tileY: 12 }, [
+  recepcion: interior('recepcion', 'Archivo municipal · Recepción', 'archivo', { tileX: 10, tileY: 11 }, [
     '#####################',
     '##########D######R###',
     '#EEEAEEE#...#EE.....#',
@@ -50,7 +51,7 @@ export const MAPAS: Record<IdMapa, Mapa> = {
     '#...................#',
     '##########S##########',
   ]),
-  deposito: interior('deposito', 'Archivo municipal · Depósito de legajos', 'archivo', { tileX: 15, tileY: 20 }, [
+  deposito: interior('deposito', 'Archivo municipal · Depósito de legajos', 'archivo', { tileX: 15, tileY: 19 }, [
     '###############################',
     '###############D###############',
     '#EEEEEEEEEEE##...##EEEEEEEEEEE#',
@@ -74,7 +75,7 @@ export const MAPAS: Record<IdMapa, Mapa> = {
     '#.............................#',
     '###############S###############',
   ]),
-  antesala: interior('antesala', 'Archivo municipal · Antesala del reloj', 'archivo', { tileX: 4, tileY: 10 }, [
+  antesala: interior('antesala', 'Archivo municipal · Antesala del reloj', 'archivo', { tileX: 4, tileY: 9 }, [
     '#################',
     '########J########',
     '#EE...........AE#',

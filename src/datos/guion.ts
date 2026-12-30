@@ -22,14 +22,17 @@ export const TREN = {
   puertaSinPicar: ['Entre estaciones no se abre. Al fondo del vagón, el revisor está picando billetes.'],
   billete1: [
     `El revisor pica el billete. Un agujero. Fecha: ${FECHA_BILLETE}.`,
-    'Luego echa a andar hacia la puerta, que está al otro extremo del vagón.',
+    'Luego echa a andar hacia la puerta, al final del vagón.',
   ],
   tunel: 'El tren entra en un túnel. Se apagan las luces.',
   billete2: [
     'Pica el billete. Ahora tiene dos agujeros. Nadie recuerda haber oído el segundo.',
     'Por la ventanilla pasa una farola. Es la misma que antes del túnel.',
   ],
+  /** Entre un billete y otro, si se intenta salir. */
+  puertaRevisor: ['El revisor está delante de la puerta. Quiere ver los billetes. Otra vez.'],
   revisorDespues: ['Ya están picados. Dos veces. ¿No?'],
+  asiento: ['Un asiento vacío. Alguien ha dejado el hueco caliente.'],
   bajar: ['El tren frena sin hacer ruido. En el andén, un cartel: BRUMALTA.'],
 };
 
@@ -57,7 +60,6 @@ export const PUEBLO = {
     FRASE_REVISOR,
     'Perdone… ¿le he dicho ya lo del tren? Es que hoy todo suena a eco.',
   ],
-  yaApuntado: 'Esto ya lo tenéis apuntado. Está en Grupo › Archivo › El caso.',
   puertaCerrada: [
     'ARCHIVO MUNICIPAL. La puerta no tiene pomo: tiene un reloj de fichar, parado.',
     '«Personal, a la hora oficial. No se abre sin dos testimonios que coincidan en la hora.»',
@@ -66,6 +68,10 @@ export const PUEBLO = {
     'Dos testimonios, la misma hora imposible. Ponéis el reloj de fichar en las 6:66.',
     'La ficha sale picada y la puerta cede. Dentro se oye agua.',
   ],
+  testimonio: (cuantos: number, faltan: number) => (faltan > 0
+    ? `Apuntado en Grupo › El caso. Testimonios sobre la hora: ${cuantos}.`
+    : 'Apuntado en Grupo › El caso. Dos coinciden en la hora: la puerta del Archivo es un reloj de fichar.'),
+  otroTestimonio: 'Apuntado en Grupo › El caso.',
   silla: 'Si no hay monedas, hay silla. Junto al fuego, hasta que se os pase el temblor.',
 };
 

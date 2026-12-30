@@ -49,6 +49,21 @@ describe('datos de Brumalta', () => {
     }
   });
 
+  it('las rondas de los vecinos son un bucle en línea recta y por suelo libre', () => {
+    for (const { id, ronda, tileX, tileY } of NPCS) {
+      expect(ronda[0], id).toEqual({ tileX, tileY });
+      ronda.forEach((a, i) => {
+        const b = ronda[(i + 1) % ronda.length];
+        const [dx, dy] = [b.tileX - a.tileX, b.tileY - a.tileY];
+        expect(dx === 0 || dy === 0, id).toBe(true);
+        const pasos = Math.abs(dx + dy);
+        for (let n = 0; n <= pasos; n++) {
+          expect(esSolido(a.tileX + Math.sign(dx) * n, a.tileY + Math.sign(dy) * n), `${id} ${n}`).toBe(false);
+        }
+      });
+    }
+  });
+
   it('fuera del mapa es sólido', () => {
     expect(esSolido(-1, 0)).toBe(true);
     expect(esSolido(0, 999)).toBe(true);

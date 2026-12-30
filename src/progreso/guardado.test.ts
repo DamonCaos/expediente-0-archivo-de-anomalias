@@ -217,7 +217,7 @@ describe('leer una partida', () => {
     expect(en({ posicion: { tileX: 0, tileY: 0 } })).toEqual(['brumalta', 16, 22]);
     expect(en({ posicion: { tileX: 1.5, tileY: Number.NaN } })).toEqual(['brumalta', 16, 22]);
     expect(en({ mapa: 'deposito', posicion: { tileX: 15, tileY: 20 } })[0]).toBe('brumalta');
-    expect(en({ fase: 'archivo', mapa: 'deposito', posicion: { tileX: 15, tileY: 9 } })).toEqual(['deposito', 15, 20]);
+    expect(en({ fase: 'archivo', mapa: 'deposito', posicion: { tileX: 15, tileY: 9 } })).toEqual(['deposito', 15, 19]);
     expect(en({
       fase: 'archivo', mapa: 'deposito', posicion: { tileX: 15, tileY: 9 }, marcas: ['poniente-cerrada', 'levante-abierta'],
     })).toEqual(['deposito', 15, 9]);

@@ -55,3 +55,6 @@ export const PISTAS: Pista[] = [
 export const pistaPorId = (id: string): Pista | undefined => PISTAS.find((p) => p.id === id);
 /** Cuántos testimonios tienen que coincidir para que el Archivo abra. */
 export const TESTIMONIOS_NECESARIOS = 2;
+
+/** El capítulo 1: qué encuentro lo cierra. */
+export const CAPITULO = { jefe: 'relojero' };
