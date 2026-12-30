@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PROFUNDIDAD_PANEL,
-  RESULTADOS_LAYOUT, ajustarTexto, anchoEstimado, fraccionExperiencia,
-  grupoSinSolapes, menuPuebloCabe, partirEnLineas, resumenSubidaStats,
+  RESULTADOS_LAYOUT, ajustarTexto, anchoEstimado, caracteresQueCaben,
+  fraccionExperiencia, grupoSinSolapes, lineasResumenResultados,
+  menuPuebloCabe, partirEnLineas, resultadosSinSolapes, resumenSubidaStats,
   textoCeldaPueblo, unaLinea,
 } from './paneles';
 import { OBJETOS_TIENDA, CATALOGO_EQUIPO } from '../progreso/progreso';
+import { CLAVE_PROTOCOLO, NPCS } from '../datos/brumalta';
 
 describe('paneles del pueblo (playtest con capturas de Javi)', () => {
   it('los paneles van por encima de cualquier sprite del pueblo (depth = y)', () => {
@@ -50,7 +52,29 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
     const finUltimoBloque = GRUPO_LAYOUT.bloqueY + 3 * GRUPO_LAYOUT.bloqueAlto;
     expect(finUltimoBloque).toBeLessThan(inicioBotones);
     expect(GRUPO_LAYOUT.botonesY + GRUPO_LAYOUT.botonAlto / 2)
-      .toBeLessThanOrEqual(PANEL.y + PANEL.alto - 8);
+      .toBeLessThanOrEqual(PANEL.y + PANEL.alto - 6);
+  });
+
+  it('Grupo: la línea de guardado queda entera sobre los botones (captura de Javi)', () => {
+    // Antes guardadaY caía dentro de la zona de botones y quedaba tapada.
+    const inicioBotones = GRUPO_LAYOUT.botonesY - GRUPO_LAYOUT.botonAlto / 2;
+    expect(GRUPO_LAYOUT.guardadaY + 10).toBeLessThanOrEqual(inicioBotones - 8);
+    const finPie = GRUPO_LAYOUT.pieY + 2 * GRUPO_LAYOUT.pieLineaAlto;
+    expect(finPie + 4).toBeLessThanOrEqual(GRUPO_LAYOUT.guardadaY);
+    // La línea de guardado cabe en el ancho de contenido sin recorte.
+    const guardada = 'Partida guardada automáticamente en este dispositivo.';
+    expect(anchoEstimado(guardada, 9)).toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
+    // Cada bloque: sus 3 líneas terminan antes del bloque siguiente.
+    expect(GRUPO_LAYOUT.bloqueLinea3 + 10).toBeLessThanOrEqual(GRUPO_LAYOUT.bloqueAlto);
+  });
+
+  it('el diálogo del pueblo cabe en 2 líneas sin pisar el indicador', () => {
+    // Caja de diálogo: texto a 11 px en 400 px útiles (el ▼ va a la derecha).
+    const maxCaracteres = caracteresQueCaben(400, 11);
+    const lineas = [...NPCS.flatMap((n) => n.dialogo), ...CLAVE_PROTOCOLO.texto];
+    for (const linea of lineas) {
+      expect(partirEnLineas(linea, maxCaracteres).length).toBeLessThanOrEqual(2);
+    }
   });
 
   it('la línea larga de personaje de Grupo cabe en el ancho de contenido', () => {
@@ -77,7 +101,41 @@ describe('pantalla de resultados tras combate', () => {
     const inicioBoton = RESULTADOS_LAYOUT.botonY - RESULTADOS_LAYOUT.botonAlto / 2;
     expect(finFilas).toBeLessThanOrEqual(inicioBoton);
     expect(RESULTADOS_LAYOUT.botonY + RESULTADOS_LAYOUT.botonAlto / 2).toBeLessThanOrEqual(262);
-    expect(RESULTADOS_LAYOUT.barraX + RESULTADOS_LAYOUT.barraAncho).toBeLessThan(456);
+    expect(RESULTADOS_LAYOUT.barraX + RESULTADOS_LAYOUT.barraAncho)
+      .toBeLessThan(RESULTADOS_LAYOUT.subidaX);
+    expect(RESULTADOS_LAYOUT.subidaX + RESULTADOS_LAYOUT.subidaAncho).toBeLessThanOrEqual(456);
+  });
+
+  it('la cabecera de resultados va en líneas separadas, sin texto fantasma (captura de Javi)', () => {
+    // Antes subtítulo y resumen compartían Y: «Expediente cerrado…» se
+    // superponía a «Experiencia +54… Dinero +32…».
+    expect(resultadosSinSolapes()).toBe(true);
+    expect(RESULTADOS_LAYOUT.subtituloY + 11 + 3)
+      .toBeLessThanOrEqual(RESULTADOS_LAYOUT.experienciaY);
+    expect(RESULTADOS_LAYOUT.experienciaY + 12 + 3)
+      .toBeLessThanOrEqual(RESULTADOS_LAYOUT.dineroY);
+    expect(RESULTADOS_LAYOUT.dineroY + 12 + 3)
+      .toBeLessThanOrEqual(RESULTADOS_LAYOUT.botinY);
+    expect(RESULTADOS_LAYOUT.botinY + 11 + 3)
+      .toBeLessThanOrEqual(RESULTADOS_LAYOUT.filaY);
+  });
+
+  it('el resumen de victoria separa experiencia y dinero, y ambas caben', () => {
+    const [experiencia, dinero] = lineasResumenResultados({
+      resultado: 'contenido', experienciaRecibida: 54,
+      dineroRecibido: 32, dineroPerdido: 0, dineroTotal: 124,
+    });
+    expect(experiencia).toBe('Experiencia +54 por personaje');
+    expect(dinero).toBe('Dinero +32 monedas (total 124)');
+    for (const linea of [experiencia, dinero]) {
+      expect(anchoEstimado(linea, 11)).toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
+    }
+    const derrota = lineasResumenResultados({
+      resultado: 'derrota', experienciaRecibida: 0,
+      dineroRecibido: 0, dineroPerdido: 12, dineroTotal: 112,
+    });
+    expect(derrota[0]).toContain('12');
+    expect(derrota[1]).toContain('112');
   });
 
   it('la fracción de experiencia se acota entre 0 y 1', () => {

@@ -333,14 +333,14 @@ export class EscenaPueblo extends Phaser.Scene {
   private crearCajaDialogo(): void {
     // Objetos directos opacos en capa alta: nada del pueblo se pinta encima
     // ni se ve a través (playtest con capturas de Javi, 2026-12-30).
-    const fondo = this.add.rectangle(240, 232, 456, 64, 0x0b0e14, 1)
+    const fondo = this.add.rectangle(240, 230, 456, 68, 0x0b0e14, 1)
       .setStrokeStyle(2, 0xc9a86a).setScrollFactor(0).setDepth(PROFUNDIDAD_PANEL);
-    this.textoNombre = this.add.text(24, 206, '', {
+    this.textoNombre = this.add.text(24, 202, '', {
       fontFamily: 'monospace', fontSize: '11px', color: '#c9a86a',
     }).setScrollFactor(0).setDepth(PROFUNDIDAD_PANEL + 1);
-    this.textoDialogo = this.add.text(24, 222, '', {
-      fontFamily: 'monospace', fontSize: '12px', color: '#e8e3d3',
-      wordWrap: { width: 432 },
+    this.textoDialogo = this.add.text(24, 218, '', {
+      fontFamily: 'monospace', fontSize: '11px', color: '#e8e3d3', lineSpacing: 2,
+      wordWrap: { width: 400 },
     }).setScrollFactor(0).setDepth(PROFUNDIDAD_PANEL + 1);
     const seguir = this.add.text(452, 252, '▼', {
       fontFamily: 'monospace', fontSize: '10px', color: '#9aa5b5',
@@ -600,11 +600,11 @@ export class EscenaPueblo extends Phaser.Scene {
         unaLinea(linea1, PANEL_CONTENIDO_ANCHO, 10), {
           fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
         }).setScrollFactor(0).setDepth(D + 2));
-      hijos.push(this.add.text(PANEL_CONTENIDO_X, y + 14,
+      hijos.push(this.add.text(PANEL_CONTENIDO_X, y + GRUPO_LAYOUT.bloqueLinea2,
         `FUE ${s.fuerza}  DEF ${s.defensa}  AGI ${s.agilidad}  INT ${s.inteligencia}  CAR ${s.carisma}`, {
           fontFamily: 'monospace', fontSize: '10px', color: '#9aa5b5',
         }).setScrollFactor(0).setDepth(D + 2));
-      hijos.push(this.add.text(PANEL_CONTENIDO_X, y + 28,
+      hijos.push(this.add.text(PANEL_CONTENIDO_X, y + GRUPO_LAYOUT.bloqueLinea3,
         unaLinea(equipo, PANEL_CONTENIDO_ANCHO, 9), {
           fontFamily: 'monospace', fontSize: '9px', color: '#c9a86a',
         }).setScrollFactor(0).setDepth(D + 2));
@@ -619,7 +619,7 @@ export class EscenaPueblo extends Phaser.Scene {
     hijos.push(this.add.text(PANEL_CONTENIDO_X, GRUPO_LAYOUT.pieY, pie, {
       fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 3,
     }).setScrollFactor(0).setDepth(D + 2));
-    hijos.push(this.add.text(PANEL_CONTENIDO_X, GRUPO_LAYOUT.pieY + 28,
+    hijos.push(this.add.text(PANEL_CONTENIDO_X, GRUPO_LAYOUT.guardadaY,
       'Partida guardada automáticamente en este dispositivo.', {
         fontFamily: 'monospace', fontSize: '9px', color: '#9aa5b5',
       }).setScrollFactor(0).setDepth(D + 2));

@@ -14,7 +14,7 @@ import {
 } from '../progreso/progreso';
 import {
   PROFUNDIDAD_PANEL, RESULTADOS_LAYOUT, ajustarTexto, fraccionExperiencia,
-  resumenSubidaStats, unaLinea,
+  lineasResumenResultados, resumenSubidaStats, unaLinea,
 } from '../interfaz/paneles';
 
 /**
@@ -550,30 +550,36 @@ export class EscenaCombate extends Phaser.Scene {
     objetos.push(this.add.text(24, L.tituloY, titulo, {
       ...FUENTE, fontSize: '16px', color: victoria ? '#ffc46b' : '#d98a7a',
     }).setDepth(D + 2));
-    objetos.push(this.add.text(24, L.tituloY + 22, unaLinea(subtitulo, 432, 10), {
+    // Cabecera en líneas separadas, una por zona (subtítulo, experiencia,
+    // dinero, botín): antes subtítulo y resumen compartían Y y se
+    // superponían como texto fantasma (captura de Javi, 2026-12-30).
+    objetos.push(this.add.text(24, L.subtituloY, unaLinea(subtitulo, 432, 10), {
       ...FUENTE, fontSize: '10px', color: '#9aa5b5',
     }).setDepth(D + 2));
-
-    const resumen = victoria
-      ? `Experiencia +${aplicado.experienciaRecibida} por personaje   ·   `
-        + `Dinero +${aplicado.dineroRecibido} monedas (total ${this.partida.dinero})`
-      : this.estado.resultado === 'derrota'
-        ? `La posadera cobra ${aplicado.dineroPerdido} monedas. Quedan ${this.partida.dinero}.`
-        : 'Huir también es una decisión.';
-    objetos.push(this.add.text(24, L.resumenY, unaLinea(resumen, 432, 11), {
+    const [lineaExperiencia, lineaDinero] = lineasResumenResultados({
+      resultado: this.estado.resultado,
+      experienciaRecibida: aplicado.experienciaRecibida,
+      dineroRecibido: aplicado.dineroRecibido,
+      dineroPerdido: aplicado.dineroPerdido,
+      dineroTotal: this.partida.dinero,
+    });
+    objetos.push(this.add.text(24, L.experienciaY, lineaExperiencia, {
+      ...FUENTE, fontSize: '11px', color: '#e8e3d3',
+    }).setDepth(D + 2));
+    objetos.push(this.add.text(24, L.dineroY, lineaDinero, {
       ...FUENTE, fontSize: '11px', color: '#e8e3d3',
     }).setDepth(D + 2));
     if (aplicado.botin.length) {
-      objetos.push(this.add.text(24, L.resumenY + 16,
-        ajustarTexto(`Botín: ${aplicado.botin.join(' · ')}`, 432, 10, 2), {
-          ...FUENTE, fontSize: '10px', color: '#c9a86a', lineSpacing: 3,
+      objetos.push(this.add.text(24, L.botinY,
+        unaLinea(`Botín: ${aplicado.botin.join(' · ')}`, 432, 10), {
+          ...FUENTE, fontSize: '10px', color: '#c9a86a',
         }).setDepth(D + 2));
     }
 
     aplicado.detalleGrupo.forEach((detalle, i) => {
       const y = L.filaY + i * L.filaAlto;
       const subio = detalle.nivelDespues > detalle.nivelAntes;
-      objetos.push(this.add.sprite(40, y + 14, detalle.id).setScale(1.6).setDepth(D + 2));
+      objetos.push(this.add.sprite(40, y + 13, detalle.id).setScale(1.6).setDepth(D + 2));
       const nivelTexto = subio
         ? `${detalle.nombre}  Nv ${detalle.nivelAntes} → ${detalle.nivelDespues}  ¡SUBE DE NIVEL!`
         : `${detalle.nombre}  Nv ${detalle.nivelDespues}`;
@@ -584,7 +590,7 @@ export class EscenaCombate extends Phaser.Scene {
         ? 'Cayó en combate: sin experiencia esta vez.'
         : `EXP ${detalle.experienciaDespues}  (+${detalle.experienciaGanada})`
           + `  ·  faltan ${experienciaParaNivel(detalle.nivelDespues + 1) - detalle.experienciaDespues}`;
-      objetos.push(this.add.text(64, y + 15, unaLinea(expTexto, 392, 10), {
+      objetos.push(this.add.text(64, y + L.filaExp, unaLinea(expTexto, 392, 10), {
         ...FUENTE, fontSize: '10px', color: '#9aa5b5',
       }).setDepth(D + 2));
       // Barra de experiencia hacia el siguiente nivel, animada de antes a después.
@@ -598,10 +604,10 @@ export class EscenaCombate extends Phaser.Scene {
         experienciaParaNivel(detalle.nivelDespues),
         experienciaParaNivel(detalle.nivelDespues + 1),
       );
-      objetos.push(this.add.rectangle(L.barraX, y + 32, L.barraAncho, L.barraAlto, 0x232838)
+      objetos.push(this.add.rectangle(L.barraX, y + L.filaBarra, L.barraAncho, L.barraAlto, 0x232838)
         .setOrigin(0, 0.5).setStrokeStyle(1, 0x4a5468).setDepth(D + 2));
       const barra = this.add.rectangle(
-        L.barraX + 1, y + 32, Math.max(0, (L.barraAncho - 2) * fraccionAntes), L.barraAlto - 2,
+        L.barraX + 1, y + L.filaBarra, Math.max(0, (L.barraAncho - 2) * fraccionAntes), L.barraAlto - 2,
         subio ? 0xffc46b : 0xc9a86a,
       ).setOrigin(0, 0.5).setDepth(D + 3);
       objetos.push(barra);
@@ -612,8 +618,8 @@ export class EscenaCombate extends Phaser.Scene {
       });
       const subida = resumenSubidaStats(detalle.statsAntes, detalle.statsDespues);
       if (subida) {
-        objetos.push(this.add.text(L.barraX + L.barraAncho + 10, y + 27,
-          ajustarTexto(subida, 456 - (L.barraX + L.barraAncho + 10), 9, 2), {
+        objetos.push(this.add.text(L.subidaX, y + L.filaSubida,
+          ajustarTexto(subida, L.subidaAncho, 9, 2), {
             ...FUENTE, fontSize: '9px', color: '#8ad98a', lineSpacing: 2,
           }).setDepth(D + 2));
       }

@@ -141,41 +141,119 @@ export function textoCeldaPueblo(titulo: string, detalle?: string): { titulo: st
 
 /**
  * Layout de la pantalla de Grupo: tres bloques compactos, pie con
- * dinero/inventario y botones en su propia zona al final. Antes el texto
- * ocupaba hasta ~257 px y los botones (centro 238) tapaban a Crawly.
+ * dinero/inventario, línea de guardado y botones en su propia zona al
+ * final, con márgenes entre zonas. Playtest 2026-12-30 (segunda captura
+ * de Javi): la línea «Partida guardada automáticamente…» quedaba bajo
+ * los botones Cerrar/Borrar. Ahora cada zona termina antes de que
+ * empiece la siguiente y todo se lee completo sin scroll: bloques
+ * 40..160, pie 164..188, guardado 193..203, botones 220..256.
  */
 export const GRUPO_LAYOUT = {
-  tituloY: PANEL.y + 10,
-  bloqueY: PANEL.y + 34,
-  bloqueAlto: 44,
-  pieY: PANEL.y + 34 + 3 * 44 + 6, // tras los tres bloques
-  botonesY: PANEL.y + PANEL.alto - 30, // centro de los botones
-  botonAlto: 38,
+  tituloY: PANEL.y + 8,
+  bloqueY: PANEL.y + 32,
+  bloqueAlto: 40,
+  bloqueLinea2: 13,
+  bloqueLinea3: 25,
+  pieY: PANEL.y + 32 + 3 * 40 + 4,
+  pieLineaAlto: 12,
+  guardadaY: PANEL.y + 32 + 3 * 40 + 33,
+  botonesY: PANEL.y + PANEL.alto - 24, // centro de los botones
+  botonAlto: 36,
   botonAncho: 212,
 };
 
 /** ¿El contenido de Grupo termina antes de que empiecen los botones? */
 export function grupoSinSolapes(lineasPie: number): boolean {
   const finBloques = GRUPO_LAYOUT.bloqueY + 3 * GRUPO_LAYOUT.bloqueAlto;
-  const finPie = GRUPO_LAYOUT.pieY + lineasPie * 13;
+  const finPie = GRUPO_LAYOUT.pieY + lineasPie * GRUPO_LAYOUT.pieLineaAlto;
+  const finGuardada = GRUPO_LAYOUT.guardadaY + 10;
   const inicioBotones = GRUPO_LAYOUT.botonesY - GRUPO_LAYOUT.botonAlto / 2;
-  return finBloques <= GRUPO_LAYOUT.pieY && finPie <= inicioBotones - 4;
+  const finBotones = GRUPO_LAYOUT.botonesY + GRUPO_LAYOUT.botonAlto / 2;
+  return (
+    finBloques + 4 <= GRUPO_LAYOUT.pieY &&
+    finPie + 4 <= GRUPO_LAYOUT.guardadaY &&
+    finGuardada + 8 <= inicioBotones &&
+    finBotones <= PANEL.y + PANEL.alto - 6
+  );
 }
 
 // ---------- Pantalla de resultados tras combate ----------
 
+/**
+ * Cabecera de resultados en líneas separadas, una por zona. Playtest
+ * 2026-12-30 (primera captura de Javi): el subtítulo («Expediente
+ * cerrado con sello y firma.») y el resumen («Experiencia +54… Dinero
+ * +32…») compartían la misma Y y se superponían como texto fantasma.
+ * Ahora: título 12, subtítulo 34, experiencia 50, dinero 65, botín 80,
+ * filas desde 96 y botón 226..258. Sin textos duplicados detrás.
+ */
 export const RESULTADOS_LAYOUT = {
-  tituloY: 14,
-  resumenY: 38,
-  filaY: 84,
-  filaAlto: 46,
+  tituloY: 12,
+  subtituloY: 34,
+  experienciaY: 50,
+  dineroY: 65,
+  botinY: 80,
+  filaY: 96,
+  filaAlto: 42,
+  filaExp: 13,
+  filaBarra: 29,
+  filaSubida: 21,
   botonY: 242,
   botonAncho: 220,
-  botonAlto: 38,
+  botonAlto: 32,
   barraX: 150,
-  barraAncho: 190,
+  barraAncho: 140,
   barraAlto: 8,
+  subidaX: 300,
+  subidaAncho: 156,
 };
+
+/** ¿Las zonas de resultados se suceden sin solaparse ni salir del panel? */
+export function resultadosSinSolapes(): boolean {
+  const L = RESULTADOS_LAYOUT;
+  const zonas: [number, number][] = [
+    [L.tituloY, L.tituloY + 18],
+    [L.subtituloY, L.subtituloY + 11],
+    [L.experienciaY, L.experienciaY + 12],
+    [L.dineroY, L.dineroY + 12],
+    [L.botinY, L.botinY + 11],
+    [L.filaY, L.filaY + 3 * L.filaAlto],
+    [L.botonY - L.botonAlto / 2, L.botonY + L.botonAlto / 2],
+  ];
+  return zonas.every(([inicio, fin], i) =>
+    inicio >= PANEL.y + 4 && fin <= PANEL.y + PANEL.alto - 4 &&
+    (i === 0 || zonas[i - 1][1] + 3 <= inicio));
+}
+
+export interface ResumenResultados {
+  resultado: 'eliminado' | 'contenido' | 'huida' | 'derrota' | 'en-curso';
+  experienciaRecibida: number;
+  dineroRecibido: number;
+  dineroPerdido: number;
+  dineroTotal: number;
+}
+
+/**
+ * Las dos líneas del resumen de resultados, separadas: experiencia en
+ * una y dinero en otra (antes iban en una sola línea superpuesta al
+ * subtítulo). Cada una cabe en el ancho del panel a 11 px.
+ */
+export function lineasResumenResultados(r: ResumenResultados): [string, string] {
+  const ancho = PANEL_CONTENIDO_ANCHO;
+  if (r.resultado === 'eliminado' || r.resultado === 'contenido') {
+    return [
+      unaLinea(`Experiencia +${r.experienciaRecibida} por personaje`, ancho, 11),
+      unaLinea(`Dinero +${r.dineroRecibido} monedas (total ${r.dineroTotal})`, ancho, 11),
+    ];
+  }
+  if (r.resultado === 'derrota') {
+    return [
+      unaLinea(`La posadera cobra ${r.dineroPerdido} monedas.`, ancho, 11),
+      unaLinea(`Quedan ${r.dineroTotal} monedas.`, ancho, 11),
+    ];
+  }
+  return ['Huir también es una decisión.', 'Sin experiencia ni dinero esta vez.'];
+}
 
 /** Fracción de progreso de experiencia dentro del nivel actual (0..1). */
 export function fraccionExperiencia(
