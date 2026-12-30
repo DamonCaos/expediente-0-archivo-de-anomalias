@@ -9,6 +9,7 @@ import {
   esSolido,
   type Npc,
 } from '../datos/brumalta';
+import { porPulsacion } from '../entrada/teclado';
 import { Estela, SEPARACION_FILA, colaInicial } from '../mapa/estela';
 import {
   CATALOGO_EQUIPO, OBJETOS_TIENDA, PRECIO_POSADA, almacenLocal, borrarPartida,
@@ -48,6 +49,8 @@ interface ItemMenuPueblo {
   texto: string;
   detalle?: string;
   activo: boolean;
+  /** Lo que hace Escape: volver, salir o cerrar. */
+  cancela?: boolean;
   accion: () => void;
 }
 
@@ -278,14 +281,18 @@ export class EscenaPueblo extends Phaser.Scene {
       arr: kb.addKey('UP'), aba: kb.addKey('DOWN'),
       a: kb.addKey('A'), d: kb.addKey('D'), w: kb.addKey('W'), s: kb.addKey('S'),
     };
-    kb.on('keydown-G', () => { if (!this.dialogo && !this.menuAbierto) this.abrirEstado(); });
-    kb.on('keydown-LEFT', () => this.moverMenu(-1));
-    kb.on('keydown-RIGHT', () => this.moverMenu(1));
-    kb.on('keydown-UP', () => this.moverMenu(-2));
-    kb.on('keydown-DOWN', () => this.moverMenu(2));
-    kb.on('keydown-E', () => this.accion());
-    kb.on('keydown-SPACE', () => this.accion());
-    kb.on('keydown-ENTER', () => this.accion());
+    kb.on('keydown-G', porPulsacion(() => {
+      if (this.enPantallaGrupo) this.cerrarMenu();
+      else if (!this.dialogo && !this.menuAbierto) this.abrirEstado();
+    }));
+    const mover: [string[], number][] = [
+      [['LEFT', 'A'], -1], [['RIGHT', 'D'], 1], [['UP', 'W'], -2], [['DOWN', 'S'], 2],
+    ];
+    for (const [nombres, delta] of mover) {
+      for (const n of nombres) kb.on(`keydown-${n}`, porPulsacion(() => this.moverMenu(delta)));
+    }
+    for (const n of ['E', 'SPACE', 'ENTER']) kb.on(`keydown-${n}`, porPulsacion(() => this.accion()));
+    for (const n of ['ESC', 'BACKSPACE']) kb.on(`keydown-${n}`, porPulsacion(() => this.cancelarMenu()));
 
     // Joystick virtual (izquierda) + botón de acción (derecha), táctil.
     const base = this.add.circle(52, 218, 30, 0x0b0e14, 0.45)
@@ -297,15 +304,18 @@ export class EscenaPueblo extends Phaser.Scene {
       .setInteractive({ useHandCursor: true });
     this.add.text(428, 218, 'E', { fontFamily: 'monospace', fontSize: '16px', color: '#0b0e14' })
       .setOrigin(0.5).setScrollFactor(0).setDepth(21);
-    boton.on('pointerdown', () => this.accion());
 
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.x < 150 && p.y > 150 && !this.dialogo && !this.menuAbierto) {
+    // Todos los toques pasan por aquí, también los del botón E: con el
+    // diálogo abierto avanza cualquier toque (antes el lado derecho, el
+    // del ▼, no respondía) y nunca cuenta dos veces.
+    this.input.on('pointerdown', (p: Phaser.Input.Pointer, encima: Phaser.GameObjects.GameObject[]) => {
+      if (this.menuAbierto) return;
+      if (this.dialogo || encima.includes(boton)) {
+        this.accion();
+      } else if (p.x < 150 && p.y > 150) {
         this.joy = { activo: true, dx: 0, dy: 0, id: p.id };
         base.setPosition(p.x, p.y);
         pomo.setPosition(p.x, p.y);
-      } else if (this.dialogo && p.x < 380) {
-        this.accion();
       }
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
@@ -478,6 +488,10 @@ export class EscenaPueblo extends Phaser.Scene {
     else this.pintarMenu();
   }
 
+  private cancelarMenu(): void {
+    if (this.menuAbierto) this.itemsMenu.find((i) => i.cancela)?.accion();
+  }
+
   private cerrarMenu(): void {
     for (const objeto of this.objetosMenu) objeto.destroy();
     this.objetosMenu = [];
@@ -496,7 +510,7 @@ export class EscenaPueblo extends Phaser.Scene {
         activo: true,
         accion: () => this.tiendaEquipo(p.id),
       })),
-      { texto: 'Salir', activo: true, accion: () => this.cerrarMenu() },
+      { texto: 'Salir', activo: true, cancela: true, accion: () => this.cerrarMenu() },
     ];
     this.mostrarMenu(`Tienda de Brumalta · ${this.partida.dinero} monedas`, mensaje, items);
   }
@@ -516,7 +530,7 @@ export class EscenaPueblo extends Phaser.Scene {
         },
       };
     });
-    items.push({ texto: '← Volver', activo: true, accion: () => this.abrirTienda() });
+    items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirTienda() });
     this.mostrarMenu(`Objetos · ${this.partida.dinero} monedas`, mensaje || 'Consumibles para el archivo inundado.', items);
   }
 
@@ -539,7 +553,7 @@ export class EscenaPueblo extends Phaser.Scene {
         },
       };
     });
-    items.push({ texto: '← Volver', activo: true, accion: () => this.abrirTienda() });
+    items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirTienda() });
     this.mostrarMenu(`Equipo de ${nombre} · ${this.partida.dinero} monedas`,
       mensaje || 'Se equipa al comprar. Una mejora por ranura, de momento.', items);
   }
@@ -561,7 +575,7 @@ export class EscenaPueblo extends Phaser.Scene {
           this.abrirPosada(r.mensaje);
         },
       },
-      { texto: 'Salir', activo: true, accion: () => this.cerrarMenu() },
+      { texto: 'Salir', activo: true, cancela: true, accion: () => this.cerrarMenu() },
     ]);
   }
 
@@ -626,7 +640,7 @@ export class EscenaPueblo extends Phaser.Scene {
       }).setScrollFactor(0).setDepth(D + 2));
 
     this.itemsMenu = [
-      { texto: 'Cerrar', activo: true, accion: () => this.cerrarMenu() },
+      { texto: 'Cerrar', activo: true, cancela: true, accion: () => this.cerrarMenu() },
       { texto: 'Borrar partida', detalle: 'Empezar de cero', activo: true, accion: () => this.confirmarBorrar() },
     ];
     this.cursorMenu = 0;
@@ -680,7 +694,7 @@ export class EscenaPueblo extends Phaser.Scene {
           this.scene.restart();
         },
       },
-      { texto: 'No, conservar', activo: true, accion: () => this.abrirEstado() },
+      { texto: 'No, conservar', activo: true, cancela: true, accion: () => this.abrirEstado() },
     ]);
   }
 

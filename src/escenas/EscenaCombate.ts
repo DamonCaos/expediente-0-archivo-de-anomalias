@@ -16,6 +16,7 @@ import {
   PROFUNDIDAD_PANEL, RESULTADOS_LAYOUT, ajustarTexto, fraccionExperiencia,
   lineasResumenResultados, resumenSubidaStats, unaLinea,
 } from '../interfaz/paneles';
+import { porPulsacion } from '../entrada/teclado';
 
 /**
  * Adelanto del hito 4: primer combate jugable de prueba.
@@ -358,23 +359,19 @@ export class EscenaCombate extends Phaser.Scene {
     };
     // Rejilla de 2 columnas: izquierda/derecha cambia de columna,
     // arriba/abajo de fila.
-    kb.on('keydown-LEFT', () => mover(-1));
-    kb.on('keydown-A', () => mover(-1));
-    kb.on('keydown-RIGHT', () => mover(1));
-    kb.on('keydown-D', () => mover(1));
-    kb.on('keydown-UP', () => mover(-2));
-    kb.on('keydown-W', () => mover(-2));
-    kb.on('keydown-DOWN', () => mover(2));
-    kb.on('keydown-S', () => mover(2));
+    const flechas: [string[], number][] = [
+      [['LEFT', 'A'], -1], [['RIGHT', 'D'], 1], [['UP', 'W'], -2], [['DOWN', 'S'], 2],
+    ];
+    for (const [nombres, delta] of flechas) {
+      for (const n of nombres) kb.on(`keydown-${n}`, porPulsacion(() => mover(delta)));
+    }
     const confirmar = () => {
       if (this.avanceResultados) { this.avanceResultados(); return; }
       if (this.avanceMensaje) { this.avanceMensaje(); return; }
       if (this.terminado) { this.volverAlPueblo(); return; }
       if (this.items.length && !this.ocupado) this.items[this.cursor]?.alElegir();
     };
-    kb.on('keydown-E', confirmar);
-    kb.on('keydown-ENTER', confirmar);
-    kb.on('keydown-SPACE', confirmar);
+    for (const n of ['E', 'ENTER', 'SPACE']) kb.on(`keydown-${n}`, porPulsacion(confirmar));
   }
 
   // ---------- Flujo de elección ----------
