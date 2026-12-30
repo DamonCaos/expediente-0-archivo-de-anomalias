@@ -14,6 +14,18 @@ export interface Estadisticas {
   carisma: number;
 }
 
+/** De qué está hecho un golpe. Qué teme cada anomalía, en su ficha. */
+export type Elemento = 'plomo' | 'lacre' | 'fuego' | 'tinta' | 'umbra';
+
+/**
+ * Estados alterados, por turnos de quien los sufre:
+ * - veneno: pierde vida al acabar su turno, sin llegar a caer.
+ * - ceguera: la mitad de sus golpes físicos fallan.
+ * - mudez: ni magias ni, si es una anomalía, lo suyo: solo ataca.
+ * - tramite: pierde el turno. A cada cual, una vez por combate.
+ */
+export type Estado = 'veneno' | 'ceguera' | 'mudez' | 'tramite';
+
 /** Quien pelea: un personaje del grupo o una anomalía concreta. */
 export interface Combatiente extends Estadisticas {
   /** Único dentro del combate: con dos archiveros, 'archivero' y 'archivero-2'. */
@@ -31,6 +43,12 @@ export interface Combatiente extends Estadisticas {
   sellada: boolean;
   /** Hasta su próximo turno recibe la mitad de daño. */
   defendiendo: boolean;
+  /** Turnos que le quedan de cada estado. */
+  estados: Partial<Record<Estado, number>>;
+  /** Ya perdió un turno en trámite: no vuelve a picar. */
+  tramitado: boolean;
+  /** Por cuánto se multiplica lo que recibe de cada elemento; sin él, 1. */
+  afinidad: Partial<Record<Elemento, number>>;
   /** Claves de las habilidades y magias que sabe usar. */
   acciones: string[];
   /** Lo que da al vencerla (solo anomalías). */
@@ -47,9 +65,9 @@ export interface Combatiente extends Estadisticas {
  */
 export type Efecto =
   /** Fuerza × potencia − defensa. Con `sinMatar`, deja como poco 1 PV. */
-  | { tipo: 'dano-fisico'; potencia: number; sinMatar?: true }
+  | { tipo: 'dano-fisico'; potencia: number; elemento?: Elemento; sinMatar?: true }
   /** Inteligencia × potencia − media defensa. */
-  | { tipo: 'dano-magico'; potencia: number }
+  | { tipo: 'dano-magico'; potencia: number; elemento?: Elemento }
   | { tipo: 'curar-pv'; base: number; porInteligencia?: number }
   /** También cura la locura. */
   | { tipo: 'curar-cordura'; base: number }
@@ -57,7 +75,9 @@ export type Efecto =
   | { tipo: 'quitar-cordura'; base: number; azar: number; texto: string }
   | { tipo: 'bajar-defensa'; cantidad: number }
   | { tipo: 'defenderse' }
-  /** Enseña la ficha de la anomalía y descubre el Protocolo. */
+  | { tipo: 'poner-estado'; estado: Estado; turnos: number }
+  | { tipo: 'quitar-estados' }
+  /** Enseña la ficha de la anomalía, qué teme y el Protocolo. */
   | { tipo: 'leer-expediente' };
 
 /** A quién va: uno a elegir, un bando entero o quien la usa. */
@@ -122,6 +142,8 @@ export interface Especie {
   base: Estadisticas;
   experiencia: number;
   dinero: number;
+  /** Elementos que teme (más de 1) o resiste (menos de 1). */
+  afinidad: Partial<Record<Elemento, number>>;
   /** Clave de su dibujo en src/arte/anomalias.ts. */
   dibujo: string;
   /** Con qué probabilidad usa cada acción; el resto de las veces, ataca. */
@@ -181,6 +203,8 @@ export interface EstadoMotor {
   protocolo: Protocolo;
   /** Mientras no se conozca, ni el menú avisa ni se dice su nombre. */
   protocoloConocido: boolean;
+  /** Elementos ya probados o leídos de cada especie: solo de esos se avisa. */
+  probados: Record<string, Elemento[]>;
   /** 0-100. Al llegar a 100 se puede sellar a una anomalía debilitada. */
   contencion: number;
   rupturas: number;

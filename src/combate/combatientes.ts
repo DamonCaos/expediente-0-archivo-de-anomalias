@@ -19,6 +19,9 @@ function combatiente(
     locura: false,
     sellada: false,
     defendiendo: false,
+    estados: {},
+    tramitado: false,
+    afinidad: {},
     experiencia: 0,
     dinero: 0,
     ...resto,
@@ -56,6 +59,7 @@ export function crearAnomalias(especies: string[]): Combatiente[] {
         esAnomalia: true,
         experiencia: especie.experiencia,
         dinero: especie.dinero,
+        afinidad: { ...especie.afinidad },
       },
     );
   });

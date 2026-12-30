@@ -3,13 +3,13 @@
  * usa el juego.
  *
  * - `a-lo-bruto`: el mejor golpe de cada cual, siempre, y curar cuando
- *   alguien está mal. No mira la regla.
+ *   alguien está mal. No mira la regla, los elementos ni los estados.
  * - `eliminar`: igual, pero sin romper nunca la regla si puede evitarlo.
  * - `contener`: además no remata; baja la vida justo hasta poder sellar.
  */
 import { ACCIONES } from '../datos/acciones';
 import { objetoPorId } from '../datos/objetos';
-import { debilitada, ejecutarOrden, ordenDeRonda, ordenEnemiga, rompeProtocolo, sellables, vivos } from './motor';
+import { afinidadConocida, debilitada, ejecutarOrden, ordenDeRonda, ordenEnemiga, rompeProtocolo, sellables, vivos } from './motor';
 import type { Combatiente, Efecto, EstadoMotor, Orden } from './tipos';
 
 export type Estilo = 'a-lo-bruto' | 'eliminar' | 'contener';
@@ -30,6 +30,15 @@ const cura = (actor: Combatiente, objetivo: Combatiente, efectos: Efecto[]): num
   return s;
 }, 0);
 
+/** Lo que valen los estados que pone o quita. */
+const estados = (actor: Combatiente, o: Combatiente, efectos: Efecto[], estilo: Estilo): number => efectos.reduce((s, e) => {
+  if (e.tipo === 'quitar-estados') return s + (Object.keys(o.estados).length ? 12 : 0);
+  if (e.tipo !== 'poner-estado' || o.estados[e.estado] || o.esAnomalia === actor.esAnomalia) return s;
+  if (e.estado === 'veneno') return s + (debilitada(o) ? 0 : o.pvMax * (estilo === 'contener' ? 0.22 : 0.15));
+  if (e.estado === 'tramite') return s + (o.tramitado ? 0 : 16);
+  return s + (e.estado === 'ceguera' ? 8 : 9);
+}, 0);
+
 /** Lo que vale una orden para ese estilo de juego; más es mejor. */
 function valor(estado: EstadoMotor, actor: Combatiente, orden: Orden, estilo: Estilo): number {
   const accion = ACCIONES[orden.clave];
@@ -47,6 +56,12 @@ function valor(estado: EstadoMotor, actor: Combatiente, orden: Orden, estilo: Es
         else v += d;
       } else v += Math.min(d, o.pv) + (d >= o.pv ? 12 : 0) - o.pv * 0.02;
     } else v += cura(actor, o, efectos) * 1.4;
+  }
+  if (estilo !== 'a-lo-bruto') {
+    for (const o of objetivos) v *= v > 0 && o.esAnomalia ? afinidadConocida(estado, orden.clave, o) ?? 1 : 1;
+    v += objetivos.reduce((s, o) => s + estados(actor, o, efectos, estilo), 0);
+    // A ciegas, la mitad de los golpes se pierden.
+    if (actor.estados.ceguera && efectos.some((e) => e.tipo === 'dano-fisico')) v *= 0.5;
   }
   if (accion?.clave === 'defender' && estilo !== 'a-lo-bruto') v += 6;
   if (accion?.clave === 'inspeccionar' && estilo === 'contener') v += 8;
@@ -80,7 +95,7 @@ export function decidir(real: EstadoMotor, previas: Orden[], actor: Combatiente,
   const claves = ['atacar', ...(estilo === 'a-lo-bruto' ? [] : ['defender']), ...actor.acciones];
   for (const clave of claves) {
     const a = ACCIONES[clave];
-    if (a.costePm > actor.pm) continue;
+    if (a.costePm > actor.pm || (a.tipo === 'magia' && actor.estados.mudez)) continue;
     const base = { actorId: actor.id, tipo: a.tipo, clave } as Orden;
     if (a.objetivo === 'enemigo') ordenes.push(...vivos(estado.enemigos).map((e) => ({ ...base, objetivoId: e.id })));
     else if (a.objetivo === 'aliado') ordenes.push(...vivos(estado.grupo).map((e) => ({ ...base, objetivoId: e.id })));

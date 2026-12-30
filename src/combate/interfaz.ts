@@ -8,6 +8,8 @@
  */
 import { caracteresQueCaben, partirEnLineas } from '../interfaz/paneles';
 import { ALTO_LIENZO, ANCHO_LIENZO, type Vista } from '../interfaz/vista';
+import { ESTADOS, LISTA_ESTADOS } from '../datos/estados';
+import { debilitada } from './motor';
 import type { Combatiente } from './tipos';
 
 /** Más no caben en el campo ni en el menú de objetivos (6 celdas con «Volver»). */
@@ -136,6 +138,23 @@ export function lineasEstado(p: Combatiente): [string, string] {
   const linea1 = `${p.nombre}  PV ${p.pv}/${p.pvMax}${p.locura ? ' ¡LOCURA!' : ''}`;
   const linea2 = `PM ${p.pm}/${p.pmMax}  COR ${p.cordura}/${p.corduraMax}`;
   return [linea1, linea2];
+}
+
+/** Etiquetas de los estados de alguien, para pintarlas a su lado. */
+export const etiquetasEstado = (c: Combatiente): { sigla: string; color: number }[] =>
+  LISTA_ESTADOS.filter((e) => c.estados[e]).map((e) => ESTADOS[e]);
+
+/**
+ * Lo que se lee de una anomalía al elegir objetivo: vida, por cuánto se
+ * multiplicaría el golpe si ya se sabe, y si está para sellar. Cabe en
+ * 22 letras; si no hay sitio para todo, «agotada» se cae, que ya lo dice
+ * su barra dorada.
+ */
+export function detalleAnomalia(c: Combatiente, afinidad?: number): string {
+  const partes = [`PV ${c.pv}/${c.pvMax}`];
+  if (afinidad !== undefined && afinidad !== 1) partes.push(`×${String(afinidad).replace('.', ',')}`);
+  const entero = [...partes, 'agotada'].join(' · ');
+  return debilitada(c) && entero.length <= 22 ? entero : partes.join(' · ');
 }
 
 /** Ancho útil de texto en la caja de estado, en píxeles del lienzo. */

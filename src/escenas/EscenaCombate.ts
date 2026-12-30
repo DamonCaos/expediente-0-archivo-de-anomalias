@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { crearAnomalias } from '../combate/combatientes';
 import {
-  UMBRAL_SELLADO, avisaRuptura, buscar, crearCombate, debilitada, ejecutarOrden, enPie, ordenDeRonda,
+  UMBRAL_SELLADO, afinidadConocida, avisaRuptura, buscar, crearCombate, debilitada, ejecutarOrden, enPie, ordenDeRonda,
   ordenEnemiga, sellables, vivos,
 } from '../combate/motor';
 import type { Alcance, Combatiente, Encuentro, EstadoMotor, Orden } from '../combate/tipos';
@@ -11,7 +11,7 @@ import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
 import { PROTOCOLOS } from '../datos/protocolos';
 import {
-  FUENTE_MENSAJE, celdasMenu, geometriaCombate, lineasEstado, paginarMensajes, puestosCombate, tiempoLecturaMensaje,
+  FUENTE_MENSAJE, celdasMenu, detalleAnomalia, etiquetasEstado, geometriaCombate, lineasEstado, paginarMensajes, puestosCombate, tiempoLecturaMensaje,
   type Caja, type GeometriaCombate, type PuestosCombate,
 } from '../combate/interfaz';
 import {
@@ -78,6 +78,8 @@ export class EscenaCombate extends Phaser.Scene {
   private sprites = new Map<string, Phaser.GameObjects.Container>();
   private barrasEnemigo = new Map<string, Phaser.GameObjects.Rectangle>();
   private nombresEnemigo = new Map<string, Phaser.GameObjects.Text>();
+  /** Etiquetas de estados alterados, junto a cada cual. */
+  private etiquetas = new Map<string, Phaser.GameObjects.Text[]>();
   private textosEstado = new Map<string, [Phaser.GameObjects.Text, Phaser.GameObjects.Text]>();
   private barrasEstado = new Map<string, {
     pv: Phaser.GameObjects.Rectangle; pm: Phaser.GameObjects.Rectangle; cor: Phaser.GameObjects.Rectangle;
@@ -129,6 +131,7 @@ export class EscenaCombate extends Phaser.Scene {
       this.partida.inventario,
       PROTOCOLOS[this.encuentro.protocolo],
       this.partida.claves.includes(PROTOCOLOS[this.encuentro.protocolo].claveId),
+      this.partida.probados,
     );
     this.ordenes = [];
     this.ocupado = false;
@@ -182,6 +185,7 @@ export class EscenaCombate extends Phaser.Scene {
     this.sprites.clear();
     this.barrasEnemigo.clear();
     this.nombresEnemigo.clear();
+    this.etiquetas.clear();
     this.textosEstado.clear();
     this.barrasEstado.clear();
     this.celdasMenu = [];
@@ -328,6 +332,21 @@ export class EscenaCombate extends Phaser.Scene {
       if (e.sellada) this.nombresEnemigo.get(e.id)!.setText('CONTENIDA').setColor('#ffc46b');
       this.sprites.get(e.id)?.setAlpha(e.pv <= 0 ? 0.18 : e.sellada ? 0.7 : 1);
     }
+    for (const c of [...this.estado.grupo, ...this.estado.enemigos]) this.pintarEtiquetas(c);
+  }
+
+  /** «CEG», «MUD»…: a la derecha de quien lo sufre, una debajo de otra. */
+  private pintarEtiquetas(c: Combatiente): void {
+    const sprite = this.sprites.get(c.id);
+    for (const vieja of this.etiquetas.get(c.id) ?? []) vieja.destroy();
+    if (!sprite) return;
+    this.etiquetas.set(c.id, (enPie(c) ? etiquetasEstado(c) : []).map(({ sigla, color }, i) => {
+      const texto = this.add.text(c.esAnomalia ? 24 : 21, -22 + i * 12, sigla, {
+        ...FUENTE, fontSize: '8px', backgroundColor: `#${color.toString(16).padStart(6, '0')}`, padding: { x: 2, y: 1 },
+      });
+      sprite.add(texto);
+      return texto;
+    }));
   }
 
   private mostrarMensaje(texto: string): void {
@@ -535,7 +554,7 @@ export class EscenaCombate extends Phaser.Scene {
     const items: ItemMenu[] = [
       directa('atacar'),
       { texto: 'Habilidades', detalle: recuerda('habilidad'), activo: true, alElegir: () => this.submenuAcciones(actor, 'habilidad') },
-      { texto: 'Magias', detalle: recuerda('magia'), activo: true, alElegir: () => this.submenuAcciones(actor, 'magia') },
+      { texto: 'Magias', detalle: actor.estados.mudez ? 'sin voz' : recuerda('magia'), activo: !actor.estados.mudez, alElegir: () => this.submenuAcciones(actor, 'magia') },
       { texto: 'Objetos', detalle: recuerda('objeto'), activo: true, alElegir: () => this.submenuObjetos(actor) },
       directa('defender'),
       { texto: 'Huir', activo: true, alElegir: () => this.registrarOrden({ actorId, tipo: 'huir', clave: 'huir' }) },
@@ -563,7 +582,7 @@ export class EscenaCombate extends Phaser.Scene {
         : !candidatas.length ? 'baja su vida hasta la marca' : null;
     return {
       // En una línea: la fila es ancha y así se lee también apagada.
-      texto: falta ? `Contener · ${falta}` : '★ CONTENER a la anomalía débil',
+      texto: falta ? `Contener · ${falta}` : '★ CONTENER a la anomalía agotada',
       activo: !falta,
       destaca: true,
       alElegir: () => {
@@ -613,9 +632,10 @@ export class EscenaCombate extends Phaser.Scene {
     const items: ItemMenu[] = objetivos.map((o) => ({
       texto: o.nombre,
       detalle: o.esAnomalia
-        ? `PV ${o.pv}/${o.pvMax}${debilitada(o) ? ' · débil' : ''}`
+        ? detalleAnomalia(o, afinidadConocida(this.estado, orden.clave, o))
         : `PV ${o.pv}/${o.pvMax} · COR ${o.cordura}/${o.corduraMax}`,
       activo: true,
+      destaca: debilitada(o),
       rompe: avisaRuptura(this.estado, { ...orden, objetivoId: o.id }),
       alElegir: () => this.registrarOrden({ ...orden, objetivoId: o.id }),
     }));

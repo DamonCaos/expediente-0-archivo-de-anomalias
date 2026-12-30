@@ -73,7 +73,13 @@ Aclaración de Javi (2026-12-30): el combate debe parecerse también a los RPG c
 - **Estadísticas clásicas**: PV, PM (o equivalente), fuerza, defensa, agilidad, inteligencia, carisma y cordura. La agilidad decide el orden de turno; fuerza e inteligencia alimentan daño físico y mágico; defensa reduce daño; carisma afecta a diálogo, precios y ciertas habilidades de imposición/negociación; cordura es la estadística propia del Archivo (voces, miedo, protocolos).
 - **Encuentros**: enemigos visibles en mazmorra en el capítulo 1; el juego completo puede mezclar visibles y aleatorios según zona, siempre con aviso justo antes de jefes.
 - **Progresión clásica**: experiencia y subida de nivel tras los combates, estadísticas que crecen por personaje, habilidades y magias desbloqueadas por nivel/capítulo, equipo (arma, protección, accesorio/sello) comprable o encontrable, objetos consumibles y dinero/recursos del Archivo.
-- **Estados y elementos** al estilo clásico: veneno, parálisis, sueño, ceguera, miedo… y debilidades/resistencias elementales que se pueden revelar leyendo el expediente.
+- **Elementos** (2026-12-30): plomo, lacre, fuego, tinta y umbra. Cada anomalía teme unos (×1,5) y resiste otros (×0,5): el Archivero ahogado teme el lacre y, empapado, no arde; el Sello viviente es lacre y el fuego lo derrite. Se aprende probando o con Inspeccionar, y desde entonces el menú de objetivos dice el multiplicador y el Archivo lo recuerda.
+- **Estados** (2026-12-30), pocos y que cambien lo que haces. Duran unos turnos y se van al acabar el combate:
+  - *Veneno*: quita un 8 % de vida al acabar cada turno, pero nunca remata: sirve para llevar a una anomalía hasta la marca.
+  - *Ceguera*: fallan la mitad de los golpes físicos; las magias, no.
+  - *Mudez*: sin magias. Una anomalía muda solo sabe atacar.
+  - *En trámite*: pierde el turno y no responde a las rupturas. A cada cual solo le cuela una vez por combate.
+  - *Locura*, la de siempre, por quedarse sin cordura. Miedo y sueño quedan fuera de momento.
 
 ### El Protocolo
 

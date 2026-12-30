@@ -222,13 +222,15 @@ describe('aplicar resultado de combate', () => {
     expect(aplicarResultadoCombate(partida, contenido, 3, siempre).partida.equipoPoseido).toEqual(partida.equipoPoseido);
   });
 
-  it('un Protocolo descubierto ya no se olvida, ni huyendo ni cayendo', () => {
+  it('lo descubierto (Protocolo y elementos) ya no se olvida, ni huyendo ni cayendo', () => {
     for (const resultado of ['victoria', 'huida', 'derrota'] as const) {
       const partida = partidaNueva();
       const estado = combateGanado(partida);
       estado.resultado = resultado;
       expect(aplicarResultadoCombate(partida, estado).partida.claves).toEqual([]);
       estado.protocoloConocido = true;
+      estado.probados = { archivero: ['lacre'] };
+      expect(aplicarResultadoCombate(partida, estado).partida.probados).toEqual({ archivero: ['lacre'] });
       expect(aplicarResultadoCombate(partida, estado).partida.claves).toEqual(['clave-nunca-repitas']);
     }
   });
@@ -308,12 +310,16 @@ describe('guardado en localStorage', () => {
     const almacen = almacenMemoria();
     const vieja: Partial<Partida> = partidaANivel(4);
     delete vieja.expedientes;
+    delete vieja.probados;
     almacen.setItem('expediente-0-partida', JSON.stringify(vieja));
     expect(cargarPartida(almacen).grupo[0].nivel).toBe(4);
     expect(cargarPartida(almacen).expedientes).toEqual({});
+    expect(cargarPartida(almacen).probados).toEqual({});
     almacen.setItem('expediente-0-partida', JSON.stringify({
       ...vieja, expedientes: { archivero: 2, 'sello-viviente': 'x', inventada: 9 },
+      probados: { archivero: ['lacre', 'queso'], inventada: ['fuego'], 'sello-viviente': 3 },
     }));
+    expect(cargarPartida(almacen).probados).toEqual({ archivero: ['lacre'] });
     expect(cargarPartida(almacen).expedientes).toEqual({ archivero: 2 });
   });
 

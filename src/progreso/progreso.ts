@@ -16,8 +16,9 @@
  * Fórmulas y ejemplos numéricos en docs/diseno.md.
  */
 import { grupoInicial } from '../combate/combatientes';
-import type { Combatiente, Estadisticas, EstadoMotor, ObjetoInventario } from '../combate/tipos';
+import type { Combatiente, Elemento, Estadisticas, EstadoMotor, ObjetoInventario } from '../combate/tipos';
 import { ESPECIES } from '../datos/anomalias';
+import { ELEMENTOS } from '../datos/elementos';
 import { OBJETOS, objetoPorId } from '../datos/objetos';
 import { nombreDe, personajePorId } from '../datos/personajes';
 
@@ -34,7 +35,7 @@ export const PRECIO_POSADA = 30;
  */
 export const PAGA_POR_CONTENER = 0.4;
 /** Consumibles con los que empieza una partida. */
-const OBJETOS_INICIALES: Record<string, number> = { pocion: 3, 'tonico-cordura': 2 };
+const OBJETOS_INICIALES: Record<string, number> = { pocion: 3, 'tonico-cordura': 2, botiquin: 1 };
 
 export type RanuraEquipo = 'arma' | 'proteccion' | 'sello';
 
@@ -98,6 +99,8 @@ export interface Partida {
   combatesGanados: number;
   /** Cuántas veces se ha contenido cada especie. */
   expedientes: Record<string, number>;
+  /** Elementos ya probados o leídos de cada especie. */
+  probados: Record<string, Elemento[]>;
 }
 
 export interface Poder {
@@ -229,6 +232,7 @@ export function partidaNueva(): Partida {
     claves: [],
     combatesGanados: 0,
     expedientes: {},
+    probados: {},
   };
 }
 
@@ -288,7 +292,7 @@ const clonarPartida = (p: Partida): Partida => JSON.parse(JSON.stringify(p)) as 
 
 /**
  * Aplica el fin de un combate a la partida: PV/PM/cordura e inventario
- * persisten tal cual quedaron, y si se descubrió el Protocolo, también.
+ * persisten tal cual quedaron, y lo descubierto (Protocolo, elementos), también.
  *
  * Victoria: experiencia ajustada para todos y, por cada anomalía, según
  * cómo acabó: contenida deja su expediente y paga menos; eliminada paga
@@ -326,6 +330,7 @@ export function aplicarResultadoCombate(
     guardado.cordura = enCombate.cordura;
   }
   partida.inventario = estado.objetos.map((o) => ({ ...o }));
+  partida.probados = { ...estado.probados };
   if (estado.protocoloConocido && !partida.claves.includes(estado.protocolo.claveId)) {
     partida.claves.push(estado.protocolo.claveId);
   }
@@ -584,9 +589,12 @@ export function deserializarPartida(texto: string | null): Partida | null {
         : base.equipoPoseido,
       claves: Array.isArray(datos.claves) ? datos.claves.filter((c) => typeof c === 'string') : [],
       combatesGanados: typeof datos.combatesGanados === 'number' ? datos.combatesGanados : 0,
-      // Las partidas de antes de los expedientes no lo traen.
+      // Las partidas de antes de los expedientes y de los elementos no los traen.
       expedientes: Object.fromEntries(Object.entries(datos.expedientes ?? {})
         .filter(([id, n]) => id in ESPECIES && Number.isInteger(n) && n > 0)),
+      probados: Object.fromEntries(Object.entries(datos.probados ?? {})
+        .filter(([id, lista]) => id in ESPECIES && Array.isArray(lista))
+        .map(([id, lista]) => [id, lista.filter((e) => e in ELEMENTOS)])),
     };
   } catch {
     return null;

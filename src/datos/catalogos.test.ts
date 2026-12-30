@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { MAX_ANOMALIAS } from '../combate/interfaz';
+import type { Elemento } from '../combate/tipos';
 import { fichasArchivo } from '../interfaz/archivo';
 import { menuPuebloCabe, textoCeldaPueblo } from '../interfaz/paneles';
 import { partidaNueva, piezaPorId } from '../progreso/progreso';
 import { ACCIONES, ACCIONES_COMUNES } from './acciones';
 import { ESPECIES } from './anomalias';
+import { ELEMENTOS } from './elementos';
 import { ENCUENTROS } from './encuentros';
 import { objetoPorId } from './objetos';
 import { PERSONAJES, personajePorId } from './personajes';
@@ -45,9 +47,12 @@ describe('los catálogos de combate encajan entre sí', () => {
   it('el Archivo cabe en su panel y no corta nada, al principio y con todo aprendido', () => {
     const nueva = partidaNueva();
     const todo = {
-      expedientes: { archivero: 4, 'sello-viviente': 99 }, claves: Object.values(PROTOCOLOS).map((p) => p.claveId),
+      expedientes: { archivero: 4, 'sello-viviente': 99 },
+      probados: Object.fromEntries(Object.keys(ESPECIES).map((id) => [id, Object.keys(ELEMENTOS) as Elemento[]])),
+      claves: Object.values(PROTOCOLOS).map((p) => p.claveId),
     };
-    for (const partida of [nueva, todo]) {
+    const casiTodo = { ...todo, expedientes: { archivero: 1, 'sello-viviente': 1 } };
+    for (const partida of [nueva, todo, casiTodo]) {
       const fichas = fichasArchivo(partida);
       expect(menuPuebloCabe(fichas.length + 1)).toBe(true); // y «Volver»
       for (const f of fichas) {
@@ -56,7 +61,8 @@ describe('los catálogos de combate encajan entre sí', () => {
       }
     }
     // Lo no descubierto no se chiva.
-    expect(JSON.stringify(fichasArchivo(nueva))).not.toContain('Nunca repitas');
+    expect(JSON.stringify(fichasArchivo(nueva))).not.toMatch(/Nunca repitas|[Tt]eme|resiste/);
+    expect(fichasArchivo(casiTodo)[0].detalle).toContain('Teme el lacre y resiste el fuego.');
   });
 
   it('cada anomalía tiene su dibujo', () => {

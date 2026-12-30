@@ -9,10 +9,14 @@
  */
 import { ACCIONES, ACCIONES_COMUNES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
+import { describirAfinidad } from '../datos/elementos';
+import { ESTADOS, LISTA_ESTADOS } from '../datos/estados';
 import { objetoPorId } from '../datos/objetos';
 import type {
-  Accion, Combatiente, Efecto, EstadoMotor, ObjetoInventario, Orden, Protocolo,
+  Accion, Combatiente, Efecto, Elemento, Estado, EstadoMotor, ObjetoInventario, Orden, Protocolo,
 } from './tipos';
+
+const copiar = (c: Combatiente): Combatiente => ({ ...c, estados: { ...c.estados } });
 
 export function crearCombate(
   grupo: Combatiente[],
@@ -20,17 +24,24 @@ export function crearCombate(
   objetos: ObjetoInventario[],
   protocolo: Protocolo,
   protocoloConocido = false,
+  probados: Record<string, Elemento[]> = {},
 ): EstadoMotor {
   return {
-    grupo: grupo.map((c) => ({ ...c })),
-    enemigos: enemigos.map((c) => ({ ...c })),
+    grupo: grupo.map(copiar),
+    enemigos: enemigos.map(copiar),
     objetos: objetos.map((o) => ({ ...o })),
     protocolo,
     protocoloConocido,
+    probados: { ...probados },
     contencion: 0, rupturas: 0, ultimaOrden: {}, ronda: 1,
     resultado: 'en-curso', experienciaGanada: 0,
   };
 }
+
+/** Parte de la vida máxima que quita el veneno al acabar cada turno. */
+const VENENO = 0.08;
+/** Con qué frecuencia falla un golpe físico a ciegas. */
+const FALLO_A_CIEGAS = 0.5;
 
 /** Por debajo de esta parte de su vida, una anomalía se puede sellar. */
 export const UMBRAL_SELLADO = 0.35;
@@ -75,11 +86,57 @@ export function avisaRuptura(estado: EstadoMotor, orden: Orden): boolean {
 
 const clonar = (e: EstadoMotor): EstadoMotor => ({
   ...e,
-  grupo: e.grupo.map((c) => ({ ...c })),
-  enemigos: e.enemigos.map((c) => ({ ...c })),
+  grupo: e.grupo.map(copiar),
+  enemigos: e.enemigos.map(copiar),
   objetos: e.objetos.map((o) => ({ ...o })),
   ultimaOrden: { ...e.ultimaOrden },
+  probados: { ...e.probados },
 });
+
+// ---------- Elementos y estados ----------
+
+/** Elemento con el que daña una acción, si lleva alguno. */
+export function elementoDe(clave: string): Elemento | undefined {
+  for (const e of ACCIONES[clave]?.efectos ?? []) {
+    if ((e.tipo === 'dano-fisico' || e.tipo === 'dano-magico') && e.elemento) return e.elemento;
+  }
+  return undefined;
+}
+
+/** Por cuánto se multiplicaría ese golpe, si el grupo ya lo sabe. */
+export function afinidadConocida(estado: EstadoMotor, clave: string, objetivo: Combatiente): number | undefined {
+  const elemento = elementoDe(clave);
+  if (!elemento || !objetivo.esAnomalia || !estado.probados[objetivo.especie]?.includes(elemento)) return undefined;
+  return objetivo.afinidad[elemento] ?? 1;
+}
+
+function probar(estado: EstadoMotor, objetivo: Combatiente, elementos: Elemento[]): void {
+  if (!objetivo.esAnomalia) return;
+  const ya = estado.probados[objetivo.especie] ?? [];
+  estado.probados[objetivo.especie] = [...new Set([...ya, ...elementos])];
+}
+
+/** Al acabar el turno de alguien: el veneno hace lo suyo y los estados corren. */
+function pasarEstados(actor: Combatiente, mensajes: string[]): void {
+  if (!enPie(actor)) return;
+  if (actor.estados.veneno) {
+    const dano = Math.min(actor.pv - 1, Math.max(1, Math.round(actor.pvMax * VENENO)));
+    if (dano > 0) {
+      actor.pv -= dano;
+      mensajes.push(`La tinta le quita ${dano} a ${actor.nombre}.`);
+    }
+  }
+  for (const estado of LISTA_ESTADOS) {
+    const quedan = actor.estados[estado];
+    if (quedan === undefined) continue;
+    if (quedan > 1) actor.estados[estado] = quedan - 1;
+    else {
+      delete actor.estados[estado];
+      // Del trámite ya se habló al perder el turno.
+      if (estado !== 'tramite') mensajes.push(ESTADOS[estado].alQuitar(actor.nombre));
+    }
+  }
+}
 
 // ---------- Efectos ----------
 
@@ -91,11 +148,14 @@ interface Contexto {
   mensajes: string[];
 }
 
-function golpear({ objetivo, mensajes, rng }: Contexto, base: number, minimo = 0): void {
-  const bruto = Math.max(1, base + rng() * 4) * (objetivo.defendiendo ? 0.5 : 1);
+function golpear({ estado, objetivo, mensajes, rng }: Contexto, base: number, elemento?: Elemento, minimo = 0): void {
+  const afinidad = (elemento && objetivo.afinidad[elemento]) ?? 1;
+  const bruto = Math.max(1, base + rng() * 4) * afinidad * (objetivo.defendiendo ? 0.5 : 1);
   const dano = Math.min(Math.max(1, Math.round(bruto)), Math.max(0, objetivo.pv - minimo));
   objetivo.pv -= dano;
-  mensajes.push(`${objetivo.nombre} recibe ${dano} de daño.`);
+  const aviso = afinidad > 1 ? '¡Punto débil! ' : afinidad < 1 ? 'Resiste. ' : '';
+  mensajes.push(`${aviso}${objetivo.nombre} recibe ${dano} de daño.`);
+  if (elemento) probar(estado, objetivo, [elemento]);
   if (objetivo.pv === 0) mensajes.push(`${objetivo.nombre} queda fuera de combate.`);
 }
 
@@ -103,8 +163,11 @@ type AplicarEfecto<T extends Efecto['tipo']> = (efecto: Extract<Efecto, { tipo: 
 
 /** Cómo se aplica cada tipo de efecto de tipos.ts. */
 const EFECTOS: { [T in Efecto['tipo']]: AplicarEfecto<T> } = {
-  'dano-fisico': (e, c) => golpear(c, c.actor.fuerza * e.potencia - c.objetivo.defensa, e.sinMatar ? 1 : 0),
-  'dano-magico': (e, c) => golpear(c, c.actor.inteligencia * e.potencia - c.objetivo.defensa * 0.5),
+  'dano-fisico': (e, c) => {
+    if (c.actor.estados.ceguera && c.rng() < FALLO_A_CIEGAS) c.mensajes.push(`${c.actor.nombre} golpea al aire.`);
+    else golpear(c, c.actor.fuerza * e.potencia - c.objetivo.defensa, e.elemento, e.sinMatar ? 1 : 0);
+  },
+  'dano-magico': (e, c) => golpear(c, c.actor.inteligencia * e.potencia - c.objetivo.defensa * 0.5, e.elemento),
   'curar-pv': (e, { actor, objetivo, mensajes }) => {
     const cantidad = e.base + Math.round(actor.inteligencia * (e.porInteligencia ?? 0));
     const real = Math.min(cantidad, objetivo.pvMax - objetivo.pv);
@@ -134,11 +197,30 @@ const EFECTOS: { [T in Efecto['tipo']]: AplicarEfecto<T> } = {
     actor.defendiendo = true;
     mensajes.push(`${actor.nombre} se cubre.`);
   },
+  'poner-estado': ({ estado, turnos }, { objetivo, mensajes }) => {
+    if (!enPie(objetivo)) return;
+    if (estado === 'tramite' && objetivo.tramitado) {
+      mensajes.push(`${objetivo.nombre} ya presentó ese formulario: no cuela dos veces.`);
+      return;
+    }
+    if (estado === 'tramite') objetivo.tramitado = true;
+    const nuevo = !objetivo.estados[estado];
+    objetivo.estados[estado] = Math.max(turnos, objetivo.estados[estado] ?? 0);
+    if (nuevo) mensajes.push(ESTADOS[estado].alPoner(objetivo.nombre));
+  },
+  'quitar-estados': (_e, { objetivo, mensajes }) => {
+    const tenia = LISTA_ESTADOS.filter((estado) => objetivo.estados[estado]);
+    objetivo.estados = {};
+    mensajes.push(...tenia.map((estado) => ESTADOS[estado].alQuitar(objetivo.nombre)));
+  },
   'leer-expediente': (_e, { estado, objetivo, mensajes }) => {
     mensajes.push(
       `Expediente: ${objetivo.nombre}, PV ${objetivo.pv}/${objetivo.pvMax}, defensa ${objetivo.defensa}, `
       + `agilidad ${objetivo.agilidad}.`,
     );
+    probar(estado, objetivo, Object.keys(objetivo.afinidad) as Elemento[]);
+    const afinidad = describirAfinidad(objetivo.afinidad, estado.probados[objetivo.especie] ?? []);
+    if (afinidad) mensajes.push(`${afinidad}.`);
     descubrir(estado, mensajes);
   },
 };
@@ -203,17 +285,18 @@ function pasarProtocolo(
     const llena = estado.contencion >= 100;
     estado.contencion = Math.min(100, estado.contencion + (ACCIONES[orden.clave]?.carga ?? protocolo.carga));
     if (!llena && estado.contencion >= 100) {
-      mensajes.push('Contención completa: ya se puede sellar a una anomalía debilitada.');
+      mensajes.push('Contención completa: ya se puede sellar a una anomalía agotada.');
     }
   }
   estado.ultimaOrden[actor.id] = { ...orden, objetivoId: objetivoReal, ronda: estado.ronda };
 }
 
 function represalia(estado: EstadoMotor, culpable: Combatiente, rng: () => number, mensajes: string[]): void {
-  const enemigos = vivos(estado.enemigos);
+  // Quien está en trámite no responde a nadie.
+  const enemigos = vivos(estado.enemigos).filter((e) => !e.estados.tramite);
   const quien = enemigos[Math.floor(rng() * enemigos.length)] ?? enemigos[0];
   if (!quien) return;
-  const accion = ACCIONES[ESPECIES[quien.especie]?.conducta[0]?.clave ?? 'atacar'];
+  const accion = ACCIONES[(!quien.estados.mudez && ESPECIES[quien.especie]?.conducta[0]?.clave) || 'atacar'];
   mensajes.push(`${quien.nombre} responde con ${accion.nombre}.`);
   aplicarEfectos(accion.efectos, { estado, actor: quien, objetivo: culpable, rng, mensajes });
 }
@@ -232,14 +315,40 @@ export function ejecutarOrden(
   if (estado.resultado !== 'en-curso') return { estado, mensajes };
   const actor = buscar(estado, orden.actorId);
   if (!actor || !enPie(actor)) return { estado, mensajes };
-
   actor.defendiendo = false;
+  actuar(estado, actor, orden, rng, mensajes);
+  comprobarFin(estado, mensajes);
+  if (estado.resultado === 'en-curso') pasarEstados(actor, mensajes);
+  return { estado, mensajes };
+}
+
+/** El turno de `actor`, de lo que se lo impide a lo que consigue. Muta `estado`. */
+function actuar(
+  estado: EstadoMotor, actor: Combatiente, ordenada: Orden, rng: () => number, mensajes: string[],
+): void {
+  let orden = ordenada;
+  // Quien pierde el turno lo pierde también para las reglas que miran atrás.
+  const pierdeTurno = (texto: string) => {
+    mensajes.push(texto);
+    if (!actor.esAnomalia) estado.ultimaOrden[actor.id] = { ...orden, ronda: estado.ronda };
+  };
+  if (actor.estados.tramite) {
+    pierdeTurno(`${actor.nombre} espera su número. El trámite se lleva el turno.`);
+    return;
+  }
 
   // Locura: a veces el personaje pierde el turno oyendo voces.
   if (actor.locura && rng() < 0.4) {
-    mensajes.push(`${actor.nombre} se queda mirando algo que no está. ¡La locura le roba el turno!`);
-    if (!actor.esAnomalia) estado.ultimaOrden[actor.id] = { ...orden, ronda: estado.ronda };
-    return { estado, mensajes };
+    pierdeTurno(`${actor.nombre} se queda mirando algo que no está. ¡La locura le roba el turno!`);
+    return;
+  }
+  // Sin voz no hay magia; una anomalía, además, solo sabe atacar.
+  if (actor.estados.mudez && (orden.tipo === 'magia' || (actor.esAnomalia && orden.tipo === 'habilidad'))) {
+    if (!actor.esAnomalia) {
+      pierdeTurno(`${actor.nombre} abre la boca y no sale nada. La magia se pierde.`);
+      return;
+    }
+    orden = { ...orden, tipo: 'atacar', clave: 'atacar' };
   }
 
   // El objetivo pudo caer antes en la misma ronda: contra un caído se
@@ -250,16 +359,13 @@ export function ejecutarOrden(
       objetivo = vivos(objetivo.esAnomalia ? estado.enemigos : estado.grupo)[0];
     } else {
       mensajes.push(`${objetivo.nombre} ya ha caído: ${actor.nombre} se guarda la ayuda.`);
-      return { estado, mensajes };
+      return;
     }
   }
 
   if (!actor.esAnomalia && sujetaAProtocolo(orden)) {
     pasarProtocolo(estado, actor, orden, objetivo?.id, rng, mensajes);
-    if (!enPie(actor)) { // La represalia pudo con él antes de actuar.
-      comprobarFin(estado, mensajes);
-      return { estado, mensajes };
-    }
+    if (!enPie(actor)) return; // La represalia pudo con él antes de actuar.
   }
 
   const aplicar = (efectos: Efecto[], alcance: Accion['objetivo']) => {
@@ -324,16 +430,14 @@ export function ejecutarOrden(
       break;
     }
   }
-
-  comprobarFin(estado, mensajes);
-  return { estado, mensajes };
 }
 
 /** Qué hace una anomalía: su conducta por probabilidad y, si no, atacar. */
 export function ordenEnemiga(estado: EstadoMotor, enemigoId: string, rng: () => number = Math.random): Orden {
   const objetivos = vivos(estado.grupo);
   const objetivoId = (objetivos[Math.floor(rng() * objetivos.length)] ?? objetivos[0])?.id;
-  const conducta = ESPECIES[buscar(estado, enemigoId)?.especie ?? '']?.conducta ?? [];
+  const enemigo = buscar(estado, enemigoId);
+  const conducta = (!enemigo?.estados.mudez && ESPECIES[enemigo?.especie ?? '']?.conducta) || [];
   let r = rng();
   for (const { clave, probabilidad } of conducta) {
     if (r < probabilidad) return { actorId: enemigoId, tipo: ACCIONES[clave].tipo, clave, objetivoId };

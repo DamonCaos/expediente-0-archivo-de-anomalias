@@ -2,11 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { vistaDe } from '../interfaz/vista';
 import {
   ANCHO_TEXTO_ESTADO, MAX_ANOMALIAS, anchoEstimado, celdasMenu, geometriaCombate, lineasEstado,
-  paginarMensajes, puestosCombate, tiempoLecturaMensaje,
+  detalleAnomalia, etiquetasEstado, paginarMensajes, puestosCombate, tiempoLecturaMensaje,
 } from './interfaz';
 import { caracteresQueCaben, partirEnLineas } from '../interfaz/paneles';
 import { PROTOCOLOS } from '../datos/protocolos';
-import { grupoInicial } from './combatientes';
+import { crearAnomalias, grupoInicial } from './combatientes';
 
 /** Lienzos de pantallas de verdad: lo mínimo, móviles apaisados, tableta y móvil de pie. */
 const LIENZOS: [string, number, number][] = [
@@ -81,6 +81,24 @@ describe('interfaz de combate en cualquier pantalla', () => {
       // La cordura aparece siempre, con su etiqueta.
       expect(lineasEstado(p)[1]).toContain(`COR ${p.cordura}/${p.corduraMax}`);
     }
+  });
+
+  it('al elegir objetivo se lee vida, punto débil y si está agotada, sin cortarse (22 letras)', () => {
+    const [archivero] = crearAnomalias(['archivero']);
+    expect(detalleAnomalia(archivero)).toBe('PV 125/125');
+    expect(detalleAnomalia(archivero, 1)).toBe('PV 125/125');
+    expect(detalleAnomalia(archivero, 1.5)).toBe('PV 125/125 · ×1,5');
+    expect(detalleAnomalia({ ...archivero, pv: 20 })).toBe('PV 20/125 · agotada');
+    for (const c of [{ ...archivero, pv: 20 }, { ...archivero, pv: 100, pvMax: 332 }]) {
+      expect(detalleAnomalia(c, 0.5)).toContain('×0,5');
+      expect(detalleAnomalia(c, 0.5).length).toBeLessThanOrEqual(22);
+    }
+  });
+
+  it('cada estado tiene su etiqueta', () => {
+    const [archivero] = crearAnomalias(['archivero']);
+    expect(etiquetasEstado(archivero)).toEqual([]);
+    expect(etiquetasEstado({ ...archivero, estados: { mudez: 1, ceguera: 2 } }).map((e) => e.sigla)).toEqual(['CEG', 'MUD']);
   });
 
   it('los mensajes dan tiempo de sobra para leerlos', () => {

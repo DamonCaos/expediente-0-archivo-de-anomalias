@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { ACCIONES } from '../datos/acciones';
 import { OBJETOS } from '../datos/objetos';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { crearAnomalias, grupoInicial } from './combatientes';
 import {
-  avisaRuptura, buscar, crearCombate, ejecutarOrden, ordenDeRonda, ordenEnemiga, rompeProtocolo, sellables, vivos,
+  afinidadConocida, avisaRuptura, buscar, crearCombate, ejecutarOrden, ordenDeRonda, ordenEnemiga, rompeProtocolo, sellables, vivos,
 } from './motor';
 import type { EstadoMotor, Orden, Protocolo } from './tipos';
 
@@ -324,5 +325,118 @@ describe('Defender y los poderes de los expedientes', () => {
       expect(p.pv).toBeGreaterThan(10);
       expect(p.cordura).toBe(20);
     }
+  });
+});
+
+describe('elementos', () => {
+  const frasco = (objetivoId: string): Orden => ({ actorId: 'crawly', tipo: 'habilidad', clave: 'alquimia', objetivoId });
+
+  it('el mismo golpe hace más a quien lo teme y menos a quien lo resiste, y se aprende al probarlo', () => {
+    const inicial = combate();
+    // round((17*1.2 − media defensa) × afinidad)
+    const alSello = ejecutarOrden(inicial, frasco('sello-viviente'), sinAzar);
+    expect(84 - buscar(alSello.estado, 'sello-viviente')!.pv).toBe(Math.round((20.4 - 4) * 1.5));
+    expect(alSello.mensajes.join(' ')).toContain('¡Punto débil!');
+    const alArchivero = ejecutarOrden(inicial, frasco('archivero'), sinAzar);
+    expect(125 - buscar(alArchivero.estado, 'archivero')!.pv).toBe(Math.round((20.4 - 2.5) * 0.5));
+    expect(alArchivero.mensajes.join(' ')).toContain('Resiste.');
+
+    // Antes de probarlo no se avisa; después, solo de ese elemento.
+    const sello = buscar(inicial, 'sello-viviente')!;
+    expect(afinidadConocida(inicial, 'alquimia', sello)).toBeUndefined();
+    expect(afinidadConocida(alSello.estado, 'alquimia', sello)).toBe(1.5);
+    expect(afinidadConocida(alSello.estado, 'sello', sello)).toBeUndefined();
+    expect(inicial.probados).toEqual({});
+  });
+
+  it('Inspeccionar dice todo lo que teme y resiste', () => {
+    const { estado, mensajes } = ejecutarOrden(combate(),
+      { actorId: 'fluxor', tipo: 'habilidad', clave: 'inspeccionar', objetivoId: 'archivero' }, sinAzar);
+    expect(mensajes.join(' ')).toContain('Teme el lacre y resiste el fuego.');
+    expect(afinidadConocida(estado, 'sello', buscar(estado, 'archivero')!)).toBe(1.5);
+  });
+});
+
+describe('estados alterados', () => {
+  /** El combate de siempre, con alguien ya tocado. */
+  const con = (id: string, estados: EstadoMotor['grupo'][0]['estados'], pv?: number): EstadoMotor => {
+    const estado = combate();
+    Object.assign(buscar(estado, id)!, { estados, ...(pv ? { pv } : {}) });
+    return estado;
+  };
+  const defender = (actorId: string): Orden => ({ actorId, tipo: 'defender', clave: 'defender' });
+
+  it('el veneno gasta vida al acabar el turno, caduca y nunca remata', () => {
+    let estado = con('archivero', { veneno: 2 });
+    estado = ejecutarOrden(estado, { ...atacarA('fluxor', 'archivero') }, sinAzar).estado;
+    expect(buscar(estado, 'archivero')!.pv).toBe(125 - 10);
+    estado = ejecutarOrden(estado, { ...atacarA('fluxor', 'archivero') }, sinAzar).estado;
+    expect(buscar(estado, 'archivero')!.pv).toBe(125 - 20);
+    expect(buscar(estado, 'archivero')!.estados).toEqual({});
+    expect(buscar(ejecutarOrden(con('fluxor', { veneno: 3 }, 4), defender('fluxor'), sinAzar).estado, 'fluxor')!.pv).toBe(1);
+  });
+
+  it('a ciegas fallan golpes, pero no magias', () => {
+    const estado = con('fluxor', { ceguera: 3 });
+    const fallo = ejecutarOrden(estado, atacarA('archivero'), () => 0.2);
+    expect(buscar(fallo.estado, 'archivero')!.pv).toBe(125);
+    expect(fallo.mensajes.join(' ')).toContain('golpea al aire');
+    expect(buscar(ejecutarOrden(estado, atacarA('archivero'), () => 0.8).estado, 'archivero')!.pv).toBeLessThan(125);
+    const sello: Orden = { actorId: 'fluxor', tipo: 'magia', clave: 'sello', objetivoId: 'archivero' };
+    expect(buscar(ejecutarOrden(estado, sello, () => 0.2).estado, 'archivero')!.pv).toBeLessThan(125);
+  });
+
+  it('sin voz no hay magia, ni se gasta PM ni carga; una anomalía solo ataca', () => {
+    const curar: Orden = { actorId: 'pristel', tipo: 'magia', clave: 'curar', objetivoId: 'fluxor' };
+    const { estado, mensajes } = ejecutarOrden(con('pristel', { mudez: 2 }), curar, sinAzar);
+    expect(mensajes.join(' ')).toContain('no sale nada');
+    expect([buscar(estado, 'pristel')!.pm, estado.contencion]).toEqual([30, 0]);
+
+    const muda = con('archivero', { mudez: 2 });
+    expect(ordenEnemiga(muda, 'archivero', sinAzar).clave).toBe('atacar');
+    // Y si ya iba a susurrar cuando la callan, ataca.
+    const susurro: Orden = { actorId: 'archivero', tipo: 'habilidad', clave: 'susurro', objetivoId: 'fluxor' };
+    const golpe = ejecutarOrden(muda, susurro, sinAzar);
+    expect(golpe.mensajes[0]).toBe('Archivero ahogado ataca a Fluxor.');
+    expect(buscar(golpe.estado, 'fluxor')!.cordura).toBe(40);
+  });
+
+  it('en trámite se pierde un turno, y solo una vez por combate', () => {
+    const accion = ACCIONES.salpicadura;
+    const antes = accion.efectos;
+    accion.efectos = [{ tipo: 'poner-estado', estado: 'tramite', turnos: 1 }];
+    try {
+      const tramitar: Orden = { actorId: 'archivero', tipo: 'habilidad', clave: 'salpicadura', objetivoId: 'fluxor' };
+      let { estado } = ejecutarOrden(combate(), tramitar, sinAzar);
+      const perdido = ejecutarOrden(estado, atacarA('archivero'), sinAzar);
+      expect(perdido.mensajes.join(' ')).toContain('espera su número');
+      expect(buscar(perdido.estado, 'archivero')!.pv).toBe(125);
+      estado = ejecutarOrden(perdido.estado, atacarA('archivero'), sinAzar).estado;
+      expect(buscar(estado, 'archivero')!.pv).toBeLessThan(125);
+      const otra = ejecutarOrden(estado, tramitar, sinAzar);
+      expect(otra.mensajes.join(' ')).toContain('no cuela dos veces');
+      expect(buscar(otra.estado, 'fluxor')!.estados).toEqual({});
+    } finally { accion.efectos = antes; }
+  });
+
+  it('quien está en trámite no responde al romper el Protocolo', () => {
+    const inicial = combate(['archivero']);
+    inicial.rupturas = 1;
+    inicial.ultimaOrden.fluxor = { ...atacarA('archivero'), ronda: 1 };
+    expect(ejecutarOrden(inicial, atacarA('archivero'), sinAzar).mensajes.join(' ')).toContain('responde con');
+    buscar(inicial, 'archivero')!.estados = { tramite: 1 };
+    expect(ejecutarOrden(inicial, atacarA('archivero'), sinAzar).mensajes.join(' ')).not.toContain('responde con');
+  });
+
+  it('las anomalías ciegan y enmudecen, y el botiquín lo quita', () => {
+    const golpe = (actorId: string, clave: string) => ejecutarOrden(combate(),
+      { actorId, tipo: 'habilidad', clave, objetivoId: 'pristel' }, sinAzar).estado;
+    expect(buscar(golpe('archivero', 'salpicadura'), 'pristel')!.estados).toEqual({ ceguera: 3 });
+    const muda = golpe('sello-viviente', 'denegado');
+    expect(buscar(muda, 'pristel')!.estados).toEqual({ mudez: 3 });
+    const { estado } = ejecutarOrden(muda, { actorId: 'fluxor', tipo: 'objeto', clave: 'botiquin', objetivoId: 'pristel' }, sinAzar);
+    expect(buscar(estado, 'pristel')!.estados).toEqual({});
+    // Y el combate anterior no se ha tocado.
+    expect(buscar(muda, 'pristel')!.estados).toEqual({ mudez: 3 });
   });
 });
