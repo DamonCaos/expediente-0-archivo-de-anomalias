@@ -46,13 +46,22 @@ Los personajes los escribe Javi. Cada ficha se cierra con cinco líneas: funció
 
 > **Nota de diseño (idea a decidir por Javi, no decisión)**: Pristel como contrapeso de Fluxor en cordura: ella restaura cordura y trata la locura; él la arriesga por las voces. Sin inventar relación definitiva entre ellos, que queda pendiente de Javi.
 
-### Provisionales
+### Crawly — personaje de Javi (2026-12-30)
 
-Vera, Tomás y Nico siguen siendo base provisional de combate hasta que Javi los escriba o los sustituya:
+- **Función en combate**: alquimista/ocultista/nigromante; el «hechicero» del grupo.
+- **Herida / fondo**: siempre ha estado ahí, lleva en el meollo más años que los propios SCP; nadie recuerda una época en la que no esté él, y tampoco saben mucho de su vida personal. Más adelante se sabrá que tenía una relación romántica con alguien, y de ahí que siga trabajando aquí.
+- **Voz** (líneas literales de Javi):
+  - «Por los malignos espíritus del otro lado, deja de hacer eso, vas a encabronarme»
+  - «Que toda la oscuridad del mundo umbra caiga sobre ti, púdrete»
+  - «¿Qué cojones? No toco eso ni con un palo por wifi»
+- **Secreto**: sabe cuál es el origen y el objetivo real de la epopeya que les lleva por este camino, pero no puede decirlo.
+- **Relaciones con el grupo**: aún no definidas por Javi.
 
-- **Vera** — inspectora veterana. Pistola, sello oficial y cero paciencia. En combate impone el protocolo: marca enemigos y les aplica reglas (debilita, retrasa, sella habilidades).
-- **Tomás** — archivero de campo. Lleva el expediente encima y lee lo que otros no ven: revela debilidades y la regla oculta de cada anomalía.
-- **Nico** — técnico novato. Cables, baterías y miedo. Repara, electrifica, cura con aparatos y a veces arregla lo que no debía tocar.
+> **Nota de diseño (idea a decidir por Javi, no decisión)**: con Crawly el grupo principal de Javi queda cerrado como trío clásico equilibrado —Fluxor en batalla/cordura, Pristel en sanación/psiquiatría y Crawly en magia oscura— y Crawly funciona como mentor que sabe demasiado: guía al grupo sin poder contarles la verdad entera.
+
+### Provisionales retirados
+
+Vera, Tomás y Nico fueron la base provisional inicial y quedan retirados como grupo principal: el grupo es Fluxor, Pristel y Crawly. Sus funciones mecánicas de ejemplo (imponer protocolo, leer expediente, reparar) se reasignarán al trío de Javi cuando se cierren sus habilidades, sin inventarles personalidad.
 
 ## 4. Combate: núcleo clásico de RPG, con el Protocolo encima
 
@@ -64,7 +73,7 @@ Aclaración de Javi (2026-12-30): el combate debe parecerse también a los RPG c
 - **Estadísticas clásicas**: PV, PM (o equivalente), fuerza, defensa, agilidad, inteligencia, carisma y cordura. La agilidad decide el orden de turno; fuerza e inteligencia alimentan daño físico y mágico; defensa reduce daño; carisma afecta a diálogo, precios y ciertas habilidades de imposición/negociación; cordura es la estadística propia del Archivo (voces, miedo, protocolos).
 - **Encuentros**: enemigos visibles en mazmorra en el capítulo 1; el juego completo puede mezclar visibles y aleatorios según zona, siempre con aviso justo antes de jefes.
 - **Progresión clásica**: experiencia y subida de nivel tras los combates, estadísticas que crecen por personaje, habilidades y magias desbloqueadas por nivel/capítulo, equipo (arma, protección, accesorio/sello) comprable o encontrable, objetos consumibles y dinero/recursos del Archivo.
-- **Estados y elementos** al estilo clásico: veneno, parálisis, sueño, ceguera, miedo… y debilidades/resistencias elementales que Tomás puede revelar leyendo el expediente.
+- **Estados y elementos** al estilo clásico: veneno, parálisis, sueño, ceguera, miedo… y debilidades/resistencias elementales que se pueden revelar leyendo el expediente.
 
 ### El Protocolo
 
@@ -74,14 +83,14 @@ Cada anomalía tiene una **regla obligatoria**, absurda y concreta. Ejemplos:
 - «Responde solo con números»: el orden de actuación debe seguir la numeración del expediente; actuar fuera de orden la enfurece.
 - «Nunca repitas»: la misma persona no puede usar la misma acción dos turnos seguidos.
 - «Silencio en la sala»: el primer personaje que actúe cada ronda recibe daño si usa una habilidad ruidosa.
-- «Papel antes que plomo»: antes de poder dañarla, Vera debe sellarla con su habilidad de protocolo.
+- «Papel antes que plomo»: antes de poder dañarla, hay que sellarla con la habilidad de protocolo que se asigne al grupo.
 
 Reglas del sistema:
 
 - Cumplir el protocolo debilita a la anomalía (pierde defensa/ataque) y carga la barra de **Contención**.
 - Romperlo la enfurece: gana ataque y puede usar su habilidad especial.
-- Con la Contención llena, Vera puede ejecutar **Contención total**: fin del combate sin matar a la anomalía.
-- Tomás puede gastar su turno en **Leer expediente** para revelar la regla si aún es oculta.
+- Con la Contención llena, el grupo puede ejecutar **Contención total**: fin del combate sin matar a la anomalía.
+- Un personaje puede gastar su turno en **Leer expediente** para revelar la regla si aún es oculta.
 
 ### Cómo se aprende el protocolo: híbrido
 
@@ -103,7 +112,7 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 2. **Investigación en el pueblo.** NPCs con rutinas idénticas; tres pistas: el reloj de la plaza marca siempre las 6:66, la panadera hornea para un funeral que nunca llega, un niño dibuja al grupo antes de conocerlos.
 3. **El archivo municipal inundado.** Primera mazmorra: salas con agua, documentos flotando, enemigos menores (archiveros ahogados, sellos vivientes). Primeros combates con protocolo sencillo.
 4. **Jefe: Anomalía 001, el Relojero (Sin expediente).** Cose los días para que nadie envejezca… ni salga. Las claves de su protocolo están repartidas por Brumalta y el archivo inundado. Protocolo: «Nunca repitas» + cada tres turnos rebobina un turno del grupo. Contención o eliminación según lo que la historia pida, con finales de capítulo distintos.
-5. **Gancho final.** De vuelta en el tren, Tomás encuentra en el archivo del pueblo un expediente ya redactado: el del propio grupo, fechado dentro de diez años, con la clase tachada.
+5. **Gancho final.** De vuelta en el tren, el grupo encuentra en el archivo del pueblo un expediente ya redactado: el del propio grupo, fechado dentro de diez años, con la clase tachada.
 
 ## 6. Sistemas
 
