@@ -1,43 +1,66 @@
 import { describe, expect, it } from 'vitest';
+import { vistaDe } from '../interfaz/vista';
 import {
-  ANCHO_TEXTO_ESTADO, BOTON_ATRAS, CAJA_MENU, CELDA_ALTO, CELDA_ANCHO, anchoEstimado, lineasEstado,
-  MAX_ANOMALIAS, menuCabeEnCaja, posicionesAnomalias, posicionCeldaMenu, tiempoLecturaMensaje,
+  ANCHO_TEXTO_ESTADO, MAX_ANOMALIAS, anchoEstimado, celdasMenu, geometriaCombate, lineasEstado,
+  puestosCombate, tiempoLecturaMensaje,
 } from './interfaz';
 import { grupoInicial } from './combatientes';
 
-describe('interfaz de combate en móvil (playtest 2026-12-30)', () => {
-  it('las celdas del menú son grandes para el dedo y caben en la caja', () => {
-    // Antes las filas medían 13 px de alto; ahora la celda es casi el doble.
-    expect(CELDA_ALTO).toBeGreaterThanOrEqual(24);
-    expect(CELDA_ANCHO).toBeGreaterThanOrEqual(120);
-    // Menú principal completo: 5 opciones + Contener = 6, en 2×3.
-    expect(menuCabeEnCaja(6)).toBe(true);
-    expect(menuCabeEnCaja(4)).toBe(true);
-    // Las celdas vecinas no se solapan: hay separación entre columnas y filas.
-    const a = posicionCeldaMenu(0);
-    const b = posicionCeldaMenu(1);
-    const c = posicionCeldaMenu(2);
-    expect(b.x).toBeGreaterThan(a.x + CELDA_ANCHO);
-    expect(c.y).toBeGreaterThan(a.y + CELDA_ALTO);
+/** Lienzos de pantallas de verdad: lo mínimo, móviles apaisados, tableta y móvil de pie. */
+const LIENZOS: [string, number, number][] = [
+  ['16:9', 480, 270], ['móvil', 584, 270], ['móvil con barras', 760, 270], ['tableta', 480, 360], ['de pie', 480, 980],
+];
+const PANTALLAS = LIENZOS.map(([nombre, ancho, alto]) => ({ nombre, vista: vistaDe(ancho, alto) }));
+
+describe('interfaz de combate en cualquier pantalla', () => {
+  it.each(PANTALLAS)('$nombre: el panel va de lado a lado y pegado abajo', ({ vista }) => {
+    const g = geometriaCombate(vista);
+    expect(g.menu.x).toBe(vista.izq + 4);
+    expect(g.menu.x + g.menu.ancho).toBeLessThan(g.estado.x);
+    expect(g.estado.x + g.estado.ancho).toBe(vista.der - 4);
+    expect(g.panelY + g.panelAlto).toBe(vista.aba - 2);
   });
 
-  it('el botón de corregir se toca bien y no pisa el menú', () => {
-    expect(BOTON_ATRAS.tactilAlto).toBeGreaterThanOrEqual(CELDA_ALTO);
-    expect(BOTON_ATRAS.tactilY + BOTON_ATRAS.tactilAlto).toBeLessThan(posicionCeldaMenu(0).y);
-    expect(BOTON_ATRAS.x + BOTON_ATRAS.ancho).toBeLessThan(CAJA_MENU.x + CAJA_MENU.ancho);
+  it.each(PANTALLAS)('$nombre: las celdas son grandes para el dedo, no se pisan y caben', ({ vista }) => {
+    const g = geometriaCombate(vista);
+    // Dos columnas para listas (hasta 6) y tres para el menú principal (hasta 7).
+    for (const [total, columnas] of [[2, 2], [4, 2], [6, 2], [6, 3], [7, 3]]) {
+      const celdas = celdasMenu(g, total, columnas);
+      celdas.forEach((c, i) => {
+        expect(c.alto).toBeGreaterThanOrEqual(25); // antes, 13
+        expect(c.ancho).toBeGreaterThanOrEqual(columnas === 2 ? 120 : 85);
+        expect(c.x + c.ancho).toBeLessThanOrEqual(g.menu.x + g.menu.ancho - 4);
+        expect(c.y + c.alto).toBeLessThanOrEqual(g.panelY + g.panelAlto);
+        for (const otra of celdas.slice(i + 1)) {
+          expect(c.x + c.ancho < otra.x || c.y + c.alto < otra.y || otra.x + otra.ancho < c.x).toBe(true);
+        }
+      });
+    }
   });
 
-  it('hasta cuatro anomalías caben en el campo y en el menú de objetivos', () => {
-    expect(menuCabeEnCaja(MAX_ANOMALIAS + 1)).toBe(true); // con «Volver»
+  it.each(PANTALLAS)('$nombre: el botón de corregir se toca bien y no pisa el menú', ({ vista }) => {
+    const g = geometriaCombate(vista);
+    expect(g.atras.tactilAlto).toBeGreaterThanOrEqual(25);
+    expect(g.atras.tactilY + g.atras.tactilAlto).toBeLessThan(celdasMenu(g, 6)[0].y);
+    expect(g.atras.x + g.atras.ancho).toBeLessThan(g.menu.x + g.menu.ancho);
+  });
+
+  it.each(PANTALLAS)('$nombre: hasta cuatro anomalías y el grupo caben sin pisarse los nombres', ({ vista }) => {
+    const g = geometriaCombate(vista);
     for (let n = 1; n <= MAX_ANOMALIAS; n++) {
-      const puestos = posicionesAnomalias(n);
-      expect(puestos).toHaveLength(n);
-      puestos.forEach((p, i) => {
-        expect(p.x).toBeGreaterThanOrEqual(50);
-        expect(p.x).toBeLessThanOrEqual(280); // el grupo empieza en 350
-        // Dos nombres de 19 letras a la misma altura no se pisan.
-        for (const q of puestos.slice(i + 1)) {
-          if (Math.abs(p.y - q.y) < 12) expect(Math.abs(p.x - q.x)).toBeGreaterThan(anchoEstimado('Archivero ahogado A', 9));
+      const { anomalias, grupo, escala } = puestosCombate(g, n);
+      expect(anomalias).toHaveLength(n);
+      for (const p of [...anomalias, ...grupo]) {
+        expect(p.y - 38 * escala).toBeGreaterThanOrEqual(g.campo.arr - 8);
+        expect(p.y + 50 * escala).toBeLessThanOrEqual(g.campo.aba + (p === grupo[2] ? 18 : 0));
+        expect(p.x).toBeGreaterThan(vista.izq + 40);
+        expect(p.x).toBeLessThan(vista.der - 40);
+      }
+      anomalias.forEach((p, i) => {
+        for (const q of anomalias.slice(i + 1)) {
+          if (Math.abs(p.y - q.y) < 12) {
+            expect(Math.abs(p.x - q.x)).toBeGreaterThan(anchoEstimado('Archivero ahogado A', 9) * escala);
+          }
         }
       });
     }

@@ -10,8 +10,8 @@ import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
 import { PROTOCOLOS } from '../datos/protocolos';
 import {
-  BOTON_ATRAS, CAJA_ESTADO, CAJA_MENU, CELDA_ALTO, CELDA_ANCHO, PANEL_ALTO, PANEL_Y,
-  POSICIONES_GRUPO,  lineasEstado, posicionCeldaMenu, posicionesAnomalias, tiempoLecturaMensaje,
+  celdasMenu, geometriaCombate, lineasEstado, puestosCombate, tiempoLecturaMensaje,
+  type Caja, type GeometriaCombate, type PuestosCombate,
 } from '../combate/interfaz';
 import {
   almacenLocal, aplicarResultadoCombate, cargarPartida, combatientesDesdePartida,
@@ -24,6 +24,7 @@ import {
 } from '../interfaz/paneles';
 import { porPulsacion } from '../entrada/teclado';
 import type { Casilla } from '../datos/brumalta';
+import { alCambiarTamano, vistaDeEscena } from './vistaEscena';
 
 /**
  * Adelanto del hito 4: primer combate jugable de prueba.
@@ -64,6 +65,11 @@ const FUENTE = { fontFamily: 'monospace', color: '#e8e3d3' };
 
 export class EscenaCombate extends Phaser.Scene {
   private encuentro!: Encuentro;
+  private geo!: GeometriaCombate;
+  private puestos!: PuestosCombate;
+  /** Vuelve a pintar lo que haya ahora en el panel: mensaje, menú o resultados. */
+  private repintarPanel: (() => void) | null = null;
+  private resaltado = '';
   private estado!: EstadoMotor;
   private sprites = new Map<string, Phaser.GameObjects.Container>();
   private barrasEnemigo = new Map<string, Phaser.GameObjects.Rectangle>();
@@ -82,7 +88,7 @@ export class EscenaCombate extends Phaser.Scene {
   private cursor = 0;
   /** Volver al personaje anterior desde el menú principal, si lo hay. */
   private atras: (() => void) | null = null;
-  private celdasMenu: { fondo: Phaser.GameObjects.Rectangle; texto: Phaser.GameObjects.Text }[] = [];
+  private celdasMenu: { fondo: Phaser.GameObjects.Rectangle; texto: Phaser.GameObjects.Text; ancho: number }[] = [];
   private ordenes: Orden[] = [];
   private colaGrupo: string[] = [];
   private ocupado = false;
@@ -116,19 +122,16 @@ export class EscenaCombate extends Phaser.Scene {
       this.partida.inventario,
       PROTOCOLOS[this.encuentro.protocolo],
     );
-    this.sprites.clear();
-    this.barrasEnemigo.clear();
-    this.textosEstado.clear();
-    this.barrasEstado.clear();
     this.ordenes = [];
     this.ocupado = false;
     this.terminado = false;
     this.avanceMensaje = null;
     this.avanceResultados = null;
     this.generarTexturas();
-    this.pintarFondo();
-    this.pintarCombatientes();
-    this.pintarInterfaz();
+    this.repintarPanel = null;
+    this.resaltado = '';
+    this.montar();
+    alCambiarTamano(this, () => this.montar());
     this.registrarTeclado();
     void this.presentarCombate();
   }
@@ -149,30 +152,66 @@ export class EscenaCombate extends Phaser.Scene {
 
   // ---------- Pintado ----------
 
+  /**
+   * Pinta todo a la medida de la pantalla de ahora. Se repite entero al
+   * cambiar de tamaño (girar el móvil, pantalla completa): el combate vive
+   * en `estado`, aquí no hay nada que perder.
+   */
+  private montar(): void {
+    this.tweens.killAll();
+    this.children.removeAll(true);
+    this.sprites.clear();
+    this.barrasEnemigo.clear();
+    this.textosEstado.clear();
+    this.barrasEstado.clear();
+    this.celdasMenu = [];
+    const vista = vistaDeEscena(this);
+    this.geo = geometriaCombate(vista);
+    this.puestos = puestosCombate(this.geo, this.estado.enemigos.length);
+    this.cameras.main.setSize(vista.ancho, vista.alto).setScroll(vista.izq, vista.arr);
+    this.pintarFondo();
+    this.pintarCombatientes();
+    this.pintarInterfaz();
+    this.resaltar(this.resaltado);
+    this.repintarPanel?.();
+  }
+
   private pintarFondo(): void {
-    // Campo de batalla hasta el panel inferior (PANEL_Y), que creció para
-    // que el menú táctil y el HUD quepan sin recortes en móvil.
-    this.add.rectangle(240, PANEL_Y / 2, 480, PANEL_Y, 0x141a26);
-    this.add.circle(290, 44, 16, 0xe8e3d3, 0.85);
-    this.add.circle(283, 40, 14, 0x141a26, 0.55);
-    // Siluetas de casas y archivo.
+    const { vista, campo } = this.geo;
+    const { horizonte } = this.puestos;
+    const cx = (vista.izq + vista.der) / 2;
+    const franja = (y: number, alto: number, color: number, alfa = 1) =>
+      this.add.rectangle(cx, y + alto / 2, vista.ancho, alto, color, alfa);
+    franja(vista.arr, vista.alto, 0x141a26);
+    // La luna, a un lado del centro y lejos de los nombres.
+    const lunaX = vista.izq + Math.round(vista.ancho * 0.604);
+    const lunaY = campo.arr + Math.max(22, Math.round((horizonte - campo.arr) * 0.18));
+    this.add.circle(lunaX, lunaY, 16, 0xe8e3d3, 0.85);
+    this.add.circle(lunaX - 7, lunaY - 4, 14, 0x141a26, 0.55);
+    // Siluetas de casas y archivo, repetidas hasta llenar el ancho.
     const g = this.add.graphics();
-    g.fillStyle(0x0d1119);
-    g.fillRect(0, 84, 70, 56); g.fillTriangle(-6, 84, 76, 84, 35, 56);
-    g.fillRect(150, 94, 90, 46); g.fillTriangle(144, 94, 246, 94, 195, 68);
-    g.fillRect(330, 90, 80, 50); g.fillTriangle(324, 90, 416, 90, 370, 64);
-    g.fillStyle(0xffc46b, 0.9);
-    [[18, 102], [44, 116], [180, 110], [210, 120], [356, 106], [384, 118]].forEach(([x, y]) => g.fillRect(x, y, 6, 8));
+    const base = horizonte - 140;
+    for (let x0 = Math.floor(vista.izq / 480) * 480; x0 < vista.der; x0 += 480) {
+      g.fillStyle(0x0d1119);
+      g.fillRect(x0, base + 84, 70, 56); g.fillTriangle(x0 - 6, base + 84, x0 + 76, base + 84, x0 + 35, base + 56);
+      g.fillRect(x0 + 150, base + 94, 90, 46); g.fillTriangle(x0 + 144, base + 94, x0 + 246, base + 94, x0 + 195, base + 68);
+      g.fillRect(x0 + 330, base + 90, 80, 50); g.fillTriangle(x0 + 324, base + 90, x0 + 416, base + 90, x0 + 370, base + 64);
+      g.fillStyle(0xffc46b, 0.9);
+      for (const [x, y] of [[18, 102], [44, 116], [180, 110], [210, 120], [356, 106], [384, 118]]) {
+        g.fillRect(x0 + x, base + y, 6, 8);
+      }
+    }
     // Suelo y niebla.
-    this.add.rectangle(240, PANEL_Y - 11, 480, 22, 0x27351f);
-    this.add.rectangle(240, PANEL_Y - 20, 480, 10, 0x9aa5b5, 0.12);
-    this.add.rectangle(240, PANEL_Y - 4, 480, 8, 0x9aa5b5, 0.10);
+    franja(horizonte, campo.aba - horizonte, 0x27351f);
+    franja(horizonte - 3, 10, 0x9aa5b5, 0.12);
+    franja(campo.aba - 8, 8, 0x9aa5b5, 0.1);
   }
 
   private pintarCombatientes(): void {
-    const posEnemigos = posicionesAnomalias(this.estado.enemigos.length);
+    const { anomalias, grupo, escala } = this.puestos;
     this.estado.enemigos.forEach((e, i) => {
-      const c = this.add.container(posEnemigos[i].x, posEnemigos[i].y);
+      const { x, y } = anomalias[i];
+      const c = this.add.container(x, y).setScale(escala);
       const g = this.add.graphics();
       DIBUJOS_ANOMALIA[ESPECIES[e.especie].dibujo](g);
       const nombre = this.add.text(0, 38, e.nombre, { ...FUENTE, fontSize: '9px' }).setOrigin(0.5);
@@ -181,11 +220,11 @@ export class EscenaCombate extends Phaser.Scene {
       c.add([g, nombre, fondo, barra]);
       this.sprites.set(e.id, c);
       this.barrasEnemigo.set(e.id, barra);
-      this.tweens.add({ targets: c, y: posEnemigos[i].y - 4, duration: 1100 + i * 200, yoyo: true, repeat: -1 });
+      this.tweens.add({ targets: c, y: y - 4, duration: 1100 + i * 200, yoyo: true, repeat: -1 });
     });
 
     this.estado.grupo.forEach((p, i) => {
-      const c = this.add.container(POSICIONES_GRUPO[i].x, POSICIONES_GRUPO[i].y);
+      const c = this.add.container(grupo[i].x, grupo[i].y).setScale(escala);
       const sombra = this.add.ellipse(0, 20, 30, 8, 0x000000, 0.35);
       const sprite = this.add.sprite(0, 0, p.id).setScale(2.3).setFlipX(true);
       const nombre = this.add.text(0, 30, p.nombre, { ...FUENTE, fontSize: '9px' }).setOrigin(0.5);
@@ -195,25 +234,23 @@ export class EscenaCombate extends Phaser.Scene {
   }
 
   private pintarInterfaz(): void {
+    const { vista, menu, estado } = this.geo;
     // Barra superior: protocolo y contención.
-    this.add.rectangle(240, 11, 480, 22, 0x0b0e14, 0.88);
-    this.textoProtocolo = this.add.text(8, 4, '', { ...FUENTE, fontSize: '10px', color: '#c9a86a' });
-    this.add.rectangle(398, 11, 104, 8, 0x232838).setStrokeStyle(1, 0xc9a86a);
-    this.barraContencion = this.add.rectangle(347, 11, 0, 6, 0xc9a86a).setOrigin(0, 0.5);
+    this.add.rectangle((vista.izq + vista.der) / 2, vista.arr + 11, vista.ancho, 22, 0x0b0e14, 0.88);
+    this.textoProtocolo = this.add.text(vista.izq + 8, vista.arr + 4, '', { ...FUENTE, fontSize: '10px', color: '#c9a86a' });
+    this.add.rectangle(vista.der - 82, vista.arr + 11, 104, 8, 0x232838).setStrokeStyle(1, 0xc9a86a);
+    this.barraContencion = this.add.rectangle(vista.der - 133, vista.arr + 11, 0, 6, 0xc9a86a).setOrigin(0, 0.5);
 
     // Caja inferior clásica: mensaje/menú a la izquierda, estado a la derecha.
-    // Panel más alto que antes (106 px) para celdas táctiles grandes y un
-    // HUD sin recortes; el campo de batalla se comprimió en consecuencia.
-    const centroPanel = PANEL_Y + PANEL_ALTO / 2;
-    this.add.rectangle(CAJA_MENU.x + CAJA_MENU.ancho / 2, centroPanel, CAJA_MENU.ancho, PANEL_ALTO, 0x0b0e14, 0.94)
-      .setStrokeStyle(2, 0xc9a86a);
-    this.add.rectangle(CAJA_ESTADO.x + CAJA_ESTADO.ancho / 2, centroPanel, CAJA_ESTADO.ancho, PANEL_ALTO, 0x0b0e14, 0.94)
-      .setStrokeStyle(2, 0x9aa5b5);
-    this.cajaMensaje = this.add.text(CAJA_MENU.x + 10, PANEL_Y + 8, '', {
-      ...FUENTE, fontSize: '12px', wordWrap: { width: CAJA_MENU.ancho - 20 }, lineSpacing: 4,
+    const caja = (c: Caja, borde: number) =>
+      this.add.rectangle(c.x + c.ancho / 2, c.y + c.alto / 2, c.ancho, c.alto, 0x0b0e14, 0.94).setStrokeStyle(2, borde);
+    caja(menu, 0xc9a86a);
+    caja(estado, 0x9aa5b5);
+    this.cajaMensaje = this.add.text(menu.x + 10, menu.y + 8, '', {
+      ...FUENTE, fontSize: '12px', wordWrap: { width: menu.ancho - 20 }, lineSpacing: 4,
     });
     this.indicadorAvance = this.add.text(
-      CAJA_MENU.x + CAJA_MENU.ancho - 10, PANEL_Y + PANEL_ALTO - 16, '▼ toca / E',
+      menu.x + menu.ancho - 10, menu.y + menu.alto - 16, '▼ toca / E',
       { ...FUENTE, fontSize: '10px', color: '#c9a86a' },
     ).setOrigin(1, 0).setVisible(false);
     this.tweens.add({ targets: this.indicadorAvance, alpha: 0.25, duration: 550, yoyo: true, repeat: -1 });
@@ -223,8 +260,8 @@ export class EscenaCombate extends Phaser.Scene {
     // en ese orden, como las etiquetas de las líneas). Nada se corta:
     // el ancho está calculado y testeado en interfaz.ts.
     this.estado.grupo.forEach((p, i) => {
-      const y = PANEL_Y + 6 + i * 34;
-      const x = CAJA_ESTADO.x + 6;
+      const y = estado.y + 6 + i * Math.floor((estado.alto - 4) / 3);
+      const x = estado.x + 6;
       const linea1 = this.add.text(x, y, '', { ...FUENTE, fontSize: '10px' });
       const linea2 = this.add.text(x, y + 12, '', { ...FUENTE, fontSize: '10px' });
       const anchoBarra = 54;
@@ -280,8 +317,11 @@ export class EscenaCombate extends Phaser.Scene {
    * mensajes pasaba en 1500 ms fijos y se perdía información.
    */
   private mostrarMensajeYEsperar(texto: string, autoAvance = true): Promise<void> {
-    this.mostrarMensaje(texto);
-    this.indicadorAvance.setVisible(true);
+    this.repintarPanel = () => {
+      this.mostrarMensaje(texto);
+      this.indicadorAvance.setVisible(true);
+    };
+    this.repintarPanel();
     return new Promise((resolve) => {
       let resuelto = false;
       const listoEn = this.time.now + 300;
@@ -308,16 +348,22 @@ export class EscenaCombate extends Phaser.Scene {
   // ---------- Menús ----------
 
   private mostrarMenu(titulo: string, items: ItemMenu[], atras?: { texto: string; accion: () => void }): void {
+    // El cursor no cae en lo que rompería el Protocolo si hay otra opción.
+    const libre = items.findIndex((i) => i.activo && !i.rompe);
+    this.cursor = libre >= 0 ? libre : Math.max(0, items.findIndex((i) => i.activo));
+    this.repintarPanel = () => this.pintarMenu(titulo, items, atras);
+    this.repintarPanel();
+  }
+
+  private pintarMenu(titulo: string, items: ItemMenu[], atras?: { texto: string; accion: () => void }): void {
+    const { menu } = this.geo;
     this.cajaMensaje.setVisible(false);
     this.indicadorAvance.setVisible(false);
     this.menuContenedor.removeAll(true);
     this.items = items;
     this.atras = atras?.accion ?? null;
-    // El cursor no cae en lo que rompería el Protocolo si hay otra opción.
-    const libre = items.findIndex((i) => i.activo && !i.rompe);
-    this.cursor = libre >= 0 ? libre : Math.max(0, items.findIndex((i) => i.activo));
-    const anchoTitulo = (atras ? BOTON_ATRAS.x : CAJA_MENU.x + CAJA_MENU.ancho - 10) - CAJA_MENU.x - 10;
-    const cabecera = this.add.text(CAJA_MENU.x + 10, PANEL_Y + 5, unaLinea(titulo, anchoTitulo, 11), {
+    const anchoTitulo = (atras ? this.geo.atras.x : menu.x + menu.ancho - 10) - menu.x - 10;
+    const cabecera = this.add.text(menu.x + 10, menu.y + 5, unaLinea(titulo, anchoTitulo, 11), {
       ...FUENTE, fontSize: '11px', color: '#c9a86a',
     });
     this.menuContenedor.add(cabecera);
@@ -325,12 +371,13 @@ export class EscenaCombate extends Phaser.Scene {
     // Rejilla de 2 columnas con celdas grandes y separadas: el dedo cae
     // en una opción, no entre dos. Al tocar, la celda se ilumina y la
     // elección se confirma al soltar sobre la misma celda.
+    const celdas = celdasMenu(this.geo, items.length);
     this.celdasMenu = items.map((item, i) => {
-      const { x, y } = posicionCeldaMenu(i);
-      const fondo = this.add.rectangle(x + CELDA_ANCHO / 2, y + CELDA_ALTO / 2, CELDA_ANCHO, CELDA_ALTO, 0x1a2130, 0.95)
+      const { x, y, ancho, alto } = celdas[i];
+      const fondo = this.add.rectangle(x + ancho / 2, y + alto / 2, ancho, alto, 0x1a2130, 0.95)
         .setStrokeStyle(1, 0x4a5468)
         .setInteractive({ useHandCursor: item.activo });
-      const texto = this.add.text(x + CELDA_ANCHO / 2, y + CELDA_ALTO / 2, '', {
+      const texto = this.add.text(x + ancho / 2, y + alto / 2, '', {
         ...FUENTE, fontSize: '11px', align: 'center', lineSpacing: 1,
       }).setOrigin(0.5);
       let tocada = false;
@@ -347,14 +394,14 @@ export class EscenaCombate extends Phaser.Scene {
         tocada = false;
       });
       this.menuContenedor.add([fondo, texto]);
-      return { fondo, texto };
+      return { fondo, texto, ancho };
     });
     this.pintarCursor();
   }
 
   /** «← Fluxor»: deshace la orden del personaje anterior. */
   private pintarBotonAtras(texto: string): void {
-    const B = BOTON_ATRAS;
+    const B = this.geo.atras;
     const x = B.x + B.ancho / 2;
     const fondo = this.add.rectangle(x, B.y + B.alto / 2, B.ancho, B.alto, 0x1a2130, 0.95)
       .setStrokeStyle(1, 0x4a5468);
@@ -377,8 +424,8 @@ export class EscenaCombate extends Phaser.Scene {
       // Título y detalle recortados a la celda: nada se sale del botón.
       const titulo = item.rompe ? `⚠ ${item.texto}` : item.texto;
       celda.texto.setText(item.detalle
-        ? `${unaLinea(titulo, CELDA_ANCHO - 10, 10)}\n${unaLinea(item.detalle, CELDA_ANCHO - 10, 10)}`
-        : unaLinea(titulo, CELDA_ANCHO - 10, 11));
+        ? `${unaLinea(titulo, celda.ancho - 10, 10)}\n${unaLinea(item.detalle, celda.ancho - 10, 10)}`
+        : unaLinea(titulo, celda.ancho - 10, 11));
       celda.texto.setFontSize(item.detalle ? '9px' : '11px');
       celda.texto.setColor(elegida ? '#14100c' : !item.activo ? '#5a6274' : item.rompe ? '#d98a7a' : '#e8e3d3');
       celda.fondo.setFillStyle(
@@ -519,8 +566,9 @@ export class EscenaCombate extends Phaser.Scene {
   }
 
   private resaltar(id: string): void {
+    this.resaltado = id;
     for (const [clave, sprite] of this.sprites) {
-      sprite.setScale(clave === id ? 1.12 : 1);
+      sprite.setScale(this.puestos.escala * (clave === id ? 1.12 : 1));
     }
   }
 
@@ -588,6 +636,26 @@ export class EscenaCombate extends Phaser.Scene {
    * inicial para que el toque anterior no se la salte.
    */
   private mostrarResultados(aplicado: ResultadoAplicado): Promise<void> {
+    return new Promise((resolve) => {
+      let resuelto = false;
+      const listoEn = this.time.now + 450;
+      const terminar = () => {
+        if (resuelto || this.time.now < listoEn) return;
+        resuelto = true;
+        this.avanceResultados = null;
+        resolve();
+      };
+      this.avanceResultados = terminar;
+      this.repintarPanel = () => this.pintarResultados(aplicado, terminar);
+      this.repintarPanel();
+      // Tocar en cualquier parte también avanza, tras la gracia inicial.
+      this.time.delayedCall(450, () => {
+        if (!resuelto) this.input.once('pointerdown', terminar);
+      });
+    });
+  }
+
+  private pintarResultados(aplicado: ResultadoAplicado, terminar: () => void): void {
     const D = PROFUNDIDAD_PANEL;
     const L = RESULTADOS_LAYOUT;
     const victoria = this.estado.resultado === 'eliminado' || this.estado.resultado === 'contenido';
@@ -606,19 +674,21 @@ export class EscenaCombate extends Phaser.Scene {
       'en-curso': '',
     }[this.estado.resultado];
 
-    const objetos: Phaser.GameObjects.GameObject[] = [];
-    objetos.push(this.add.rectangle(240, 135, 480, 270, 0x0b0e14, 1).setDepth(D));
-    objetos.push(this.add.rectangle(240, 135, 464, 254, 0x0b0e14, 1)
-      .setStrokeStyle(2, 0xc9a86a).setDepth(D + 1));
-    objetos.push(this.add.text(24, L.tituloY, titulo, {
+    const { vista } = this.geo;
+    this.add.rectangle(
+      (vista.izq + vista.der) / 2, (vista.arr + vista.aba) / 2, vista.ancho, vista.alto, 0x0b0e14, 1,
+    ).setDepth(D);
+    this.add.rectangle(240, 135, 464, 254, 0x0b0e14, 1)
+      .setStrokeStyle(2, 0xc9a86a).setDepth(D + 1);
+    this.add.text(24, L.tituloY, titulo, {
       ...FUENTE, fontSize: '16px', color: victoria ? '#ffc46b' : '#d98a7a',
-    }).setDepth(D + 2));
+    }).setDepth(D + 2);
     // Cabecera en líneas separadas, una por zona (subtítulo, experiencia,
     // dinero, botín): antes subtítulo y resumen compartían Y y se
     // superponían como texto fantasma (captura de Javi, 2026-12-30).
-    objetos.push(this.add.text(24, L.subtituloY, unaLinea(subtitulo, 432, 10), {
+    this.add.text(24, L.subtituloY, unaLinea(subtitulo, 432, 10), {
       ...FUENTE, fontSize: '10px', color: '#9aa5b5',
-    }).setDepth(D + 2));
+    }).setDepth(D + 2);
     const [lineaExperiencia, lineaDinero] = lineasResumenResultados({
       resultado: this.estado.resultado,
       experienciaRecibida: aplicado.experienciaRecibida,
@@ -626,36 +696,36 @@ export class EscenaCombate extends Phaser.Scene {
       dineroPerdido: aplicado.dineroPerdido,
       dineroTotal: this.partida.dinero,
     });
-    objetos.push(this.add.text(24, L.experienciaY, lineaExperiencia, {
+    this.add.text(24, L.experienciaY, lineaExperiencia, {
       ...FUENTE, fontSize: '11px', color: '#e8e3d3',
-    }).setDepth(D + 2));
-    objetos.push(this.add.text(24, L.dineroY, lineaDinero, {
+    }).setDepth(D + 2);
+    this.add.text(24, L.dineroY, lineaDinero, {
       ...FUENTE, fontSize: '11px', color: '#e8e3d3',
-    }).setDepth(D + 2));
+    }).setDepth(D + 2);
     if (aplicado.botin.length) {
-      objetos.push(this.add.text(24, L.botinY,
+      this.add.text(24, L.botinY,
         unaLinea(`Botín: ${aplicado.botin.join(' · ')}`, 432, 10), {
           ...FUENTE, fontSize: '10px', color: '#c9a86a',
-        }).setDepth(D + 2));
+        }).setDepth(D + 2);
     }
 
     aplicado.detalleGrupo.forEach((detalle, i) => {
       const y = L.filaY + i * L.filaAlto;
       const subio = detalle.nivelDespues > detalle.nivelAntes;
-      objetos.push(this.add.sprite(40, y + 13, detalle.id).setScale(1.6).setDepth(D + 2));
+      this.add.sprite(40, y + 13, detalle.id).setScale(1.6).setDepth(D + 2);
       const nivelTexto = subio
         ? `${detalle.nombre}  Nv ${detalle.nivelAntes} → ${detalle.nivelDespues}  ¡SUBE DE NIVEL!`
         : `${detalle.nombre}  Nv ${detalle.nivelDespues}`;
-      objetos.push(this.add.text(64, y, unaLinea(nivelTexto, L.subidaX - 64, 11), {
+      this.add.text(64, y, unaLinea(nivelTexto, L.subidaX - 64, 11), {
         ...FUENTE, fontSize: '11px', color: subio ? '#ffc46b' : '#e8e3d3',
-      }).setDepth(D + 2));
+      }).setDepth(D + 2);
       const expTexto = detalle.cayo
         ? 'Cayó en combate: sin experiencia esta vez.'
         : `EXP ${detalle.experienciaDespues}  (+${detalle.experienciaGanada})`
           + `  ·  faltan ${experienciaParaNivel(detalle.nivelDespues + 1) - detalle.experienciaDespues}`;
-      objetos.push(this.add.text(64, y + L.filaExp, unaLinea(expTexto, detalle.cayo ? 392 : L.subidaX - 64, 10), {
+      this.add.text(64, y + L.filaExp, unaLinea(expTexto, detalle.cayo ? 392 : L.subidaX - 64, 10), {
         ...FUENTE, fontSize: '10px', color: '#9aa5b5',
-      }).setDepth(D + 2));
+      }).setDepth(D + 2);
       // Barra de experiencia hacia el siguiente nivel, animada de antes a después.
       const fraccionAntes = fraccionExperiencia(
         detalle.experienciaAntes,
@@ -667,50 +737,31 @@ export class EscenaCombate extends Phaser.Scene {
         experienciaParaNivel(detalle.nivelDespues),
         experienciaParaNivel(detalle.nivelDespues + 1),
       );
-      objetos.push(this.add.rectangle(L.barraX, y + L.filaBarra, L.barraAncho, L.barraAlto, 0x232838)
-        .setOrigin(0, 0.5).setStrokeStyle(1, 0x4a5468).setDepth(D + 2));
+      this.add.rectangle(L.barraX, y + L.filaBarra, L.barraAncho, L.barraAlto, 0x232838)
+        .setOrigin(0, 0.5).setStrokeStyle(1, 0x4a5468).setDepth(D + 2);
       const barra = this.add.rectangle(
         L.barraX + 1, y + L.filaBarra, Math.max(0, (L.barraAncho - 2) * fraccionAntes), L.barraAlto - 2,
         subio ? 0xffc46b : 0xc9a86a,
       ).setOrigin(0, 0.5).setDepth(D + 3);
-      objetos.push(barra);
       this.tweens.add({
         targets: barra,
         width: Math.max(0, (L.barraAncho - 2) * fraccionDespues),
         duration: 700, delay: 250, ease: 'Quad.easeOut',
       });
       lineasSubidaStats(detalle.statsAntes, detalle.statsDespues).forEach((linea, j) => {
-        objetos.push(this.add.text(L.subidaX, y + L.filaSubida + j * L.filaSubidaAlto, linea, {
+        this.add.text(L.subidaX, y + L.filaSubida + j * L.filaSubidaAlto, linea, {
           ...FUENTE, fontSize: '9px', color: '#8ad98a',
-        }).setDepth(D + 2));
+        }).setDepth(D + 2);
       });
     });
 
     const boton = this.add.rectangle(240, L.botonY, L.botonAncho, L.botonAlto, 0xc9a86a, 1)
       .setStrokeStyle(2, 0xffc46b).setDepth(D + 2).setInteractive({ useHandCursor: true });
-    const textoBoton = this.add.text(240, L.botonY, 'Continuar', {
+    this.add.text(240, L.botonY, 'Continuar', {
       ...FUENTE, fontSize: '13px', color: '#14100c',
     }).setOrigin(0.5).setDepth(D + 3);
-    objetos.push(boton, textoBoton);
-
-    return new Promise((resolve) => {
-      let resuelto = false;
-      const listoEn = this.time.now + 450;
-      const terminar = () => {
-        if (resuelto || this.time.now < listoEn) return;
-        resuelto = true;
-        this.avanceResultados = null;
-        for (const objeto of objetos) objeto.destroy();
-        resolve();
-      };
-      this.avanceResultados = terminar;
-      boton.on('pointerdown', () => boton.setFillStyle(0xffc46b, 1));
-      boton.on('pointerup', terminar);
-      // Tocar en cualquier parte también avanza, tras la gracia inicial.
-      this.time.delayedCall(450, () => {
-        if (!resuelto) this.input.once('pointerdown', terminar);
-      });
-    });
+    boton.on('pointerdown', () => boton.setFillStyle(0xffc46b, 1));
+    boton.on('pointerup', terminar);
   }
 
   private animarGolpe(orden: Orden, pvAntes: Map<string, number>): void {

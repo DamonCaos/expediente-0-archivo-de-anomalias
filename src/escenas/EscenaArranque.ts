@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
+import { entrarPantallaCompleta, esTactil } from '../interfaz/pantalla';
 import { almacenLocal, cargarPartida } from '../progreso/progreso';
+import { alCambiarTamano } from './vistaEscena';
 
 /**
  * Escena de arranque (hito 1): título y aviso honesto de estado.
@@ -12,13 +14,16 @@ export class EscenaArranque extends Phaser.Scene {
   }
 
   create(): void {
-    const { width, height } = this.scale;
+    const width = Math.floor(this.scale.width);
+    const height = Math.floor(this.scale.height);
+    // Al girar el móvil cambia el tamaño: se vuelve a pintar entera.
+    alCambiarTamano(this, () => this.scene.restart());
 
     // Fondo: niebla de Vesperia con farolas de gas, dibujado por código.
     const fondo = this.add.graphics();
     fondo.fillGradientStyle(0x0b0e14, 0x0b0e14, 0x1a2233, 0x1a2233, 1);
     fondo.fillRect(0, 0, width, height);
-    for (const x of [60, 150, 330, 420]) {
+    for (const x of [0.125, 0.3125, 0.6875, 0.875].map((f) => Math.round(f * width))) {
       fondo.fillStyle(0x2a2f3a, 1);
       fondo.fillRect(x, height - 90, 3, 70);
       fondo.fillStyle(0xffc46b, 0.9);
@@ -29,22 +34,24 @@ export class EscenaArranque extends Phaser.Scene {
     fondo.fillStyle(0x11151f, 1);
     fondo.fillRect(0, height - 22, width, 22);
 
+    // Los rótulos, a media altura: de pie sobra mucho cielo.
+    const alto = Math.round(height / 2);
     this.add
-      .text(width / 2, 70, 'EXPEDIENTE 0', {
+      .text(width / 2, alto - 65, 'EXPEDIENTE 0', {
         fontFamily: 'monospace',
         fontSize: '36px',
         color: '#e8e3d3',
       })
       .setOrigin(0.5);
     this.add
-      .text(width / 2, 102, 'Archivo de anomalías', {
+      .text(width / 2, alto - 33, 'Archivo de anomalías', {
         fontFamily: 'monospace',
         fontSize: '14px',
         color: '#9aa5b5',
       })
       .setOrigin(0.5);
     this.add
-      .text(width / 2, 132, '«Lo que está archivado, no puede tocarte.»', {
+      .text(width / 2, alto - 3, '«Lo que está archivado, no puede tocarte.»', {
         fontFamily: 'monospace',
         fontSize: '11px',
         color: '#c9a86a',
@@ -65,7 +72,12 @@ export class EscenaArranque extends Phaser.Scene {
       .setOrigin(0.5);
     this.tweens.add({ targets: aviso, alpha: 0.35, duration: 700, yoyo: true, repeat: -1 });
     const empezar = () => this.scene.start('pueblo');
-    this.input.once('pointerdown', empezar);
+    // Al soltar y no al tocar: es cuando el navegador deja pasar a pantalla
+    // completa, que en el móvil quita las barras y casi dobla el juego.
+    this.input.once('pointerup', () => {
+      if (esTactil()) void entrarPantallaCompleta();
+      empezar();
+    });
     this.input.keyboard?.once('keydown', empezar);
   }
 }

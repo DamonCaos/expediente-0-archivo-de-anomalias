@@ -19,7 +19,7 @@ src/arte/             dibujos provisionales de las anomalías, por código
 src/progreso/         niveles, equipo, economía y guardado (puro, con tests)
 src/mapa/             fila del grupo por el mapa (puro, con tests)
 src/entrada/          una pulsación, una acción (puro, con tests)
-src/interfaz/         geometría de paneles (puro, con tests) y aviso de girar el móvil
+src/interfaz/         geometría de paneles (puro, con tests) de la pantalla adaptable, y pantalla completa
 index.html            contenedor
 ```
 
@@ -38,7 +38,7 @@ index.html            contenedor
 
 ## Resolución interna
 
-480×270 escalado con `pixelArt: true` y `roundPixels`, para el aspecto 16:9 de RPG clásico sin deformar sprites.
+Diseño sobre 480×270 con `pixelArt: true` y `roundPixels`, pero el lienzo toma la forma de la pantalla (`Scale.EXPAND`): nunca menos que 480×270 y, lo que sobra, es más escenario en vez de franjas. Las coordenadas de diseño no cambian: `vistaDe()` (`src/interfaz/vista.ts`) dice hasta dónde llega cada borde y lo que va pegado a uno se ancla a él. En el pueblo hay dos cámaras, mapa e interfaz: todo lo que se cree en la interfaz pasa por `soloInterfaz()`. El combate se vuelve a pintar entero al cambiar de tamaño (`montar()`), y sus medidas salen de `geometriaCombate()`. Al empezar en un móvil se pide pantalla completa (`src/interfaz/pantalla.ts`); el iPhone no la ofrece en páginas web, solo si se añade a la pantalla de inicio.
 
 ## Convenciones de trabajo
 

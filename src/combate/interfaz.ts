@@ -6,72 +6,121 @@
  * cortada en el HUD. Aquí quedan fijadas las medidas que lo corrigen para
  * que un cambio futuro no las rompa sin que un test avise.
  */
+import { ALTO_LIENZO, ANCHO_LIENZO, type Vista } from '../interfaz/vista';
 import type { Combatiente } from './tipos';
-
-/** Lienzo del juego. Todo el layout de combate se calcula sobre esto. */
-export const ANCHO_LIENZO = 480;
-export const ALTO_LIENZO = 270;
-
-/** Panel inferior de combate: menú/mensaje a la izquierda, estado a la derecha. */
-export const PANEL_Y = 162;
-export const PANEL_ALTO = ALTO_LIENZO - PANEL_Y - 2; // 106
-export const CAJA_MENU = { x: 4, ancho: 282 };
-export const CAJA_ESTADO = { x: 290, ancho: 186 };
-
-/**
- * Menú en rejilla de 2 columnas con celdas grandes para el dedo.
- * Antes: filas de 13 px de alto a todo el ancho. Ahora: celdas de
- * 133×25 px con separación, que en un móvil apaisado (~800 px CSS de
- * ancho, escala ≈1,66) son unos 220×42 px CSS por opción.
- */
-export const MENU_COLUMNAS = 2;
-export const CELDA_ANCHO = 133;
-export const CELDA_ALTO = 25;
-export const CELDA_SEPARACION_X = 4;
-export const CELDA_SEPARACION_Y = 3;
-export const MENU_X = CAJA_MENU.x + 6;
-export const MENU_Y = PANEL_Y + 22;
-
-/**
- * Botón para corregir la orden del personaje anterior, a la derecha del
- * título del menú. El área táctil es mayor que el dibujo: sube sobre el
- * campo de batalla, donde no hay nada que tocar.
- */
-export const BOTON_ATRAS = { x: 200, y: PANEL_Y + 3, ancho: 80, alto: 17, tactilY: PANEL_Y - 10, tactilAlto: 31 };
 
 /** Más no caben en el campo ni en el menú de objetivos (6 celdas con «Volver»). */
 export const MAX_ANOMALIAS = 4;
 
-/** Dónde se coloca cada anomalía según cuántas haya, sin tapar los nombres. */
-export function posicionesAnomalias(total: number): { x: number; y: number }[] {
-  if (total <= 1) return [{ x: 150, y: 90 }];
-  if (total === 2) return [{ x: 86, y: 82 }, { x: 172, y: 108 }];
-  const x0 = total === 3 ? 66 : 54;
-  const paso = total === 3 ? 88 : 73;
-  return Array.from({ length: total }, (_, i) => ({ x: x0 + i * paso, y: i % 2 ? 108 : 74 }));
+const FILAS_MENU = 3;
+const SEPARACION_X = 4;
+const SEPARACION_Y = 3;
+const CABECERA_MENU = 22;
+const BARRA_SUPERIOR = 22;
+
+export interface Caja { x: number; y: number; ancho: number; alto: number }
+
+/**
+ * Medidas del combate para una pantalla dada: panel inferior de lado a
+ * lado, menú a la izquierda y estado a la derecha.
+ *
+ * Celdas grandes para el dedo: antes eran filas de 13 px de alto. En
+ * 480×270 miden 133×25 (unos 220×42 px CSS en un móvil apaisado); con más
+ * ancho se ensanchan y con más alto (tableta, móvil de pie) crecen.
+ */
+export interface GeometriaCombate {
+  vista: Vista;
+  panelY: number;
+  panelAlto: number;
+  menu: Caja;
+  estado: Caja;
+  celdaAlto: number;
+  /**
+   * Botón para corregir la orden del personaje anterior, a la derecha del
+   * título del menú. El área táctil es mayor que el dibujo: sube sobre el
+   * campo de batalla, donde no hay nada que tocar.
+   */
+  atras: Caja & { tactilY: number; tactilAlto: number };
+  /** Campo de batalla, entre la barra de arriba y el panel. */
+  campo: { arr: number; aba: number };
 }
 
-/** Pies del grupo en el campo de batalla: en zigzag para que se lean los nombres. */
-export const POSICIONES_GRUPO = [{ x: 416, y: 52 }, { x: 350, y: 86 }, { x: 416, y: 120 }];
-
-/** Esquina superior izquierda de la celda `indice` del menú. */
-export function posicionCeldaMenu(indice: number): { x: number; y: number } {
-  const columna = indice % MENU_COLUMNAS;
-  const fila = Math.floor(indice / MENU_COLUMNAS);
+export function geometriaCombate(vista: Vista): GeometriaCombate {
+  const celdaAlto = Math.min(44, 25 + Math.floor((vista.alto - ALTO_LIENZO) / 8));
+  const panelAlto = CABECERA_MENU + FILAS_MENU * (celdaAlto + SEPARACION_Y);
+  const panelY = vista.aba - panelAlto - 2;
+  const estado = { x: vista.der - 190, y: panelY, ancho: 186, alto: panelAlto };
+  const menu = { x: vista.izq + 4, y: panelY, ancho: estado.x - 4 - (vista.izq + 4), alto: panelAlto };
   return {
-    x: MENU_X + columna * (CELDA_ANCHO + CELDA_SEPARACION_X),
-    y: MENU_Y + fila * (CELDA_ALTO + CELDA_SEPARACION_Y),
+    vista, panelY, panelAlto, menu, estado, celdaAlto,
+    atras: {
+      x: menu.x + menu.ancho - 86, y: panelY + 3, ancho: 80, alto: 17,
+      tactilY: panelY - 10, tactilAlto: 31,
+    },
+    campo: { arr: vista.arr + BARRA_SUPERIOR, aba: panelY },
   };
 }
 
-/** ¿Cabe un menú de `total` opciones dentro de la caja izquierda? */
-export function menuCabeEnCaja(total: number): boolean {
-  if (total <= 0) return true;
-  const ultima = posicionCeldaMenu(total - 1);
-  return (
-    ultima.x + CELDA_ANCHO <= CAJA_MENU.x + CAJA_MENU.ancho &&
-    ultima.y + CELDA_ALTO <= PANEL_Y + PANEL_ALTO
-  );
+/**
+ * Celdas de un menú de `total` opciones. Con dos columnas caben los nombres
+ * largos; con tres, el menú principal. Si sobran filas, crecen de alto.
+ */
+export function celdasMenu(g: GeometriaCombate, total: number, columnas = 2): Caja[] {
+  const filas = Math.max(2, Math.ceil(total / columnas));
+  const altoTotal = FILAS_MENU * g.celdaAlto + (FILAS_MENU - 1) * SEPARACION_Y;
+  const alto = Math.min(g.celdaAlto + 14, Math.floor((altoTotal - (filas - 1) * SEPARACION_Y) / filas));
+  const ancho = Math.floor((g.menu.ancho - 12 - (columnas - 1) * SEPARACION_X) / columnas);
+  return Array.from({ length: total }, (_, i) => ({
+    x: g.menu.x + 6 + (i % columnas) * (ancho + SEPARACION_X),
+    y: g.panelY + CABECERA_MENU + Math.floor(i / columnas) * (alto + SEPARACION_Y),
+    ancho,
+    alto,
+  }));
+}
+
+export interface PuestosCombate {
+  anomalias: { x: number; y: number }[];
+  grupo: { x: number; y: number }[];
+  escala: number;
+  /** Donde acaba el cielo y empieza el suelo. */
+  horizonte: number;
+}
+
+/**
+ * Dónde va cada cual. Apaisado, unos frente a otros a lo ancho de toda la
+ * pantalla; de pie, las anomalías arriba y el grupo abajo, más grandes.
+ */
+export function puestosCombate(g: GeometriaCombate, anomalias: number): PuestosCombate {
+  const { vista, campo } = g;
+  const altoCampo = campo.aba - campo.arr;
+  if (altoCampo > 300) {
+    const reparto = (n: number, y: number, salto: number) => Array.from({ length: n }, (_, i) => ({
+      x: vista.izq + Math.round(vista.ancho * (i + 0.5) / n), y: Math.round(y + (i % 2 ? salto : 0)),
+    }));
+    return {
+      anomalias: reparto(anomalias, campo.arr + altoCampo * 0.34, anomalias > 2 ? 110 : 40),
+      grupo: reparto(3, campo.arr + altoCampo * 0.8, 24),
+      escala: 1.6,
+      horizonte: Math.round(campo.arr + altoCampo * 0.5),
+    };
+  }
+  // Medidas de diseño (480 de ancho, panel en y 162) estiradas a lo ancho.
+  const x = (diseno: number) => vista.izq + Math.round(diseno * vista.ancho / ANCHO_LIENZO);
+  const y = (diseno: number) => campo.arr + diseno - BARRA_SUPERIOR + Math.round((altoCampo - 140) * 0.6);
+  const disenoAnomalias = (): { x: number; y: number }[] => {
+    if (anomalias <= 1) return [{ x: 150, y: 90 }];
+    if (anomalias === 2) return [{ x: 86, y: 82 }, { x: 172, y: 108 }];
+    const x0 = anomalias === 3 ? 66 : 54;
+    const paso = anomalias === 3 ? 88 : 73;
+    return Array.from({ length: anomalias }, (_, i) => ({ x: x0 + i * paso, y: i % 2 ? 108 : 74 }));
+  };
+  return {
+    anomalias: disenoAnomalias().map((p) => ({ x: x(p.x), y: y(p.y) })),
+    // En zigzag, para que se lean los nombres.
+    grupo: [{ x: 416, y: 52 }, { x: 350, y: 86 }, { x: 416, y: 120 }].map((p) => ({ x: x(p.x), y: y(p.y) })),
+    escala: 1,
+    horizonte: campo.aba - 22,
+  };
 }
 
 /**
@@ -88,7 +137,7 @@ export function lineasEstado(p: Combatiente): [string, string] {
 }
 
 /** Ancho útil de texto en la caja de estado, en píxeles del lienzo. */
-export const ANCHO_TEXTO_ESTADO = CAJA_ESTADO.ancho - 12;
+export const ANCHO_TEXTO_ESTADO = 186 - 12;
 
 /** Ancho estimado de un texto monospace: 0,6 × tamaño de fuente por carácter. */
 export function anchoEstimado(texto: string, tamanoFuente: number): number {

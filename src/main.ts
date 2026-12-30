@@ -2,24 +2,25 @@ import Phaser from 'phaser';
 import { EscenaArranque } from './escenas/EscenaArranque';
 import { EscenaPueblo } from './escenas/EscenaPueblo';
 import { EscenaCombate } from './escenas/EscenaCombate';
-import { prepararAvisoGirar } from './interfaz/girar';
+import { prepararAvisoGirar } from './interfaz/pantalla';
+import { ALTO_LIENZO, ANCHO_LIENZO } from './interfaz/vista';
 
 /**
- * Configuración base: 480×270 con pixel art, física Arcade lista para
+ * Configuración base: 480×270 como mínimo y el resto de la pantalla como
+ * más escenario (EXPAND, ver interfaz/vista.ts), con pixel art, física Arcade lista para
  * las colisiones del pueblo (hito 2). Phaser de verdad desde el día uno:
  * escenas, y tilemaps/sprites cuando entren los mapas.
  */
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'juego',
-  width: 480,
-  height: 270,
+  width: ANCHO_LIENZO,
+  height: ALTO_LIENZO,
   backgroundColor: '#0b0e14',
   pixelArt: true,
   roundPixels: true,
   scale: {
-    mode: Phaser.Scale.FIT,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
+    mode: Phaser.Scale.EXPAND,
   },
   physics: {
     default: 'arcade',
@@ -29,4 +30,17 @@ const config: Phaser.Types.Core.GameConfig = {
 };
 
 prepararAvisoGirar();
-new Phaser.Game(config);
+const juego = new Phaser.Game(config);
+
+/**
+ * Al girar el móvil, Phaser 3.90 recalcula con el tamaño viejo, apunta el
+ * nuevo y ya no vuelve a mirar: el juego se quedaba pequeño en medio de la
+ * pantalla. Se vigila el hueco de verdad y se le pide que mida otra vez.
+ */
+juego.events.once(Phaser.Core.Events.READY, () => {
+  const hueco = document.getElementById('juego')!;
+  new ResizeObserver(() => {
+    juego.scale.getParentBounds();
+    juego.scale.refresh();
+  }).observe(hueco);
+});

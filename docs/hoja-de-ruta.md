@@ -35,7 +35,7 @@ Escena de combate: grupo de tres contra una anomalía, menú clásico completo (
 - *Pueblo:* el grupo conserva la fila al parar, el HUD va por encima de los personajes, el aviso de acción ya no tapa el dinero y tras un combate se reaparece lejos de la anomalía (al caer, delante de la posada).
 - *Controles:* mantener E no repite la acción, cualquier toque avanza el diálogo, Escape vuelve atrás y en combate se puede corregir la orden del personaje anterior.
 - *Combate:* si el objetivo ya ha caído se golpea a otro, el cursor no empieza en lo que rompería el Protocolo (lo marca ⚠) y en resultados se ven todas las estadísticas que suben.
-- *Móvil:* aviso de girar la pantalla.
+- *Móvil:* aviso de girar la pantalla. El juego ocupa toda la pantalla, sea cual sea su forma, y pide pantalla completa al empezar; antes, al girar el móvil, se quedaba pequeño en el centro (Phaser recalculaba con el tamaño viejo).
 - *Datos:* acciones, objetos, personajes, anomalías, protocolos y encuentros son catálogos en `src/datos/` (cómo añadir contenido, en `docs/arquitectura.md`). Hasta 4 anomalías por combate y se pueden repetir. El balance no cambia: el motor anterior y el nuevo dan lo mismo en 6.000 combates al azar.
 
 **Pendiente de decidir por Javi:** la estrategia. Hoy Contener se llena en dos rondas sin importar la vida del enemigo, romper el Protocolo apenas cuesta y contener da lo mismo que eliminar.

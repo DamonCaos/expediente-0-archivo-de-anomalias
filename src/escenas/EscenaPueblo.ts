@@ -7,6 +7,7 @@ import { ENCUENTROS } from '../datos/encuentros';
 import { OBJETOS } from '../datos/objetos';
 import { nombreDe } from '../datos/personajes';
 import type { DatosCombate } from './EscenaCombate';
+import { alCambiarTamano, puntoDiseno, vistaDeEscena } from './vistaEscena';
 import { porPulsacion } from '../entrada/teclado';
 import { Estela, SEPARACION_FILA, colaInicial } from '../mapa/estela';
 import {
@@ -16,8 +17,10 @@ import {
 } from '../progreso/progreso';
 import {
   GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X,
-  PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, ajustarTexto, posicionCeldaPueblo, textoCeldaPueblo, unaLinea,
+  PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, ajustarTexto, cajaDialogo, posicionCeldaPueblo, textoCeldaPueblo, unaLinea,
 } from '../interfaz/paneles';
+import { alternarPantallaCompleta, puedePantallaCompleta } from '../interfaz/pantalla';
+import { limitesCamara, zoomMapa, type Vista } from '../interfaz/vista';
 
 /**
  * Hito 2 (+ adelanto del 3): Brumalta caminable.
@@ -65,6 +68,11 @@ export class EscenaPueblo extends Phaser.Scene {
   private textoDialogo!: Phaser.GameObjects.Text;
   private textoNombre!: Phaser.GameObjects.Text;
   private aviso!: Phaser.GameObjects.Text;
+  private vista!: Vista;
+  /** Interfaz aparte del mapa: ni se desplaza ni aumenta con él. */
+  private camaraInterfaz!: Phaser.Cameras.Scene2D.Camera;
+  /** Lo que va pegado a un borde: se recoloca al cambiar la pantalla. */
+  private anclados: { objeto: Phaser.GameObjects.Components.Transform; x: (v: Vista) => number; y: (v: Vista) => number }[] = [];
   private tiempo = 0;
   private spawn = INICIO;
   private partida: Partida = cargarPartida(almacenLocal());
@@ -92,6 +100,7 @@ export class EscenaPueblo extends Phaser.Scene {
     this.menuAbierto = false;
     this.interactuables = [];
     this.seguidores = [];
+    this.anclados = [];
     this.joy = { activo: false, dx: 0, dy: 0, id: -1 };
   }
 
@@ -161,27 +170,82 @@ export class EscenaPueblo extends Phaser.Scene {
 
     // Cámara y mundo.
     this.physics.world.setBounds(0, 0, ancho * TAM_TILE, alto * TAM_TILE);
-    this.cameras.main.setBounds(0, 0, ancho * TAM_TILE, alto * TAM_TILE);
-    this.cameras.main.startFollow(this.lider, true, 0.12, 0.12);
     this.cameras.main.setBackgroundColor('#141a26');
+    // Niebla más allá del borde, para pantallas mayores que el pueblo.
+    this.add.tileSprite(ancho * TAM_TILE / 2, alto * TAM_TILE / 2, 3 * ancho * TAM_TILE, 5 * alto * TAM_TILE,
+      'tiles-niebla').setDepth(-1);
 
+    this.camaraInterfaz = this.cameras.add(0, 0, this.scale.width, this.scale.height);
+    this.camaraInterfaz.ignore(this.children.list);
+    const mapaListo = this.children.length;
     this.crearControles();
     this.crearCajaDialogo();
     this.hud = this.add
-      .text(8, 8, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
+      .text(0, 0, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
         backgroundColor: '#0b0e14cc', padding: { x: 6, y: 3 } })
-      .setScrollFactor(0).setDepth(PROFUNDIDAD_HUD);
-    const botonGrupo = this.add.rectangle(438, 16, 76, 26, 0x0b0e14, 0.88)
-      .setStrokeStyle(1, 0xc9a86a).setScrollFactor(0).setDepth(PROFUNDIDAD_HUD)
+      .setDepth(PROFUNDIDAD_HUD);
+    this.anclar(this.hud, (v) => v.izq + 8, (v) => v.arr + 8);
+    const botonGrupo = this.add.rectangle(0, 0, 76, 26, 0x0b0e14, 0.88)
+      .setStrokeStyle(1, 0xc9a86a).setDepth(PROFUNDIDAD_HUD)
       .setInteractive({ useHandCursor: true });
-    this.add.text(438, 16, 'GRUPO', { fontFamily: 'monospace', fontSize: '11px', color: '#c9a86a' })
-      .setOrigin(0.5).setScrollFactor(0).setDepth(PROFUNDIDAD_HUD + 1);
+    const rotuloGrupo = this.add.text(0, 0, 'GRUPO', { fontFamily: 'monospace', fontSize: '11px', color: '#c9a86a' })
+      .setOrigin(0.5).setDepth(PROFUNDIDAD_HUD + 1);
+    for (const o of [botonGrupo, rotuloGrupo]) this.anclar(o, (v) => v.der - 42, (v) => v.arr + 16);
     botonGrupo.on('pointerdown', () => { if (!this.dialogo && !this.menuAbierto) this.abrirEstado(); });
     this.refrescarHud();
     this.aviso = this.add
-      .text(240, 256, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
+      .text(240, 0, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
         backgroundColor: '#0b0e14cc', padding: { x: 6, y: 3 } })
-      .setOrigin(0.5).setScrollFactor(0).setDepth(PROFUNDIDAD_HUD);
+      .setOrigin(0.5).setDepth(PROFUNDIDAD_HUD);
+    this.anclar(this.aviso, () => 240, (v) => v.aba - 14);
+    if (puedePantallaCompleta()) this.crearBotonPantalla();
+
+    this.soloInterfaz(this.children.list.slice(mapaListo));
+    this.colocar();
+    // Centrada ya de entrada: seguir al líder solo la acerca poco a poco.
+    this.cameras.main.centerOn(ix, iy);
+    this.cameras.main.startFollow(this.lider, true, 0.12, 0.12);
+    alCambiarTamano(this, () => this.colocar());
+  }
+
+  /** La cámara del mapa no pinta la interfaz; la otra no pinta el mapa. */
+  private soloInterfaz(objetos: Phaser.GameObjects.GameObject[]): void {
+    this.cameras.main.ignore(objetos);
+  }
+
+  private anclar(
+    objeto: Phaser.GameObjects.Components.Transform, x: (v: Vista) => number, y: (v: Vista) => number,
+  ): void {
+    this.anclados.push({ objeto, x, y });
+  }
+
+  /** Ajusta cámaras y bordes a la pantalla de ahora. */
+  private colocar(): void {
+    this.vista = vistaDeEscena(this);
+    const { ancho, alto, izq, arr } = this.vista;
+    const zoom = zoomMapa(this.vista);
+    const mapa = limitesCamara(
+      this.vista, zoom, MAPA_BRUMALTA[0].length * TAM_TILE, MAPA_BRUMALTA.length * TAM_TILE,
+    );
+    this.cameras.main.setSize(ancho, alto).setZoom(zoom).setBounds(mapa.x, mapa.y, mapa.ancho, mapa.alto);
+    this.camaraInterfaz.setSize(ancho, alto).setScroll(izq, arr);
+    for (const { objeto, x, y } of this.anclados) objeto.setPosition(x(this.vista), y(this.vista));
+    this.colocarCajaDialogo();
+  }
+
+  private crearBotonPantalla(): void {
+    const fondo = this.add.rectangle(0, 0, 26, 26, 0x0b0e14, 0.88)
+      .setStrokeStyle(1, 0xc9a86a).setDepth(PROFUNDIDAD_HUD).setInteractive({ useHandCursor: true });
+    // Cuatro esquinas dibujadas: el símbolo ⛶ no está en todas las fuentes.
+    const icono = this.add.graphics().setDepth(PROFUNDIDAD_HUD + 1);
+    icono.fillStyle(0xc9a86a);
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      icono.fillRect(sx < 0 ? -7 : 2, sy < 0 ? -7 : 5, 5, 2);
+      icono.fillRect(sx < 0 ? -7 : 5, sy < 0 ? -7 : 2, 2, 5);
+    }
+    for (const o of [fondo, icono]) this.anclar(o, (v) => v.der - 99, (v) => v.arr + 16);
+    // Al soltar: con solo tocar, el navegador no deja.
+    fondo.on('pointerup', () => { if (!this.dialogo && !this.menuAbierto) void alternarPantallaCompleta(); });
   }
 
   update(_t: number, delta: number): void {
@@ -287,6 +351,7 @@ export class EscenaPueblo extends Phaser.Scene {
       arr: kb.addKey('UP'), aba: kb.addKey('DOWN'),
       a: kb.addKey('A'), d: kb.addKey('D'), w: kb.addKey('W'), s: kb.addKey('S'),
     };
+    kb.on('keydown-F', porPulsacion(() => { void alternarPantallaCompleta(); }));
     kb.on('keydown-G', porPulsacion(() => {
       if (this.enPantallaGrupo) this.cerrarMenu();
       else if (!this.dialogo && !this.menuAbierto) this.abrirEstado();
@@ -301,15 +366,18 @@ export class EscenaPueblo extends Phaser.Scene {
     for (const n of ['ESC', 'BACKSPACE']) kb.on(`keydown-${n}`, porPulsacion(() => this.cancelarMenu()));
 
     // Joystick virtual (izquierda) + botón de acción (derecha), táctil.
-    const base = this.add.circle(52, 218, 30, 0x0b0e14, 0.45)
-      .setStrokeStyle(2, 0x9aa5b5, 0.7).setScrollFactor(0).setDepth(PROFUNDIDAD_HUD);
-    const pomo = this.add.circle(52, 218, 13, 0xe8e3d3, 0.75)
-      .setScrollFactor(0).setDepth(PROFUNDIDAD_HUD + 1);
-    const boton = this.add.circle(428, 218, 24, 0xc9a86a, 0.8)
-      .setStrokeStyle(2, 0xe8e3d3, 0.9).setScrollFactor(0).setDepth(PROFUNDIDAD_HUD)
+    const base = this.add.circle(0, 0, 30, 0x0b0e14, 0.45)
+      .setStrokeStyle(2, 0x9aa5b5, 0.7).setDepth(PROFUNDIDAD_HUD);
+    const pomo = this.add.circle(0, 0, 13, 0xe8e3d3, 0.75)
+      .setDepth(PROFUNDIDAD_HUD + 1);
+    const boton = this.add.circle(0, 0, 24, 0xc9a86a, 0.8)
+      .setStrokeStyle(2, 0xe8e3d3, 0.9).setDepth(PROFUNDIDAD_HUD)
       .setInteractive({ useHandCursor: true });
-    this.add.text(428, 218, 'E', { fontFamily: 'monospace', fontSize: '16px', color: '#0b0e14' })
-      .setOrigin(0.5).setScrollFactor(0).setDepth(PROFUNDIDAD_HUD + 1);
+    const letra = this.add.text(0, 0, 'E', { fontFamily: 'monospace', fontSize: '16px', color: '#0b0e14' })
+      .setOrigin(0.5).setDepth(PROFUNDIDAD_HUD + 1);
+    const reposo = (v: Vista) => ({ x: v.izq + 52, y: v.aba - 52 });
+    for (const o of [base, pomo]) this.anclar(o, (v) => reposo(v).x, (v) => reposo(v).y);
+    for (const o of [boton, letra]) this.anclar(o, (v) => v.der - 52, (v) => v.aba - 52);
 
     // Todos los toques pasan por aquí, también los del botón E: con el
     // diálogo abierto avanza cualquier toque (antes el lado derecho, el
@@ -318,16 +386,21 @@ export class EscenaPueblo extends Phaser.Scene {
       if (this.menuAbierto) return;
       if (this.dialogo || encima.includes(boton)) {
         this.accion();
-      } else if (p.x < 150 && p.y > 150) {
+        return;
+      }
+      // El joystick nace donde cae el pulgar: tercio izquierdo, media altura abajo.
+      const { x, y } = puntoDiseno(p, this.vista);
+      if (x < this.vista.izq + Math.max(150, this.vista.ancho / 3) && y > this.vista.aba - 120) {
         this.joy = { activo: true, dx: 0, dy: 0, id: p.id };
-        base.setPosition(p.x, p.y);
-        pomo.setPosition(p.x, p.y);
+        base.setPosition(x, y);
+        pomo.setPosition(x, y);
       }
     });
     this.input.on('pointermove', (p: Phaser.Input.Pointer) => {
       if (!this.joy.activo || p.id !== this.joy.id) return;
-      const dx = p.x - base.x;
-      const dy = p.y - base.y;
+      const { x, y } = puntoDiseno(p, this.vista);
+      const dx = x - base.x;
+      const dy = y - base.y;
       const d = Math.min(Math.hypot(dx, dy), 26);
       const ang = Math.atan2(dy, dx);
       pomo.setPosition(base.x + Math.cos(ang) * d, base.y + Math.sin(ang) * d);
@@ -340,8 +413,9 @@ export class EscenaPueblo extends Phaser.Scene {
       this.joy.activo = false;
       this.joy.dx = 0;
       this.joy.dy = 0;
-      base.setPosition(52, 218);
-      pomo.setPosition(52, 218);
+      const { x, y } = reposo(this.vista);
+      base.setPosition(x, y);
+      pomo.setPosition(x, y);
     };
     this.input.on('pointerup', soltar);
     this.input.on('pointerupoutside', soltar);
@@ -350,20 +424,29 @@ export class EscenaPueblo extends Phaser.Scene {
   private crearCajaDialogo(): void {
     // Objetos directos opacos en capa alta: nada del pueblo se pinta encima
     // ni se ve a través (playtest con capturas de Javi, 2026-12-30).
-    const fondo = this.add.rectangle(240, 230, 456, 68, 0x0b0e14, 1)
-      .setStrokeStyle(2, 0xc9a86a).setScrollFactor(0).setDepth(PROFUNDIDAD_PANEL);
-    this.textoNombre = this.add.text(24, 202, '', {
+    const fondo = this.add.rectangle(0, 0, 456, 68, 0x0b0e14, 1)
+      .setStrokeStyle(2, 0xc9a86a).setDepth(PROFUNDIDAD_PANEL);
+    this.textoNombre = this.add.text(0, 0, '', {
       fontFamily: 'monospace', fontSize: '11px', color: '#c9a86a',
-    }).setScrollFactor(0).setDepth(PROFUNDIDAD_PANEL + 1);
-    this.textoDialogo = this.add.text(24, 218, '', {
+    }).setDepth(PROFUNDIDAD_PANEL + 1);
+    this.textoDialogo = this.add.text(0, 0, '', {
       fontFamily: 'monospace', fontSize: '11px', color: '#e8e3d3', lineSpacing: 2,
       wordWrap: { width: 400 },
-    }).setScrollFactor(0).setDepth(PROFUNDIDAD_PANEL + 1);
-    const seguir = this.add.text(452, 252, '▼', {
+    }).setDepth(PROFUNDIDAD_PANEL + 1);
+    const seguir = this.add.text(0, 0, '▼', {
       fontFamily: 'monospace', fontSize: '10px', color: '#9aa5b5',
-    }).setOrigin(1, 0.5).setScrollFactor(0).setDepth(PROFUNDIDAD_PANEL + 1);
+    }).setOrigin(1, 0.5).setDepth(PROFUNDIDAD_PANEL + 1);
     this.cajaObjetos = [fondo, this.textoNombre, this.textoDialogo, seguir];
     this.mostrarCajaDialogo(false);
+  }
+
+  private colocarCajaDialogo(): void {
+    const { x, y, ancho, alto } = cajaDialogo(this.vista);
+    const [fondo, nombre, texto, seguir] = this.cajaObjetos;
+    (fondo as Phaser.GameObjects.Rectangle).setPosition(x + ancho / 2, y + alto / 2).setSize(ancho, alto);
+    nombre.setPosition(x + 12, y + 6);
+    (texto as Phaser.GameObjects.Text).setPosition(x + 12, y + 22).setWordWrapWidth(ancho - 56);
+    seguir.setPosition(x + ancho - 16, y + alto - 12);
   }
 
   private mostrarCajaDialogo(visible: boolean): void {
@@ -414,38 +497,38 @@ export class EscenaPueblo extends Phaser.Scene {
     const hijos: Phaser.GameObjects.GameObject[] = [];
     // Bloqueador a pantalla completa: traga toques para que no lleguen al
     // joystick/botón E de debajo, y cierra si el toque cae fuera del panel.
-    const bloqueador = this.add.rectangle(240, 135, 480, 270, 0x000000, 0.55)
-      .setScrollFactor(0).setDepth(D).setInteractive();
+    const bloqueador = this.add.rectangle(240, 135, 3000, 3000, 0x000000, 0.55)
+      .setDepth(D).setInteractive();
     bloqueador.on('pointerup', (p: Phaser.Input.Pointer) => {
-      const fuera = p.x < PANEL.x || p.x > PANEL.x + PANEL.ancho
-        || p.y < PANEL.y || p.y > PANEL.y + PANEL.alto;
+      const { x, y } = puntoDiseno(p, this.vista);
+      const fuera = x < PANEL.x || x > PANEL.x + PANEL.ancho || y < PANEL.y || y > PANEL.y + PANEL.alto;
       if (fuera) this.cerrarMenu();
     });
     hijos.push(bloqueador);
     hijos.push(this.add.rectangle(
       PANEL.x + PANEL.ancho / 2, PANEL.y + PANEL.alto / 2, PANEL.ancho, PANEL.alto, 0x0b0e14, 1,
-    ).setStrokeStyle(2, 0xc9a86a).setScrollFactor(0).setDepth(D + 1));
+    ).setStrokeStyle(2, 0xc9a86a).setDepth(D + 1));
     hijos.push(this.add.text(PANEL_CONTENIDO_X, PANEL.y + 12,
       unaLinea(titulo, PANEL_CONTENIDO_ANCHO, 14), {
         fontFamily: 'monospace', fontSize: '14px', color: '#c9a86a',
-      }).setScrollFactor(0).setDepth(D + 2));
+      }).setDepth(D + 2));
     hijos.push(this.add.text(PANEL_CONTENIDO_X, PANEL.y + 34,
       ajustarTexto(subtitulo, PANEL_CONTENIDO_ANCHO, 10, 2), {
         fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 3,
-      }).setScrollFactor(0).setDepth(D + 2));
+      }).setDepth(D + 2));
     this.celdasMenu = items.map((item, i) => {
       const { x, y } = posicionCeldaPueblo(i);
       const fondo = this.add.rectangle(
         x + MENU_PUEBLO.celdaAncho / 2, y + MENU_PUEBLO.celdaAlto / 2,
         MENU_PUEBLO.celdaAncho, MENU_PUEBLO.celdaAlto, 0x1a2130, 1,
-      ).setStrokeStyle(1, 0x4a5468).setScrollFactor(0).setDepth(D + 2)
+      ).setStrokeStyle(1, 0x4a5468).setDepth(D + 2)
         .setInteractive({ useHandCursor: item.activo });
       const texto = this.add.text(x + MENU_PUEBLO.margenTexto, y + 5, '', {
         fontFamily: 'monospace', fontSize: `${MENU_PUEBLO.tituloFuente}px`, color: '#e8e3d3',
-      }).setScrollFactor(0).setDepth(D + 3);
+      }).setDepth(D + 3);
       const detalle = this.add.text(x + MENU_PUEBLO.margenTexto, y + 20, '', {
         fontFamily: 'monospace', fontSize: `${MENU_PUEBLO.detalleFuente}px`, color: '#9aa5b5',
-      }).setScrollFactor(0).setDepth(D + 3);
+      }).setDepth(D + 3);
       let tocada = false;
       fondo.on('pointerdown', () => {
         if (!item.activo) return;
@@ -462,6 +545,7 @@ export class EscenaPueblo extends Phaser.Scene {
       return { fondo, texto, detalle };
     });
     this.objetosMenu = hijos;
+    this.soloInterfaz(hijos);
     this.pintarMenu();
   }
 
@@ -589,20 +673,20 @@ export class EscenaPueblo extends Phaser.Scene {
     this.enPantallaGrupo = true;
     const D = PROFUNDIDAD_PANEL;
     const hijos: Phaser.GameObjects.GameObject[] = [];
-    const bloqueador = this.add.rectangle(240, 135, 480, 270, 0x000000, 0.55)
-      .setScrollFactor(0).setDepth(D).setInteractive();
+    const bloqueador = this.add.rectangle(240, 135, 3000, 3000, 0x000000, 0.55)
+      .setDepth(D).setInteractive();
     bloqueador.on('pointerup', (p: Phaser.Input.Pointer) => {
-      const fuera = p.x < PANEL.x || p.x > PANEL.x + PANEL.ancho
-        || p.y < PANEL.y || p.y > PANEL.y + PANEL.alto;
+      const { x, y } = puntoDiseno(p, this.vista);
+      const fuera = x < PANEL.x || x > PANEL.x + PANEL.ancho || y < PANEL.y || y > PANEL.y + PANEL.alto;
       if (fuera) this.cerrarMenu();
     });
     hijos.push(bloqueador);
     hijos.push(this.add.rectangle(
       PANEL.x + PANEL.ancho / 2, PANEL.y + PANEL.alto / 2, PANEL.ancho, PANEL.alto, 0x0b0e14, 1,
-    ).setStrokeStyle(2, 0xc9a86a).setScrollFactor(0).setDepth(D + 1));
+    ).setStrokeStyle(2, 0xc9a86a).setDepth(D + 1));
     hijos.push(this.add.text(PANEL_CONTENIDO_X, GRUPO_LAYOUT.tituloY, 'Grupo · Expediente 0', {
       fontFamily: 'monospace', fontSize: '14px', color: '#c9a86a',
-    }).setScrollFactor(0).setDepth(D + 2));
+    }).setDepth(D + 2));
 
     // Tres bloques compactos de 3 líneas; los botones van en su zona al
     // final y no tapan a nadie (antes tapaban a Crawly).
@@ -617,15 +701,15 @@ export class EscenaPueblo extends Phaser.Scene {
       hijos.push(this.add.text(PANEL_CONTENIDO_X, y,
         unaLinea(linea1, PANEL_CONTENIDO_ANCHO, 10), {
           fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
-        }).setScrollFactor(0).setDepth(D + 2));
+        }).setDepth(D + 2));
       hijos.push(this.add.text(PANEL_CONTENIDO_X, y + GRUPO_LAYOUT.bloqueLinea2,
         `FUE ${s.fuerza}  DEF ${s.defensa}  AGI ${s.agilidad}  INT ${s.inteligencia}  CAR ${s.carisma}`, {
           fontFamily: 'monospace', fontSize: '10px', color: '#9aa5b5',
-        }).setScrollFactor(0).setDepth(D + 2));
+        }).setDepth(D + 2));
       hijos.push(this.add.text(PANEL_CONTENIDO_X, y + GRUPO_LAYOUT.bloqueLinea3,
         unaLinea(equipo, PANEL_CONTENIDO_ANCHO, 9), {
           fontFamily: 'monospace', fontSize: '9px', color: '#c9a86a',
-        }).setScrollFactor(0).setDepth(D + 2));
+        }).setDepth(D + 2));
     });
 
     const inventario = this.partida.inventario.map((o) => `${o.nombre} ×${o.cantidad}`).join(' · ');
@@ -636,11 +720,11 @@ export class EscenaPueblo extends Phaser.Scene {
     );
     hijos.push(this.add.text(PANEL_CONTENIDO_X, GRUPO_LAYOUT.pieY, pie, {
       fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 3,
-    }).setScrollFactor(0).setDepth(D + 2));
+    }).setDepth(D + 2));
     hijos.push(this.add.text(PANEL_CONTENIDO_X, GRUPO_LAYOUT.guardadaY,
       'Partida guardada automáticamente en este dispositivo.', {
         fontFamily: 'monospace', fontSize: '9px', color: '#9aa5b5',
-      }).setScrollFactor(0).setDepth(D + 2));
+      }).setDepth(D + 2));
 
     this.itemsMenu = [
       { texto: 'Cerrar', activo: true, cancela: true, accion: () => this.cerrarMenu() },
@@ -652,14 +736,14 @@ export class EscenaPueblo extends Phaser.Scene {
       const fondo = this.add.rectangle(
         x + GRUPO_LAYOUT.botonAncho / 2, GRUPO_LAYOUT.botonesY,
         GRUPO_LAYOUT.botonAncho, GRUPO_LAYOUT.botonAlto, 0x1a2130, 1,
-      ).setStrokeStyle(1, 0x4a5468).setScrollFactor(0).setDepth(D + 2)
+      ).setStrokeStyle(1, 0x4a5468).setDepth(D + 2)
         .setInteractive({ useHandCursor: true });
       const texto = this.add.text(x + 8, GRUPO_LAYOUT.botonesY - 14, '', {
         fontFamily: 'monospace', fontSize: '11px', color: '#e8e3d3',
-      }).setScrollFactor(0).setDepth(D + 3);
+      }).setDepth(D + 3);
       const detalle = this.add.text(x + 8, GRUPO_LAYOUT.botonesY + 2, '', {
         fontFamily: 'monospace', fontSize: '9px', color: '#9aa5b5',
-      }).setScrollFactor(0).setDepth(D + 3);
+      }).setDepth(D + 3);
       let tocada = false;
       fondo.on('pointerdown', () => { tocada = true; this.cursorMenu = i; this.pintarBotonesGrupo(true); });
       fondo.on('pointerout', () => { tocada = false; this.pintarBotonesGrupo(); });
@@ -668,6 +752,7 @@ export class EscenaPueblo extends Phaser.Scene {
       return { fondo, texto, detalle };
     });
     this.objetosMenu = hijos;
+    this.soloInterfaz(hijos);
     this.pintarBotonesGrupo();
   }
 
@@ -759,6 +844,13 @@ export class EscenaPueblo extends Phaser.Scene {
       g.fillStyle(0x1e2739); g.fillRect(x + 2, 6, 12, 3); g.fillRect(x + 5, 11, 9, 3); });
     g.generateTexture('tiles', 9 * TAM_TILE, TAM_TILE);
     g.destroy();
+
+    // La misma niebla suelta, para rellenar más allá del mapa.
+    const b = this.make.graphics({ x: 0, y: 0 }, false);
+    b.fillStyle(0x141a26); b.fillRect(0, 0, 16, 16);
+    b.fillStyle(0x1e2739); b.fillRect(2, 6, 12, 3); b.fillRect(5, 11, 9, 3);
+    b.generateTexture('tiles-niebla', TAM_TILE, TAM_TILE);
+    b.destroy();
 
     this.generarPersonaje('fluxor', 0x3f6ea5, 0x1c2733);
     this.generarPersonaje('pristel', 0xb5d3c8, 0x5a4a6e);

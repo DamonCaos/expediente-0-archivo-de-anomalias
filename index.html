@@ -3,15 +3,20 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Añadido a la pantalla de inicio del iPhone, se abre sin barras. -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <title>EXPEDIENTE 0 · Archivo de anomalías</title>
     <style>
       body {
-        margin: 0; background: #0b0e14; display: grid; place-items: center;
-        min-height: 100vh; min-height: 100dvh; overflow: hidden;
+        margin: 0; background: #0b0e14; overflow: hidden;
         /* El dedo juega: ni desplaza la página, ni hace zoom, ni selecciona. */
         touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
       }
-      canvas { image-rendering: pixelated; touch-action: none; }
+      /* Fijo a la ventana y sin mirar lo que mide el lienzo: antes el hueco se
+         ceñía a él y, al girar el móvil, el juego se quedaba del tamaño viejo. */
+      #juego { position: fixed; inset: 0; overflow: hidden; }
+      canvas { display: block; image-rendering: pixelated; touch-action: none; }
       #girar {
         display: none; position: fixed; inset: 0; z-index: 10; padding: 24px; box-sizing: border-box;
         flex-direction: column; align-items: center; justify-content: center; gap: 18px; text-align: center;

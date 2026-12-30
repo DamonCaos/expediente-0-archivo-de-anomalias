@@ -19,9 +19,7 @@
  */
 
 import type { Estadisticas } from '../combate/tipos';
-
-export const ANCHO_LIENZO = 480;
-export const ALTO_LIENZO = 270;
+import { ANCHO_LIENZO, type Vista } from './vista';
 
 /** Profundidad de los paneles: por encima de cualquier sprite del pueblo. */
 export const PROFUNDIDAD_PANEL = 1000;
@@ -36,6 +34,12 @@ export const PROFUNDIDAD_HUD = 900;
 export const PANEL = { x: 8, y: 8, ancho: 464, alto: 254 };
 export const PANEL_CONTENIDO_X = PANEL.x + 16;
 export const PANEL_CONTENIDO_ANCHO = PANEL.ancho - 32;
+
+/** Caja de diálogo: pegada abajo y a lo ancho, sin líneas kilométricas. */
+export function cajaDialogo(vista: Vista): { x: number; y: number; ancho: number; alto: number } {
+  const ancho = Math.min(vista.ancho - 24, 640);
+  return { x: ANCHO_LIENZO / 2 - ancho / 2, y: vista.aba - 74, ancho, alto: 68 };
+}
 
 /** Ancho estimado de un texto monospace: 0,6 × tamaño por carácter. */
 export function anchoEstimado(texto: string, tamanoFuente: number): number {
