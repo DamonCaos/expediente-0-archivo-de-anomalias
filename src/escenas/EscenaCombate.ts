@@ -1,15 +1,21 @@
 import Phaser from 'phaser';
+import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
+import { crearAnomalias } from '../combate/combatientes';
 import {
-  ACCIONES_POR_PERSONAJE, buscar, crearCombate, ejecutarOrden, ordenDeRonda,
-  ordenEnemiga, vivos, type Combatiente, type EstadoMotor, type Orden,
+  buscar, crearCombate, ejecutarOrden, ordenDeRonda, ordenEnemiga, rompeProtocolo, vivos,
 } from '../combate/motor';
+import type { Combatiente, Encuentro, EstadoMotor, Orden } from '../combate/tipos';
+import { ACCIONES } from '../datos/acciones';
+import { ESPECIES } from '../datos/anomalias';
+import { ENCUENTROS } from '../datos/encuentros';
+import { PROTOCOLOS } from '../datos/protocolos';
 import {
   BOTON_ATRAS, CAJA_ESTADO, CAJA_MENU, CELDA_ALTO, CELDA_ANCHO, PANEL_ALTO, PANEL_Y,
-  POSICIONES_GRUPO,  lineasEstado, posicionCeldaMenu, tiempoLecturaMensaje,
+  POSICIONES_GRUPO,  lineasEstado, posicionCeldaMenu, posicionesAnomalias, tiempoLecturaMensaje,
 } from '../combate/interfaz';
 import {
   almacenLocal, aplicarResultadoCombate, cargarPartida, combatientesDesdePartida,
-  enemigosEscalados, experienciaParaNivel, guardarPartida, nivelMedioGrupo,
+  NIVEL_INICIO_ESCALADO, enemigosEscalados, experienciaParaNivel, guardarPartida, nivelMedioGrupo,
   type Partida, type ResultadoAplicado,
 } from '../progreso/progreso';
 import {
@@ -37,8 +43,8 @@ interface ItemMenu {
   /** Segunda línea pequeña de la celda: coste PM, PV del objetivo, cantidad… */
   detalle?: string;
   activo: boolean;
-  /** Repetiría la última acción del personaje: se marca y el cursor la evita. */
-  repite?: boolean;
+  /** Rompería el Protocolo: se marca y el cursor la evita. */
+  rompe?: boolean;
   /** Lo que hace Escape. */
   cancela?: boolean;
   alElegir: () => void;
@@ -46,6 +52,8 @@ interface ItemMenu {
 
 /** Lo que la escena del mapa dice al abrir un combate. */
 export interface DatosCombate {
+  /** Id de src/datos/encuentros.ts. */
+  encuentro: string;
   /** Dónde reaparece el grupo al ganar o huir. */
   vuelta: Casilla;
   /** Dónde despierta si cae. */
@@ -55,7 +63,8 @@ export interface DatosCombate {
 const FUENTE = { fontFamily: 'monospace', color: '#e8e3d3' };
 
 export class EscenaCombate extends Phaser.Scene {
-  private estado: EstadoMotor = crearCombate();
+  private encuentro!: Encuentro;
+  private estado!: EstadoMotor;
   private sprites = new Map<string, Phaser.GameObjects.Container>();
   private barrasEnemigo = new Map<string, Phaser.GameObjects.Rectangle>();
   private textosEstado = new Map<string, [Phaser.GameObjects.Text, Phaser.GameObjects.Text]>();
@@ -91,6 +100,7 @@ export class EscenaCombate extends Phaser.Scene {
 
   init(datos: DatosCombate): void {
     this.datos = datos;
+    this.encuentro = ENCUENTROS[datos.encuentro];
   }
 
   create(): void {
@@ -102,8 +112,9 @@ export class EscenaCombate extends Phaser.Scene {
     const nivelGrupo = nivelMedioGrupo(this.partida);
     this.estado = crearCombate(
       combatientesDesdePartida(this.partida),
-      enemigosEscalados(nivelGrupo),
+      enemigosEscalados(nivelGrupo, crearAnomalias(this.encuentro.anomalias)),
       this.partida.inventario,
+      PROTOCOLOS[this.encuentro.protocolo],
     );
     this.sprites.clear();
     this.barrasEnemigo.clear();
@@ -124,13 +135,13 @@ export class EscenaCombate extends Phaser.Scene {
 
   private async presentarCombate(): Promise<void> {
     await this.mostrarMensajeYEsperar(
-      '¡Anomalías menores junto al archivo! Protocolo: «Nunca repitas».',
+      `${this.encuentro.presentacion} Protocolo: «${this.estado.protocolo.nombre}».`,
     );
     if (!this.scene.isActive()) return;
     await this.mostrarMensajeYEsperar(
-      nivelMedioGrupo(this.partida) > 10
+      nivelMedioGrupo(this.partida) > NIVEL_INICIO_ESCALADO
         ? 'Las anomalías notan vuestro nivel y se han hecho más duras. Aun así, lleváis ventaja.'
-        : 'Alterna las acciones de cada personaje para cargar la Contención. ⚠ marca la que se repetiría.',
+        : this.estado.protocolo.consejo,
     );
     if (!this.scene.isActive()) return;
     this.empezarEleccion();
@@ -159,25 +170,11 @@ export class EscenaCombate extends Phaser.Scene {
   }
 
   private pintarCombatientes(): void {
-    const posEnemigos = [{ x: 86, y: 82 }, { x: 172, y: 108 }];
+    const posEnemigos = posicionesAnomalias(this.estado.enemigos.length);
     this.estado.enemigos.forEach((e, i) => {
       const c = this.add.container(posEnemigos[i].x, posEnemigos[i].y);
       const g = this.add.graphics();
-      if (e.id === 'archivero') {
-        g.fillStyle(0x9fb4c8, 0.92); g.fillEllipse(0, -6, 44, 58);
-        g.fillStyle(0x6e8299); g.fillRect(-22, 8, 44, 18);
-        g.fillStyle(0x0b0e14); g.fillCircle(-8, -16, 4); g.fillCircle(8, -16, 4);
-        g.fillEllipse(0, -2, 10, 14);
-        g.fillStyle(0xe8e3d3); g.fillRect(-14, 14, 28, 18);
-        g.fillStyle(0xc9a86a); g.fillRect(-10, 19, 20, 2); g.fillRect(-10, 24, 14, 2);
-      } else {
-        g.fillStyle(0x5a2e4e); g.fillRect(-24, 2, 48, 26);
-        g.fillStyle(0x8a4a72); g.fillRect(-24, 2, 48, 6);
-        g.fillStyle(0x3a2438); g.fillRect(-6, -26, 12, 28);
-        g.fillCircle(0, -30, 11);
-        g.fillStyle(0xffc46b); g.fillCircle(-9, 15, 3); g.fillCircle(9, 15, 3);
-        g.fillStyle(0xe8e3d3); g.fillRect(-16, 20, 32, 3);
-      }
+      DIBUJOS_ANOMALIA[ESPECIES[e.especie].dibujo](g);
       const nombre = this.add.text(0, 38, e.nombre, { ...FUENTE, fontSize: '9px' }).setOrigin(0.5);
       const fondo = this.add.rectangle(0, 48, 56, 5, 0x0b0e14).setStrokeStyle(1, 0x9aa5b5);
       const barra = this.add.rectangle(-27, 48, 54, 3, 0xc94f4f).setOrigin(0, 0.5);
@@ -245,7 +242,7 @@ export class EscenaCombate extends Phaser.Scene {
 
   private refrescar(): void {
     this.textoProtocolo.setText(
-      `Protocolo: «Nunca repitas» · Contención ${this.estado.contencion}% · Ronda ${this.estado.ronda}`,
+      `Protocolo: «${this.estado.protocolo.nombre}» · Contención ${this.estado.contencion}% · Ronda ${this.estado.ronda}`,
     );
     this.barraContencion.width = 102 * (this.estado.contencion / 100);
     for (const p of this.estado.grupo) {
@@ -317,7 +314,7 @@ export class EscenaCombate extends Phaser.Scene {
     this.items = items;
     this.atras = atras?.accion ?? null;
     // El cursor no cae en lo que rompería el Protocolo si hay otra opción.
-    const libre = items.findIndex((i) => i.activo && !i.repite);
+    const libre = items.findIndex((i) => i.activo && !i.rompe);
     this.cursor = libre >= 0 ? libre : Math.max(0, items.findIndex((i) => i.activo));
     const anchoTitulo = (atras ? BOTON_ATRAS.x : CAJA_MENU.x + CAJA_MENU.ancho - 10) - CAJA_MENU.x - 10;
     const cabecera = this.add.text(CAJA_MENU.x + 10, PANEL_Y + 5, unaLinea(titulo, anchoTitulo, 11), {
@@ -378,12 +375,12 @@ export class EscenaCombate extends Phaser.Scene {
       const item = this.items[i];
       const elegida = i === this.cursor && item.activo;
       // Título y detalle recortados a la celda: nada se sale del botón.
-      const titulo = item.repite ? `⚠ ${item.texto}` : item.texto;
+      const titulo = item.rompe ? `⚠ ${item.texto}` : item.texto;
       celda.texto.setText(item.detalle
         ? `${unaLinea(titulo, CELDA_ANCHO - 10, 10)}\n${unaLinea(item.detalle, CELDA_ANCHO - 10, 10)}`
         : unaLinea(titulo, CELDA_ANCHO - 10, 11));
       celda.texto.setFontSize(item.detalle ? '9px' : '11px');
-      celda.texto.setColor(elegida ? '#14100c' : !item.activo ? '#5a6274' : item.repite ? '#d98a7a' : '#e8e3d3');
+      celda.texto.setColor(elegida ? '#14100c' : !item.activo ? '#5a6274' : item.rompe ? '#d98a7a' : '#e8e3d3');
       celda.fondo.setFillStyle(
         elegida ? (presionada ? 0xffc46b : 0xc9a86a) : 0x1a2130,
         item.activo ? 0.95 : 0.55,
@@ -440,17 +437,19 @@ export class EscenaCombate extends Phaser.Scene {
     if (!actorId) { void this.ejecutarRonda(); return; }
     const actor = buscar(this.estado, actorId)!;
     this.resaltar(actorId);
-    const ultima = this.estado.ultimaClave[actorId];
-    // Si lo último fue una habilidad, magia u objeto, su menú lo recuerda.
-    const ultimaDef = (ACCIONES_POR_PERSONAJE[actorId] ?? []).find((a) => a.clave === ultima);
-    const ultimoObjeto = this.estado.objetos.find((o) => o.id === ultima);
-    const recuerda = (tipo: 'habilidad' | 'magia') =>
-      (ultimaDef?.tipo === tipo ? `⚠ ${ultimaDef.nombre}` : undefined);
+    // Si lo que rompería el Protocolo está dentro de un menú, se dice ya aquí.
+    const recuerda = (tipo: 'habilidad' | 'magia' | 'objeto') => {
+      const opciones = tipo === 'objeto'
+        ? this.estado.objetos.map((o) => ({ clave: o.id, nombre: o.nombre }))
+        : this.accionesDe(actor, tipo);
+      const mala = opciones.find(({ clave }) => rompeProtocolo(this.estado, { actorId, tipo, clave }));
+      return mala && `⚠ ${mala.nombre}`;
+    };
     const items: ItemMenu[] = [
-      { texto: 'Atacar', activo: true, repite: ultima === 'atacar', alElegir: () => this.elegirObjetivo(actor, { actorId, tipo: 'atacar', clave: 'atacar' }, 'enemigo') },
+      { texto: 'Atacar', activo: true, rompe: rompeProtocolo(this.estado, { actorId, tipo: 'atacar', clave: 'atacar' }), alElegir: () => this.elegirObjetivo(actor, { actorId, tipo: 'atacar', clave: 'atacar' }, 'enemigo') },
       { texto: 'Habilidades', detalle: recuerda('habilidad'), activo: true, alElegir: () => this.submenuAcciones(actor, 'habilidad') },
       { texto: 'Magias', detalle: recuerda('magia'), activo: true, alElegir: () => this.submenuAcciones(actor, 'magia') },
-      { texto: 'Objetos', detalle: ultimoObjeto && `⚠ ${ultimoObjeto.nombre}`, activo: true, alElegir: () => this.submenuObjetos(actor) },
+      { texto: 'Objetos', detalle: recuerda('objeto'), activo: true, alElegir: () => this.submenuObjetos(actor) },
       { texto: 'Huir', activo: true, alElegir: () => this.registrarOrden({ actorId, tipo: 'huir', clave: 'huir' }) },
     ];
     if (this.estado.contencion >= 100) {
@@ -470,16 +469,19 @@ export class EscenaCombate extends Phaser.Scene {
     });
   }
 
+  private accionesDe(actor: Combatiente, tipo: 'habilidad' | 'magia') {
+    return actor.acciones.map((clave) => ACCIONES[clave]).filter((a) => a.tipo === tipo);
+  }
+
   private submenuAcciones(actor: Combatiente, tipo: 'habilidad' | 'magia'): void {
-    const defs = (ACCIONES_POR_PERSONAJE[actor.id] ?? []).filter((a) => a.tipo === tipo);
-    const items: ItemMenu[] = defs.map((def) => ({
+    const items: ItemMenu[] = this.accionesDe(actor, tipo).map((def) => ({
       texto: def.nombre,
       detalle: def.costePm ? `${def.costePm} PM` : undefined,
       activo: actor.pm >= def.costePm,
-      repite: this.estado.ultimaClave[actor.id] === def.clave,
+      rompe: rompeProtocolo(this.estado, { actorId: actor.id, tipo, clave: def.clave }),
       alElegir: () => this.elegirObjetivo(actor,
         { actorId: actor.id, tipo, clave: def.clave },
-        def.objetivo === 'enemigo' ? 'enemigo' : 'aliado'),
+        def.objetivo),
     }));
     items.push({ texto: '← Volver', activo: true, cancela: true, alElegir: () => { this.colaGrupo.unshift(actor.id); this.elegirParaSiguiente(); } });
     this.mostrarMenu(`${actor.nombre} · ${tipo === 'magia' ? 'Magias' : 'Habilidades'}`, items);
@@ -490,7 +492,7 @@ export class EscenaCombate extends Phaser.Scene {
       texto: o.nombre,
       detalle: `×${o.cantidad}`,
       activo: o.cantidad > 0,
-      repite: this.estado.ultimaClave[actor.id] === o.id,
+      rompe: rompeProtocolo(this.estado, { actorId: actor.id, tipo: 'objeto', clave: o.id }),
       alElegir: () => this.elegirObjetivo(actor, { actorId: actor.id, tipo: 'objeto', clave: o.id }, 'aliado'),
     }));
     items.push({ texto: '← Volver', activo: true, cancela: true, alElegir: () => { this.colaGrupo.unshift(actor.id); this.elegirParaSiguiente(); } });
@@ -558,7 +560,7 @@ export class EscenaCombate extends Phaser.Scene {
       let aplicado: ResultadoAplicado | null = null;
       if (!this.resultadoAplicado) {
         this.resultadoAplicado = true;
-        aplicado = aplicarResultadoCombate(this.partida, this.estado);
+        aplicado = aplicarResultadoCombate(this.partida, this.estado, this.encuentro.nivelZona);
         this.partida = aplicado.partida;
         guardarPartida(almacenLocal(), this.partida);
       }

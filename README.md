@@ -14,6 +14,7 @@ RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) con terror buroc
 - 📱 **Correcciones del playtest en móvil (2026-12-30):** menú de combate en rejilla de 2 columnas con celdas grandes separadas y feedback al tocar (se confirma al soltar), mensajes uno a uno que avanzan con toque/tecla o solos tras tiempo de lectura suficiente, y HUD de estado en dos líneas con barras de PV/PM/cordura para que nada se corte en pantalla. Medidas en `src/combate/interfaz.ts`, con tests.
 - 📈 **Progresión clásica persistente (2026-12-30):** niveles con curva de experiencia y crecimiento por personaje, equipo (arma/protección/sello, una mejora por ranura y personaje), tienda y posada en Brumalta, pantalla de estado del grupo (botón GRUPO o tecla G) y guardado automático en el dispositivo con opción de borrar partida. PV/PM/cordura e inventario persisten entre combates; derrota = posada al 50% y −10% de dinero. Balance anti-rotura según Javi: experiencia decreciente al superar el nivel de la zona y enemigos que escalan en parte si el grupo pasa del nivel 10, para que subir niveles dé ventaja sin convertir el juego en un paseo (fórmulas en `docs/diseno.md` §7).
 - 🖥️ **Paneles corregidos y pantalla de resultados (2026-12-30, playtest con capturas):** Grupo, tienda, posada y diálogo son paneles opacos en capa alta (ningún sprite del pueblo se pinta encima ni se ve a través), con texto ajustado dentro de cada botón, botones en su propia zona sin tapar estadísticas, táctil fiable con objetos directos (sin contenedores) y cierre tocando fuera. Tras cada combate, pantalla de resultados estilo Final Fantasy: experiencia, dinero, botín, nivel y barra de experiencia por personaje, y estadísticas que suben antes→después; versión breve en huida/derrota. Geometría y ajuste de texto en `src/interfaz/paneles.ts`, con tests. Segunda ronda de capturas el mismo día: cabecera de resultados en líneas separadas (subtítulo, experiencia, dinero y botín ya no se superponen) y pantalla de Grupo con zonas separadas para que los botones no tapen la línea de guardado; todo se lee completo sin scroll.
+- 🛠️ **Fallos corregidos y combate en datos (2026-12-30):** el grupo camina en fila sin amontonarse, HUD siempre visible, controles sin repeticiones y con vuelta atrás, orden corregible en combate, aviso de girar el móvil y, por dentro, acciones, anomalías, protocolos y encuentros como datos en `src/datos/`. Detalle en `docs/hoja-de-ruta.md`.
 - ❌ Aún sin mazmorra ni balance final: hito 5 y cierre del hito 4. Arte placeholder generado por código, sin assets externos.
 - 🌐 Demo pública en GitHub Pages con despliegue automático desde `main` (workflow incluido): https://damoncaos.github.io/expediente-0-archivo-de-anomalias/
 
@@ -24,7 +25,7 @@ Requisitos: Node.js 20 o superior.
 ```bash
 npm install
 npm run dev      # servidor de desarrollo (Vite)
-npm test         # tests de la lógica de combate (Vitest)
+npm test         # tests de la lógica pura (Vitest)
 npm run build    # comprobación de tipos + build de producción
 ```
 
@@ -34,8 +35,11 @@ npm run build    # comprobación de tipos + build de producción
 docs/            diseño, arquitectura y hoja de ruta
 src/main.ts      configuración de Phaser y arranque
 src/escenas/     escenas de Phaser (arranque, pueblo, combate)
-src/datos/       contenido como datos puros (mapa de Brumalta, NPCs, claves)
-src/combate/     lógica de combate pura, sin Phaser, testeable
+src/datos/       contenido como datos puros (mapa, NPCs, acciones, anomalías, protocolos, encuentros)
+src/combate/     motor de combate puro, sin Phaser, testeable
+src/arte/        dibujos provisionales por código
+src/mapa/        fila del grupo por el mapa (puro, con tests)
+src/entrada/     teclado: una pulsación, una acción (puro, con tests)
 src/progreso/    niveles, equipo, economía y guardado (puro, con tests)
 src/interfaz/    geometría y ajuste de texto de paneles (puro, con tests)
 index.html       página contenedora

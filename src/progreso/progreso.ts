@@ -15,8 +15,10 @@
  *     igualar al grupo: quien se lo curra sigue notando ventaja.
  * Fórmulas y ejemplos numéricos en docs/diseno.md.
  */
-import type { Combatiente, EstadoMotor, ObjetoInventario } from '../combate/motor';
-import { enemigosPrueba, grupoInicial } from '../combate/motor';
+import { grupoInicial } from '../combate/combatientes';
+import type { Combatiente, Estadisticas, EstadoMotor, ObjetoInventario } from '../combate/tipos';
+import { OBJETOS, objetoPorId } from '../datos/objetos';
+import { nombreDe, personajePorId } from '../datos/personajes';
 
 export const VERSION_GUARDADO = 1;
 export const CLAVE_GUARDADO = 'expediente-0-partida';
@@ -25,6 +27,8 @@ export const NIVEL_ZONA_CAP1 = 3;
 /** A partir de aquí los enemigos empiezan a escalar con el grupo. */
 export const NIVEL_INICIO_ESCALADO = 10;
 export const PRECIO_POSADA = 30;
+/** Consumibles con los que empieza una partida. */
+const OBJETOS_INICIALES: Record<string, number> = { pocion: 3, 'tonico-cordura': 2 };
 
 export type RanuraEquipo = 'arma' | 'proteccion' | 'sello';
 
@@ -34,7 +38,7 @@ export interface PiezaEquipo {
   personajeId: string;
   ranura: RanuraEquipo;
   precio: number;
-  bonos: Partial<Record<'pvMax' | 'pmMax' | 'corduraMax' | 'fuerza' | 'defensa' | 'agilidad' | 'inteligencia' | 'carisma', number>>;
+  bonos: Partial<Estadisticas>;
   descripcion: string;
 }
 
@@ -65,25 +69,6 @@ export const CATALOGO_EQUIPO: PiezaEquipo[] = [
 export const piezaPorId = (id: string): PiezaEquipo | undefined =>
   CATALOGO_EQUIPO.find((p) => p.id === id);
 
-export interface ArticuloTienda {
-  id: string;
-  nombre: string;
-  precio: number;
-  descripcion: string;
-  tipo: 'objeto' | 'equipo';
-}
-
-export const OBJETOS_TIENDA: ArticuloTienda[] = [
-  { id: 'pocion', nombre: 'Poción', precio: 25, descripcion: 'Restaura 40 PV en combate.', tipo: 'objeto' },
-  { id: 'tonico-cordura', nombre: 'Tónico de cordura', precio: 30, descripcion: 'Restaura 35 de cordura y cura la locura.', tipo: 'objeto' },
-];
-
-/** Dinero que suelta cada anomalía de prueba al eliminarla/contenerla. */
-export const DINERO_POR_ENEMIGO: Record<string, number> = {
-  archivero: 18,
-  'sello-viviente': 14,
-};
-
 export interface PersonajeGuardado {
   id: string;
   nivel: number;
@@ -106,40 +91,13 @@ export interface Partida {
   combatesGanados: number;
 }
 
-interface Crecimiento {
-  pvMax: number; pmMax: number; corduraMax: number;
-  fuerza: number; defensa: number; agilidad: number;
-  inteligencia: number; carisma: number;
-}
-
-/** Crecimiento por nivel: Fluxor equilibrado, Pristel sanadora, Crawly mago. */
-const CRECIMIENTO: Record<string, Crecimiento> = {
-  fluxor: { pvMax: 9, pmMax: 2, corduraMax: 3, fuerza: 1.6, defensa: 1.1, agilidad: 1.2, inteligencia: 1.1, carisma: 1 },
-  pristel: { pvMax: 7, pmMax: 3.5, corduraMax: 4, fuerza: 0.8, defensa: 0.9, agilidad: 1, inteligencia: 1.7, carisma: 1.3 },
-  crawly: { pvMax: 6.5, pmMax: 4, corduraMax: 3.5, fuerza: 0.7, defensa: 0.8, agilidad: 0.9, inteligencia: 2, carisma: 0.7 },
-};
-
-export interface Estadisticas {
-  pvMax: number; pmMax: number; corduraMax: number;
-  fuerza: number; defensa: number; agilidad: number;
-  inteligencia: number; carisma: number;
-}
-
 /** Estadísticas derivadas: base nivel 1 + crecimiento + bonos de equipo. */
 export function estadisticasDe(personaje: PersonajeGuardado): Estadisticas {
-  const base = grupoInicial().find((c) => c.id === personaje.id)!;
-  const crece = CRECIMIENTO[personaje.id];
-  const extra = personaje.nivel - 1;
-  const stats: Estadisticas = {
-    pvMax: base.pvMax + crece.pvMax * extra,
-    pmMax: base.pmMax + crece.pmMax * extra,
-    corduraMax: base.corduraMax + crece.corduraMax * extra,
-    fuerza: base.fuerza + crece.fuerza * extra,
-    defensa: base.defensa + crece.defensa * extra,
-    agilidad: base.agilidad + crece.agilidad * extra,
-    inteligencia: base.inteligencia + crece.inteligencia * extra,
-    carisma: base.carisma + crece.carisma * extra,
-  };
+  const { base, crecimiento } = personajePorId(personaje.id)!;
+  const stats = { ...base };
+  for (const clave of Object.keys(stats) as (keyof Estadisticas)[]) {
+    stats[clave] += crecimiento[clave] * (personaje.nivel - 1);
+  }
   for (const ranura of ['arma', 'proteccion', 'sello'] as RanuraEquipo[]) {
     const piezaEquipo = piezaPorId(personaje.equipo[ranura]);
     if (!piezaEquipo) continue;
@@ -193,7 +151,7 @@ export function factorEscaladoEnemigo(nivelGrupo: number): number {
 /** Enemigos de la zona escalados al nivel del grupo (copias, no muta). */
 export function enemigosEscalados(
   nivelGrupo: number,
-  base: Combatiente[] = enemigosPrueba(),
+  base: Combatiente[],
 ): Combatiente[] {
   const factor = factorEscaladoEnemigo(nivelGrupo);
   const extraOfensivo = Math.max(0, nivelGrupo - NIVEL_INICIO_ESCALADO) * 0.9;
@@ -242,10 +200,7 @@ export function partidaNueva(): Partida {
     version: VERSION_GUARDADO,
     grupo,
     dinero: 60,
-    inventario: [
-      { id: 'pocion', nombre: 'Poción', cantidad: 3 },
-      { id: 'tonico-cordura', nombre: 'Tónico de cordura', cantidad: 2 },
-    ],
+    inventario: OBJETOS.map(({ id, nombre }) => ({ id, nombre, cantidad: OBJETOS_INICIALES[id] ?? 0 })),
     equipoPoseido: grupo.flatMap((p) => Object.values(p.equipo)),
     claves: [],
     combatesGanados: 0,
@@ -340,7 +295,7 @@ export function aplicarResultadoCombate(
     experienciaRecibida = experienciaAjustada(estado.experienciaGanada, nivelGrupo, nivelZona);
     const factor = factorEscaladoEnemigo(nivelGrupo);
     dineroRecibido = Math.round(
-      estado.enemigos.reduce((s, e) => s + (DINERO_POR_ENEMIGO[e.id] ?? 10), 0)
+      estado.enemigos.reduce((s, e) => s + e.dinero, 0)
         * (1 + 0.5 * (factor - 1)),
     );
     partida.dinero += dineroRecibido;
@@ -371,7 +326,7 @@ export function aplicarResultadoCombate(
           statsDespues.corduraMax,
           guardado.cordura + (statsDespues.corduraMax - statsAntes.corduraMax),
         );
-        const nombre = grupoInicial().find((c) => c.id === guardado.id)?.nombre ?? guardado.id;
+        const nombre = nombreDe(guardado.id);
         subidas.push({ id: guardado.id, nombre, nivel: nivelNuevo });
         mensajes.push(
           `¡${nombre} sube al nivel ${nivelNuevo}! PV ${statsDespues.pvMax}, PM ${statsDespues.pmMax}, `
@@ -404,7 +359,7 @@ export function aplicarResultadoCombate(
       && (estado.resultado === 'eliminado' || estado.resultado === 'contenido');
     return {
       id: guardado.id,
-      nombre: grupoInicial().find((c) => c.id === guardado.id)?.nombre ?? guardado.id,
+      nombre: nombreDe(guardado.id),
       nivelAntes: antes.nivel,
       nivelDespues: guardado.nivel,
       experienciaAntes: antes.experiencia,
@@ -424,7 +379,7 @@ export function aplicarResultadoCombate(
 
 /** Comprar un objeto consumible. Devuelve partida nueva o error legible. */
 export function comprarObjeto(partidaPrevia: Partida, objetoId: string): { partida: Partida; mensaje: string } {
-  const articulo = OBJETOS_TIENDA.find((a) => a.id === objetoId);
+  const articulo = objetoPorId(objetoId);
   if (!articulo) return { partida: partidaPrevia, mensaje: 'Eso no está en el catálogo.' };
   if (partidaPrevia.dinero < articulo.precio) {
     return { partida: partidaPrevia, mensaje: `No alcanza: ${articulo.nombre} cuesta ${articulo.precio} y tenéis ${partidaPrevia.dinero}.` };
@@ -460,7 +415,7 @@ export function comprarEquipo(partidaPrevia: Partida, piezaId: string): { partid
     statsDespues.corduraMax,
     personaje.cordura + Math.max(0, statsDespues.corduraMax - statsAntes.corduraMax),
   );
-  const nombre = grupoInicial().find((c) => c.id === personaje.id)?.nombre ?? personaje.id;
+  const nombre = nombreDe(personaje.id);
   return {
     partida,
     mensaje: `${nombre} se equipa ${piezaEquipo.nombre} (${piezaEquipo.descripcion}) por ${piezaEquipo.precio}. Quedan ${partida.dinero} monedas.`,

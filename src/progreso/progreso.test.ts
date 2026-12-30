@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { crearAnomalias } from '../combate/combatientes';
 import { crearCombate } from '../combate/motor';
+import { PROTOCOLOS } from '../datos/protocolos';
 import {
   aplicarResultadoCombate, borrarPartida, cargarPartida, combatientesDesdePartida,
-  comprarEquipo, comprarObjeto, descansarEnPosada, enemigosEscalados,
+  comprarEquipo, comprarObjeto, descansarEnPosada, enemigosEscalados as escalar,
   estadisticasDe, experienciaAjustada, experienciaParaNivel, factorEscaladoEnemigo,
   factorExperiencia, guardarPartida, nivelPorExperiencia, partidaNueva,
   registrarClave, type Almacen, type Partida,
 } from './progreso';
+
+/** Las anomalías de Brumalta, escaladas al nivel del grupo. */
+const enemigosEscalados = (nivel: number) => escalar(nivel, crearAnomalias(['archivero', 'sello-viviente']));
 
 const almacenMemoria = (): Almacen & { datos: Map<string, string> } => {
   const datos = new Map<string, string>();
@@ -114,6 +119,7 @@ describe('aplicar resultado de combate', () => {
       combatientesDesdePartida(partida),
       enemigosEscalados(partida.grupo[0].nivel),
       partida.inventario,
+      PROTOCOLOS['nunca-repitas'],
     );
     estado.grupo[0].pv -= 20;
     estado.resultado = 'eliminado';

@@ -30,6 +30,16 @@ Escena de combate: grupo de tres contra una anomalía, menú clásico completo (
 
 **Playtest con capturas de Javi (2026-12-30) y correcciones aplicadas:** en Grupo los botones tapaban las estadísticas de Crawly y «Cerrar» no reaccionaba a la primera; en la tienda las descripciones se salían de los botones y el pueblo se veía a través del panel con personajes pintados encima. Causas: sprites del pueblo con depth = y por encima de los paneles, y botones dentro de un Container con cámara en movimiento con la zona táctil desalineada. Corregido con paneles opacos en capa alta, objetos directos, texto ajustado dentro de cada celda, botones en zona propia y cierre tocando fuera. Añadida además la pantalla tras combate estilo Final Fantasy que pidió Javi: experiencia, dinero, botín, nivel y barra de experiencia por personaje, estadísticas que suben antes→después, y versión breve en huida/derrota. Geometría en `src/interfaz/paneles.ts`, con tests. Segunda ronda de capturas: en resultados el subtítulo y el resumen compartían Y y se superponían como texto fantasma, y en Grupo los botones tapaban la línea de guardado; corregido con cabecera en líneas separadas y zonas con márgenes, sin necesidad de scroll.
 
+**Fallos corregidos y combate en datos (2026-12-30):** tras la revisión completa del código, jugando y simulando combates.
+
+- *Pueblo:* el grupo conserva la fila al parar, el HUD va por encima de los personajes, el aviso de acción ya no tapa el dinero y tras un combate se reaparece lejos de la anomalía (al caer, delante de la posada).
+- *Controles:* mantener E no repite la acción, cualquier toque avanza el diálogo, Escape vuelve atrás y en combate se puede corregir la orden del personaje anterior.
+- *Combate:* si el objetivo ya ha caído se golpea a otro, el cursor no empieza en lo que rompería el Protocolo (lo marca ⚠) y en resultados se ven todas las estadísticas que suben.
+- *Móvil:* aviso de girar la pantalla.
+- *Datos:* acciones, objetos, personajes, anomalías, protocolos y encuentros son catálogos en `src/datos/` (cómo añadir contenido, en `docs/arquitectura.md`). Hasta 4 anomalías por combate y se pueden repetir. El balance no cambia: el motor anterior y el nuevo dan lo mismo en 6.000 combates al azar.
+
+**Pendiente de decidir por Javi:** la estrategia. Hoy Contener se llena en dos rondas sin importar la vida del enemigo, romper el Protocolo apenas cuesta y contener da lo mismo que eliminar.
+
 ## Hito 5 — Archivo inundado y el Relojero
 
 Mazmorra corta con las claves del protocolo repartidas, enemigos menores, jefe Anomalía 001 el Relojero (Sin expediente) con la elección contener/eliminar que pida la historia y gancho del expediente futuro.

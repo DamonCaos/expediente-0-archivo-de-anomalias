@@ -6,7 +6,7 @@
  * cortada en el HUD. Aquí quedan fijadas las medidas que lo corrigen para
  * que un cambio futuro no las rompa sin que un test avise.
  */
-import type { Combatiente } from './motor';
+import type { Combatiente } from './tipos';
 
 /** Lienzo del juego. Todo el layout de combate se calcula sobre esto. */
 export const ANCHO_LIENZO = 480;
@@ -38,6 +38,18 @@ export const MENU_Y = PANEL_Y + 22;
  * campo de batalla, donde no hay nada que tocar.
  */
 export const BOTON_ATRAS = { x: 200, y: PANEL_Y + 3, ancho: 80, alto: 17, tactilY: PANEL_Y - 10, tactilAlto: 31 };
+
+/** Más no caben en el campo ni en el menú de objetivos (6 celdas con «Volver»). */
+export const MAX_ANOMALIAS = 4;
+
+/** Dónde se coloca cada anomalía según cuántas haya, sin tapar los nombres. */
+export function posicionesAnomalias(total: number): { x: number; y: number }[] {
+  if (total <= 1) return [{ x: 150, y: 90 }];
+  if (total === 2) return [{ x: 86, y: 82 }, { x: 172, y: 108 }];
+  const x0 = total === 3 ? 66 : 54;
+  const paso = total === 3 ? 88 : 73;
+  return Array.from({ length: total }, (_, i) => ({ x: x0 + i * paso, y: i % 2 ? 108 : 74 }));
+}
 
 /** Pies del grupo en el campo de batalla: en zigzag para que se lean los nombres. */
 export const POSICIONES_GRUPO = [{ x: 416, y: 52 }, { x: 350, y: 86 }, { x: 416, y: 120 }];

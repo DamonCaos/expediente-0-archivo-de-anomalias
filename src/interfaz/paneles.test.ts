@@ -7,8 +7,9 @@ import {
   textoCeldaPueblo, unaLinea,
 } from './paneles';
 import {
-  OBJETOS_TIENDA, CATALOGO_EQUIPO, estadisticasDe, partidaNueva,
+  CATALOGO_EQUIPO, estadisticasDe, partidaNueva,
 } from '../progreso/progreso';
+import { OBJETOS } from '../datos/objetos';
 import { CLAVE_PROTOCOLO, MAPA_BRUMALTA, NPCS, TAM_TILE } from '../datos/brumalta';
 
 describe('paneles del pueblo (playtest con capturas de Javi)', () => {
@@ -21,7 +22,7 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
   });
 
   it('las descripciones de la tienda caben en su celda, en máximo 2 líneas', () => {
-    for (const articulo of OBJETOS_TIENDA) {
+    for (const articulo of OBJETOS) {
       const detalle = `Tenéis 3. ${articulo.descripcion}`;
       const textos = textoCeldaPueblo(`${articulo.nombre} · ${articulo.precio}`, detalle);
       const anchoTexto = MENU_PUEBLO.celdaAncho - MENU_PUEBLO.margenTexto * 2;

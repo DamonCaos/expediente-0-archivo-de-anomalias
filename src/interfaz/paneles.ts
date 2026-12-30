@@ -18,6 +18,8 @@
  *    que caben de verdad, con tests.
  */
 
+import type { Estadisticas } from '../combate/tipos';
+
 export const ANCHO_LIENZO = 480;
 export const ALTO_LIENZO = 270;
 
@@ -277,13 +279,7 @@ export function fraccionExperiencia(
   return Math.min(1, Math.max(0, (experiencia - experienciaNivelActual) / tramo));
 }
 
-export interface EstadisticasComparables {
-  pvMax: number; pmMax: number; corduraMax: number;
-  fuerza: number; defensa: number; agilidad: number;
-  inteligencia: number; carisma: number;
-}
-
-const ETIQUETAS_STATS: [keyof EstadisticasComparables, string][] = [
+const ETIQUETAS_STATS: [keyof Estadisticas, string][] = [
   ['pvMax', 'PV'], ['pmMax', 'PM'], ['corduraMax', 'COR'],
   ['fuerza', 'FUE'], ['defensa', 'DEF'], ['agilidad', 'AGI'],
   ['inteligencia', 'INT'], ['carisma', 'CAR'],
@@ -294,8 +290,8 @@ const ETIQUETAS_STATS: [keyof EstadisticasComparables, string][] = [
  * línea («PV 86→95  PM 18→20»). Sin subida, lista vacía.
  */
 export function lineasSubidaStats(
-  antes: EstadisticasComparables,
-  despues: EstadisticasComparables,
+  antes: Estadisticas,
+  despues: Estadisticas,
 ): string[] {
   const cambios = ETIQUETAS_STATS
     .filter(([clave]) => despues[clave] !== antes[clave])

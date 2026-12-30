@@ -52,7 +52,7 @@ export const RADIO_INTERACCION = 30;
 export const TIENDA: Casilla = { tileX: 10, tileY: 8 };
 export const POSADA: Casilla = { tileX: 29, tileY: 8 };
 /** Anomalía visible junto al archivo municipal. */
-export const ANOMALIA: Casilla = { tileX: 33, tileY: 15 };
+export const ANOMALIA = { tileX: 33, tileY: 15, encuentro: 'archivo-exterior' };
 
 /**
  * Dónde se reaparece tras un combate. Fuera del alcance de todo: al lado

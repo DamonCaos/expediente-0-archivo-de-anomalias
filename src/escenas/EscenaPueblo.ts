@@ -3,11 +3,14 @@ import {
   ANOMALIA, CLAVE_PROTOCOLO, INICIO, MAPA_BRUMALTA, NPCS, POSADA, RADIO_INTERACCION, TAM_TILE,
   TIENDA, TILES_SOLIDOS, VUELTA_COMBATE, VUELTA_DERROTA, esSolido, type Npc,
 } from '../datos/brumalta';
+import { ENCUENTROS } from '../datos/encuentros';
+import { OBJETOS } from '../datos/objetos';
+import { nombreDe } from '../datos/personajes';
 import type { DatosCombate } from './EscenaCombate';
 import { porPulsacion } from '../entrada/teclado';
 import { Estela, SEPARACION_FILA, colaInicial } from '../mapa/estela';
 import {
-  CATALOGO_EQUIPO, OBJETOS_TIENDA, PRECIO_POSADA, almacenLocal, borrarPartida,
+  CATALOGO_EQUIPO, PRECIO_POSADA, almacenLocal, borrarPartida,
   cargarPartida, comprarEquipo, comprarObjeto, descansarEnPosada, estadisticasDe,
   experienciaParaNivel, guardarPartida, piezaPorId, registrarClave, type Partida,
 } from '../progreso/progreso';
@@ -25,7 +28,6 @@ import {
  */
 
 const VELOCIDAD = 78;
-const NOMBRES: Record<string, string> = { fluxor: 'Fluxor', pristel: 'Pristel', crawly: 'Crawly' };
 const TILES: Record<string, number> = {
   '.': 0, ',': 1, '#': 2, M: 3, A: 4, E: 5, F: 6, R: 7, '~': 8,
 };
@@ -35,7 +37,8 @@ interface Interactuable {
   y: number;
   nombre: string;
   lineas: string[];
-  combate?: boolean;
+  /** Id de src/datos/encuentros.ts: hablarle abre ese combate. */
+  encuentro?: string;
   tienda?: boolean;
   posada?: boolean;
   claveId?: string;
@@ -152,7 +155,8 @@ export class EscenaPueblo extends Phaser.Scene {
     this.tweens.add({ targets: anomalia, y: ay - 3, scale: 1.12, duration: 650, yoyo: true, repeat: -1 });
     this.rotulo(ax, ay - 22, '⚠ PROBAR COMBATE');
     this.interactuables.push({
-      x: ax, y: ay, nombre: 'Anomalías menores', lineas: [], combate: true,
+      x: ax, y: ay, nombre: ENCUENTROS[ANOMALIA.encuentro].nombre, lineas: [],
+      encuentro: ANOMALIA.encuentro,
     });
 
     // Cámara y mundo.
@@ -222,7 +226,7 @@ export class EscenaPueblo extends Phaser.Scene {
     // Abajo, entre el joystick y el botón E: arriba tapaba el dinero.
     this.aviso.setVisible(cercano !== null);
     if (cercano) {
-      const verbo = cercano.combate ? 'Combatir' : cercano.tienda || cercano.posada ? 'Entrar'
+      const verbo = cercano.encuentro ? 'Combatir' : cercano.tienda || cercano.posada ? 'Entrar'
         : cercano.claveId ? 'Leer' : 'Hablar';
       this.aviso.setText(unaLinea(`[E] ${verbo}: ${cercano.nombre}`, 290, 10));
     }
@@ -256,9 +260,11 @@ export class EscenaPueblo extends Phaser.Scene {
     const cercano = this.interactuableCercano();
     if (cercano?.tienda) { this.abrirTienda(); return; }
     if (cercano?.posada) { this.abrirPosada(); return; }
-    if (cercano?.combate) {
+    if (cercano?.encuentro) {
       this.lider.setVelocity(0, 0);
-      const datos: DatosCombate = { vuelta: VUELTA_COMBATE, vueltaDerrota: VUELTA_DERROTA };
+      const datos: DatosCombate = {
+        encuentro: cercano.encuentro, vuelta: VUELTA_COMBATE, vueltaDerrota: VUELTA_DERROTA,
+      };
       this.scene.start('combate', datos);
       return;
     }
@@ -504,7 +510,7 @@ export class EscenaPueblo extends Phaser.Scene {
     const items: ItemMenuPueblo[] = [
       { texto: 'Objetos', detalle: 'Pociones y tónicos', activo: true, accion: () => this.tiendaObjetos() },
       ...this.partida.grupo.map((p) => ({
-        texto: `Equipo: ${NOMBRES[p.id]}`,
+        texto: `Equipo: ${nombreDe(p.id)}`,
         detalle: 'Arma · Protección · Sello',
         activo: true,
         accion: () => this.tiendaEquipo(p.id),
@@ -515,7 +521,7 @@ export class EscenaPueblo extends Phaser.Scene {
   }
 
   private tiendaObjetos(mensaje = ''): void {
-    const items: ItemMenuPueblo[] = OBJETOS_TIENDA.map((articulo) => {
+    const items: ItemMenuPueblo[] = OBJETOS.map((articulo) => {
       const cantidad = this.partida.inventario.find((o) => o.id === articulo.id)?.cantidad ?? 0;
       return {
         texto: `${articulo.nombre} · ${articulo.precio}`,
@@ -552,14 +558,14 @@ export class EscenaPueblo extends Phaser.Scene {
       };
     });
     items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirTienda() });
-    this.mostrarMenu(`Equipo de ${NOMBRES[personajeId]} · ${this.partida.dinero} monedas`,
+    this.mostrarMenu(`Equipo de ${nombreDe(personajeId)} · ${this.partida.dinero} monedas`,
       mensaje || 'Se equipa al comprar. Una mejora por ranura, de momento.', items);
   }
 
   private abrirPosada(mensaje = '«La misma noche de siempre, agentes. Pero descansar, descansáis.» Restaura PV, PM y cordura.'): void {
     const estado = this.partida.grupo.map((p) => {
       const s = estadisticasDe(p);
-      return `${NOMBRES[p.id]} ${p.pv}/${s.pvMax}`;
+      return `${nombreDe(p.id)} ${p.pv}/${s.pvMax}`;
     }).join(' · ');
     this.mostrarMenu(`Posada · ${this.partida.dinero} monedas`, mensaje, [
       {
@@ -606,7 +612,7 @@ export class EscenaPueblo extends Phaser.Scene {
       const equipo = (['arma', 'proteccion', 'sello'] as const)
         .map((r) => piezaPorId(p.equipo[r])?.nombre ?? '—').join(' · ');
       const y = GRUPO_LAYOUT.bloqueY + indice * GRUPO_LAYOUT.bloqueAlto;
-      const linea1 = `${NOMBRES[p.id]}  Nv ${p.nivel}  EXP ${p.experiencia} (faltan ${falta})`
+      const linea1 = `${nombreDe(p.id)}  Nv ${p.nivel}  EXP ${p.experiencia} (faltan ${falta})`
         + `   PV ${p.pv}/${s.pvMax}  PM ${p.pm}/${s.pmMax}  COR ${p.cordura}/${s.corduraMax}`;
       hijos.push(this.add.text(PANEL_CONTENIDO_X, y,
         unaLinea(linea1, PANEL_CONTENIDO_ANCHO, 10), {

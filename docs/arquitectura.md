@@ -4,6 +4,7 @@
 
 - **TypeScript + Vite + Phaser 3**, esta vez Phaser de verdad desde el día uno: escenas, tilemaps, sprites y física Arcade para colisiones. Sin capas mezcladas sin declarar.
 - **Lógica de combate separada de Phaser**: `src/combate/` contiene tipos y funciones puras (sin imports de Phaser), testeables con Vitest. La escena de combate solo pinta el estado y recoge órdenes.
+- **El combate son datos**: el motor no conoce a nadie por su nombre. Acciones, objetos, personajes, anomalías, protocolos y encuentros son catálogos en `src/datos/`; el motor solo sabe aplicar sus efectos.
 - **Sin assets con copyright**: gráficos generados por código o placeholders propios hasta tener arte original.
 
 ## Estructura de carpetas
@@ -11,11 +12,29 @@
 ```
 docs/                 diseño, arquitectura, hoja de ruta
 src/main.ts           configuración de Phaser (tamaño, pixel art, escenas)
-src/escenas/          EscenaArranque, EscenaPueblo, EscenaCombate, EscenaDialogo
-src/combate/          tipos, resolución de turno, protocolo (puro, con tests)
-src/datos/            (futuro) personajes, enemigos, objetos, diálogos
+src/escenas/          EscenaArranque, EscenaPueblo, EscenaCombate
+src/combate/          tipos, motor, combatientes y geometría del combate (puro, con tests)
+src/datos/            catálogos de combate y mapa de Brumalta
+src/arte/             dibujos provisionales de las anomalías, por código
+src/progreso/         niveles, equipo, economía y guardado (puro, con tests)
+src/mapa/             fila del grupo por el mapa (puro, con tests)
+src/entrada/          una pulsación, una acción (puro, con tests)
+src/interfaz/         geometría de paneles (puro, con tests) y aviso de girar el móvil
 index.html            contenedor
 ```
+
+## Añadir contenido de combate
+
+| Para añadir… | Se toca |
+|---|---|
+| Una habilidad o magia | `acciones.ts` y la lista `acciones` de quien la use en `personajes.ts` |
+| Un objeto consumible | `objetos.ts` (sale solo en la tienda) |
+| Una anomalía | su ficha en `anomalias.ts` y su dibujo en `src/arte/anomalias.ts` |
+| Un combate | `encuentros.ts`: qué anomalías (hasta 4, se pueden repetir), qué Protocolo y qué nivel de zona |
+| Una regla de Protocolo | `protocolos.ts`: qué orden la rompe, cuánta Contención carga, cuántas veces avisa y qué castigo pone |
+| Un efecto que aún no existe | el tipo `Efecto` de `tipos.ts` y `EFECTOS` de `motor.ts`; si falta uno de los dos, no compila |
+
+`src/datos/catalogos.test.ts` comprueba que todo encaja: un nombre mal escrito falla en los tests y no jugando.
 
 ## Resolución interna
 

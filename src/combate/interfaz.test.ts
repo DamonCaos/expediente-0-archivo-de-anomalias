@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   ANCHO_TEXTO_ESTADO, BOTON_ATRAS, CAJA_MENU, CELDA_ALTO, CELDA_ANCHO, anchoEstimado, lineasEstado,
-  menuCabeEnCaja, posicionCeldaMenu, tiempoLecturaMensaje,
+  MAX_ANOMALIAS, menuCabeEnCaja, posicionesAnomalias, posicionCeldaMenu, tiempoLecturaMensaje,
 } from './interfaz';
-import { grupoInicial } from './motor';
+import { grupoInicial } from './combatientes';
 
 describe('interfaz de combate en móvil (playtest 2026-12-30)', () => {
   it('las celdas del menú son grandes para el dedo y caben en la caja', () => {
@@ -25,6 +25,22 @@ describe('interfaz de combate en móvil (playtest 2026-12-30)', () => {
     expect(BOTON_ATRAS.tactilAlto).toBeGreaterThanOrEqual(CELDA_ALTO);
     expect(BOTON_ATRAS.tactilY + BOTON_ATRAS.tactilAlto).toBeLessThan(posicionCeldaMenu(0).y);
     expect(BOTON_ATRAS.x + BOTON_ATRAS.ancho).toBeLessThan(CAJA_MENU.x + CAJA_MENU.ancho);
+  });
+
+  it('hasta cuatro anomalías caben en el campo y en el menú de objetivos', () => {
+    expect(menuCabeEnCaja(MAX_ANOMALIAS + 1)).toBe(true); // con «Volver»
+    for (let n = 1; n <= MAX_ANOMALIAS; n++) {
+      const puestos = posicionesAnomalias(n);
+      expect(puestos).toHaveLength(n);
+      puestos.forEach((p, i) => {
+        expect(p.x).toBeGreaterThanOrEqual(50);
+        expect(p.x).toBeLessThanOrEqual(280); // el grupo empieza en 350
+        // Dos nombres de 19 letras a la misma altura no se pisan.
+        for (const q of puestos.slice(i + 1)) {
+          if (Math.abs(p.y - q.y) < 12) expect(Math.abs(p.x - q.x)).toBeGreaterThan(anchoEstimado('Archivero ahogado A', 9));
+        }
+      });
+    }
   });
 
   it('PV, PM y cordura caben en la caja de estado sin cortarse', () => {
