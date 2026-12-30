@@ -12,10 +12,10 @@ Diseño, arquitectura, base Phaser con escena de arranque y lógica de combate c
 Tilemap del pueblo generado por código (plaza con reloj 6:66, calles, casas, farolas de gas, estación, archivo municipal cerrado), grupo en fila con Fluxor de líder y Pristel y Crawly siguiéndole, movimiento en 8 direcciones con balanceo, colisiones Arcade con edificios y límites, cámara que sigue, teclado (flechas/WASD) y joystick táctil con botón de acción. Incluye adelanto del hito 3: 3 NPCs con diálogo en caja clásica y la primera clave del Protocolo junto al archivo. Sin combate ni mazmorra aún; arte placeholder por código.
 **Hecho cuando:** Javi camina por el pueblo sin atravesar paredes y sin salirse del mapa. *(Pendiente de su prueba jugable.)*
 
-## Hito 3 — Diálogo y NPCs
+## Hito 3 — Diálogo y NPCs ✅
 
-Caja de diálogo clásica y tres NPCs con frases del capítulo 1 ya incluidos como adelanto en el hito 2; quedan las rutinas de los NPCs y cerrar las tres pistas jugando.
-**Hecho cuando:** Javi habla con la panadera, el revisor y el niño, y las tres pistas quedan claras jugando.
+Caja de diálogo clásica y tres NPCs. Desde el cierre del capítulo, cada vecino da siempre la misma vuelta con su muletilla, el reloj marca las 6:66 y cada testimonio se recoge hablando o mirando, una vez, y se relee en Grupo › El caso. Con dos de los tres se abre el Archivo; el tercero sigue disponible.
+**Hecho cuando:** Javi habla con la panadera, el revisor y el niño, y las tres pistas quedan claras jugando. *(Pendiente de su prueba jugable.)*
 
 ## Hito 4 — Combate clásico por turnos con Protocolo encima (adelanto jugable)
 
@@ -46,9 +46,18 @@ Escena de combate: grupo de tres contra una anomalía, menú clásico completo (
 
 **Pendiente de validar por Javi jugando:** el umbral del 35 %, la dureza de la represalia, el 40 % de paga al contener (quien solo contiene casi no compra equipo), los expedientes que pide cada poder, lo que cuesta caer, y qué técnica y qué equipo le toca a cada personaje.
 
-## Hito 5 — Archivo inundado y el Relojero
+## Hito 5 — Archivo inundado y el Relojero (jugable, pendiente de Javi)
 
-Mazmorra corta con las claves del protocolo repartidas, enemigos menores, jefe Anomalía 001 el Relojero (Sin expediente) con la elección contener/eliminar que pida la historia y gancho del expediente futuro.
+Hecho el 2026-12-30, de tren a tren:
+
+- **Tren de llegada:** se aprende a andar y a hablar jugando, con teclado o con el dedo. El revisor repite su frase palabra por palabra y el billete acaba con dos agujeros.
+- **Archivo inundado:** recepción, depósito con dos compuertas que mueven el agua a la vista, y antesala con un reloj de pie que enseña la pauta. Dos combates visibles, armarios, y un desagüe que hace de atajo. Huir deja volver a intentarlo; caer lleva a la posada sin perder lo hecho, y sin monedas hay una silla junto al fuego.
+- **El Relojero:** deshace la ronda cada tres, avisando antes. Contenerlo o eliminarlo cambia Brumalta y se explica en la puerta, antes de lo irreversible.
+- **Cierre:** tren de vuelta, el expediente del propio grupo y fin de la demo. Se relee desde el título; empezar otra pregunta antes.
+
+**Pendiente de validar por Javi:** todos los textos nuevos (`src/datos/guion.ts`), las fechas 14·11·87 y 14·11·97, la forma de las tres salas, los números del Relojero, qué cambia con cada desenlace, los interiores y la silueta del jefe (por código, sustituibles), y quién escribe el expediente final y por qué, que se deja sin contestar a propósito.
+
+**Lo que no se sabe hasta que lo juegue alguien sin indicaciones:** cuánto dura, si se entiende sin ayuda y si el aviso del rebobinado se ve a tiempo. La prueba: ¿puede explicar qué descubrió en el pueblo, qué se rebobinó y por qué decidió contener o eliminar al Relojero?
 **Hecho cuando:** Javi termina el capítulo 1 entero, de tren a tren, en 30-45 minutos.
 
 ## Hito 6 — Demo pública (adelantado en el hito 2)

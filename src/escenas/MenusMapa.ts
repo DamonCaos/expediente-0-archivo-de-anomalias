@@ -237,7 +237,7 @@ export class MenusMapa {
     this.menu.mostrar('Archivo · Expedientes y Protocolos',
       'Contener una anomalía deja su expediente, y con varios se aprende un poder.', [
         ...fichasArchivo(this.partida).map((f) => ({ ...f, activo: false, info: true, accion: () => {} })),
-        { texto: 'Volver', activo: true, cancela: true, accion: () => this.abrirGrupo() },
+        { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirGrupo() },
       ]);
   }
 

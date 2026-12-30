@@ -139,11 +139,20 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 - **Aviso** antes de dar las órdenes de la ronda afectada, y desde la anterior si se lleva el dibujo del niño. Sin el dibujo también se gana.
 - **Contener** (barra llena y 35 % de vida o menos) o **eliminar** (hasta el final): las dos se pueden al nivel de llegada, 2 o 3, sin repetir combates ni técnicas opcionales. Los bots ganan más del 90 % sin saber la regla de antemano ni gastar objetos; a golpes y sin escuchar, ninguna.
 
+### El recorrido, por dentro (propuesta provisional)
+
+- **Dos testimonios de tres** abren el Archivo: el reloj, la panadera y el niño. El tercero no caduca. El del niño es además útil: con su dibujo, el rebobinado se ve venir una ronda antes.
+- **Las pistas del caso y las notas de Protocolo son cosas distintas**: las primeras cuentan qué pasa en Brumalta (Grupo › El caso); las segundas, cómo se pelea (Grupo › Archivo).
+- **El depósito**: con poniente abierta entra el agua y con levante abierta sale. Baja cuando una se cierra y la otra se abre, y se puede deshacer. No hay forma de quedarse encerrado, y hay una prueba que lo comprueba en todas las situaciones posibles.
+- **La antesala** enseña la pauta sin decirla: adelante, adelante, atrás. Fallar solo devuelve la aguja al principio, y no hace falta acertar para entrar.
+- **Contención**: la torre marca las 7:07, el Archivo queda precintado y el funeral, por fin, fue hoy. **Eliminación**: no hay agujas, ni sala detrás de la puerta, y nadie recuerda para quién era el pan. Las dos cierran el capítulo; ninguna es la mala.
+- **El expediente final** no lo firma nadie. Quién lo escribe y por qué queda para Javi.
+
 ## 6. Sistemas
 
 - **Exploración**: vista cenital, tilemaps, colisiones, interacción con NPCs y objetos, encuentros visibles en mazmorra (sin aleatorios en el capítulo 1).
 - **Diálogo**: caja clásica inferior, nombre del hablante, retratos placeholder generados por código hasta tener arte propio.
-- **Combate por turnos clásico**: orden por agilidad, menú Atacar / Habilidades / Magias / Objetos / Huir, barra de Contención como capa especial, registro de texto del combate. La mayoría de turnos son RPG clásico; el Protocolo modifica decisiones concretas, no sustituye el menú.
+- **Combate por turnos clásico**: orden por agilidad, menú Atacar / Habilidades / Magias / Objetos / Defender / Huir, barra de Contención como capa especial, registro de texto del combate. La mayoría de turnos son RPG clásico; el Protocolo modifica decisiones concretas, no sustituye el menú.
 - **Inventario y equipo**: objetos consumibles (tinta, vendas, baterías), equipo por personaje (arma, protección, accesorio/sello) con mejoras por capítulo y tiendas cuando el capítulo las pida.
 - **Guardado**: automático en localStorage con versión, cada vez que pasa algo. El título ofrece Continuar en cuanto hay algo guardado (una sola nota ya cuenta); borrar pregunta, y por defecto conserva.
 - **Progresión**: experiencia y subida de nivel, estadísticas clásicas (PV, PM o equivalente, fuerza, defensa, agilidad, inteligencia, carisma, cordura), habilidades y magias desbloqueadas por nivel/capítulo.
@@ -235,7 +244,7 @@ Las anomalías aguantan y pegan más que antes: con 70 y 48 PV caían en dos
 rondas y no daba tiempo a decidir nada. Jugado por bots desde nivel 1 y
 sin objetos ni equipo, 300 veces por caso. Los de entonces cumplían la regla aunque nadie la hubiera
 descubierto; desde el cierre del capítulo solo saben lo que sabe quien juega
-(`balance.test.ts` mide las dos cosas, y los números nuevos van al final):
+(`balance.test.ts` mide las dos cosas, y los números nuevos van debajo):
 
 | Combate | Ignorando la regla | Cumpliéndola y eliminando | Conteniendo |
 |---|---|---|---|
@@ -244,8 +253,35 @@ descubierto; desde el cierre del capítulo solo saben lo que sabe quien juega
 | Calle sur (nivel 1) | 6 % | 51 % | 69 % |
 | Calle sur (nivel 3) | 85 % | 100 % | 100 % |
 
+### Balance del capítulo 1 (2026-12-30)
+
+`npm run simular`: 200 vueltas por fila con semillas fijas, de partida nueva al
+Relojero, arrastrando vida, dinero, bolsa y nivel, y durmiendo antes del jefe.
+Son bots que solo saben lo que sabe quien juega.
+
+| Ruta | Nivel ante el jefe | Gana a la primera | Sellado | Rondas | Vida al acabar | Noches | Dinero | Expedientes |
+|---|---|---|---|---|---|---|---|---|
+| Directa, eliminando | 2,0 | 98 % | — | 8,5 | 55 % | 1,3 | 197 | 0 |
+| Directa, conteniendo | 1,9 | 99 % | 100 % | 6,8 | 63 % | 1,2 | 104 | 4 |
+| Con dos combates del pueblo, eliminando | 3,0 | 100 % | — | 7,1 | 72 % | 1,7 | 258 | 0 |
+| Con dos combates del pueblo, conteniendo | 3,0 | 100 % | 100 % | 5,1 | 66 % | 1,9 | 111 | 8 |
+| A golpes y sin escuchar | 1,9 | 0 % | — | — | — | 2,0 | 0 | 0 |
+
+Saber la regla de antemano apenas cambia la ruta directa (del 98 al 99 % y del
+99 al 100 %): quien inspecciona la descubre a tiempo.
+
+| Calle sur, con la bolsa inicial | Eliminando, sin saber / sabiendo | Conteniendo | Sellados |
+|---|---|---|---|
+| Nivel 1 | 36 / 39 % | 60 / 61 % | 72 / 76 % |
+| Nivel 2 | 89 / 95 % | 95 / 98 % | 93 / 97 % |
+| Nivel 3 | 100 / 100 % | 100 / 100 % | 97 / 91 % |
+
+Lectura: contener es viable y cuesta dinero, no victorias. Por eso el umbral del
+35 %, la paga del 40 % y la progresión siguen como estaban.
+
 Un bot no se equivoca ni experimenta: una persona saldrá peor parada.
-`src/combate/balance.test.ts` vigila que se mantenga.
+`src/combate/balance.test.ts` vigila que se mantenga. Cuánto dura la demo no sale
+de aquí: eso hay que medirlo con gente.
 
 
 ## 8. Alcance y ambición

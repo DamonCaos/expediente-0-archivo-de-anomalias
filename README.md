@@ -18,8 +18,10 @@ RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) con terror buroc
 - 📺 **Pantalla completa y adaptable (2026-12-30):** el juego ocupa toda la pantalla en móvil, tableta y PC, también al girar en mitad de un combate. Pide pantalla completa al empezar en el móvil; en PC, tecla F.
 - 🗂️ **La estrategia (2026-12-30):** el Protocolo empieza oculto y hay que descubrirlo; para contener, primero debilitar; romper la regla vacía la Contención y trae represalia. Contener da expedientes que enseñan poderes; eliminar, dinero y equipo. Tres anomalías en Brumalta, cada una con su regla y su nota. Detalle en `docs/diseno.md` §4.
 - 🧪 **La progresión (2026-12-30):** cada anomalía teme un elemento y resiste otro, hay estados (veneno, ceguera, mudez y en trámite), cada nivel del 2 al 7 enseña una técnica y el equipo obliga a elegir entre dos mejoras por ranura. Todo en Grupo › Agentes. Detalle en `docs/diseno.md` §4 y §7.
-- ❌ Aún sin mazmorra ni balance final: hito 5 y cierre del hito 4. Las anomalías siguen siendo dibujos provisionales por código.
 - 🎨 **Brumalta con pixel art (2026-12-30):** el pueblo, los vecinos y el grupo usan una selección de *Starter Village*, de TheTogi (créditos y licencia en `public/assets/CREDITOS-ARTE.md`): casas y faroles nocturnos, niebla, marcha en cuatro direcciones. El reparto de siluetas es **provisional** y se cambia en `src/arte/reparto.ts`.
+- 🕰️ **El capítulo 1 se juega de tren a tren (2026-12-30):** llegada, investigación, Archivo inundado, el Relojero, dos desenlaces y cierre. Se ha recorrido entero en navegador, por las dos vías, con guiones que juegan solos. **Falta que lo juegue una persona**: ni la duración ni si se entiende están medidas.
+- 🧷 **Provisional, para validar por Javi:** los textos del capítulo, la forma de la mazmorra, los números del Relojero, lo que cambia en Brumalta con cada desenlace, las siluetas y los interiores, que van dibujados por código. Lista en `docs/hoja-de-ruta.md`, hito 5.
+- ❌ Aún sin sonido ni música, y sin capítulo 2.
 - 🌐 Demo pública en GitHub Pages con despliegue automático desde `main` (workflow incluido): https://damoncaos.github.io/expediente-0-archivo-de-anomalias/
 
 ## Cómo ejecutar en local
@@ -31,6 +33,7 @@ npm install
 npm run dev      # servidor de desarrollo (Vite)
 npm test         # tests de la lógica pura (Vitest)
 npm run build    # comprobación de tipos + build de producción
+npm run simular  # el capítulo jugado por bots, con semillas fijas (balance)
 ```
 
 ## Estructura
@@ -38,14 +41,16 @@ npm run build    # comprobación de tipos + build de producción
 ```
 docs/            diseño, arquitectura y hoja de ruta
 src/main.ts      configuración de Phaser y arranque
-src/escenas/     escenas de Phaser (arranque, pueblo, combate)
-src/datos/       contenido como datos puros (mapa, NPCs, acciones, anomalías, protocolos, encuentros)
+src/escenas/     escenas de Phaser (arranque, mapa, combate, expediente final)
+src/datos/       contenido como datos puros (mapas, guion, pistas, acciones, anomalías, protocolos, encuentros)
+src/historia/    por dónde va el capítulo y qué pasa al tocar cada cosa (puro, con tests)
 src/combate/     motor de combate puro, sin Phaser, testeable
 src/arte/        carga del pixel art, suelo, noche, reparto de siluetas y dibujos por código
 src/mapa/        fila del grupo por el mapa (puro, con tests)
 src/entrada/     teclado: una pulsación, una acción (puro, con tests)
 src/progreso/    niveles, equipo, economía y guardado (puro, con tests)
 src/interfaz/    geometría y ajuste de texto de paneles (puro, con tests)
+tools/           simulador de balance
 index.html       página contenedora
 ```
 
@@ -53,9 +58,9 @@ index.html       página contenedora
 
 1. Diseño y base (este commit)
 2. ✅ Pueblo de Brumalta caminable con colisiones
-3. Diálogo y NPCs (adelanto incluido en el hito 2; rutinas pendientes)
-4. Combate clásico por turnos con Protocolo encima (adelanto jugable: combate de prueba junto al archivo)
-5. Archivo inundado y jefe: el Relojero
+3. ✅ Diálogo, rutinas y tres pistas
+4. ✅ Combate clásico por turnos con Protocolo encima
+5. Archivo inundado y jefe, el Relojero: hecho, a falta de la prueba de Javi
 6. Demo pública en GitHub Pages
 
 Detalle y criterio de «hecho» de cada hito en `docs/hoja-de-ruta.md`.

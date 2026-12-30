@@ -13,7 +13,7 @@ import { describirAfinidad } from '../datos/elementos';
 import { ESTADOS, LISTA_ESTADOS } from '../datos/estados';
 import { objetoPorId } from '../datos/objetos';
 import type {
-  Accion, Combatiente, Efecto, Elemento, Especie, Estado, EstadoMotor, ObjetoInventario, Observacion, Orden, Protocolo,
+  Accion, Combatiente, Efecto, Elemento, Especie, EstadoMotor, ObjetoInventario, Observacion, Orden, Protocolo,
 } from './tipos';
 
 const copiar = (c: Combatiente): Combatiente => ({ ...c, estados: { ...c.estados } });

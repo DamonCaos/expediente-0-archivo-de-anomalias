@@ -21,6 +21,7 @@ src/mapa/             fila del grupo por el mapa (puro, con tests)
 src/entrada/          una pulsación, una acción; tocar fuera cierra el panel (puro, con tests)
 src/interfaz/         geometría de paneles y del título (puro, con tests), pantalla adaptable y pantalla completa
 src/historia/         por dónde va el capítulo (puro, con tests)
+tools/                simulador de balance (no va en el juego)
 index.html            contenedor
 ```
 
@@ -45,7 +46,7 @@ index.html            contenedor
 
 **Lo que se ve al ejecutar una orden** sale de sus efectos: `gestoDe()` (`src/arte/trazos.ts`) elige golpe, magia (con el color de su elemento), ayuda, mirada, guardia o Contención. Una acción nueva ya tiene gesto. Ninguno dura más que el mensaje más corto: ver más no alarga los turnos.
 
-El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa) y `balance.test.ts` fija lo que tiene que sentirse: ignorar la regla sale peor, y con cabeza se gana. Al cambiar números de `src/datos/`, es lo primero que avisa.
+El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa): `npm run simular` juega el capítulo entero (`tools/ruta.ts`) y `balance.test.ts` fija lo que tiene que sentirse: ignorar la regla sale peor, y con cabeza se gana. Al cambiar números de `src/datos/`, es lo primero que avisa.
 
 ## El capítulo y el mapa
 
