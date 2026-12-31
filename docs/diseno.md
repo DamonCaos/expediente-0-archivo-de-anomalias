@@ -78,6 +78,10 @@ Aclaración de Javi (2026-12-30): el combate debe parecerse también a los RPG c
 - **Encuentros**: enemigos visibles en Brumalta; el juego completo puede mezclar visibles y aleatorios según zona, siempre con aviso justo antes de jefes.
 - **Progresión clásica**: experiencia y subida de nivel tras los combates, estadísticas que crecen por personaje, habilidades y magias desbloqueadas por nivel, equipo (arma, protección, accesorio/sello) comprable o encontrable, objetos consumibles y dinero.
 - **Elementos** (2026-12-30): plomo, lacre, fuego, tinta y umbra. Cada anomalía teme unos (×1,5) y resiste otros (×0,5): el Archivero ahogado teme el lacre y, empapado, no arde; el Sello viviente es lacre y el fuego lo derrite. Se aprende probando o con Inspeccionar, y desde entonces el menú de objetivos dice el multiplicador y el Archivo lo recuerda.
+- **Tumores de la anomalía** (2026-12-31): criaturas menores nacidas de la anomalía de cada zona, que recuerdan a ella. En Brumalta, el día que se repite y quien lo cose. Nombres, números y dibujos provisionales.
+  - *Esqueleto del campanario*: costillas de latón en forma de campana, con su badajo. Rápido y flojo, pero cuando repica (*Campanada*) lo oyen los tres y se pierde cordura. Teme el lacre y resiste el plomo.
+  - *Muerto de ayer*: con el traje y las puntadas de su entierro. Lento, pega fuerte a uno solo y cose bocas (*Puntada*). Teme el fuego y resiste la umbra.
+  - No enseñan poderes, no cuentan como jefe y no deshacen rondas: eso es solo del Relojero.
 - **Estados** (2026-12-30), pocos y que cambien lo que haces. Duran unos turnos y se van al acabar el combate:
   - *Veneno*: quita un 8 % de vida al acabar cada turno, pero nunca remata: sirve para llevar a una anomalía hasta la marca.
   - *Ceguera*: fallan la mitad de los golpes físicos; las magias, no.

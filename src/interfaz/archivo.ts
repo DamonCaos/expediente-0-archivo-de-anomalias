@@ -83,7 +83,8 @@ export function fichasArchivo(partida: Pick<Partida, 'expedientes' | 'claves' | 
       detalle: [
         // Lo que hace por el grupo importa más que lo que teme: ya no se le combate.
         acude ? `${acude.nombre}: ${acude.descripcion}` : afinidad && `${afinidad}.`,
-        acude ? '' : proximo ? `Con ${proximo.expedientes}: ${nombrePoder(proximo)}.` : e.poderes.length ? 'Ya no enseña más.' : `Clase: ${e.clase}, hasta hoy.`,
+        acude ? '' : proximo ? `Con ${proximo.expedientes}: ${nombrePoder(proximo)}.` : e.poderes.length ? 'Ya no enseña más.'
+          : `Clase: ${e.clase}${e.numero ? ', hasta hoy' : ''}.`,
       ].filter(Boolean).join(' '),
     };
   });

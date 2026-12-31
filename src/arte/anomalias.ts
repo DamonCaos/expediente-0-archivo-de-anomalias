@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { CRIATURAS } from './criaturas';
 
 /**
  * Dibujos provisionales de las anomalías, por código y centrados en
@@ -7,6 +8,7 @@ import type Phaser from 'phaser';
 type Lapiz = Phaser.GameObjects.Graphics;
 
 export const DIBUJOS_ANOMALIA: Record<string, (g: Lapiz) => void> = {
+  ...CRIATURAS,
   archivero: (g) => {
     g.fillStyle(0x9fb4c8, 0.92); g.fillEllipse(0, -6, 44, 58);
     g.fillStyle(0x6e8299); g.fillRect(-22, 8, 44, 18);

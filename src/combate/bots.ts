@@ -80,7 +80,8 @@ function valor(estado: EstadoMotor, actor: Combatiente, orden: Orden, estilo: Es
         if (debilitada(o) || dano(estado, actor, o, orden.clave, 4) >= o.pv) v -= 30;
         else v += d;
       } else v += Math.min(d, o.pv) + (d >= o.pv ? 12 : 0) - o.pv * 0.02;
-    } else v += cura(actor, o, efectos) * 1.4;
+    // Curarse cada ronda lo mismo que se pierde tampoco es avanzar.
+    } else v += cura(actor, o, efectos) * (prisa > 1 ? 0 : 1.4);
   }
   if (estilo !== 'a-lo-bruto') {
     v += objetivos.reduce((s, o) => s + estados(actor, o, efectos, estilo), 0);

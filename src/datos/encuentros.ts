@@ -2,6 +2,31 @@ import type { Encuentro } from '../combate/tipos';
 
 /** Combates del juego. El mapa los abre por su id. */
 const LISTA: Encuentro[] = [
+  // Las calles de Brumalta. Salen andando; cuáles, dónde y cada cuánto, en tumores.ts.
+  {
+    id: 'campanario',
+    nombre: 'Esqueleto del campanario',
+    presentacion: 'Algo repica ahí delante. No es la torre: son sus costillas.',
+    anomalias: ['esqueleto-campanario'],
+    protocolo: 'nunca-repitas',
+    nivelZona: 3,
+  },
+  {
+    id: 'entierro',
+    nombre: 'Muerto de ayer',
+    presentacion: 'Lo enterraron ayer. Hoy vuelve a ser ayer.',
+    anomalias: ['muerto-de-ayer'],
+    protocolo: 'nunca-repitas',
+    nivelZona: 3,
+  },
+  {
+    id: 'cortejo',
+    nombre: 'Cortejo',
+    presentacion: 'Uno repica y el otro le sigue el paso. Falta el ataúd.',
+    anomalias: ['esqueleto-campanario', 'muerto-de-ayer'],
+    protocolo: 'nunca-repitas',
+    nivelZona: 3,
+  },
   {
     id: 'archivo-exterior',
     nombre: 'Anomalías del archivo',
@@ -17,6 +42,38 @@ const LISTA: Encuentro[] = [
     anomalias: ['archivero', 'archivero'],
     protocolo: 'no-mires',
     nivelZona: 3,
+  },
+  {
+    id: 'callejon-entierro',
+    nombre: 'Anomalías del callejón',
+    presentacion: 'Un archivero y un muerto de ayer. Los dos os miran.',
+    anomalias: ['archivero', 'muerto-de-ayer'],
+    protocolo: 'no-mires',
+    nivelZona: 3,
+  },
+  {
+    id: 'callejon-campanario',
+    nombre: 'Anomalías del callejón',
+    presentacion: 'Un muerto y un esqueleto cierran el callejón, y ninguno pestañea.',
+    anomalias: ['esqueleto-campanario', 'muerto-de-ayer'],
+    protocolo: 'no-mires',
+    nivelZona: 3,
+  },
+  {
+    id: 'sur-campanario',
+    nombre: 'Anomalías de la calle sur',
+    presentacion: 'La calle calla. Las costillas del esqueleto, a punto de repicar.',
+    anomalias: ['esqueleto-campanario', 'sello-viviente'],
+    protocolo: 'silencio',
+    nivelZona: 4,
+  },
+  {
+    id: 'sur-entierro',
+    nombre: 'Anomalías de la calle sur',
+    presentacion: 'La calle calla, como en un entierro. El muerto ya está.',
+    anomalias: ['muerto-de-ayer', 'sello-viviente'],
+    protocolo: 'silencio',
+    nivelZona: 4,
   },
   {
     id: 'calle-sur',

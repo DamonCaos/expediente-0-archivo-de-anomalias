@@ -46,6 +46,45 @@ const LISTA: Especie[] = [
     },
     poderes: [{ expedientes: 3, personaje: 'fluxor', accion: 'precinto' }],
   },
+  // Los tumores de la anomalía de Brumalta: el día que se repite, y quien lo
+  // cose. Nombres, números y dibujos provisionales. No enseñan poderes, y lo
+  // de deshacer rondas es solo del Relojero.
+  {
+    id: 'esqueleto-campanario',
+    nombre: 'Esqueleto del campanario',
+    clase: 'Archivable',
+    base: { pvMax: 90, pmMax: 0, corduraMax: 30, fuerza: 12, defensa: 7, agilidad: 14, inteligencia: 8, carisma: 3 },
+    experiencia: 24,
+    dinero: 14,
+    // Las balas pasan entre las costillas; el lacre las pega, y no repican.
+    afinidad: { lacre: TEME, plomo: RESISTE },
+    dibujo: 'esqueleto-campanario',
+    // Rápido y flojo, pero cuando repica lo oyen los tres.
+    conducta: [{ clave: 'campanada', probabilidad: 0.35 }],
+    botin: {
+      piezas: ['fluxor-arma-2', 'pristel-sello-2', 'crawly-sello-2'],
+      probabilidadPieza: 0.1, objeto: 'tonico-cordura', probabilidadObjeto: 0.25,
+    },
+    poderes: [],
+  },
+  {
+    id: 'muerto-de-ayer',
+    nombre: 'Muerto de ayer',
+    clase: 'Archivable',
+    base: { pvMax: 118, pmMax: 0, corduraMax: 30, fuerza: 16, defensa: 5, agilidad: 6, inteligencia: 6, carisma: 3 },
+    experiencia: 28,
+    dinero: 18,
+    // Hilo seco y traje de entierro: arde. A la umbra ya la conoce.
+    afinidad: { fuego: TEME, umbra: RESISTE },
+    dibujo: 'muerto-de-ayer',
+    // Lento y de uno en uno: pega fuerte y cose bocas.
+    conducta: [{ clave: 'puntada', probabilidad: 0.35 }],
+    botin: {
+      piezas: ['fluxor-proteccion-2', 'pristel-proteccion-1', 'crawly-proteccion-2'],
+      probabilidadPieza: 0.1, objeto: 'pocion', probabilidadObjeto: 0.3,
+    },
+    poderes: [],
+  },
   {
     // Cose los días para que nadie envejezca ni salga. Jefe de Brumalta.
     id: 'relojero',

@@ -16,6 +16,10 @@ import { crearCombate } from './motor';
 const VECES = 150;
 /** Los que se repiten, en el pueblo; dentro del Archivo se ganan una vez. */
 const DEL_PUEBLO = Object.values(ENCUENTROS).filter((e) => !e.unico).map((e) => e.id);
+const DE_UNO = DEL_PUEBLO.filter((id) => ENCUENTROS[id].anomalias.length === 1);
+const DE_VARIOS = DEL_PUEBLO.filter((id) => !DE_UNO.includes(id));
+/** Lo que se puede encontrar a nivel 1 sin buscarlo: la plaza y el callejón. */
+const RECIEN_LLEGADOS = DE_VARIOS.filter((id) => ENCUENTROS[id].protocolo !== 'silencio');
 
 /**
  * `sabe`: ¿llegan con la regla leída, o tienen que descubrirla peleando?
@@ -51,7 +55,19 @@ function medir(encuentro: string, nivel: number, estilo: Estilo, sabe = false, i
 }
 
 describe('balance de Brumalta', () => {
-  it.each(['archivo-exterior', 'callejon-oeste'])('%s: recién llegados y con cabeza se gana, en 4-7 rondas', (id) => {
+  // Ahora salen solos, sin haberlos buscado: el primero tiene que ser amable.
+  // Dura tan poco que no da tiempo a romper dos veces la regla.
+  it.each(DE_UNO)('%s: uno solo se gana a nivel 1 de cualquier manera, y pronto', (id) => {
+    for (const estilo of ['a-lo-bruto', 'eliminar', 'contener'] as const) {
+      const m = medir(id, 1, estilo);
+      expect(m.gana).toBeGreaterThan(0.98);
+      expect(m.pv).toBeGreaterThan(0.7);
+      expect(m.pv).toBeLessThan(0.95);
+      expect(m.rondas).toBeLessThan(4.5);
+    }
+  });
+
+  it.each(RECIEN_LLEGADOS)('%s: recién llegados y con cabeza se gana, en 4-7 rondas', (id) => {
     for (const [estilo, sabe] of [['eliminar', false], ['eliminar', true], ['contener', false], ['contener', true]] as const) {
       const m = medir(id, 1, estilo, sabe);
       expect(m.gana).toBeGreaterThan(0.9);
@@ -62,7 +78,7 @@ describe('balance de Brumalta', () => {
     }
   });
 
-  it.each(DEL_PUEBLO)('%s: ignorar la regla sale claramente peor', (id) => {
+  it.each(DE_VARIOS)('%s: ignorar la regla sale claramente peor', (id) => {
     const bruto = medir(id, 1, 'a-lo-bruto');
     const atento = medir(id, 1, 'eliminar', true);
     expect(atento.pv + atento.cordura + atento.gana).toBeGreaterThan(bruto.pv + bruto.cordura + bruto.gana + 0.4);
@@ -79,7 +95,7 @@ describe('balance de Brumalta', () => {
     for (const id of DEL_PUEBLO) {
       const contener = medir(id, 3, 'contener', true);
       expect(contener.selladas).toBeGreaterThan(0.85);
-      expect(contener.rondas).toBeGreaterThan(medir(id, 3, 'eliminar').rondas);
+      if (DE_VARIOS.includes(id)) expect(contener.rondas).toBeGreaterThan(medir(id, 3, 'eliminar').rondas);
     }
   });
 });
@@ -130,6 +146,14 @@ describe('balance de la invocación', () => {
   it.each(['archivo-exterior', 'callejon-oeste'])('%s: acude casi siempre a quien cumple, y casi nunca a quien solo pega', (id) => {
     for (const estilo of ['eliminar', 'contener'] as const) expect(con(id, 2, estilo).acude).toBeGreaterThan(0.85);
     expect(con(id, 2, 'a-lo-bruto').acude).toBeLessThan(0.15);
+  });
+
+  // Con una muda o alguien en el suelo, hasta quien solo pega cambia de orden:
+  // cumple sin querer, pero bastante menos que quien se lo propone.
+  it.each(RECIEN_LLEGADOS)('%s: acude más a quien cumple', (id) => {
+    const cumple = Math.min(con(id, 2, 'eliminar').acude, con(id, 2, 'contener').acude);
+    expect(cumple).toBeGreaterThan(0.85);
+    expect(con(id, 2, 'a-lo-bruto').acude).toBeLessThan(cumple - 0.2);
   });
 
   it('ayuda donde se sufre, sin ganar la pelea sola', () => {
