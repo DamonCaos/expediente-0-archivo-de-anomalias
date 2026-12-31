@@ -4,6 +4,7 @@ import { DECORADO, DIBUJOS, TORRE_SIN_AGUJAS } from '../datos/decorado';
 import { PERSONAJES } from '../datos/personajes';
 import type { Direccion8 } from '../mapa/direccion';
 import { LAMINAS_BATALLA } from './fondos';
+import { PIEZAS_INTERIOR, claveInterior, type PiezaInterior } from './interiores';
 import { CUADRO_MAPA, RITMO, TIRAS_FIGURAS, claveMapa, fotogramaMapa } from './figuras';
 import { FOTOGRAMA, REPARTO, claveRetrato, claveVecino, rutaVecino } from './reparto';
 
@@ -25,9 +26,11 @@ export function cargarArte(escena: Phaser.Scene): void {
   const nuevo = 'assets/entornos/pueblo/';
   const falta = (clave: string) => !escena.textures.exists(clave);
   if (falta('suelo-piezas')) escena.load.image('suelo-piezas', `${nuevo}suelo.png`);
-  if (falta('agua-piezas')) escena.load.image('agua-piezas', `${pueblo}water_tileset_animated.png`);
   for (const dibujo of [...DIBUJOS_USADOS, TORRE_SIN_AGUJAS].filter(falta)) {
     escena.load.image(dibujo, `${DIBUJOS[dibujo]?.eje === undefined && dibujo !== TORRE_SIN_AGUJAS ? pueblo : nuevo}${dibujo}.png`);
+  }
+  for (const pieza of Object.keys(PIEZAS_INTERIOR) as PiezaInterior[]) {
+    if (falta(claveInterior(pieza))) escena.load.image(claveInterior(pieza), `assets/entornos/interiores/${pieza}.png`);
   }
   for (const { clave, ruta } of LAMINAS_BATALLA) if (falta(clave)) escena.load.image(clave, ruta);
   // Solo los que alguien haya puesto: lo que no está, no se pide.

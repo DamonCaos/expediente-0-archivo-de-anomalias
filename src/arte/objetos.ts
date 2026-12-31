@@ -10,11 +10,11 @@ const r = (g: Lapiz, color: number, x: number, y: number, w: number, h: number, 
 
 /** Compuerta: marco, chapa y volante. Con la chapa arriba, pasa el agua. */
 const compuerta = (abierta: boolean) => (g: Lapiz) => {
-  r(g, 0x2a333d, 1, 2, 18, 22); r(g, 0x5c6a6d, 1, 2, 2, 22); r(g, 0x5c6a6d, 17, 2, 2, 22); r(g, 0x8b9aa0, 1, 2, 18, 2);
-  if (abierta) { r(g, 0x4f7f9a, 4, 13, 12, 11); r(g, 0x9cc7d0, 6, 14, 1, 10); r(g, 0x9cc7d0, 11, 13, 1, 11); r(g, 0x9cc7d0, 14, 15, 1, 8); }
-  r(g, 0x8b9aa0, 4, abierta ? 5 : 11, 12, abierta ? 7 : 12); r(g, 0x6d7a7d, 4, abierta ? 11 : 22, 12, 1);
-  g.lineStyle(2, abierta ? 0xc9a86a : 0xc0504a); g.strokeCircle(10, 6, 5);
-  r(g, 0xe8e3d3, 9, 5, 2, 2);
+  r(g, 0x1e242b, 1, 2, 18, 22); r(g, 0x424c4e, 1, 2, 2, 22); r(g, 0x424c4e, 17, 2, 2, 22); r(g, 0x646e73, 1, 2, 18, 2);
+  if (abierta) { r(g, 0x385b6e, 4, 13, 12, 11); r(g, 0x708f95, 6, 14, 1, 10); r(g, 0x708f95, 11, 13, 1, 11); r(g, 0x708f95, 14, 15, 1, 8); }
+  r(g, 0x646e73, 4, abierta ? 5 : 11, 12, abierta ? 7 : 12); r(g, 0x4e575a, 4, abierta ? 11 : 22, 12, 1);
+  g.lineStyle(2, abierta ? 0x90784c : 0x8a3935); g.strokeCircle(10, 6, 5);
+  r(g, 0xa7a397, 9, 5, 2, 2);
 };
 
 export const OBJETOS_MAPA: Record<string, Dibujo> = {
@@ -25,12 +25,12 @@ export const OBJETOS_MAPA: Record<string, Dibujo> = {
   'papel-sombra': { ancho: 8, alto: 6, pintar: (g) => { r(g, 0x565955, 1, 1, 7, 5); r(g, 0x878c8b, 0, 0, 7, 5); r(g, 0x666a65, 1, 1, 4, 1); r(g, 0x666a65, 1, 3, 5, 1); } },
   libro: { ancho: 18, alto: 14, pintar: (g) => { r(g, 0x5a2430, 0, 2, 18, 12); r(g, 0xe8e3d3, 1, 1, 8, 11); r(g, 0xdcd5bf, 9, 1, 8, 11); r(g, 0x8f8a78, 9, 1, 1, 11); for (const y of [3, 5, 7, 9]) { r(g, 0x77819a, 2, y, 6, 1); r(g, 0x77819a, 11, y, 5, 1); } } },
   expediente: { ancho: 18, alto: 15, pintar: (g) => { r(g, 0x9a7a45, 0, 2, 18, 13); r(g, 0xc9a86a, 0, 3, 18, 11); r(g, 0xc9a86a, 1, 1, 7, 3); r(g, 0xe8e3d3, 4, 6, 10, 4); r(g, 0xc0504a, 5, 8, 8, 1); r(g, 0x6b2b36, 8, 3, 1, 11); } },
-  caja: { ancho: 18, alto: 17, pintar: (g) => { r(g, 0x5c4230, 0, 3, 18, 14); r(g, 0x8a6a48, 1, 4, 16, 12); r(g, 0x5c4230, 1, 9, 16, 1); r(g, 0xe0d9c4, 3, 0, 5, 5); r(g, 0xc9a86a, 9, 1, 5, 4); r(g, 0xe8e3d3, 6, 11, 6, 3); } },
+  caja: { ancho: 18, alto: 17, pintar: (g) => { r(g, 0x422f22, 0, 3, 18, 14); r(g, 0x634c33, 1, 4, 16, 12); r(g, 0x422f22, 1, 9, 16, 1); r(g, 0xa19c8d, 3, 0, 5, 5); r(g, 0x90784c, 9, 1, 5, 4); r(g, 0xa7a397, 6, 11, 6, 3); } },
   'reloj-pie': {
     ancho: 20, alto: 42, pintar: (g) => {
-      r(g, 0x33241a, 1, 2, 18, 40); r(g, 0x5c4230, 2, 3, 16, 38); r(g, 0x33241a, 4, 21, 12, 17); r(g, 0x8a6a48, 0, 0, 20, 3);
-      g.fillStyle(0xc9a86a); g.fillCircle(10, 12, 8); g.fillStyle(0xe8dcc0); g.fillCircle(10, 12, 6);
-      r(g, 0xc9a86a, 9, 22, 1, 10); g.fillStyle(0xc9a86a); g.fillCircle(10, 33, 3); r(g, 0x26301f, 1, 39, 18, 3);
+      r(g, 0x241912, 1, 2, 18, 40); r(g, 0x422f22, 2, 3, 16, 38); r(g, 0x241912, 4, 21, 12, 17); r(g, 0x634c33, 0, 0, 20, 3);
+      g.fillStyle(0x90784c); g.fillCircle(10, 12, 8); g.fillStyle(0xa79e8a); g.fillCircle(10, 12, 6);
+      r(g, 0x90784c, 9, 22, 1, 10); g.fillStyle(0x90784c); g.fillCircle(10, 33, 3); r(g, 0x1b2216, 1, 39, 18, 3);
     },
   },
   'compuerta-abierta': { ancho: 20, alto: 24, pintar: compuerta(true) },

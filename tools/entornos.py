@@ -12,6 +12,7 @@ Medidas y nombres, los de src/arte/fondos.ts y src/datos/decorado.ts. Necesita P
 import sys
 import zipfile
 from io import BytesIO
+from math import cos, hypot, radians, sin
 from pathlib import Path
 
 from PIL import Image, ImageDraw
@@ -253,12 +254,134 @@ def pueblo(paquete):
     guardar(suelos(abrir(paquete, 'tilesets/'), abrir(paquete, 'vertical_JRPG_battle_background_night_train')), 'pueblo/suelo')
 
 
+def enderezar(imagen):
+    """
+    De isométrico a de frente: cada columna baja medio píxel más que la anterior
+    y la pared que subía en diagonal queda recta. No se estira ni se mezcla nada.
+    """
+    recta = Image.new('RGBA', (imagen.width, imagen.height + imagen.width // 2 + 1))
+    for x in range(imagen.width):
+        recta.paste(imagen.crop((x, 0, x + 1, imagen.height)), (x, x // 2))
+    return recta
+
+
+def en_fila(*trozos):
+    """Trozos de la misma altura, uno detrás de otro."""
+    fila = Image.new('RGBA', (sum(t.width for t in trozos), trozos[0].height))
+    x = 0
+    for trozo in trozos:
+        fila.paste(trozo, (x, 0))
+        x += trozo.width
+    return fila
+
+
+def tenir(imagen, r, g, b):
+    canales = imagen.split()
+    return Image.merge('RGBA', [c.point(lambda v, k=k: min(255, round(v * k))) for c, k in zip(canales, (r, g, b))] + [canales[3]])
+
+
+def ladrillo(antesala):
+    """Tres casillas de muro limpio, de los dos lados del boquete."""
+    return en_fila(antesala.crop((46, 11, 72, 43)), antesala.crop((262, 11, 284, 43)))
+
+
+# El centro de la esfera grande.
+ESFERA = (171, 39)
+
+
+def muro_del_reloj(antesala):
+    """
+    La pared del fondo de la antesala, que mide de ancho lo que la sala. Fuera los
+    muebles, que en el juego están delante, y las agujas a la hora del caso.
+    """
+    pared, muro = antesala.copy(), ladrillo(antesala)
+    for x0, y0, x1, y1 in ((36, 44, 88, 93), (88, 84, 107, 93), (131, 86, 157, 93), (270, 30, 308, 93), (257, 74, 270, 93), (240, 84, 257, 93)):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                pared.putpixel((x, y), muro.getpixel(((x - 36) % 48, (y - 61) % 32)))
+    cx, cy = ESFERA
+    limpia = pared.copy()
+    # Cada aguja vieja se tapa con la misma corona de la esfera, 25 grados más arriba; la cola, con la esferita de enfrente.
+    for (px, py), giro in (((29, -16), -25), ((-23, -13), 25), ((-14, 8), None)):
+        largo = hypot(px, py)
+        for y in range(cy - 32, cy + 33):
+            for x in range(cx - 32, cx + 33):
+                dx, dy = x - cx, y - cy
+                a_lo_largo = (dx * px + dy * py) / largo
+                if not 0 <= a_lo_largo <= largo + 2 or abs(dx * py - dy * px) / largo > 2.6:
+                    continue
+                if giro is None:
+                    limpia.putpixel((x, y), pared.getpixel((2 * cx - x, y)))
+                    continue
+                c, s = cos(radians(giro)), sin(radians(giro))
+                limpia.putpixel((x, y), pared.getpixel((cx + round(dx * c - dy * s), cy + round(dx * s + dy * c))))
+    lapiz = ImageDraw.Draw(limpia)
+    lapiz.line((cx + 4, cy - 6, cx - 11, cy + 17), fill=(22, 20, 32, 255), width=3)
+    lapiz.line((cx - 5, cy + 7, cx + 17, cy - 24), fill=(22, 20, 32, 255), width=2)
+    return limpia.crop((36, 3, 308, 93))
+
+
+def olas(charca):
+    """Cuatro fotogramas: las filas se mecen a un lado y a otro, unas al revés que las vecinas."""
+    ancho, alto = charca.size
+    tira = Image.new('RGBA', (ancho, alto * 4))
+    for f, vaiven in enumerate((0, 2, 3, 1)):
+        for y in range(alto):
+            va = vaiven if y // 3 % 2 else -vaiven
+            fila = charca.crop((0, y, ancho, y + 1))
+            tira.paste(fila, (va, f * alto + y))
+            tira.paste(fila, (va - ancho if va > 0 else va + ancho, f * alto + y))
+    return tira
+
+
+def pared_del_tren(vagon):
+    """
+    Una ventana, un farol, otra ventana y un listón: cuatro casillas que se
+    repiten, con el portaequipajes encima. Por el cristal, empañado, se ve pasar la noche.
+    """
+    recto = enderezar(vagon)
+    for x0, y0, x1, y1 in ((67, 128, 83, 136), (67, 140, 83, 150), (105, 128, 121, 136), (105, 140, 121, 150)):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                recto.putpixel((x, y), recto.getpixel((x, y))[:3] + (110,))
+    # Bajo el farol asomaba el respaldo de un banco.
+    for y in range(150, 157):
+        for x in range(87, 103):
+            recto.putpixel((x, y), recto.getpixel((161 + (x - 87) % 6, y)))
+    return en_fila(*(recto.crop((x0, 95, x1, 157)) for x0, x1 in ((66, 87), (87, 103), (103, 124), (161, 167))))
+
+
+def interiores(paquete):
+    antesala, deposito = abrir(paquete, 'clock_antechamber'), enderezar(abrir(paquete, 'storage_vault'))
+    recepcion, posada = abrir(paquete, 'archive_reception'), abrir(paquete, 'cozy_dark_inn')
+    batalla, vagon = abrir(paquete, 'landscape_flooded'), abrir(paquete, 'passenger_train')
+    guardar(ladrillo(antesala), 'interiores/muro')
+    guardar(muro_del_reloj(antesala), 'interiores/muro-reloj')
+    # Seis casillas de cajones, con su tapa.
+    guardar(deposito.crop((54, 144, 150, 176)), 'interiores/archivadores')
+    guardar(antesala.crop((272, 47, 304, 79)), 'interiores/libreria')
+    guardar(antesala.crop((48, 59, 80, 91)), 'interiores/cajonera')
+    guardar(silueta(batalla, [(27, 51), (32, 51), (34, 55), (34, 66), (32, 69), (27, 69), (25, 66), (25, 55)]), 'interiores/farol')
+    guardar(silueta(recepcion, [(163, 74), (167, 74), (170, 78), (170, 84), (168, 86), (168, 93), (162, 93), (162, 86), (160, 84), (160, 78)]),
+            'interiores/lampara')
+    # Los culos de las botellas que había en la barra, fuera.
+    for y in (116, 117, 118):
+        for x in range(51, 67):
+            posada.putpixel((x, y), posada.getpixel((36, y)))
+    # El de la posada, enfriado hasta la madera húmeda del Archivo.
+    guardar(tenir(en_fila(posada.crop((51, 116, 67, 140)), posada.crop((35, 116, 51, 140))), 0.8, 0.95, 0.95), 'interiores/mostrador')
+    guardar(olas(batalla.crop((158, 134, 222, 166))), 'interiores/agua')
+    guardar(pared_del_tren(vagon), 'interiores/pared-tren')
+    guardar(posada.crop((106, 143, 154, 172)), 'interiores/tarima')
+
+
 def main():
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     with zipfile.ZipFile(sys.argv[1]) as paquete:
         batallas(paquete)
         pueblo(paquete)
+        interiores(paquete)
 
 
 if __name__ == '__main__':

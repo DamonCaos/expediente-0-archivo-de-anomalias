@@ -48,6 +48,16 @@ describe('pantalla adaptable', () => {
     expect(Math.abs((l.y + l.alto / 2) - mapa.alto / 2)).toBeLessThanOrEqual(1);
   });
 
+  it('lo que asoma por encima de una sala también entra, con la sala centrada', () => {
+    for (const [ancho, alto] of VENTANAS) {
+      const v = lienzo(ancho, alto);
+      const l = limitesCamara(v, zoomMapa(v), 272, 192, 58);
+      expect(l.y).toBeLessThanOrEqual(-58);
+      expect(l.y + l.alto).toBeGreaterThanOrEqual(192);
+      expect(Math.abs((l.y + l.alto / 2) - (192 - 58) / 2)).toBeLessThanOrEqual(1);
+    }
+  });
+
   it('con el móvil de pie el pueblo se ve aumentado, no diminuto', () => {
     expect(zoomMapa(lienzo(390, 760))).toBe(2);
     expect(zoomMapa(lienzo(844, 390))).toBe(1);

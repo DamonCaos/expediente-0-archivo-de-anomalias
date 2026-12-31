@@ -2,7 +2,9 @@ import Phaser from 'phaser';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { ESCALA_ARTE, mirarA, texturaDe, vestir } from '../arte/cargar';
 import { VECINOS, arranque } from '../arte/figuras';
-import { ALZADO, FOTOGRAMAS_AGUA, pintarAgua, pintarInterior, pintarMuebles, tieneMuebles } from '../arte/interiores';
+import {
+  ALZADO, FOTOGRAMAS_AGUA, SOBRE_EL_MAPA, claveInterior, pintarAgua, pintarInterior, pintarMuebles, tieneMuebles, type PiezaInterior,
+} from '../arte/interiores';
 import { LAMINA, pintarLamina } from '../arte/laminas';
 import { COLOR_FONDO, PROFUNDIDAD_ROTULO, pintarNoche, pintarPenumbra, ponerLuz } from '../arte/noche';
 import { crearObjetos } from '../arte/objetos';
@@ -53,7 +55,7 @@ const DURA_MULETILLA = 2600;
 /** Cada cuánto se apunta dónde está el grupo, si se ha movido. */
 const CADA_APUNTE = 2500;
 const GRUPO_MAPA = ['fluxor', 'pristel', 'crawly'];
-const FONDO: Record<Mapa['ambiente'], number> = { noche: COLOR_FONDO, tren: 0x1d1310, archivo: 0x171d27 };
+const FONDO: Record<Mapa['ambiente'], number> = { noche: COLOR_FONDO, tren: 0x0a0a14, archivo: 0x070b14 };
 const centro = (tile: number): number => tile * TAM_TILE + TAM_TILE / 2;
 
 /** Una cosa del mapa, ya pintada. */
@@ -256,7 +258,7 @@ export class EscenaMapa extends Phaser.Scene {
     const { ancho, alto, izq, arr } = this.vista;
     const zoom = zoomMapa(this.vista);
     const { filas } = this.mapa;
-    const limites = limitesCamara(this.vista, zoom, filas[0].length * TAM_TILE, filas.length * TAM_TILE);
+    const limites = limitesCamara(this.vista, zoom, filas[0].length * TAM_TILE, filas.length * TAM_TILE, SOBRE_EL_MAPA[this.mapa.id]);
     this.cameras.main.setSize(ancho, alto).setZoom(zoom).setBounds(limites.x, limites.y, limites.ancho, limites.alto);
     this.camaraInterfaz.setSize(ancho, alto).setScroll(izq, arr);
     for (const { objeto, x, y } of this.anclados) objeto.setPosition(x(this.vista), y(this.vista));
@@ -915,15 +917,18 @@ export class EscenaMapa extends Phaser.Scene {
   private pintarSala(ancho: number, alto: number): void {
     const { id, filas, ambiente } = this.mapa;
     if (ambiente === 'tren') this.pintarFuera(ancho);
-    this.add.image(0, 0, this.lienzo(`suelo-${id}`, ancho, alto, (ctx) => pintarInterior(ctx, this.mapa))).setOrigin(0).setDepth(-4);
+    const piezas = (pieza: PiezaInterior) => this.lamina32(claveInterior(pieza));
+    const sobre = SOBRE_EL_MAPA[id] ?? 0;
+    this.add.image(0, -sobre, this.lienzo(`suelo-${id}`, ancho, alto + sobre, (ctx) => pintarInterior(ctx, piezas, this.mapa)))
+      .setOrigin(0).setDepth(-4);
     filas.forEach((_, y) => {
       if (!tieneMuebles(this.mapa, y)) return;
-      const clave = this.lienzo(`muebles-${id}-${y}`, ancho, TAM_TILE + ALZADO, (ctx) => pintarMuebles(ctx, this.mapa, y));
+      const clave = this.lienzo(`muebles-${id}-${y}`, ancho, TAM_TILE + ALZADO, (ctx) => pintarMuebles(ctx, piezas, this.mapa, y));
       this.add.image(0, y * TAM_TILE - ALZADO, clave).setOrigin(0).setDepth((y + 1) * TAM_TILE - 6);
     });
     if (!filas.some((f) => f.includes('w'))) return;
     for (let f = 0; f < FOTOGRAMAS_AGUA; f++) {
-      this.lienzo(`agua-${id}-${f}`, ancho, alto, (ctx) => pintarAgua(ctx, this.lamina32('agua-piezas'), this.mapa, f));
+      this.lienzo(`agua-${id}-${f}`, ancho, alto, (ctx) => pintarAgua(ctx, piezas, this.mapa, f));
     }
     const baja = aguaBaja(this.partida);
     this.agua = this.add.image(0, 0, `agua-${id}-0`).setOrigin(0).setDepth(-3).setAlpha(ALFA_AGUA).setVisible(!baja);
@@ -937,14 +942,15 @@ export class EscenaMapa extends Phaser.Scene {
 
   /** Lo que se ve por las ventanillas: noche y, cada tanto, la misma farola. */
   private pintarFuera(ancho: number): void {
-    this.add.rectangle(ancho / 2, TAM_TILE * 1.5, ancho, TAM_TILE, 0x16203a).setDepth(-8);
+    const [y, alto] = [TAM_TILE, TAM_TILE * 2];
+    this.add.rectangle(ancho / 2, y, ancho - TAM_TILE * 2, alto, 0x1c2a46).setDepth(-8);
     // Fuera del vagón no se ve nada: solo por las ventanillas.
-    for (const x of [-60, ancho + 60]) this.add.rectangle(x, TAM_TILE * 1.5, 120, TAM_TILE * 2, FONDO.tren).setDepth(-5);
-    const poste = this.add.rectangle(ancho + 20, TAM_TILE * 1.5, 2, TAM_TILE, 0x0b0e14).setDepth(-7);
-    const farola = this.add.circle(ancho + 21, TAM_TILE * 1.3, 4, 0xffd98a).setDepth(-6);
+    for (const x of [TAM_TILE - 60, ancho - TAM_TILE + 60]) this.add.rectangle(x, y, 120, alto + 8, FONDO.tren).setDepth(-5);
+    const poste = this.add.rectangle(ancho + 20, y + 4, 2, alto, 0x0b0e14).setDepth(-7);
+    const farola = this.add.circle(ancho + 21, y - 6, 4, 0xffd98a).setDepth(-6);
     this.tweens.add({ targets: [poste, farola], x: -20, duration: 1500, repeat: -1, repeatDelay: 2400 });
     for (let i = 0; i < 5; i++) {
-      const copa = this.add.ellipse(ancho + 40 + i * 90, TAM_TILE * 1.8, 40, 12, 0x0f1628).setDepth(-7);
+      const copa = this.add.ellipse(ancho + 40 + i * 90, y + 10, 46, 18, 0x0f1628).setDepth(-7);
       this.tweens.add({ targets: copa, x: -40, duration: 5200, delay: i * 1040, repeat: -1 });
     }
   }

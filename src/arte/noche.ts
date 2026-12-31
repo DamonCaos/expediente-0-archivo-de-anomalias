@@ -2,6 +2,7 @@
 import Phaser from 'phaser';
 import { DECORADO, DIBUJOS } from '../datos/decorado';
 import type { Mapa } from '../mapa/tipos';
+import { llamas } from './interiores';
 import { VELO, sabeMultiplicar, veloDe, type Mezclador } from './velo';
 
 /** Por encima de personajes y tejados (depth = y) y por debajo del HUD. */
@@ -47,23 +48,31 @@ function ponerVelo(escena: Phaser.Scene, ancho: number, alto: number, ambiente: 
     .setBlendMode(multiplica ? Phaser.BlendModes.MULTIPLY : Phaser.BlendModes.NORMAL).setDepth(PROFUNDIDAD_NOCHE);
 }
 
-/** Lámparas de los interiores, en casillas: sobre la pared, donde ayudan a orientarse. */
-const LAMPARAS: Record<string, [number, number][]> = {
-  tren: [[5, 1], [13, 1], [21, 1]],
-  recepcion: [[4, 1], [10, 6], [15, 1], [2, 5], [18, 5]],
-  deposito: [[5, 1], [15, 5], [25, 1], [4, 9], [26, 9], [9, 16], [21, 16], [15, 19]],
-  antesala: [[4, 1], [8, 1], [12, 1], [8, 7]],
+/** Claridad fría que se cuela en el Archivo, en casillas: donde ayuda a orientarse. */
+const CLAROS: Record<string, [number, number][]> = {
+  recepcion: [[2, 5], [18, 5]],
+  deposito: [[15, 5], [4, 9], [26, 9], [9, 16], [21, 16], [15, 19]],
+  antesala: [[8, 7]],
+};
+/** Lo que alumbran cosas concretas de cada sala, en píxeles: la lámpara del mostrador y la gran esfera. */
+const PROPIAS: Record<string, { x: number; y: number; radio: number; tinte: number }[]> = {
+  recepcion: [{ x: 216, y: 113, radio: 40, tinte: 0xffffff }],
+  antesala: [{ x: 135, y: -20, radio: 84, tinte: 0xfff0d8 }],
 };
 
-/** Penumbra de interior: velo, lámparas que tiemblan y, en el Archivo, vaho sobre el agua. */
+/** Penumbra de interior: velo, llamas que tiemblan y, en el Archivo, vaho sobre el agua. */
 export function pintarPenumbra(escena: Phaser.Scene, mapa: Mapa, tam: number): void {
   prepararNiebla(escena);
   const [ancho, alto] = [mapa.filas[0].length * tam, mapa.filas.length * tam];
   ponerVelo(escena, ancho, alto, mapa.ambiente);
-  for (const [x, y] of LAMPARAS[mapa.id] ?? []) {
-    const frio = mapa.ambiente === 'archivo' && y > 1;
-    const luz = ponerLuz(escena, (x + 0.5) * tam, (y + 0.8) * tam, frio ? 58 : 48, 0.6, frio ? 0x8fd0ff : 0xffffff);
-    escena.tweens.add({ targets: luz, alpha: 0.42, duration: 1100 + ((x * 137) % 600), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+  const luces = [
+    ...llamas(mapa).map(([x, y]) => ({ x, y, radio: 46, tinte: 0xffffff })),
+    ...(CLAROS[mapa.id] ?? []).map(([x, y]) => ({ x: (x + 0.5) * tam, y: (y + 0.8) * tam, radio: 58, tinte: 0x8fd0ff })),
+    ...(PROPIAS[mapa.id] ?? []),
+  ];
+  for (const { x, y, radio, tinte } of luces) {
+    const luz = ponerLuz(escena, x, y, radio, 0.55, tinte);
+    escena.tweens.add({ targets: luz, alpha: 0.4, duration: 1100 + ((Math.round(x) * 137) % 600), yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
   if (mapa.ambiente !== 'archivo') return;
   for (const [fx, fy] of [[0.25, 0.45], [0.7, 0.55], [0.5, 0.85]]) {

@@ -50,6 +50,12 @@ juego, recortados y a su tamaño con `tools/entornos.py`.
   cualquiera) y sin ellas (`torre-sin-agujas`); farola y fuente, más o menos a la
   mitad; y `suelo`, con la hierba y los adoquines del tileset y las losas del
   andén. La tierra es esa hierba en pardo.
+- `interiores/` — paredes, archivadores, mostrador, faroles, agua y tarima del
+  vagón y del Archivo. Lo que venía en isométrico está enderezado, sin estirar:
+  cada columna baja medio píxel más que la anterior. El reloj de la antesala
+  lleva otras agujas y el agua, cuatro fotogramas hechos meciendo sus filas.
+  Las losas, los asientos, las puertas y las compuertas siguen siendo nuestras,
+  con esos colores.
 
 ## Starter Village (TheTogi) — `public/assets/brumalta/`
 
@@ -91,7 +97,7 @@ posadero. Los demás vecinos y el grupo ya tienen dibujo propio, y sus láminas 
 aquí no se usan.
 Del pueblo quedan suyos los árboles, las vallas, los puestos, las tumbas y los
 objetos sueltos, oscurecidos al cargarlos para que casen con los edificios. Las
-casas, el suelo, las farolas y el pozo ya no se usan.
+casas, el suelo, el agua, las farolas y el pozo ya no se usan.
 
 ## Fuera del repo por licencia
 

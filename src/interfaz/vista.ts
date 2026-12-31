@@ -41,16 +41,18 @@ export function zoomMapa(vista: Vista): number {
 
 /**
  * Límites de la cámara: el mapa y, si la pantalla es mayor que él, lo que
- * falte repartido a los dos lados para que quede centrado.
+ * falte repartido a los dos lados para que quede centrado. `sobre` es lo que
+ * asoma por encima de la primera fila: también se ve.
  */
 export function limitesCamara(
-  vista: Vista, zoom: number, anchoMapa: number, altoMapa: number,
+  vista: Vista, zoom: number, anchoMapa: number, altoSinAsomar: number, sobre = 0,
 ): { x: number; y: number; ancho: number; alto: number } {
+  const altoMapa = altoSinAsomar + sobre;
   const ancho = Math.max(anchoMapa, Math.ceil(vista.ancho / zoom));
   const alto = Math.max(altoMapa, Math.ceil(vista.alto / zoom));
   return {
     x: 0 - Math.floor((ancho - anchoMapa) / 2),
-    y: 0 - Math.floor((alto - altoMapa) / 2),
+    y: 0 - sobre - Math.floor((alto - altoMapa) / 2),
     ancho,
     alto,
   };
