@@ -528,11 +528,9 @@ export class EscenaCombate extends Phaser.Scene {
         resolve();
       };
       this.avanceMensaje = terminar;
-      // Pequeña gracia inicial para que el toque que eligió la orden
-      // anterior no se coma este mensaje sin leerlo.
-      this.time.delayedCall(gracia, () => {
-        if (!resuelto) this.input.once('pointerdown', terminar);
-      });
+      // Se escucha hasta que valga: con `once`, un toque dentro de la gracia
+      // gastaba el oyente y ya no se podía pasar tocando.
+      this.input.on('pointerdown', terminar);
       this.time.delayedCall(rutina ? tiempoRutina(texto.split('\n').slice(-2).join(' ')) : tiempoLecturaMensaje(texto), terminar);
     });
   }
@@ -940,15 +938,14 @@ export class EscenaCombate extends Phaser.Scene {
         if (resuelto || this.time.now < listoEn) return;
         resuelto = true;
         this.avanceResultados = null;
+        this.input.off('pointerdown', terminar);
         resolve();
       };
       this.avanceResultados = terminar;
       this.repintarPanel = () => this.pintarResultados(aplicado, terminar);
       this.repintarPanel();
       // Tocar en cualquier parte también avanza, tras la gracia inicial.
-      this.time.delayedCall(450, () => {
-        if (!resuelto) this.input.once('pointerdown', terminar);
-      });
+      this.input.on('pointerdown', terminar);
     });
   }
 

@@ -26,8 +26,14 @@ interface Celda {
   detalle: Phaser.GameObjects.Text;
 }
 
-/** Con qué opción empieza el cursor, y en qué página. */
-interface Opciones { pagina?: number; enCancelar?: boolean }
+/**
+ * Dónde empieza el cursor: en lo primero que se pueda elegir, en lo que
+ * cancela o, si es el mismo menú puesto al día, donde estaba. Ahí, si lo
+ * suyo ya no se puede, también en lo que cancela: comprar una pieza y pulsar
+ * E otra vez no puede comprar ni ponerse otra.
+ */
+type Inicio = 'primera' | 'cancelar' | 'sigue';
+interface Opciones { pagina?: number; inicio?: Inicio }
 
 /**
  * Panel de menú del juego: tienda, posada, Grupo, confirmaciones y título.
@@ -45,6 +51,7 @@ export class MenuPanel {
   private celdas: Celda[] = [];
   private cajas: Caja[] = [];
   private cursor = 0;
+  private pagina = 0;
 
   /**
    * `alPintar` recibe lo que se crea, para que la cámara del mapa no lo
@@ -58,7 +65,8 @@ export class MenuPanel {
 
   /** Menú corriente: título, un par de líneas y celdas en dos columnas. */
   mostrar(titulo: string, subtitulo: string, todos: ItemPanel[], opciones: Opciones = {}): void {
-    const pagina = opciones.pagina ?? 0;
+    const pagina = opciones.pagina ?? (opciones.inicio === 'sigue' ? this.pagina : 0);
+    this.pagina = pagina;
     const { visibles, paginas } = paginaMenu(todos, pagina);
     const items = paginas === 1 ? visibles : [
       ...visibles,
@@ -77,18 +85,20 @@ export class MenuPanel {
         fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 1,
       }).setDepth(D + 2),
     ], items, items.map((_, i) => ({ ...posicionCeldaPueblo(i), ancho: MENU_PUEBLO.celdaAncho, alto: MENU_PUEBLO.celdaAlto })),
-    opciones.enCancelar);
+    opciones.inicio);
   }
 
   /** Panel con contenido propio: `pintar` lo crea y `cajas` dice dónde van los botones. */
   montar(
-    pintar: () => Phaser.GameObjects.GameObject[], items: ItemPanel[], cajas: Caja[], enCancelar = false,
+    pintar: () => Phaser.GameObjects.GameObject[], items: ItemPanel[], cajas: Caja[], inicio: Inicio = 'primera',
   ): void {
     this.cerrar();
     this.abierto = true;
     this.items = items;
     this.cajas = cajas;
-    this.cursor = Math.max(0, items.findIndex((i) => (enCancelar ? i.cancela : i.activo)));
+    if (inicio !== 'sigue' || !items[this.cursor]?.activo) {
+      this.cursor = Math.max(0, items.findIndex((i) => (inicio === 'primera' ? i.activo : i.cancela)));
+    }
     const { add } = this.escena;
     const D = PROFUNDIDAD_PANEL;
     const hijos: Phaser.GameObjects.GameObject[] = [

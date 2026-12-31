@@ -542,6 +542,7 @@ export class EscenaMapa extends Phaser.Scene {
   }
 
   private despues(d: Despues): void {
+    this.menus.enGrupo = false;
     switch (d.tipo) {
       case 'viaje': this.cambiarDeSitio(() => this.scene.restart()); break;
       case 'interviene': {
@@ -579,6 +580,7 @@ export class EscenaMapa extends Phaser.Scene {
     this.cameras.main.fadeOut(260, 0, 0, 0);
     this.time.delayedCall(700, () => {
       this.ponerCosas();
+      this.refrescarHud();
       this.cameras.main.fadeIn(420, 0, 0, 0);
       this.ocupado = false;
       this.contar({ partida: this.partida, nombre: 'Tren nocturno', lineas: [TREN.tunel] });
@@ -617,7 +619,7 @@ export class EscenaMapa extends Phaser.Scene {
     this.menu.mostrar('¿Subir al tren?', 'Al irse se acaba el capítulo. Brumalta se queda como la habéis dejado.', [
       { texto: 'Subir', detalle: 'Salir de Brumalta', activo: true, accion: () => { this.menu.cerrar(); this.contar(subirAlTren(this.partida)); } },
       { texto: 'Aún no', detalle: 'Dar una vuelta más', activo: true, cancela: true, accion: () => this.menu.cerrar() },
-    ], { enCancelar: true });
+    ], { inicio: 'cancelar' });
   }
 
   // ---------- Controles ----------
@@ -748,8 +750,11 @@ export class EscenaMapa extends Phaser.Scene {
   private guardar(partida: Partida): void {
     const enTunel = partida.marcas.includes('billete-1') && !this.partida.marcas.includes('billete-1');
     sesion.guardar(partida);
+    // Con el primer billete en la mano, ni el revisor se ha ido al fondo ni
+    // hay que decir que vuelve a pedirlo: eso, al salir del túnel.
+    if (enTunel) return;
     this.refrescarHud();
-    if (partida.mapa === this.mapa.id && !enTunel) this.ponerCosas();
+    if (partida.mapa === this.mapa.id) this.ponerCosas();
   }
 
   /** Apunta en qué casilla está el grupo, si se puede volver a aparecer en ella. */

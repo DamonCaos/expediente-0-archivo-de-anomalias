@@ -63,7 +63,8 @@ export class MenusMapa {
       };
     });
     items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirTienda() });
-    this.menu.mostrar(`Objetos · ${this.partida.dinero} monedas`, mensaje || 'Consumibles para el archivo inundado.', items);
+    this.menu.mostrar(`Objetos · ${this.partida.dinero} monedas`, mensaje || 'Consumibles para el archivo inundado.', items,
+      { inicio: mensaje ? 'sigue' : 'primera' });
   }
 
   /** Arma, protección o sello de un agente. En la tienda además se compra. */
@@ -101,7 +102,7 @@ export class MenusMapa {
     items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirRanuras(personajeId, enTienda) });
     this.menu.mostrar(`${RANURAS[ranura]} de ${nombreDe(personajeId)}${enTienda ? ` · ${this.partida.dinero} monedas` : ''}`,
       mensaje || (enTienda ? 'Se pone al comprarla. Las demás se guardan: se cambian cuando queráis.'
-        : 'Una de cada. Ninguna es la mejor para todo.'), items);
+        : 'Una de cada. Ninguna es la mejor para todo.'), items, { inicio: mensaje ? 'sigue' : 'primera' });
   }
 
   abrirPosada(mensaje = ''): void {
@@ -135,7 +136,7 @@ export class MenusMapa {
         },
       }] : []),
       { texto: 'Salir', activo: true, cancela: true, accion: () => this.menu.cerrar() },
-    ]);
+    ], { inicio: mensaje ? 'sigue' : 'primera' });
   }
 
   abrirGrupo(): void {
@@ -261,6 +262,6 @@ export class MenusMapa {
         },
       },
       { texto: 'No, conservar', activo: true, cancela: true, accion: () => this.abrirPartida() },
-    ], { enCancelar: true });
+    ], { inicio: 'cancelar' });
   }
 }

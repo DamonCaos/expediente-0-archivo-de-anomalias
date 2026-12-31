@@ -104,7 +104,7 @@ export class EscenaArranque extends Phaser.Scene {
       : TEXTO_BORRAR, [
       { texto: 'Sí, empezar de cero', activo: true, accion: () => this.empezar() },
       { texto: 'No, conservar', activo: true, cancela: true, accion: () => this.menu.cerrar() },
-    ], { enCancelar: true });
+    ], { inicio: 'cancelar' });
   }
 
   private pintarBotones(presionado = false): void {
