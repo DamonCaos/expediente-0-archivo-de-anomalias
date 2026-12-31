@@ -35,6 +35,17 @@ pequeño, porque venía tan alto como los mayores. Dos retoques: al caer, fuera
 las motas sueltas del último fotograma; y el Esqueleto se queda en el suelo, sin
 los dos últimos, en los que se incorporaba.
 
+## Entornos (PixelLab) — `public/assets/entornos/`
+
+Generados por Javi (DamonCaos) con **PixelLab**, con las mismas condiciones que los
+personajes: **uso comercial permitido**, no entrenar modelos de IA con ellos y
+fuera de la licencia del código. El ZIP exportado no está: solo los PNG que usa el
+juego, recortados y a su tamaño con `tools/entornos.py`.
+
+- `batalla/` — un fondo por sitio (`brumalta`, `archivo` y `tren`), apaisado y
+  `-vertical`, y la torre del reloj aparte (`torre`), en tres cuadros: 6:66, 7:07
+  y sin hora. El 7:07 está hecho a mano con el cuerpo de sus cifras.
+
 ## Starter Village (TheTogi) — `public/assets/brumalta/`
 
 Selección curada y mínima del pack **Starter Village — Top-Down RPG Pixel Art Pack**

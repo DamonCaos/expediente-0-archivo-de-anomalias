@@ -129,9 +129,12 @@ export function puestosCombate(g: GeometriaCombate, anomalias: number): PuestosC
     const reparto = (n: number, y: number, salto: number) => Array.from({ length: n }, (_, i) => ({
       x: vista.izq + Math.round(vista.ancho * (i + 0.5) / n), y: Math.round(y + (i % 2 ? salto : 0)),
     }));
+    // El grupo, cerca del panel; las anomalías, a la altura de la calle del
+    // fondo mientras quede hueco entre unos y otras para los nombres.
+    const yGrupo = campo.aba - Math.max(88, altoCampo * 0.14);
     return conSuelo({
-      anomalias: reparto(anomalias, campo.arr + altoCampo * 0.34, anomalias > 2 ? 110 : 40),
-      grupo: reparto(3, campo.arr + altoCampo * 0.8, 24),
+      anomalias: reparto(anomalias, Math.min(campo.arr + altoCampo * 0.44, yGrupo - 211), anomalias > 2 ? 110 : 40),
+      grupo: reparto(3, yGrupo, 24),
       escala: 1.6,
       mira: 'up',
     });

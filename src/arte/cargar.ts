@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { DECORADO, DIBUJOS } from '../datos/decorado';
 import { PERSONAJES } from '../datos/personajes';
 import type { Direccion8 } from '../mapa/direccion';
+import { LAMINAS_BATALLA } from './fondos';
 import { CUADRO_MAPA, RITMO, TIRAS_FIGURAS, claveMapa, fotogramaMapa } from './figuras';
 import { FOTOGRAMA, REPARTO, claveRetrato, claveVecino, rutaVecino } from './reparto';
 
@@ -29,6 +30,7 @@ export function cargarArte(escena: Phaser.Scene): void {
       });
     } else escena.load.image(dibujo, `${pueblo}${dibujo}.png`);
   }
+  for (const { clave, ruta } of LAMINAS_BATALLA) if (falta(clave)) escena.load.image(clave, ruta);
   // Solo los que alguien haya puesto: lo que no está, no se pide.
   for (const { id, retrato } of PERSONAJES) {
     if (retrato && falta(claveRetrato(id))) escena.load.image(claveRetrato(id), retrato);

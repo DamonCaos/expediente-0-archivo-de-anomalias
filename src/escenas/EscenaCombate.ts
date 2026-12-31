@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { FiguraCombate } from '../arte/figura';
 import { FIGURAS, claveMapa, fotogramaMapa, haceGesto, ladoDe, type Lado } from '../arte/figuras';
+import { FONDOS, claveFondo, claveTorre, cuadroTorre, medidasFondo, pintarFondoBatalla, pintarTorre, sitioDe } from '../arte/fondos';
 import { crearObjetos } from '../arte/objetos';
 import { pintarInvocacion } from '../arte/invocacion';
 import { DURA_TRAZO, gestoDe, pintarTrazo } from '../arte/trazos';
@@ -16,7 +17,6 @@ import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
 import { INVOCACIONES, invocacionPorId } from '../datos/invocaciones';
-import { MAPAS } from '../datos/mapas';
 import { esParaCaidos, sirveEn } from '../datos/objetos';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { trasCombate } from '../historia/historia';
@@ -254,74 +254,24 @@ export class EscenaCombate extends Phaser.Scene {
     this.repintarPanel?.();
   }
 
+  /** El sitio donde se pelea, compuesto para esta pantalla; en el Archivo, con papeles a la deriva. */
   private pintarFondo(): void {
-    if (MAPAS[this.partida.mapa].ambiente === 'archivo') { this.pintarSala(); return; }
-    const { vista, campo } = this.geo;
-    const { horizonte } = this.puestos;
-    const cx = (vista.izq + vista.der) / 2;
-    const franja = (y: number, alto: number, color: number, alfa = 1) =>
-      this.add.rectangle(cx, y + alto / 2, vista.ancho, alto, color, alfa);
-    franja(vista.arr, vista.alto, 0x141a26);
-    // La luna, a un lado del centro y lejos de los nombres.
-    const lunaX = vista.izq + Math.round(vista.ancho * 0.604);
-    const lunaY = campo.arr + Math.max(22, Math.round((horizonte - campo.arr) * 0.18));
-    this.add.circle(lunaX, lunaY, 16, 0xe8e3d3, 0.85);
-    this.add.circle(lunaX - 7, lunaY - 4, 14, 0x141a26, 0.55);
-    // Siluetas de casas y archivo, repetidas hasta llenar el ancho y colocadas
-    // para que la luna caiga entre dos tejados: si no, uno la cortaba.
-    const calle = lunaX - 285;
-    const g = this.add.graphics();
-    const base = horizonte - 140;
-    for (let x0 = calle - Math.ceil((calle - vista.izq) / 480) * 480; x0 < vista.der; x0 += 480) {
-      g.fillStyle(0x0d1119);
-      g.fillRect(x0, base + 84, 70, 56); g.fillTriangle(x0 - 6, base + 84, x0 + 76, base + 84, x0 + 35, base + 56);
-      g.fillRect(x0 + 150, base + 94, 90, 46); g.fillTriangle(x0 + 144, base + 94, x0 + 246, base + 94, x0 + 195, base + 68);
-      g.fillRect(x0 + 330, base + 90, 80, 50); g.fillTriangle(x0 + 324, base + 90, x0 + 416, base + 90, x0 + 370, base + 64);
-      g.fillStyle(0xffc46b, 0.9);
-      for (const [x, y] of [[18, 102], [44, 116], [180, 110], [210, 120], [356, 106], [384, 118]]) {
-        g.fillRect(x0 + x, base + y, 6, 8);
-      }
+    const { vista, campo, panelY } = this.geo;
+    const sitio = sitioDe(this.partida);
+    const postura = this.puestos.mira === 'up' ? 'vertical' : 'apaisado';
+    const lamina = (clave: string) => this.textures.get(clave).getSourceImage() as HTMLImageElement;
+    const medidas = medidasFondo(FONDOS[sitio][postura], postura, vista.ancho, vista.arr, panelY + 6, this.puestos.horizonte);
+    if (this.textures.exists('fondo-batalla')) this.textures.remove('fondo-batalla');
+    const lienzo = this.textures.createCanvas('fondo-batalla', medidas.ancho, medidas.alto)!;
+    pintarFondoBatalla(lienzo.getContext(), lamina(claveFondo(sitio, postura)), FONDOS[sitio][postura], medidas);
+    if (sitio === 'brumalta') {
+      const bajoLaBarra = Math.ceil((campo.arr - vista.arr) / medidas.aumento);
+      pintarTorre(lienzo.getContext(), lamina(claveTorre(postura)), postura, cuadroTorre(this.partida), medidas.ancho, bajoLaBarra);
     }
-    // Suelo y niebla.
-    franja(horizonte, campo.aba - horizonte, 0x27351f);
-    franja(horizonte - 3, 10, 0x9aa5b5, 0.12);
-    franja(campo.aba - 8, 8, 0x9aa5b5, 0.1);
-  }
-
-  /** Una sala del Archivo: estantes, la raya de la humedad y el agua a los pies. */
-  private pintarSala(): void {
-    const { vista, campo } = this.geo;
-    const { horizonte } = this.puestos;
-    const g = this.add.graphics();
-    const franja = (color: number, y: number, alto: number, alfa = 1) => {
-      g.fillStyle(color, alfa); g.fillRect(vista.izq, y, vista.ancho, alto);
-    };
-    franja(0x2b2620, vista.arr, vista.alto);
-    const lomos = [0x5a4a30, 0x4a3328, 0x3d4436, 0x444a54, 0x443038];
-    const alto = 26;
-    for (let y = horizonte - alto; y > campo.arr - alto; y -= alto) {
-      for (let x = Math.floor(vista.izq / 8) * 8, i = 0; x < vista.der; x += 8, i++) {
-        const n = Math.abs(Math.sin(x * 12.9 + y * 78.2) * 43758.5) % 1;
-        g.fillStyle(lomos[Math.floor(n * 5)]);
-        if (n > 0.1) g.fillRect(x + 1, y + 4 + Math.floor(n * 6), 6, alto - 6 - Math.floor(n * 6));
-      }
-      franja(0x1a1511, y + alto - 2, 3);
-    }
-    for (let x = Math.floor(vista.izq / 96) * 96; x < vista.der; x += 96) { g.fillStyle(0x1a1511); g.fillRect(x, campo.arr, 5, horizonte - campo.arr); }
-    // Hasta aquí llegó el agua.
-    franja(0x1c2b26, horizonte - 34, 34, 0.55); franja(0x8f9a86, horizonte - 35, 1, 0.5);
-    franja(0x0b0e14, campo.arr, horizonte - campo.arr, 0.35);
-    for (const f of [0.18, 0.55, 0.88]) {
-      const x = vista.izq + vista.ancho * f;
-      g.fillStyle(0xffc46b, 0.07); g.fillCircle(x, campo.arr + 18, 46); g.fillCircle(x, campo.arr + 18, 26);
-      g.fillStyle(0xffd98a, 0.8); g.fillCircle(x, campo.arr + 14, 3);
-    }
-    franja(0x22394a, horizonte, campo.aba - horizonte);
-    franja(0x9cc7d0, horizonte, 1, 0.5);
-    for (let i = 0; i < 16; i++) {
-      const y = horizonte + 5 + ((i * 37) % Math.max(8, campo.aba - horizonte - 8));
-      g.fillStyle(0x9cc7d0, 0.22); g.fillRect(vista.izq + ((i * 211) % vista.ancho), y, 26, 1);
-    }
+    lienzo.refresh();
+    this.add.rectangle((vista.izq + vista.der) / 2, (vista.arr + vista.aba) / 2, vista.ancho, vista.alto, 0x0b0e14);
+    this.add.image(vista.izq, vista.arr, 'fondo-batalla').setOrigin(0).setScale(medidas.aumento);
+    if (sitio !== 'archivo') return;
     // Papeles en el aire, o sobre el agua: van a la deriva en update().
     this.papeles = Array.from({ length: 9 }, (_, i) => this.add
       .image(vista.izq + ((i * 173) % vista.ancho), campo.arr + 16 + ((i * 61) % Math.max(40, campo.aba - campo.arr - 24)), 'papel-sombra')
