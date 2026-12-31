@@ -2,13 +2,21 @@
  * Los sprites de PixelLab (public/assets/CREDITOS-ARTE.md): el grupo, el
  * Relojero, los tumores y los vecinos con nombre. `tools/sprites.py` los deja
  * en public/assets/personajes/ ya a su tamaño en pantalla, así que se pintan
- * a escala 1. Tienda y posada siguen en reparto.ts, y las demás anomalías,
- * en anomalias.ts.
+ * a escala 1. Lo que PixelLab no trae hacia cada lado lo saca, de momento,
+ * `tools/gestos.py`. Tienda y posada siguen en reparto.ts, y las demás
+ * anomalías, en anomalias.ts.
  */
 import type { Direccion8 } from '../mapa/direccion';
 import type { Trazo } from './trazos';
 
 export type GestoCombate = 'idle' | 'ataque' | 'dano' | 'muerte' | 'rebobinado';
+/**
+ * Cómo se les ve en combate, que es siempre mirando al otro lado. Con la
+ * pantalla apaisada, todos de perfil: el grupo hacia la izquierda y las
+ * anomalías hacia la derecha. De pie, el grupo da la espalda a la cámara y
+ * las anomalías, que están encima, miran al frente.
+ */
+export type Lado = 'frente' | 'espaldas' | 'perfil';
 
 /** Fotograma de combate: cuadrado, y con los pies de todos en la misma fila. */
 export const CUADRO_COMBATE = { lado: 112, pies: 88, fotogramas: 9 };
@@ -48,21 +56,25 @@ export const RITMO: Record<GestoCombate, { ritmo: number; aguanta?: number; bucl
 
 interface Figura {
   gestos: GestoCombate[];
+  lados: Lado[];
   /** Lo que ocupa a cada lado en reposo. */
   medio: number;
   /** Con qué trazos hace su gesto de ataque. */
   ataca: Trazo[];
 }
 
-const COMBATIENTE: Pick<Figura, 'gestos' | 'ataca'> = { gestos: ['idle', 'ataque', 'dano', 'muerte'], ataca: ['golpe', 'magia'] };
+const COMBATIENTE: Pick<Figura, 'gestos' | 'lados' | 'ataca'> = {
+  gestos: ['idle', 'ataque', 'dano', 'muerte'], lados: ['frente', 'perfil'], ataca: ['golpe', 'magia'],
+};
+const DEL_GRUPO: typeof COMBATIENTE = { ...COMBATIENTE, lados: ['espaldas', 'perfil'] };
 
 /** Quien pelea con figura propia. En las anomalías, el nombre es el `dibujo` de su ficha. */
 export const FIGURAS: Record<string, Figura> = {
-  fluxor: { ...COMBATIENTE, medio: 26 },
+  fluxor: { ...DEL_GRUPO, medio: 26 },
   // La misma animación le sirve para atacar y para curar.
-  pristel: { ...COMBATIENTE, medio: 22, ataca: ['golpe', 'magia', 'ayuda'] },
-  crawly: { ...COMBATIENTE, medio: 24 },
-  relojero: { gestos: [...COMBATIENTE.gestos, 'rebobinado'], medio: 48, ataca: COMBATIENTE.ataca },
+  pristel: { ...DEL_GRUPO, medio: 22, ataca: ['golpe', 'magia', 'ayuda'] },
+  crawly: { ...DEL_GRUPO, medio: 24 },
+  relojero: { ...COMBATIENTE, gestos: [...COMBATIENTE.gestos, 'rebobinado'], medio: 48 },
   'esqueleto-campanario': { ...COMBATIENTE, medio: 34 },
   'muerto-de-ayer': { ...COMBATIENTE, medio: 28 },
   // Dibujados y a la espera de ficha en src/datos/anomalias.ts: todavía no salen.
@@ -76,16 +88,26 @@ export const FIGURAS: Record<string, Figura> = {
 export const CAMINANTES = ['fluxor', 'pristel', 'crawly'];
 export const VECINOS = ['panadera', 'nino', 'revisor'];
 
-export const claveCombate = (quien: string, gesto: GestoCombate): string => `${quien}-combate-${gesto}`;
+/** Hacia dónde se ve a cada bando según dónde tenga al otro: a los lados o arriba y abajo. */
+export const ladoDe = (mira: 'left' | 'up', delGrupo: boolean): Lado => mira === 'left' ? 'perfil' : delGrupo ? 'espaldas' : 'frente';
+
+export const claveCombate = (quien: string, gesto: GestoCombate, lado: Lado = 'frente'): string => `${quien}-${lado}-${gesto}`;
 export const claveMapa = (quien: string): string => `${quien}-mapa`;
 
 const CARPETA = 'assets/personajes';
 
 /** Cada tira que hay que cargar: su clave, su fichero, lo que mide su fotograma y, si es de combate, qué gesto es. */
 export const TIRAS_FIGURAS: { clave: string; ruta: string; cuadro: number; gesto?: GestoCombate }[] = [
-  ...Object.entries(FIGURAS).flatMap(([quien, { gestos }]) => gestos.map((gesto) => ({
-    clave: claveCombate(quien, gesto), ruta: `${CARPETA}/${quien}/combate-${gesto}.png`, cuadro: CUADRO_COMBATE.lado, gesto,
-  }))),
+  ...Object.entries(FIGURAS).flatMap(([quien, { gestos, lados }]) => {
+    const deCombate = (lado: Lado, gesto: GestoCombate) => ({
+      clave: claveCombate(quien, gesto, lado), ruta: `${CARPETA}/${quien}/${lado}-${gesto}.png`, cuadro: CUADRO_COMBATE.lado, gesto,
+    });
+    return [
+      ...lados.flatMap((lado) => gestos.map((gesto) => deCombate(lado, gesto))),
+      // De frente, el grupo solo sale en su retrato.
+      ...(lados.includes('frente') ? [] : [deCombate('frente', 'idle')]),
+    ];
+  }),
   ...[...CAMINANTES, ...VECINOS].map((quien) => ({
     clave: claveMapa(quien), ruta: `${CARPETA}/${quien}/mapa.png`, cuadro: CUADRO_MAPA.lado,
   })),

@@ -21,8 +21,10 @@ Condiciones:
 No están los ZIP exportados, solo lo que usa el juego, preparado con
 `tools/sprites.py`:
 
-- `combate-<gesto>.png`: 9 fotogramas mirando al sur. Reposo (`idle`), ataque,
-  daño y muerte; el Relojero, además, su ataque especial (`rebobinado`).
+- `<lado>-<gesto>.png`: 9 fotogramas de combate. Reposo (`idle`), ataque, daño
+  y muerte; el Relojero, además, su ataque especial (`rebobinado`). Los lados:
+  `frente`, tal como viene; `perfil` y `espaldas`, para que cada bando mire al
+  otro, sacados de lo que hay con `tools/gestos.py` (piezas movidas y volteos).
 - `mapa.png`: una columna por dirección, desde el sur y en contra de las agujas
   del reloj. Las cuatro primeras filas son el reposo y, en el grupo, las seis
   siguientes, el paso.

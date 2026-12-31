@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { FiguraCombate } from '../arte/figura';
-import { FIGURAS, claveMapa, fotogramaMapa, haceGesto } from '../arte/figuras';
+import { FIGURAS, claveMapa, fotogramaMapa, haceGesto, ladoDe, type Lado } from '../arte/figuras';
 import { crearObjetos } from '../arte/objetos';
 import { pintarInvocacion } from '../arte/invocacion';
 import { DURA_TRAZO, gestoDe, pintarTrazo } from '../arte/trazos';
@@ -267,10 +267,12 @@ export class EscenaCombate extends Phaser.Scene {
     const lunaY = campo.arr + Math.max(22, Math.round((horizonte - campo.arr) * 0.18));
     this.add.circle(lunaX, lunaY, 16, 0xe8e3d3, 0.85);
     this.add.circle(lunaX - 7, lunaY - 4, 14, 0x141a26, 0.55);
-    // Siluetas de casas y archivo, repetidas hasta llenar el ancho.
+    // Siluetas de casas y archivo, repetidas hasta llenar el ancho y colocadas
+    // para que la luna caiga entre dos tejados: si no, uno la cortaba.
+    const calle = lunaX - 285;
     const g = this.add.graphics();
     const base = horizonte - 140;
-    for (let x0 = Math.floor(vista.izq / 480) * 480; x0 < vista.der; x0 += 480) {
+    for (let x0 = calle - Math.ceil((calle - vista.izq) / 480) * 480; x0 < vista.der; x0 += 480) {
       g.fillStyle(0x0d1119);
       g.fillRect(x0, base + 84, 70, 56); g.fillTriangle(x0 - 6, base + 84, x0 + 76, base + 84, x0 + 35, base + 56);
       g.fillRect(x0 + 150, base + 94, 90, 46); g.fillTriangle(x0 + 144, base + 94, x0 + 246, base + 94, x0 + 195, base + 68);
@@ -340,17 +342,18 @@ export class EscenaCombate extends Phaser.Scene {
   }
 
   private pintarCombatientes(): void {
-    const { anomalias, grupo, escala } = this.puestos;
+    // Cada bando, de cara al otro.
+    const { anomalias, grupo, escala, mira } = this.puestos;
     this.estado.enemigos.forEach((e, i) => {
       const { x, y } = anomalias[i];
       const c = this.add.container(x, y).setScale(escala);
       const { dibujo } = ESPECIES[e.especie];
       if (FIGURAS[dibujo]) {
-        const figura = this.ponerFigura(e.id, dibujo, PIES.anomalia, c);
+        const figura = this.ponerFigura(e.id, dibujo, ladoDe(mira, false), PIES.anomalia, c);
         if (e.pv <= 0) figura.caer(true);
       } else {
         const g = this.add.graphics();
-        DIBUJOS_ANOMALIA[dibujo](g);
+        DIBUJOS_ANOMALIA[dibujo](g, mira === 'left' ? 1 : 0);
         c.add(g);
         this.vaivenes.set(e.id, this.tweens.add({ targets: c, y: y - 4, duration: 1100 + i * 200, yoyo: true, repeat: -1 }));
       }
@@ -367,15 +370,15 @@ export class EscenaCombate extends Phaser.Scene {
 
     this.estado.grupo.forEach((p, i) => {
       const c = this.add.container(grupo[i].x, grupo[i].y).setScale(escala);
-      const figura = this.ponerFigura(p.id, p.id, PIES.grupo, c, i * 3);
+      const figura = this.ponerFigura(p.id, p.id, ladoDe(mira, true), PIES.grupo, c, i * 3);
       if (p.pv <= 0) figura.caer(true);
       c.add(this.add.text(0, 30, p.nombre, FUENTE_NOMBRE).setOrigin(0.5));
       this.sprites.set(p.id, c);
     });
   }
 
-  private ponerFigura(id: string, quien: string, suelo: number, c: Phaser.GameObjects.Container, desfase = 0): FiguraCombate {
-    const figura = new FiguraCombate(this, quien, suelo, desfase);
+  private ponerFigura(id: string, quien: string, lado: Lado, suelo: number, c: Phaser.GameObjects.Container, desfase = 0): FiguraCombate {
+    const figura = new FiguraCombate(this, quien, lado, suelo, desfase);
     c.add(figura.objetos);
     this.figuras.set(id, figura);
     return figura;
@@ -1106,7 +1109,7 @@ export class EscenaCombate extends Phaser.Scene {
       pintarInvocacion(
         this, ESPECIES[invocacionPorId(orden.clave)!.especie].dibujo,
         { x: (vista.izq + vista.der) / 2, y: campo.arr + alto * 0.55 }, { x: vista.izq, y: campo.arr, ancho: vista.ancho, alto },
-        this.puestos.escala,
+        this.puestos.escala, this.puestos.mira,
       );
     }
     const gesto = actua ? gestoDe(orden) : null;

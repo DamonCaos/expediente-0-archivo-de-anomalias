@@ -1,15 +1,18 @@
 /// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
-import { MEDIO_CUERPO, tiempoLecturaMensaje, tiempoRutina } from '../combate/interfaz';
+import { MEDIO_CUERPO, geometriaCombate, puestosCombate, tiempoLecturaMensaje, tiempoRutina } from '../combate/interfaz';
 import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
 import { OBJETOS } from '../datos/objetos';
 import { PERSONAJES } from '../datos/personajes';
 import {
   CAMINANTES, CUADRO_COMBATE, CUADRO_MAPA, FIGURAS, RITMO, RUMBOS, TIRAS_FIGURAS, ZANCADA, arranque, claveMapa, duraGesto,
-  fotogramaMapa, haceGesto, type GestoCombate,
+  fotogramaMapa, haceGesto, ladoDe, type GestoCombate,
 } from './figuras';
+import { vistaDe } from '../interfaz/vista';
 import { gestoDe } from './trazos';
+
+const PANTALLAS = [[480, 270], [584, 270], [760, 270], [480, 360], [480, 980]].map(([ancho, alto]) => ({ vista: vistaDe(ancho, alto) }));
 
 // Sin los tipos de Node en el proyecto, se pide por su nombre.
 const { readFileSync } = await import('node:fs' as string);
@@ -40,6 +43,21 @@ describe('figuras de PixelLab', () => {
     }
     expect(CAMINANTES).toEqual(PERSONAJES.map((p) => p.id));
     for (const { id } of PERSONAJES) expect(FIGURAS).toHaveProperty(id);
+  });
+
+  it('cada bando mira al otro: de perfil a los lados; con la pantalla de pie, el grupo de espaldas y las anomalías de frente', () => {
+    const delGrupo = PERSONAJES.map((p) => p.id);
+    for (const { vista } of PANTALLAS) {
+      const { mira, grupo, anomalias } = puestosCombate(geometriaCombate(vista), 2);
+      // El lado que se pinta es el de donde está el rival de verdad.
+      const alLado = Math.max(...anomalias.map((p) => p.x)) < Math.min(...grupo.map((p) => p.x));
+      const encima = Math.max(...anomalias.map((p) => p.y)) < Math.min(...grupo.map((p) => p.y));
+      expect(alLado).toBe(mira === 'left');
+      if (mira === 'up') expect(encima).toBe(true);
+      expect(ladoDe(mira, true)).toBe(alLado ? 'perfil' : 'espaldas');
+      expect(ladoDe(mira, false)).toBe(alLado ? 'perfil' : 'frente');
+      for (const [quien, { lados }] of Object.entries(FIGURAS)) expect(lados, quien).toContain(ladoDe(mira, delGrupo.includes(quien)));
+    }
   });
 
   it('en el mapa las piernas van con lo andado, y cada uno empieza con el pie contrario al de delante', () => {
