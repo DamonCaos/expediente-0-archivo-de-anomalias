@@ -139,7 +139,7 @@ export function rotulosDe(partida: Partida): { texto: string; x: number; y: numb
   return [
     { texto: desenlace === 'contencion' ? 'ARCHIVO · PRECINTADO' : desenlace ? 'SIN USO' : 'ARCHIVO MUNICIPAL', x: 22, y: 16.3 },
     { texto: 'ESTACIÓN', x: 7, y: 24.9 },
-    ...(hora ? [{ texto: hora, x: 21, y: 8 - 54 / TAM_TILE, tipo: 'hora' as const }] : []),
+    ...(hora ? [{ texto: hora, x: 21, y: 8 - 46 / TAM_TILE, tipo: 'hora' as const }] : []),
   ];
 }
 

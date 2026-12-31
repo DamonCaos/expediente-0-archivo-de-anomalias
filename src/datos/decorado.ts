@@ -1,6 +1,7 @@
 /**
  * Edificios y objetos de Brumalta, como datos: qué dibujo, dónde se apoya y
- * cuánto suelo ocupa. Los dibujos están en public/assets/brumalta/pueblo.
+ * cuánto suelo ocupa. Los de PixelLab, con nombre en español, están en
+ * public/assets/entornos/pueblo; los demás, en public/assets/brumalta/pueblo.
  */
 export interface Luz {
   /** Desde el centro de la base, en píxeles del mapa. */
@@ -16,36 +17,35 @@ export interface Dibujo {
   huella: [number, number];
   /** Se pasa por encima o a través: velas, puertas abiertas, matas. */
   atravesable?: boolean;
-  /** Tira animada: cuántos fotogramas trae. */
-  fotogramas?: number;
+  /**
+   * De PixelLab, a su tamaño: la columna del dibujo que va en el centro de la
+   * huella (un letrero que sobresale no descentra la casa). Los del paquete,
+   * que vienen al doble y de día, no lo llevan.
+   */
+  eje?: number;
+  /** Píxeles que asoma por debajo de su huella: los escalones que dan a la calle. */
+  asoma?: number;
   luces?: Luz[];
 }
 
-const casa: Dibujo = { huella: [4, 3], luces: [{ x: -13, y: -23, radio: 26 }, { x: 13, y: -23, radio: 26 }] };
 const mata: Dibujo = { huella: [1, 1] };
 
 export const DIBUJOS: Record<string, Dibujo> = {
-  house_night_red: casa,
-  house_night_blue: casa,
-  house_night_green: casa,
-  shop_bakery_night: casa,
-  house_large_night_red: { huella: [4, 3], luces: [{ x: -18, y: -23, radio: 28 }, { x: 20, y: -23, radio: 26 }] },
-  storehouse_night: { huella: [5, 3], luces: [{ x: 0, y: -52, radio: 22 }] },
-  inn_night: {
-    huella: [6, 4],
-    luces: [{ x: -28, y: -24, radio: 32 }, { x: 24, y: -24, radio: 36 }, { x: 0, y: -52, radio: 34 }],
+  panaderia: { huella: [4, 3], eje: 32, luces: [{ x: 0, y: -14, radio: 34 }, { x: -5, y: -33, radio: 16 }, { x: 18, y: -33, radio: 16 }] },
+  'casa-baja': { huella: [4, 3], eje: 32, luces: [{ x: 1, y: -14, radio: 32 }, { x: 6, y: -33, radio: 16 }, { x: -17, y: -33, radio: 16 }] },
+  'casa-alta': { huella: [4, 3], eje: 23, luces: [{ x: -10, y: -33, radio: 20 }, { x: 10, y: -33, radio: 20 }] },
+  almacen: { huella: [5, 3], eje: 29, luces: [{ x: 0, y: -12, radio: 30 }] },
+  posada: {
+    huella: [6, 4], eje: 42,
+    luces: [{ x: -18, y: -32, radio: 32 }, { x: 18, y: -30, radio: 32 }, { x: 28, y: -14, radio: 26 }, { x: 2, y: -14, radio: 24 }],
   },
-  chapel_night: {
-    huella: [4, 4],
-    luces: [{ x: 0, y: -67, radio: 24 }, { x: -17, y: -26, radio: 24 }, { x: 17, y: -26, radio: 24 }],
-  },
-  mausoleum_night: { huella: [4, 3], luces: [{ x: 0, y: -20, radio: 40 }] },
-  street_lantern: { huella: [1, 1], fotogramas: 4, luces: [{ x: 0, y: -33, radio: 44, tiembla: true }] },
-  lamp_post: { huella: [1, 1], fotogramas: 4, luces: [{ x: 0, y: -28, radio: 38, tiembla: true }] },
+  torre: { huella: [4, 4], eje: 21, luces: [{ x: 0, y: -61, radio: 34 }, { x: 0, y: -34, radio: 18 }] },
+  archivo: { huella: [4, 3], eje: 33, asoma: 5, luces: [{ x: -25, y: -14, radio: 30, tiembla: true }, { x: 24, y: -14, radio: 30, tiembla: true }] },
+  farola: { huella: [1, 1], eje: 5, luces: [{ x: 0, y: -34, radio: 46, tiembla: true }] },
+  fuente: { huella: [2, 1], eje: 17, asoma: -4 },
   grave_candle: { huella: [1, 1], atravesable: true, luces: [{ x: 0, y: -8, radio: 14, tiembla: true }] },
   market_stall_fruit: { huella: [3, 1] },
   market_stall_bread_closed: { huella: [3, 1] },
-  well: { huella: [2, 1] },
   notice_board_full: { huella: [2, 1] },
   bench: { huella: [2, 1] },
   woodpile: { huella: [2, 1] },
@@ -63,29 +63,32 @@ export type Puesto = [dibujo: string, tileX: number, tileY: number];
 
 const fila = (dibujo: string, y: number, ...xs: number[]): Puesto[] => xs.map((x) => [dibujo, x, y]);
 
+/** La torre, cuando ya no marca ninguna hora. */
+export const TORRE_SIN_AGUJAS = 'torre-sin-agujas';
+
 export const DECORADO: Puesto[] = [
   // Norte: casas, panadería, la torre del reloj, posada y almacén.
-  ['house_night_red', 2, 6],
-  ['shop_bakery_night', 11, 6],
-  ['chapel_night', 19, 7],
-  ['inn_night', 27, 6],
-  ['storehouse_night', 34, 6],
+  ['casa-alta', 2, 6],
+  ['panaderia', 11, 6],
+  ['torre', 19, 7],
+  ['posada', 27, 6],
+  ['almacen', 34, 6],
   // Casas del oeste, del este y del sur.
-  ['house_night_green', 2, 12],
-  ['house_large_night_red', 31, 12],
-  ['house_large_night_red', 5, 20],
-  ['house_night_blue', 25, 20],
+  ['casa-alta', 2, 12],
+  ['casa-baja', 31, 12],
+  ['casa-baja', 5, 20],
+  ['casa-alta', 25, 20],
 
   // Mercado y plaza.
   ['market_stall_fruit', 7, 9],
   ['market_stall_bread_closed', 12, 10],
   ['barrel', 6, 10], ['crate', 10, 10],
-  ['well', 21, 11],
+  ['fuente', 21, 11],
   ['notice_board_full', 24, 8],
   ['bench', 18, 12], ['bench', 24, 12],
 
   // El archivo municipal: cerrado, tras la verja y entre tumbas sin nombre.
-  ['mausoleum_night', 20, 15],
+  ['archivo', 20, 15],
   ...fila('iron_fence_h', 15, 17, 18, 25, 26),
   ...fila('iron_fence_post', 15, 19, 24),
   ...fila('iron_fence_h', 13, 17, 18, 25, 26),
@@ -95,11 +98,11 @@ export const DECORADO: Puesto[] = [
   ['grave_candle', 17, 14], ['grave_candle', 25, 14],
 
   // Farolas de gas.
-  ...fila('street_lantern', 8, 15, 27, 37),
-  ...fila('street_lantern', 13, 10, 29),
-  ['street_lantern', 1, 15], ['street_lantern', 14, 15],
-  ['street_lantern', 12, 19], ['street_lantern', 23, 22], ['street_lantern', 31, 22],
-  ['lamp_post', 2, 22], ['lamp_post', 12, 22],
+  ...fila('farola', 8, 15, 27, 37),
+  ...fila('farola', 13, 10, 29),
+  ['farola', 1, 15], ['farola', 14, 15],
+  ['farola', 12, 19], ['farola', 23, 22], ['farola', 31, 22],
+  ['farola', 2, 22], ['farola', 12, 22],
 
   // Estación.
   ['bench', 4, 22], ['signpost', 14, 22], ['crate', 10, 22], ['crate', 14, 24], ['woodpile', 15, 24],

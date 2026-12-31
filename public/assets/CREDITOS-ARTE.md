@@ -45,6 +45,11 @@ juego, recortados y a su tamaño con `tools/entornos.py`.
 - `batalla/` — un fondo por sitio (`brumalta`, `archivo` y `tren`), apaisado y
   `-vertical`, y la torre del reloj aparte (`torre`), en tres cuadros: 6:66, 7:07
   y sin hora. El 7:07 está hecho a mano con el cuerpo de sus cifras.
+- `pueblo/` — los edificios de Brumalta, recortados de su vista general, que está
+  de frente como el mapa; la torre, con otras agujas (la del dibujo daba una hora
+  cualquiera) y sin ellas (`torre-sin-agujas`); farola y fuente, más o menos a la
+  mitad; y `suelo`, con la hierba y los adoquines del tileset y las losas del
+  andén. La tierra es esa hierba en pardo.
 
 ## Starter Village (TheTogi) — `public/assets/brumalta/`
 
@@ -84,7 +89,9 @@ Phaser se cargan con rutas tipo `assets/brumalta/pueblo/house_night_red.png`.
 Reparto actual, provisional (`src/arte/reparto.ts`): tienda ← mercader, posada ←
 posadero. Los demás vecinos y el grupo ya tienen dibujo propio, y sus láminas de
 aquí no se usan.
-La capilla hace de torre del reloj y el mausoleo, de Archivo municipal.
+Del pueblo quedan suyos los árboles, las vallas, los puestos, las tumbas y los
+objetos sueltos, oscurecidos al cargarlos para que casen con los edificios. Las
+casas, el suelo, las farolas y el pozo ya no se usan.
 
 ## Fuera del repo por licencia
 

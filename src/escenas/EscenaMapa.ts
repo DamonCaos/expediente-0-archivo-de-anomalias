@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
-import { ESCALA_ARTE, mirarA, vestir } from '../arte/cargar';
+import { ESCALA_ARTE, mirarA, texturaDe, vestir } from '../arte/cargar';
 import { VECINOS, arranque } from '../arte/figuras';
 import { ALZADO, FOTOGRAMAS_AGUA, pintarAgua, pintarInterior, pintarMuebles, tieneMuebles } from '../arte/interiores';
 import { LAMINA, pintarLamina } from '../arte/laminas';
@@ -9,14 +9,14 @@ import { crearObjetos } from '../arte/objetos';
 import { pintarSuelo, ruido } from '../arte/suelo';
 import { ESPECIES } from '../datos/anomalias';
 import { RADIO_INTERACCION, TAM_TILE } from '../datos/brumalta';
-import { DIBUJOS } from '../datos/decorado';
+import { DIBUJOS, TORRE_SIN_AGUJAS } from '../datos/decorado';
 import { ANTESALA, TREN } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
 import { nombreDe } from '../datos/personajes';
 import { TUMORES } from '../datos/tumores';
 import { porPulsacion } from '../entrada/teclado';
 import { aguaBaja } from '../historia/agua';
-import { cosasDe, rotulosDe, sePisa, type Cosa } from '../historia/cosas';
+import { cosasDe, horaTorre, rotulosDe, sePisa, type Cosa } from '../historia/cosas';
 import {
   alLlegar, darCuerda, interactuar, objetivo, subirAlTren, volverALaPosada,
   type Cuerda, type Despues, type Linea, type Suceso,
@@ -898,12 +898,16 @@ export class EscenaMapa extends Phaser.Scene {
     this.add.image(0, 0, this.lienzo('suelo', ancho, alto, (ctx) =>
       pintarSuelo(ctx, this.lamina32('suelo-piezas'), this.mapa.filas, TAM_TILE))).setOrigin(0).setDepth(-1);
     for (const [dibujo, tileX, tileY] of this.mapa.decorado) {
-      const { huella, fotogramas } = DIBUJOS[dibujo];
+      const { huella, eje, asoma = 0 } = DIBUJOS[dibujo];
       const base = (tileY + 1) * TAM_TILE;
-      // Dos píxeles más abajo: lo que ocupa la sombra que ya trae el dibujo.
-      const objeto = this.add.sprite((tileX + huella[0] / 2) * TAM_TILE, base + 2, dibujo)
-        .setOrigin(0.5, 1).setScale(ESCALA_ARTE).setDepth(base - 2);
-      if (fotogramas) objeto.play({ key: dibujo, startFrame: (tileX + tileY) % fotogramas });
+      const x = (tileX + huella[0] / 2) * TAM_TILE;
+      if (eje === undefined) {
+        // Dos píxeles más abajo: lo que ocupa la sombra que ya trae el dibujo.
+        this.add.image(x, base + 2, texturaDe(dibujo)).setOrigin(0.5, 1).setScale(ESCALA_ARTE).setDepth(base - 2);
+        continue;
+      }
+      const clave = dibujo === 'torre' && !horaTorre(this.partida) ? TORRE_SIN_AGUJAS : dibujo;
+      this.add.image(x - eje, base + asoma, clave).setOrigin(0, 1).setDepth(base - 2);
     }
   }
 

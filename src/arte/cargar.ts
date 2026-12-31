@@ -1,13 +1,13 @@
 /** Carga del arte y sus animaciones: el pueblo (Starter Village, de TheTogi) y las figuras de PixelLab. */
 import Phaser from 'phaser';
-import { DECORADO, DIBUJOS } from '../datos/decorado';
+import { DECORADO, DIBUJOS, TORRE_SIN_AGUJAS } from '../datos/decorado';
 import { PERSONAJES } from '../datos/personajes';
 import type { Direccion8 } from '../mapa/direccion';
 import { LAMINAS_BATALLA } from './fondos';
 import { CUADRO_MAPA, RITMO, TIRAS_FIGURAS, claveMapa, fotogramaMapa } from './figuras';
 import { FOTOGRAMA, REPARTO, claveRetrato, claveVecino, rutaVecino } from './reparto';
 
-/** Las láminas vienen al doble: a la mitad, cada píxel suyo es uno nuestro. */
+/** Las láminas del paquete vienen al doble: a la mitad, cada píxel suyo es uno nuestro. */
 export const ESCALA_ARTE = 0.5;
 /** Con este anclaje, la (x, y) del personaje queda a media pierna, como antes. */
 const ANCLA_PIES = 22 / 32;
@@ -15,20 +15,19 @@ const ANCLA_PIES = 22 / 32;
 const HASTA_LOS_PIES = 9;
 
 export const DIBUJOS_USADOS = [...new Set(DECORADO.map(([dibujo]) => dibujo))];
-const ANCHO_TIRA: Record<string, number> = { street_lantern: 32, lamp_post: 24 };
-const ALTO_TIRA: Record<string, number> = { street_lantern: 80, lamp_post: 68 };
+/** Lo que se oscurece el arte de día del paquete para que case con el de PixelLab, que ya es de noche. */
+const ANOCHECER = '#8290bc';
+/** Con qué textura se pinta cada cosa del pueblo. */
+export const texturaDe = (dibujo: string): string => (DIBUJOS[dibujo].eje === undefined ? `noche-${dibujo}` : dibujo);
 
 export function cargarArte(escena: Phaser.Scene): void {
   const pueblo = 'assets/brumalta/pueblo/';
+  const nuevo = 'assets/entornos/pueblo/';
   const falta = (clave: string) => !escena.textures.exists(clave);
-  if (falta('suelo-piezas')) escena.load.image('suelo-piezas', `${pueblo}ground_tileset.png`);
+  if (falta('suelo-piezas')) escena.load.image('suelo-piezas', `${nuevo}suelo.png`);
   if (falta('agua-piezas')) escena.load.image('agua-piezas', `${pueblo}water_tileset_animated.png`);
-  for (const dibujo of DIBUJOS_USADOS.filter(falta)) {
-    if (DIBUJOS[dibujo].fotogramas) {
-      escena.load.spritesheet(dibujo, `${pueblo}${dibujo}.png`, {
-        frameWidth: ANCHO_TIRA[dibujo], frameHeight: ALTO_TIRA[dibujo],
-      });
-    } else escena.load.image(dibujo, `${pueblo}${dibujo}.png`);
+  for (const dibujo of [...DIBUJOS_USADOS, TORRE_SIN_AGUJAS].filter(falta)) {
+    escena.load.image(dibujo, `${DIBUJOS[dibujo]?.eje === undefined && dibujo !== TORRE_SIN_AGUJAS ? pueblo : nuevo}${dibujo}.png`);
   }
   for (const { clave, ruta } of LAMINAS_BATALLA) if (falta(clave)) escena.load.image(clave, ruta);
   // Solo los que alguien haya puesto: lo que no está, no se pide.
@@ -58,12 +57,23 @@ export function crearAnimaciones(escena: Phaser.Scene): void {
     if (aguanta) frames[frames.length - 1].duration = aguanta;
     escena.anims.create({ key, frames, frameRate: ritmo, repeat: bucle ? -1 : 0 });
   }
-  for (const dibujo of DIBUJOS_USADOS) {
-    if (!DIBUJOS[dibujo].fotogramas || escena.anims.exists(dibujo) || !escena.textures.exists(dibujo)) continue;
-    escena.anims.create({
-      key: dibujo, frames: escena.anims.generateFrameNumbers(dibujo, {}), frameRate: 6, repeat: -1,
-    });
-  }
+  for (const dibujo of DIBUJOS_USADOS) if (texturaDe(dibujo) !== dibujo) anochecer(escena, dibujo);
+}
+
+/** Una copia de noche de un dibujo del paquete. En el lienzo, y no con un tinte, que Canvas 2D no sabe. */
+function anochecer(escena: Phaser.Scene, dibujo: string): void {
+  const clave = texturaDe(dibujo);
+  if (escena.textures.exists(clave) || !escena.textures.exists(dibujo)) return;
+  const lamina = escena.textures.get(dibujo).getSourceImage() as HTMLImageElement;
+  const lienzo = escena.textures.createCanvas(clave, lamina.width, lamina.height)!;
+  const ctx = lienzo.getContext();
+  ctx.drawImage(lamina, 0, 0);
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = ANOCHECER;
+  ctx.fillRect(0, 0, lamina.width, lamina.height);
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(lamina, 0, 0);
+  lienzo.refresh();
 }
 
 /** A alguien en el mapa: con su figura, en ocho direcciones; tienda y posada, de frente y respirando solas. */

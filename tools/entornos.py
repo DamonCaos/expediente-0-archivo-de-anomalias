@@ -4,7 +4,7 @@ Prepara los entornos de PixelLab: del ZIP exportado a los PNG del juego.
     python3 tools/entornos.py <Entornos_demo.zip>
 
 Saca solo lo que se usa, con nombres claros, a public/assets/entornos/. El ZIP
-no se sube. Todo va a su tamaño, un píxel suyo por uno nuestro: aquí se
+no se sube. Casi todo va a su tamaño, un píxel suyo por uno nuestro: aquí se
 recorta, se quitan las nieblas claras y los halos (la luz la pone el juego) y se
 separan las piezas que cambian con la historia, como la hora de la torre.
 Medidas y nombres, los de src/arte/fondos.ts y src/datos/decorado.ts. Necesita Pillow.
@@ -14,7 +14,9 @@ import zipfile
 from io import BytesIO
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageDraw
+
+from sprites import encoger
 
 DESTINO = Path(__file__).resolve().parent.parent / 'public/assets/entornos'
 # Trama ordenada de 4×4: funde una pieza con lo de detrás sin inventar colores.
@@ -110,11 +112,153 @@ def batallas(paquete):
     guardar(abrir(paquete, 'vertical_JRPG_battle_background_night_train'), 'batalla/tren-vertical')
 
 
+# Edificios de la vista general de Brumalta: están de frente, como el mapa. Su contorno, punto a punto,
+# porque la niebla de la lámina se come la línea.
+SILUETAS = {
+    'panaderia': [(54, 26), (63, 26), (63, 19), (71, 19), (71, 26), (118, 26), (118, 47), (133, 47), (133, 62), (120, 62), (118, 76), (75, 76),
+             (72, 80), (56, 80), (55, 58), (54, 55)],
+    'posada': [(59, 84), (80, 84), (80, 74), (85, 74), (85, 84), (142, 84), (142, 119), (154, 119), (154, 132), (146, 132), (146, 151),
+               (133, 151), (131, 148), (64, 148), (61, 132), (61, 112), (59, 112)],
+    'torre': [(168, 0), (175, 0), (181, 18), (187, 17), (189, 40), (187, 44), (188, 68), (186, 70), (186, 88), (190, 92), (190, 104), (192, 113),
+              (150, 113), (152, 104), (153, 92), (157, 88), (157, 70), (155, 68), (156, 44), (154, 40), (156, 17), (162, 18)],
+    'casa-alta': [(213, 0), (239, 0), (250, 12), (250, 36), (248, 38), (248, 56), (246, 78), (208, 78), (206, 56), (203, 36), (203, 12)],
+    'almacen': [(202, 93), (255, 93), (255, 119), (260, 120), (260, 146), (255, 151), (203, 151), (199, 146), (202, 128)],
+    'archivo': [(267, 26), (281, 26), (298, 9), (301, 9), (318, 26), (332, 26), (332, 85), (320, 85), (318, 79), (281, 79), (278, 85), (267, 85)],
+}
+
+
+def silueta(imagen, puntos):
+    """Lo de dentro del contorno, recortado a su medida."""
+    mascara = Image.new('L', imagen.size, 0)
+    ImageDraw.Draw(mascara).polygon(puntos, fill=255)
+    salida = Image.new('RGBA', imagen.size)
+    salida.paste(imagen, (0, 0), mascara)
+    return salida.crop(mascara.getbbox())
+
+
+# La farola, sin su halo ni su niebla: la luz la pone el juego.
+FAROLA = [(50, 7), (53, 7), (53, 12), (55, 13), (60, 16), (60, 20), (58, 21), (58, 25), (56, 30), (57, 31), (57, 34), (53, 35), (53, 68), (55, 69),
+          (54, 75), (56, 76), (56, 79), (55, 80), (55, 96), (47, 96), (47, 80), (46, 79), (46, 76), (48, 75), (47, 69), (49, 68), (49, 35), (45, 34),
+          (45, 31), (46, 30), (44, 25), (44, 21), (42, 20), (42, 16), (47, 13), (50, 12)]
+FUENTE = [(52, 23), (62, 23), (67, 29), (66, 34), (74, 40), (82, 44), (92, 50), (95, 58), (94, 78), (84, 88), (66, 94), (48, 94), (32, 88), (23, 78),
+          (20, 60), (24, 50), (40, 42), (44, 36), (49, 32), (49, 27)]
+
+PIEZA = 16
+
+
+def suelos(piezas, anden):
+    """
+    El suelo del pueblo en piezas de 16, que es lo que mide una casilla: en el
+    tileset son de 32 y cada pieza abarca dos. La textura es la suya, sin
+    encoger; aquí se le da la vuelta a las esquinas. Dieciséis columnas, una por
+    combinación de esquinas (como columnaBorde, en src/arte/suelo.ts).
+    """
+    hierba, adoquin = piezas.crop((64, 32, 96, 64)), piezas.crop((0, 96, 32, 128))
+    # La tierra es la misma hierba mojada, del color de los adoquines más pardos.
+    tierra = Image.new('RGBA', hierba.size)
+    for y in range(32):
+        for x in range(32):
+            r, g, b, a = hierba.getpixel((x, y))
+            luz = min(70, (r * 30 + g * 59 + b * 11) / 100)
+            tierra.putpixel((x, y), (int(luz * 1.55 + 8), int(luz * 1.12 + 3), int(luz * 1.05 + 6), a))
+    lamina = Image.new('RGBA', (16 * PIEZA, 9 * PIEZA))
+    for fila, textura in ((0, adoquin), (4, tierra)):
+        for fase in range(4):
+            for n in range(16):
+                lleno = [[borde(n, x, y) for x in range(PIEZA)] for y in range(PIEZA)]
+                for y in range(PIEZA):
+                    for x in range(PIEZA):
+                        cerca = any(0 <= x + dx < PIEZA and 0 <= y + dy < PIEZA and lleno[y + dy][x + dx] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                        # Las piezas van a caballo entre casillas: la textura, también.
+                        color = textura.getpixel(((x + 8 + fase % 2 * 16) % 32, (y + 8 + fase // 2 * 16) % 32)) if lleno[y][x] else (4, 8, 16, 120) if cerca else None
+                        if color:
+                            lamina.putpixel((n * PIEZA + x, (fila + fase) * PIEZA + y), color)
+    vuelta = hierba.transpose(Image.FLIP_LEFT_RIGHT)
+    for i in range(8):
+        x, y = i % 2 * 16, i // 2 % 2 * 16
+        lamina.paste((vuelta if i > 3 else hierba).crop((x, y, x + 16, y + 16)), (i * PIEZA, 8 * PIEZA))
+    # El andén: sus losas y, hacia la vía, el bordillo.
+    losas = anden.crop((64, 146, 96, 157))
+    lamina.paste(losas.crop((0, 0, 16, 11)), (8 * PIEZA, 8 * PIEZA))
+    lamina.paste(losas.crop((16, 0, 32, 11)), (9 * PIEZA, 8 * PIEZA))
+    bordillo = anden.crop((64, 137, 96, 142)).transpose(Image.FLIP_TOP_BOTTOM)
+    lamina.paste(bordillo.crop((0, 0, 16, 5)), (8 * PIEZA, 8 * PIEZA + 11))
+    lamina.paste(bordillo.crop((16, 0, 32, 5)), (9 * PIEZA, 8 * PIEZA + 11))
+    return lamina
+
+
+def borde(n, x, y, radio=4):
+    """¿Es de este suelo el punto (x, y) de la pieza `n`? Cuatro esquinas de 8×8, redondeadas donde doblan."""
+    es = lambda i: bool(n >> (3 - i) & 1)
+    aqui = (0 if y < 8 else 2) + (0 if x < 8 else 1)
+    dx, dy = abs(x - 7.5), abs(y - 7.5)
+    if dx < radio and dy < radio and (radio - dx) ** 2 + (radio - dy) ** 2 > radio ** 2:
+        # Una esquina suelta, sea de un suelo o del otro, se come su pico.
+        if es(aqui ^ 1) == es(aqui ^ 2) == es(aqui ^ 3) != es(aqui):
+            return not es(aqui)
+    return es(aqui)
+
+
+# La esfera de la torre, dentro de su recorte.
+EJE_RELOJ, TINTA = (21, 53), (13, 16, 32, 255)
+
+
+def sin_agujas(torre):
+    """La esfera limpia, con sus marcas alrededor."""
+    cx, cy = EJE_RELOJ
+    fondo = max(torre.crop((cx - 6, cy - 6, cx + 7, cy + 7)).getcolors())[1]
+    for y in range(cy - 6, cy + 7):
+        for x in range(cx - 6, cx + 7):
+            if (x - cx) ** 2 + (y - cy) ** 2 <= 40:
+                torre.putpixel((x, y), fondo)
+    return torre
+
+
+def con_hora(torre):
+    """Las agujas venían en una hora cualquiera. Estas dicen siete y pico, que es lo que son las 6:66."""
+    torre = sin_agujas(torre)
+    cx, cy = EJE_RELOJ
+    for dx, dy in ((0, 0), (0, 1), (-1, 2), (-1, 3), (-2, 4), (1, -1), (1, -2), (2, -3), (2, -4), (3, -5), (3, -6)):
+        torre.putpixel((cx + dx, cy + dy), TINTA)
+    return torre
+
+
+def aclarar(imagen, cuanto):
+    r, g, b, a = imagen.split()
+    return Image.merge('RGBA', [c.point(lambda v: min(255, round(v * cuanto))) for c in (r, g, b)] + [a])
+
+
+def a_menos(imagen, talla):
+    """`encoger` trabaja en cuadrado: se le da hueco y se recorta después."""
+    lado = max(imagen.size)
+    lado += -lado % 20
+    hueco = Image.new('RGBA', (lado, lado))
+    hueco.paste(imagen, ((lado - imagen.width) // 2, lado - imagen.height))
+    menor = encoger(hueco, talla)
+    return menor.crop(menor.getbbox())
+
+
+def pueblo(paquete):
+    vista = abrir(paquete, 'Brumalta_foggy_night_town')
+    for nombre, puntos in SILUETAS.items():
+        pieza = silueta(vista, puntos)
+        guardar(con_hora(pieza) if nombre == 'torre' else pieza, f'pueblo/{nombre}')
+    # La panadería sin letrero y vuelta del revés: una casa cualquiera con luz dentro.
+    casa = silueta(vista, SILUETAS['panaderia'])
+    guardar(casa.crop((0, 0, 65, casa.height)).transpose(Image.FLIP_LEFT_RIGHT), 'pueblo/casa-baja')
+    guardar(sin_agujas(silueta(vista, SILUETAS['torre'])), 'pueblo/torre-sin-agujas')
+    guardar(a_menos(silueta(abrir(paquete, 'street_lamppost'), FAROLA), 1 / 2), 'pueblo/farola')
+    # Sobre adoquines tan oscuros como ella, la fuente se perdía.
+    guardar(aclarar(a_menos(silueta(abrir(paquete, 'plaza_fountain'), FUENTE), 9 / 20), 1.5), 'pueblo/fuente')
+    guardar(suelos(abrir(paquete, 'tilesets/'), abrir(paquete, 'vertical_JRPG_battle_background_night_train')), 'pueblo/suelo')
+
+
 def main():
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
     with zipfile.ZipFile(sys.argv[1]) as paquete:
         batallas(paquete)
+        pueblo(paquete)
 
 
 if __name__ == '__main__':
