@@ -11,6 +11,7 @@ import { ACCIONES, ACCIONES_COMUNES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
 import { describirAfinidad } from '../datos/elementos';
 import { ESTADOS, LISTA_ESTADOS } from '../datos/estados';
+import { invocacionPorId } from '../datos/invocaciones';
 import { objetoPorId } from '../datos/objetos';
 import type {
   Accion, Combatiente, Efecto, Elemento, Especie, EstadoMotor, ObjetoInventario, Observacion, Orden, Protocolo,
@@ -25,6 +26,7 @@ export function crearCombate(
   protocolo: Protocolo,
   protocoloConocido = false,
   probados: Record<string, Elemento[]> = {},
+  invocaciones: string[] = [],
 ): EstadoMotor {
   return {
     grupo: grupo.map(copiar),
@@ -36,7 +38,7 @@ export function crearCombate(
     probados: { ...probados },
     observadas: {},
     inicioRonda: grupo.map(copiar),
-    contencion: 0, rupturas: 0, ultimaOrden: {}, ronda: 1,
+    contencion: 0, invocaciones, invocacion: 0, invocada: null, rupturas: 0, ultimaOrden: {}, ronda: 1,
     resultado: 'en-curso', experienciaGanada: 0,
   };
 }
@@ -45,6 +47,19 @@ export function crearCombate(
 const VENENO = 0.08;
 /** Con qué frecuencia falla un golpe físico a ciegas. */
 const FALLO_A_CIEGAS = 0.5;
+
+/**
+ * La barra de invocación sube con lo mismo que la Contención, más despacio
+ * (una orden normal, 8; Inspeccionar o el Sello, 12; Defender, 4)…
+ */
+const INVOCACION_AL_CUMPLIR = 0.4;
+/** …y con cada golpe recibido: esto, por la parte de su vida que le quite. */
+const INVOCACION_POR_VIDA = 60;
+/**
+ * Lo que baja con cada ruptura castigada. Sin esto se llenaba antes a golpes
+ * que cumpliendo: enfurecidas pegan más, y los golpes recibidos la cargan.
+ */
+const INVOCACION_AL_ROMPER = 20;
 
 /** Por debajo de esta parte de su vida, una anomalía se puede sellar. */
 export const UMBRAL_SELLADO = 0.35;
@@ -69,8 +84,8 @@ export function buscar(estado: EstadoMotor, id?: string): Combatiente | undefine
   return [...estado.grupo, ...estado.enemigos].find((c) => c.id === id);
 }
 
-/** Huir y contener son decisiones del grupo: el Protocolo no las mira. */
-const sujetaAProtocolo = (orden: Orden): boolean => orden.tipo !== 'huir' && orden.tipo !== 'contener';
+/** Huir, contener e invocar son decisiones del grupo: el Protocolo no las mira. */
+const sujetaAProtocolo = (orden: Orden): boolean => !['huir', 'contener', 'invocar'].includes(orden.tipo);
 
 /** ¿Rompería esta orden el Protocolo del combate? */
 export function rompeProtocolo(estado: EstadoMotor, orden: Orden): boolean {
@@ -139,11 +154,14 @@ function pasarEstados(actor: Combatiente, mensajes: string[]): void {
     if (quedan > 1) actor.estados[estado] = quedan - 1;
     else {
       delete actor.estados[estado];
-      // Del trámite ya se habló al perder el turno.
-      if (estado !== 'tramite') mensajes.push(ESTADOS[estado].alQuitar(actor.nombre));
+      // De lo que quita el turno ya se habló al perderlo.
+      if (!ESTADOS[estado].pierdeTurno) mensajes.push(ESTADOS[estado].alQuitar(actor.nombre));
     }
   }
 }
+
+/** Lo que le quita el turno, si algo se lo quita: su frase. */
+const paron = (c: Combatiente) => LISTA_ESTADOS.filter((e) => c.estados[e]).map((e) => ESTADOS[e].pierdeTurno).find((f) => f);
 
 // ---------- Efectos ----------
 
@@ -153,9 +171,20 @@ interface Contexto {
   objetivo: Combatiente;
   rng: () => number;
   mensajes: string[];
+  /** El grupo se lo ha buscado rompiendo la regla. */
+  represalia?: true;
 }
 
-function golpear({ estado, actor, objetivo, mensajes, rng }: Contexto, base: number, elemento?: Elemento, minimo = 0): void {
+/** Acerca al jefe contenido, si el grupo tiene a alguno y aún no ha acudido. */
+function cargarInvocacion(estado: EstadoMotor, cuanto: number, mensajes: string[]): void {
+  if (!estado.invocaciones.length || estado.invocada || estado.invocacion >= 100) return;
+  estado.invocacion = Math.min(100, estado.invocacion + Math.round(cuanto));
+  if (estado.invocacion < 100) return;
+  const quienes = estado.invocaciones.map((id) => ESPECIES[invocacionPorId(id)!.especie].nombre);
+  mensajes.push(`Invocación llena: ${quienes.join(' o ')} puede acudir, una sola vez.`);
+}
+
+function golpear({ estado, actor, objetivo, mensajes, rng, represalia }: Contexto, base: number, elemento?: Elemento, minimo = 0): void {
   const afinidad = (elemento && objetivo.afinidad[elemento]) ?? 1;
   const refuerzo = (elemento && actor.refuerza[elemento]) ?? 1;
   const bruto = Math.max(1, base + rng() * 4) * afinidad * refuerzo * (objetivo.defendiendo ? 0.5 : 1);
@@ -169,6 +198,8 @@ function golpear({ estado, actor, objetivo, mensajes, rng }: Contexto, base: num
   else if (objetivo.esAnomalia && !yaFlaqueaba && debilitada(objetivo)) {
     mensajes.push(`${objetivo.nombre} flaquea: con la Contención llena, se puede contener.`);
   }
+  // Aguantar cuenta. Provocar el golpe rompiendo la regla, no.
+  if (!objetivo.esAnomalia && !represalia) cargarInvocacion(estado, INVOCACION_POR_VIDA * dano / objetivo.pvMax, mensajes);
 }
 
 function comprobarLocura(quien: Combatiente, mensajes: string[]): void {
@@ -290,9 +321,9 @@ function comprobarFin(estado: EstadoMotor, mensajes: string[]): void {
 }
 
 /**
- * Cumplir carga Contención. Romper la vacía siempre; la primera vez solo
- * avisa y las siguientes enfurecen a las anomalías, y una responde al
- * momento con lo suyo a quien ha roto la regla.
+ * Cumplir carga Contención e invocación. Romper vacía la primera siempre; la primera vez solo
+ * avisa y las siguientes bajan la segunda y enfurecen a las anomalías, y una
+ * responde al momento con lo suyo a quien ha roto la regla.
  *
  * Si la regla no se conocía al dar las órdenes, romperla la enseña y nadie
  * responde en toda la ronda: las demás órdenes ya estaban dadas.
@@ -317,7 +348,9 @@ function pasarProtocolo(
     } else if (estado.rupturas <= protocolo.avisos) {
       mensajes.push(protocolo.textoAviso(actor.nombre) + vaciada);
     } else {
-      mensajes.push(protocolo.textoCastigo(actor.nombre) + vaciada);
+      const baja = estado.invocacion > 0 ? ' La invocación baja.' : '';
+      estado.invocacion = Math.max(0, estado.invocacion - INVOCACION_AL_ROMPER);
+      mensajes.push(protocolo.textoCastigo(actor.nombre) + vaciada + baja);
       for (const e of vivos(estado.enemigos)) {
         e.fuerza += protocolo.castigo.fuerza;
         e.inteligencia += protocolo.castigo.fuerza;
@@ -328,22 +361,24 @@ function pasarProtocolo(
     }
   } else {
     const llena = estado.contencion >= 100;
-    estado.contencion = Math.min(100, estado.contencion + (ACCIONES[orden.clave]?.carga ?? protocolo.carga));
+    const carga = ACCIONES[orden.clave]?.carga ?? protocolo.carga;
+    estado.contencion = Math.min(100, estado.contencion + carga);
     if (!llena && estado.contencion >= 100) {
       mensajes.push('Contención completa: ya se puede sellar a una anomalía agotada.');
     }
+    cargarInvocacion(estado, carga * INVOCACION_AL_CUMPLIR, mensajes);
   }
   estado.ultimaOrden[actor.id] = { ...orden, objetivoId: objetivoReal, ronda: estado.ronda };
 }
 
 function represalia(estado: EstadoMotor, culpable: Combatiente, rng: () => number, mensajes: string[]): void {
-  // Quien está en trámite no responde a nadie.
-  const enemigos = vivos(estado.enemigos).filter((e) => !e.estados.tramite);
+  // Quien va a perder el turno no responde a nadie.
+  const enemigos = vivos(estado.enemigos).filter((e) => !paron(e));
   const quien = enemigos[Math.floor(rng() * enemigos.length)] ?? enemigos[0];
   if (!quien) return;
   const accion = ACCIONES[(!quien.estados.mudez && ESPECIES[quien.especie]?.conducta[0]?.clave) || 'atacar'];
   mensajes.push(`${quien.nombre} responde con ${accion.nombre}.`);
-  aplicarEfectos(accion.efectos, { estado, actor: quien, objetivo: culpable, rng, mensajes });
+  aplicarEfectos(accion.efectos, { estado, actor: quien, objetivo: culpable, rng, mensajes, represalia: true });
 }
 
 /**
@@ -387,6 +422,13 @@ export function porQueNo(
       if (estado.contencion < 100) return `Contención al ${estado.contencion}%: aún no se puede sellar.`;
       if (sinDestino('enemigo')) return `${nombre} prepara el sello, pero ya no hay a quién sellar.`;
       return debilitada(objetivo!) ? null : `${objetivo!.nombre} aún tiene demasiada fuerza: el sello no agarra.`;
+    case 'invocar': {
+      const invocacion = estado.invocaciones.includes(orden.clave) && invocacionPorId(orden.clave);
+      if (!invocacion) return `${nombre} llama y no acude nadie.`;
+      if (estado.invocada) return 'Ya ha acudido un jefe: uno por combate.';
+      if (estado.invocacion < 100) return `Invocación al ${estado.invocacion}%: aún no puede acudir.`;
+      return sinDestino(invocacion.objetivo) ? `${nombre} llama, pero no hay a quién.` : null;
+    }
     case 'objeto': {
       const enBolsa = estado.objetos.find((o) => o.id === orden.clave);
       if (!objetoPorId(orden.clave) || !enBolsa?.cantidad) return `No quedan ${enBolsa?.nombre ?? 'objetos'}.`;
@@ -468,8 +510,9 @@ function actuar(
     mensajes.push(texto);
     if (!actor.esAnomalia) estado.ultimaOrden[actor.id] = { ...orden, ronda: estado.ronda };
   };
-  if (actor.estados.tramite) {
-    pierdeTurno(`${actor.nombre} espera su número. El trámite se lleva el turno.`);
+  const parado = paron(actor);
+  if (parado) {
+    pierdeTurno(parado(actor.nombre));
     return;
   }
 
@@ -549,6 +592,14 @@ function actuar(
       estado.contencion = 0;
       objetivo!.sellada = true;
       mensajes.push(`¡${objetivo!.nombre} queda en contención! Sello, firma y procedimiento cumplido.`);
+      break;
+    }
+    case 'invocar': {
+      const { id, texto, efectos, objetivo: alcance } = invocacionPorId(orden.clave)!;
+      estado.invocacion = 0;
+      estado.invocada = id;
+      mensajes.push(`${actor.nombre} invoca. ${texto}`);
+      aplicar(efectos, alcance);
       break;
     }
   }

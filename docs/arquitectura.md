@@ -37,7 +37,8 @@ index.html            contenedor
 | Un combate | `encuentros.ts`: qué anomalías (hasta 4, se pueden repetir), qué Protocolo, qué nivel de zona y `unico` si solo pasa una vez; y dónde está, en `ANOMALIAS` de `brumalta.ts` o en `src/historia/cosas.ts` |
 | Una regla de Protocolo | `protocolos.ts`: qué orden la rompe, qué pista da, cuánta Contención carga, cuántas veces avisa y qué castigo pone; y su nota en `CLAVES` de `brumalta.ts` |
 | Un poder de expediente | la acción en `acciones.ts` y su entrada en `poderes` de la anomalía; no va en `personajes.ts` |
-| Un elemento o un estado | su tipo en `tipos.ts` y su ficha en `elementos.ts` o `estados.ts`; lo que hace un estado, en `actuar()` y `pasarEstados()` de `motor.ts` |
+| La invocación de un jefe | una entrada en `invocaciones.ts`: de qué especie es, a quién va, sus efectos y sus textos. La barra, el menú, el Archivo y el guardado la leen de ahí; se tiene en cuanto hay expediente suyo (`invocacionesDe`) |
+| Un elemento o un estado | su tipo en `tipos.ts` y su ficha en `elementos.ts` o `estados.ts`; lo que hace un estado, en `actuar()` y `pasarEstados()` de `motor.ts` (si solo quita el turno, basta con `pierdeTurno` en su ficha) |
 | Un efecto que aún no existe | el tipo `Efecto` de `tipos.ts` y `EFECTOS` de `motor.ts`; si falta uno de los dos, no compila |
 
 `src/datos/catalogos.test.ts` comprueba que todo encaja: un nombre mal escrito falla en los tests y no jugando. Los menús del pueblo con más de seis opciones van por páginas solos (`paginaMenu()`).

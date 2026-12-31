@@ -118,6 +118,9 @@ export function decidir(real: EstadoMotor, previas: Orden[], actor: Combatiente,
   const legales = ordenesLegales(real, previas, actor.id);
   const sello = legales.find((o) => o.tipo === 'contener');
   if (estilo === 'contener' && sello) return sello;
+  // En cuanto puede acudir un jefe, se le llama: es lo que haría cualquiera.
+  const llamada = legales.find((o) => o.tipo === 'invocar');
+  if (llamada) return llamada;
   return legales
     .filter((o) => o.tipo !== 'huir' && o.tipo !== 'contener' && !(estilo === 'a-lo-bruto' && o.tipo === 'defender'))
     .map((o) => ({ o, v: valor(previsto, actor, o, estilo) })).reduce((a, b) => (b.v > a.v ? b : a)).o;

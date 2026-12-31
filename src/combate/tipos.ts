@@ -23,8 +23,9 @@ export type Elemento = 'plomo' | 'lacre' | 'fuego' | 'tinta' | 'umbra';
  * - ceguera: la mitad de sus golpes físicos fallan.
  * - mudez: ni magias ni, si es una anomalía, lo suyo: solo ataca.
  * - tramite: pierde el turno. A cada cual, una vez por combate.
+ * - detenido: pierde el turno, sin límite: lo limita quien lo pone.
  */
-export type Estado = 'veneno' | 'ceguera' | 'mudez' | 'tramite';
+export type Estado = 'veneno' | 'ceguera' | 'mudez' | 'tramite' | 'detenido';
 
 /** Quien pelea: un personaje del grupo o una anomalía concreta. */
 export interface Combatiente extends Estadisticas {
@@ -121,7 +122,22 @@ export interface ObjetoInventario {
   cantidad: number;
 }
 
-export type TipoOrden = Accion['tipo'] | 'objeto' | 'huir' | 'contener';
+/** Lo que un jefe contenido hace por el grupo, una vez por combate. */
+export interface Invocacion {
+  id: string;
+  /** Especie del jefe: hace falta tener su expediente. */
+  especie: string;
+  nombre: string;
+  /** Lo mismo en dos o tres palabras, para la celda del menú. */
+  breve: string;
+  descripcion: string;
+  /** Lo que se lee cuando acude. */
+  texto: string;
+  objetivo: Alcance;
+  efectos: Efecto[];
+}
+
+export type TipoOrden = Accion['tipo'] | 'objeto' | 'huir' | 'contener' | 'invocar';
 
 export interface Orden {
   actorId: string;
@@ -252,6 +268,12 @@ export interface EstadoMotor {
   inicioRonda: Combatiente[];
   /** 0-100. Al llegar a 100 se puede sellar a una anomalía debilitada. */
   contencion: number;
+  /** Ids de las invocaciones que tiene el grupo. Sin ninguna, no hay barra. */
+  invocaciones: string[];
+  /** 0-100. Sube al cumplir el Protocolo y al recibir golpes; nunca al darlos. */
+  invocacion: number;
+  /** La que ya ha acudido: solo una por combate. */
+  invocada: string | null;
   rupturas: number;
   /** Última orden de cada personaje y su ronda, para las reglas que miran atrás. */
   ultimaOrden: Record<string, Orden & { ronda: number }>;

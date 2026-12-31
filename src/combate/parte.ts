@@ -17,6 +17,7 @@ export function esNoticia(antes: EstadoMotor, despues: EstadoMotor): boolean {
   if (despues.resultado !== antes.resultado || despues.rupturas !== antes.rupturas) return true;
   if (despues.protocoloConocido !== antes.protocoloConocido) return true;
   if (despues.contencion >= 100 && antes.contencion < 100) return true;
+  if (despues.invocada !== antes.invocada || (despues.invocacion >= 100 && antes.invocacion < 100)) return true;
   if (JSON.stringify(despues.probados) !== JSON.stringify(antes.probados)) return true;
   const previos = [...antes.grupo, ...antes.enemigos];
   return [...despues.grupo, ...despues.enemigos].some((c, i) => {

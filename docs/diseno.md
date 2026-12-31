@@ -79,6 +79,7 @@ Aclaración de Javi (2026-12-30): el combate debe parecerse también a los RPG c
   - *Ceguera*: fallan la mitad de los golpes físicos; las magias, no.
   - *Mudez*: sin magias. Una anomalía muda solo sabe atacar.
   - *En trámite*: pierde el turno y no responde a las rupturas. A cada cual solo le cuela una vez por combate.
+  - *Detenido* (2026-12-31): pierde el turno y no responde. Solo lo pone una invocación.
   - *Locura*, la de siempre, por quedarse sin cordura. Miedo y sueño quedan fuera de momento.
 
 ### El Protocolo
@@ -119,6 +120,36 @@ En el juego ya: «Nunca repitas» (archivo municipal), «No mires directamente»
   - Pendiente: historia y aprobación o sanción del Archivo.
 - **Jefes / bosses**: la elección depende de la historia. Algunos serán realmente decidibles, con consecuencias distintas y válidas.
 - Algún jefe tendrá una salida incorrecta: contener o matar mal acaba el juego y hay que repetir. Será un game over con sentido narrativo, avisado con justicia mediante claves previas, nunca una trampa sin información.
+
+### Invocar a un jefe contenido (encargo de Javi, 2026-12-31)
+
+Contener a un jefe da, además de su expediente, una habilidad del grupo: puede
+acudir **una vez por combate**, cuando se llena su **barra de invocación**.
+
+- **La barra empieza a cero en cada combate** y solo existe si se tiene a algún
+  jefe contenido. Sube al **cumplir el Protocolo** (8 por orden normal, 12 con
+  Inspeccionar o el Sello, 4 al Defender: el 40 % de lo que carga la Contención) y
+  al **recibir golpes** (60 por la vida entera de uno, en proporción). El daño que
+  se hace no cuenta. La primera ruptura, la que avisa, la deja igual; una
+  castigada le quita 20, y la represalia que provoca no la carga.
+- **Invocar gasta la orden de quien llama** y pasa antes que nadie, sea quien sea
+  el más rápido. Es una decisión del grupo, como contener: ninguna regla la mira.
+- **El Relojero para el reloj**: ninguna anomalía actúa ni responde en toda la
+  ronda. Entre parar a unos y dar un turno extra a otros se eligió parar: perder
+  el turno ya existía («en trámite») y no toca nada más, mientras que un turno
+  extra pide una segunda tanda de órdenes y obliga a decidir qué es «repetir», quién
+  abre la ronda y qué se deshace en el rebobinado.
+- **Persiste y viaja**: sale de los expedientes, que van en la partida con niveles,
+  equipo, bolsa, dinero y reglas. No depende del capítulo ni del mapa.
+- **Un jefe futuro es una entrada** en `src/datos/invocaciones.ts`, con su efecto,
+  sus textos y a quién va. Con varios contenidos se elige a cuál llamar, y sigue
+  siendo uno por combate.
+- Medido con bots, regla sabida, a nivel 2: acude en más del 85 % de los combates
+  del pueblo a quien cumple, hacia la ronda 4, y en menos del 15 % a quien solo
+  pega (salvo en la calle sur, donde se reciben muchos golpes). En la calle sur
+  sube las victorias del 85 al 96 %.
+
+Provisional, hasta que Javi lo valide: el nombre «Parar el reloj» y sus textos.
 
 ## 5. Capítulo 1 — Brumalta (vertical slice, 30-45 min)
 

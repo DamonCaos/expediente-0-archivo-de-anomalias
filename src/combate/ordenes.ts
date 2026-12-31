@@ -4,6 +4,7 @@
  * se le ofrezca a quien juega. Puro, sin Phaser.
  */
 import { ACCIONES, ACCIONES_COMUNES } from '../datos/acciones';
+import { invocacionPorId } from '../datos/invocaciones';
 import { objetoPorId } from '../datos/objetos';
 import { buscar, ordenDeRonda, ordenEnemiga, porQueNo, vivos } from './motor';
 import type { Alcance, EstadoMotor, Orden } from './tipos';
@@ -35,16 +36,20 @@ export function ordenesLegales(estado: EstadoMotor, previas: Orden[], actorId: s
     // Un sello por ronda: gasta la barra entera.
     ...(previas.some((o) => o.tipo === 'contener') ? []
       : contra({ actorId, tipo: 'contener', clave: 'contener' }, 'enemigo')),
+    ...(previas.some((o) => o.tipo === 'invocar') ? [] : estado.invocaciones)
+      .flatMap((clave) => contra({ actorId, tipo: 'invocar', clave }, invocacionPorId(clave)!.objetivo)),
   ].filter((orden) => porQueNo(estado, orden) === null);
 }
 
 /**
  * Lo que va a pasar esta ronda, por turnos: las anomalías deciden a la vez
  * que el grupo, con lo que se ve antes de empezar, y actúa primero el más
- * ágil. Cada orden se juega con `ejecutarOrden` y al final, `cerrarRonda`.
+ * ágil; una invocación, antes que nadie: por eso para la ronda entera la
+ * llame quien la llame. Cada orden se juega con `ejecutarOrden` y al final, `cerrarRonda`.
  */
 export function planificarRonda(estado: EstadoMotor, ordenes: Orden[], rng: () => number = Math.random): Orden[] {
   const turnos = ordenDeRonda(estado);
+  const turno = (o: Orden) => (o.tipo === 'invocar' ? -1 : turnos.indexOf(o.actorId));
   return [...ordenes, ...vivos(estado.enemigos).map((e) => ordenEnemiga(estado, e.id, rng))]
-    .sort((a, b) => turnos.indexOf(a.actorId) - turnos.indexOf(b.actorId));
+    .sort((a, b) => turno(a) - turno(b));
 }

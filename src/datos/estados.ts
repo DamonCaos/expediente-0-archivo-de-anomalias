@@ -7,6 +7,8 @@ export interface FichaEstado {
   /** Lo que se lee al sufrirlo: dice qué hace, para no tener que saberlo. */
   alPoner: (nombre: string, esAnomalia: boolean) => string;
   alQuitar: (nombre: string) => string;
+  /** Si lo tiene, quien lo sufre no actúa ni responde: lo que se lee al llegarle el turno. */
+  pierdeTurno?: (nombre: string) => string;
 }
 
 /**
@@ -34,6 +36,13 @@ export const ESTADOS: Record<Estado, FichaEstado> = {
     sigla: 'TRÁ', color: 0x8a6d32,
     alPoner: (n) => `${n} queda en trámite: perderá su turno.`,
     alQuitar: (n) => `El trámite de ${n} se resuelve.`,
+    pierdeTurno: (n) => `${n} espera su número. El trámite se lleva el turno.`,
+  },
+  detenido: {
+    sigla: 'DET', color: 0x4f7f8c,
+    alPoner: (n) => `Se para el tiempo de ${n}.`,
+    alQuitar: (n) => `El tiempo vuelve a correr para ${n}.`,
+    pierdeTurno: (n) => `Por ${n} no pasa el tiempo: se queda sin turno.`,
   },
 };
 

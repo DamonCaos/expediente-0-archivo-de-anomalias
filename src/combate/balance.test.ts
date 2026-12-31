@@ -17,8 +17,11 @@ const VECES = 150;
 /** Los que se repiten, en el pueblo; dentro del Archivo se ganan una vez. */
 const DEL_PUEBLO = Object.values(ENCUENTROS).filter((e) => !e.unico).map((e) => e.id);
 
-/** `sabe`: ¿llegan con la regla leída, o tienen que descubrirla peleando? */
-function medir(encuentro: string, nivel: number, estilo: Estilo, sabe = false) {
+/**
+ * `sabe`: ¿llegan con la regla leída, o tienen que descubrirla peleando?
+ * `invocaciones`: los jefes que ya tienen contenidos.
+ */
+function medir(encuentro: string, nivel: number, estilo: Estilo, sabe = false, invocaciones: string[] = []) {
   const partida = partidaNueva();
   for (const p of partida.grupo) {
     p.nivel = nivel;
@@ -27,11 +30,11 @@ function medir(encuentro: string, nivel: number, estilo: Estilo, sabe = false) {
     Object.assign(p, { pv: s.pvMax, pm: s.pmMax, cordura: s.corduraMax });
   }
   const { anomalias, protocolo } = ENCUENTROS[encuentro];
-  const m = { gana: 0, rondas: 0, pv: 0, cordura: 0, selladas: 0 };
+  const m = { gana: 0, rondas: 0, pv: 0, cordura: 0, selladas: 0, acude: 0 };
   for (let i = 0; i < VECES; i++) {
     // Sin objetos: lo que se mide es cómo se pelea.
     const fin = jugar(crearCombate(
-      combatientesDesdePartida(partida), enemigosEscalados(nivel, crearAnomalias(anomalias)), [], PROTOCOLOS[protocolo], sabe,
+      combatientesDesdePartida(partida), enemigosEscalados(nivel, crearAnomalias(anomalias)), [], PROTOCOLOS[protocolo], sabe, {}, invocaciones,
     ), estilo, azar(i * 7919 + 1));
     const parte = (de: 'pv' | 'cordura', max: 'pvMax' | 'corduraMax') =>
       fin.grupo.reduce((s, c) => s + c[de], 0) / fin.grupo.reduce((s, c) => s + c[max], 0);
@@ -39,6 +42,7 @@ function medir(encuentro: string, nivel: number, estilo: Estilo, sabe = false) {
     m.rondas += fin.ronda / VECES;
     m.pv += parte('pv', 'pvMax') / VECES;
     m.cordura += parte('cordura', 'corduraMax') / VECES;
+    m.acude += Number(fin.invocada !== null) / VECES;
     m.selladas += fin.enemigos.filter((e) => e.sellada).length / anomalias.length / VECES;
   }
   return m;
@@ -114,5 +118,28 @@ describe('balance del Archivo inundado', () => {
 
   it('a golpes y sin escuchar, el Relojero no cae', () => {
     expect(medir('relojero', 3, 'a-lo-bruto').gana).toBeLessThan(0.1);
+  });
+});
+
+/** Con El Relojero contenido, de vuelta en las calles de Brumalta. */
+describe('balance de la invocación', () => {
+  const con = (encuentro: string, nivel: number, estilo: Estilo) => medir(encuentro, nivel, estilo, true, ['parar-el-reloj']);
+
+  it.each(['archivo-exterior', 'callejon-oeste'])('%s: acude casi siempre a quien cumple, y casi nunca a quien solo pega', (id) => {
+    for (const estilo of ['eliminar', 'contener'] as const) expect(con(id, 2, estilo).acude).toBeGreaterThan(0.85);
+    expect(con(id, 2, 'a-lo-bruto').acude).toBeLessThan(0.15);
+  });
+
+  it('ayuda donde se sufre, sin ganar la pelea sola', () => {
+    const [sin, ayudado] = [medir('calle-sur', 2, 'eliminar', true), con('calle-sur', 2, 'eliminar')];
+    expect(ayudado.gana).toBeGreaterThan(sin.gana + 0.04);
+    expect(ayudado.pv).toBeGreaterThan(sin.pv);
+    // Aun así cuesta: ni sale entero ni dura un suspiro.
+    expect(ayudado.pv).toBeLessThan(0.8);
+    expect(ayudado.rondas).toBeGreaterThan(5);
+  });
+
+  it('a golpes, El Relojero no caería ni con otro Relojero de su parte', () => {
+    expect(con('relojero', 3, 'a-lo-bruto').gana).toBeLessThan(0.1);
   });
 });

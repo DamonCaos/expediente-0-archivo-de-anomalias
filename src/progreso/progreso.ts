@@ -17,12 +17,13 @@
  * Fórmulas y ejemplos numéricos en docs/diseno.md.
  */
 import { grupoInicial } from '../combate/combatientes';
-import type { Combatiente, Elemento, Estadisticas, EstadoMotor, ObjetoInventario } from '../combate/tipos';
+import type { Combatiente, Elemento, Estadisticas, EstadoMotor, Invocacion, ObjetoInventario } from '../combate/tipos';
 import { ESPECIES } from '../datos/anomalias';
 import { INICIO } from '../datos/brumalta';
 import {
   RANURAS, efectosDeEquipo, piezaPorId, type PiezaEquipo, type RanuraEquipo,
 } from '../datos/equipo';
+import { INVOCACIONES } from '../datos/invocaciones';
 import { OBJETOS, objetoPorId } from '../datos/objetos';
 import { PERSONAJES, nombreDe, personajePorId } from '../datos/personajes';
 import type { Desenlace, Fase } from '../historia/tipos';
@@ -106,6 +107,14 @@ export const PODERES: Poder[] = Object.values(ESPECIES)
 
 export const poderesAprendidos = (partida: Pick<Partida, 'expedientes'>): Poder[] =>
   PODERES.filter((p) => (partida.expedientes[p.especie] ?? 0) >= p.expedientes);
+
+/**
+ * Los jefes que pueden acudir en combate. Sale de los expedientes, que van
+ * en la partida con el nivel, el equipo y la bolsa: no hay nada más que
+ * guardar, y da igual en qué zona se esté.
+ */
+export const invocacionesDe = (partida: Pick<Partida, 'expedientes'>): Invocacion[] =>
+  INVOCACIONES.filter((i) => (partida.expedientes[i.especie] ?? 0) > 0);
 
 /** Todo lo que el grupo ha aprendido: por nivel primero, por expedientes después. */
 export const aprendido = (partida: Pick<Partida, 'expedientes' | 'grupo'>): Aprendizaje[] => [
@@ -290,6 +299,8 @@ export interface ResultadoAplicado {
   botin: string[];
   /** Lo que se aprende justo ahora, por nivel o por expedientes. */
   aprendido: Aprendizaje[];
+  /** Los jefes que se acaban de contener y desde ahora pueden acudir. */
+  invocaciones: Invocacion[];
   /** Detalle por personaje para la pantalla de resultados estilo FF. */
   detalleGrupo: DetallePersonajeResultado[];
 }
@@ -431,6 +442,7 @@ export function aplicarResultadoCombate(
     partida, mensajes, subidas, experienciaRecibida, dineroRecibido,
     dineroPerdido, botin, detalleGrupo,
     aprendido: aprendido(partida).filter((a) => !yaSabian.has(a.accion)),
+    invocaciones: invocacionesDe(partida).filter((i) => !partidaPrevia.expedientes[i.especie]),
   };
 }
 
