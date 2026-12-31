@@ -2,8 +2,9 @@
 import { describe, expect, it } from 'vitest';
 import { RADIO_INTERACCION, TAM_TILE } from '../datos/brumalta';
 import { CAPITULO, PISTAS } from '../datos/caso';
-import { FRASE_REVISOR } from '../datos/guion';
+import { CONVERSACION_TREN, FRASE_REVISOR } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
+import { nombreDe } from '../datos/personajes';
 import type { Casilla } from '../mapa/tipos';
 import { leerPartida, serializarPartida } from '../progreso/guardado';
 import { partidaNueva, type Partida } from '../progreso/progreso';
@@ -71,6 +72,44 @@ const anotarPauta = (p: Partida) => {
 const anteElJefe = (p: Partida): Partida =>
   anotarPauta(seguir(ganar(conAguaBaja(p), 'deposito'), 'puerta-antesala')).partida;
 
+describe('la conversación del tren', () => {
+  it('es lo primero que se lee: cada intervención en su caja, a nombre de quien la dice, y tal cual la escribió Javi', () => {
+    expect(alLlegar(partidaNueva())!.lineas).toEqual(CONVERSACION_TREN);
+    expect(CONVERSACION_TREN.map((f) => `${nombreDe(f.quien)}: ${f.texto}`)).toEqual([
+      'Fluxor: ¿Alguien puede repetirme qué hacemos aquí?',
+      'Crawly: Lo dice el informe, ¿no lo has leído?',
+      'Fluxor: ¿En serio crees que he tenido tiempo? Llevo semanas redactando un resumen de aquel tipo que sangraba ácido, ¿te lo cuento?',
+      'Pristel: Tiempo, justo eso que aquí en este pueblucho tienen de sobra. Parece ser que alguien dice que están como congelados.',
+      'Crawly: Más bien detenidos. El tiempo es como un sitio más y a ellos les han puesto el freno.',
+      'Fluxor: ¿Algo así como los votantes de derechas?',
+      'Pristel: Parece ser que hace un par de meses apareció una de estas anomalías, un relojero que parece ser controla el tiempo.',
+      'Fluxor: Pues habrá que darle cuerda a hostias.',
+      'Crawly: Sabes que hay que contener todo lo que se pueda. Hay que sacar información de esas... cosas.',
+    ]);
+  });
+
+  it('justo después interviene el revisor y pide el billete, sin que nadie vaya a buscarle', () => {
+    const charla = alLlegar(partidaNueva())!;
+    expect(charla.despues).toEqual({ tipo: 'interviene', cosa: 'revisor' });
+    const revisor = interactuar(charla.partida, 'revisor')!;
+    expect(revisor.lineas[0]).toBe(FRASE_REVISOR);
+    expect(revisor.lamina).toBe('billete-1');
+  });
+
+  it('recargar a la mitad la empieza otra vez; con el billete picado ya no vuelve, ni en el tren de salida', () => {
+    const charla = alLlegar(partidaNueva())!;
+    expect(alLlegar(recargar(charla.partida))!.lineas).toEqual(CONVERSACION_TREN);
+    const picado = recargar(interactuar(charla.partida, 'revisor')!.partida);
+    expect(alLlegar(picado)).toBeNull();
+    expect(alLlegar(seguir(picado, 'revisor'))).toBeNull();
+    const fuera = subirAlTren({ ...enBrumalta(), fase: 'resuelta', desenlace: 'contencion' }).partida;
+    expect(alLlegar(fuera)).toBeNull();
+    // Ni a quien ya jugaba antes de que existiera, sin esa marca, en otro sitio o con el caso cerrado.
+    expect(alLlegar({ ...fuera, marcas: [] })).toBeNull();
+    expect(alLlegar({ ...enBrumalta(), marcas: ['llegada-brumalta'] })).toBeNull();
+  });
+});
+
 describe('llegada en tren', () => {
   it('el revisor dice su frase dos veces, letra por letra, y el billete acaba con dos agujeros', () => {
     const uno = tocar(partidaNueva(), 'revisor');
@@ -90,12 +129,15 @@ describe('llegada en tren', () => {
     expect([abajo.fase, abajo.mapa]).toEqual(['investigacion', 'brumalta']);
   });
 
-  it('para tocar al revisor hay que andar, las dos veces', () => {
-    for (const p of [partidaNueva(), seguir(partidaNueva(), 'revisor')]) {
-      const revisor = cosasDe(p).find((c) => c.id === 'revisor')!;
-      const desde = p.marcas.length ? { tileX: 12, tileY: 4 } : p.posicion;
-      expect(Math.abs(revisor.tileX - desde.tileX)).toBeGreaterThan(8);
-    }
+  // Antes había que andar las dos veces. El primer billete lo pide ahora él,
+  // al acabar la conversación (encargo de Javi, 2026-12-31): andar se aprende
+  // con el segundo, que obliga a cruzar el vagón entero.
+  it('el primer billete lo pide él, a unos pasos; para el segundo hay que cruzar el vagón', () => {
+    const lejos = (p: Partida) => Math.abs(cosasDe(p).find((c) => c.id === 'revisor')!.tileX - p.posicion.tileX);
+    expect(lejos(partidaNueva())).toBeLessThan(5);
+    const picado = seguir(partidaNueva(), 'revisor');
+    expect(objetivo(picado)).toContain('vuelve a pedir');
+    expect(lejos(picado)).toBeGreaterThan(18);
   });
 });
 

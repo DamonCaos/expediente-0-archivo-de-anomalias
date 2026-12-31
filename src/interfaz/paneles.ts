@@ -35,6 +35,9 @@ export const PANEL = { x: 8, y: 8, ancho: 464, alto: 254 };
 export const PANEL_CONTENIDO_X = PANEL.x + 16;
 export const PANEL_CONTENIDO_ANCHO = PANEL.ancho - 32;
 
+/** Lo que no es texto a lo ancho de la caja de diálogo: el margen y el ▼. */
+export const MARGEN_DIALOGO = 36;
+
 /** Caja de diálogo: pegada abajo y a lo ancho, sin líneas kilométricas. */
 export function cajaDialogo(vista: Vista): { x: number; y: number; ancho: number; alto: number } {
   const ancho = Math.min(vista.ancho - 24, 640);

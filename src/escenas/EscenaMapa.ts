@@ -12,13 +12,15 @@ import { RADIO_INTERACCION, TAM_TILE } from '../datos/brumalta';
 import { DIBUJOS } from '../datos/decorado';
 import { ANTESALA, TREN } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
+import { nombreDe } from '../datos/personajes';
 import { porPulsacion } from '../entrada/teclado';
 import { aguaBaja } from '../historia/agua';
 import { cosasDe, rotulosDe, sePisa, type Cosa } from '../historia/cosas';
 import {
-  alLlegar, darCuerda, interactuar, objetivo, subirAlTren, volverALaPosada, type Cuerda, type Despues, type Suceso,
+  alLlegar, darCuerda, interactuar, objetivo, subirAlTren, volverALaPosada,
+  type Cuerda, type Despues, type Linea, type Suceso,
 } from '../historia/historia';
-import { PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, cajaDialogo, unaLinea } from '../interfaz/paneles';
+import { MARGEN_DIALOGO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, cajaDialogo, unaLinea } from '../interfaz/paneles';
 import { alternarPantallaCompleta, esTactil, puedePantallaCompleta } from '../interfaz/pantalla';
 import { limitesCamara, zoomMapa, type Vista } from '../interfaz/vista';
 import { direccionDe, type Direccion } from '../mapa/direccion';
@@ -67,7 +69,7 @@ interface Ficha {
   pausa: number;
 }
 
-interface Dialogo { nombre: string; lineas: string[]; indice: number; alCerrar: () => void }
+interface Dialogo { nombre: string; lineas: Linea[]; indice: number; alCerrar: () => void }
 
 export class EscenaMapa extends Phaser.Scene {
   private mapa!: Mapa;
@@ -89,6 +91,8 @@ export class EscenaMapa extends Phaser.Scene {
   private textoDialogo!: Phaser.GameObjects.Text;
   private textoNombre!: Phaser.GameObjects.Text;
   private aviso!: Phaser.GameObjects.Text;
+  /** Señala a quién del grupo le toca hablar. */
+  private habla!: Phaser.GameObjects.Text;
   private vista!: Vista;
   /** Interfaz aparte del mapa: ni se desplaza ni aumenta con él. */
   private camaraInterfaz!: Phaser.Cameras.Scene2D.Camera;
@@ -258,10 +262,18 @@ export class EscenaMapa extends Phaser.Scene {
       vestir(sprite, id, mira);
       return sprite;
     });
+    this.habla = this.add.text(0, 0, '…', {
+      fontFamily: 'monospace', fontSize: '9px', color: '#14100c', backgroundColor: '#e8e3d3', padding: { x: 4, y: 1 },
+    }).setOrigin(0.5).setDepth(PROFUNDIDAD_ROTULO).setVisible(false);
     const largoFila = SEPARACION_FILA * this.seguidores.length;
     this.estela = new Estela({ x, y }, largoFila, colaInicial(
       { x, y }, largoFila, (cx, cy) => sePisa(this.partida, Math.floor(cx / TAM_TILE), Math.floor(cy / TAM_TILE)),
     ));
+    // En su sitio ya: si se abre hablando, la fila no se mueve hasta que se calla.
+    this.seguidores.forEach((s, i) => {
+      const p = this.estela.aDistancia((i + 1) * SEPARACION_FILA);
+      s.setPosition(p.x, p.y).setDepth(p.y);
+    });
   }
 
   update(_ahora: number, delta: number): void {
@@ -464,9 +476,9 @@ export class EscenaMapa extends Phaser.Scene {
     if (texto) this.aviso.setText(unaLinea(texto, 290, 10));
   }
 
-  /** En el tren, lo justo para saber andar y hablar, mientras no se sepa. */
+  /** En el tren, lo justo para saber andar y hablar: el segundo billete hay que ir a enseñarlo. */
   private ensenar(): string {
-    if (this.partida.fase !== 'llegada' || this.partida.marcas.includes('billete-1')) return '';
+    if (this.partida.fase !== 'llegada' || this.partida.marcas.includes('billete-2')) return '';
     if (this.andado > 40) return esTactil() ? 'Acércate al revisor: el botón E habla' : 'Acércate al revisor: la tecla E habla';
     return esTactil() ? 'Arrastra el pulgar por la izquierda para andar' : 'Flechas o WASD para andar';
   }
@@ -495,8 +507,7 @@ export class EscenaMapa extends Phaser.Scene {
     const seguir = () => { if (suceso.despues) this.despues(suceso.despues); };
     if (!suceso.lineas.length) { seguir(); return; }
     this.dialogo = { nombre: suceso.nombre, lineas: suceso.lineas, indice: 0, alCerrar: seguir };
-    this.textoNombre.setText(suceso.nombre);
-    this.textoDialogo.setText(suceso.lineas[0]);
+    this.pintarLinea();
     this.mostrarCajaDialogo(true);
     if (suceso.lamina) {
       this.lamina = pintarLamina(this, suceso.lamina).setDepth(PROFUNDIDAD_PANEL);
@@ -506,11 +517,24 @@ export class EscenaMapa extends Phaser.Scene {
     this.aviso.setVisible(false);
   }
 
+  /** En una conversación, cada caja lleva el nombre de quien habla, y sobre su cabeza, la señal. */
+  private pintarLinea(): void {
+    const { nombre, lineas, indice } = this.dialogo!;
+    const linea = lineas[indice];
+    const frase = typeof linea === 'string' ? null : linea;
+    this.textoNombre.setText(frase ? nombreDe(frase.quien) : nombre);
+    this.textoDialogo.setText(frase ? frase.texto : linea as string);
+    const quien = [this.lider, ...this.seguidores][GRUPO_MAPA.indexOf(frase?.quien ?? '')];
+    this.habla.setVisible(Boolean(quien));
+    if (quien) this.habla.setPosition(quien.x, quien.y - 30);
+  }
+
   private pasarLinea(): void {
     const d = this.dialogo!;
     d.indice += 1;
-    if (d.indice < d.lineas.length) { this.textoDialogo.setText(d.lineas[d.indice]); return; }
+    if (d.indice < d.lineas.length) { this.pintarLinea(); return; }
     this.dialogo = null;
+    this.habla.setVisible(false);
     this.lamina?.destroy();
     this.lamina = null;
     this.mostrarCajaDialogo(false);
@@ -520,6 +544,11 @@ export class EscenaMapa extends Phaser.Scene {
   private despues(d: Despues): void {
     switch (d.tipo) {
       case 'viaje': this.cambiarDeSitio(() => this.scene.restart()); break;
+      case 'interviene': {
+        const suceso = interactuar(this.partida, d.cosa);
+        if (suceso) this.contar(suceso);
+        break;
+      }
       case 'combate': {
         // Si se recarga en plena pelea, se vuelve aquí y no unos pasos atrás.
         this.apuntarSitio();
@@ -684,7 +713,7 @@ export class EscenaMapa extends Phaser.Scene {
     }).setDepth(PROFUNDIDAD_PANEL + 1);
     this.textoDialogo = this.add.text(0, 0, '', {
       fontFamily: 'monospace', fontSize: '11px', color: '#e8e3d3', lineSpacing: 2,
-      wordWrap: { width: 400 },
+      wordWrap: { width: 456 - MARGEN_DIALOGO },
     }).setDepth(PROFUNDIDAD_PANEL + 1);
     const seguir = this.add.text(0, 0, '▼', {
       fontFamily: 'monospace', fontSize: '10px', color: '#9aa5b5',
@@ -698,7 +727,7 @@ export class EscenaMapa extends Phaser.Scene {
     const [fondo, nombre, texto, seguir] = this.cajaObjetos;
     (fondo as Phaser.GameObjects.Rectangle).setPosition(x + ancho / 2, y + alto / 2).setSize(ancho, alto);
     nombre.setPosition(x + 12, y + 6);
-    (texto as Phaser.GameObjects.Text).setPosition(x + 12, y + 22).setWordWrapWidth(ancho - 56);
+    (texto as Phaser.GameObjects.Text).setPosition(x + 12, y + 22).setWordWrapWidth(ancho - MARGEN_DIALOGO);
     seguir.setPosition(x + ancho - 16, y + alto - 12);
     this.lamina?.setPosition(240, y - LAMINA.alto / 2 - 10);
   }

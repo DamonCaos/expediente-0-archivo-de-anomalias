@@ -23,7 +23,8 @@ Escape vuelve atrás. En combate, R abre el Parte.
 
 **Hasta la puerta del Relojero, igual en las dos vías**
 
-1. Tren: hablar con el revisor. Tras el túnel, otra vez. Salir por la puerta.
+1. Tren: leer la conversación; el revisor la corta y pica el billete. Tras el
+   túnel, andar hasta él para el segundo. Salir por la puerta.
 2. Pueblo: dos testimonios de tres (reloj de la plaza, panadera, niño) y entrar
    en el Archivo. La nota junto a la anomalía del Archivo dice la regla.
 3. Recepción: abrir el armario, ganar el combate, pasar al depósito.

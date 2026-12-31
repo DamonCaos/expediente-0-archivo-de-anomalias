@@ -8,7 +8,8 @@ import { CLAVES, FRENTE_ARCHIVO, INICIO, NPCS, VUELTA_DERROTA } from '../datos/b
 import { CAPITULO, PISTAS, TESTIMONIOS_NECESARIOS } from '../datos/caso';
 import { ENCUENTROS } from '../datos/encuentros';
 import {
-  ANTESALA, ARCHIVO, CRAWLY_NI_CON_UN_PALO, DESPUES, FLUXOR_AL_FONDO, FRASE_REVISOR, PRISTEL_ADELANTE, PUEBLO, SALIDA, TREN,
+  ANTESALA, ARCHIVO, CONVERSACION_TREN, CRAWLY_NI_CON_UN_PALO, DESPUES, FLUXOR_AL_FONDO, FRASE_REVISOR, PRISTEL_ADELANTE, PUEBLO,
+  SALIDA, TREN, type Frase,
 } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
 import type { EstadoMotor } from '../combate/tipos';
@@ -25,6 +26,8 @@ export type Lamina = 'billete-1' | 'billete-2' | 'dibujo';
 export type Despues =
   /** La partida ya está en otro sitio: hay que cambiar de mapa. */
   | { tipo: 'viaje' }
+  /** Alguien se mete en medio, sin que nadie vaya a buscarle: como tocar esa cosa. */
+  | { tipo: 'interviene'; cosa: string }
   | { tipo: 'combate'; encuentro: string }
   | { tipo: 'tienda' } | { tipo: 'posada' }
   /** El tren pasa por un túnel. */
@@ -40,10 +43,13 @@ export type Despues =
   /** Leer el expediente final. */
   | { tipo: 'expediente' };
 
+/** Lo que cabe en una caja: a nombre del suceso o, en una conversación, de quien lo dice. */
+export type Linea = string | Frase;
+
 export interface Suceso {
   partida: Partida;
   nombre: string;
-  lineas: string[];
+  lineas: Linea[];
   lamina?: Lamina;
   despues?: Despues;
 }
@@ -235,6 +241,11 @@ const VOCES: Partial<Record<IdMapa, [string, string]>> = {
 
 /** Lo que se cuenta al llegar a un sitio, una sola vez; o nada. */
 export function alLlegar(partida: Partida): Suceso | null {
+  // No deja marca: recargar a media conversación la empieza otra vez, y ya
+  // no sale en cuanto el revisor pica el primer billete, que es lo siguiente.
+  if (partida.mapa === 'tren' && partida.fase === 'llegada' && !partida.marcas.includes('billete-1')) {
+    return { partida, nombre: 'Tren nocturno', lineas: CONVERSACION_TREN, despues: { tipo: 'interviene', cosa: 'revisor' } };
+  }
   if (partida.fase === 'resuelta' && partida.mapa === 'brumalta' && !partida.marcas.includes('despues')) {
     return { partida: conMarca(partida, 'despues'), nombre: 'Brumalta', lineas: DESPUES[partida.desenlace!].llegada };
   }
@@ -296,7 +307,7 @@ export function objetivo(partida: Partida): string {
   switch (fase) {
     case 'llegada':
       return marcas.includes('billete-2') ? 'El tren ha parado. La puerta, al final del vagón'
-        : marcas.includes('billete-1') ? 'El revisor vuelve a pedir los billetes' : 'El revisor pide los billetes';
+        : marcas.includes('billete-1') ? 'El revisor vuelve a pedir los billetes' : 'De camino a Brumalta';
     case 'investigacion': {
       const n = testimonios(partida);
       return n < TESTIMONIOS_NECESARIOS ? `¿Qué hora es aquí? Testimonios: ${n} de ${TESTIMONIOS_NECESARIOS}`

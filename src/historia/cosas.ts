@@ -72,7 +72,7 @@ const POR_MAPA: Record<IdMapa, (p: Partida) => Cosa[]> = {
     const picado = p.marcas.includes('billete-1');
     return [
       puerta,
-      cosa('revisor', 'vecino', 'Revisor', 'Hablar', picado ? [24, 3] : [12, 3],
+      cosa('revisor', 'vecino', 'Revisor', 'Hablar', picado ? [24, 3] : [9, 3],
         { dibujo: 'revisor', pendiente: !p.marcas.includes('billete-2') }),
     ];
   },

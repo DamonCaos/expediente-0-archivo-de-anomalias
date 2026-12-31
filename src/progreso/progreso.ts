@@ -231,7 +231,8 @@ export function partidaNueva(): Partida {
     probados: {},
     fase: 'llegada',
     mapa: 'tren',
-    posicion: { tileX: 2, tileY: 4 },
+    // Con sitio detrás para que el grupo se vea en fila desde el principio.
+    posicion: { tileX: 5, tileY: 4 },
     pistas: [],
     resueltos: [],
     marcas: [],

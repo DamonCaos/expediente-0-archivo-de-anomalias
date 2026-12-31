@@ -18,6 +18,25 @@ export const FLUXOR_AL_FONDO = 'Vamos, esto no va a quedar así, te aseguro que 
 export const PRISTEL_ADELANTE = 'Sigamos adelante, mindfulness y paso firme.';
 export const CRAWLY_NI_CON_UN_PALO = '¿Qué cojones? No toco eso ni con un palo por wifi.';
 
+/** Una intervención de alguien del grupo: `quien` es su id de personajes.ts. */
+export interface Frase { quien: string; texto: string }
+
+/**
+ * Lo primero que se lee al empezar: quiénes son y a qué van. Texto de Javi,
+ * tal cual; una caja por intervención. Al acabar, el revisor pide el billete.
+ */
+export const CONVERSACION_TREN: Frase[] = [
+  { quien: 'fluxor', texto: '¿Alguien puede repetirme qué hacemos aquí?' },
+  { quien: 'crawly', texto: 'Lo dice el informe, ¿no lo has leído?' },
+  { quien: 'fluxor', texto: '¿En serio crees que he tenido tiempo? Llevo semanas redactando un resumen de aquel tipo que sangraba ácido, ¿te lo cuento?' },
+  { quien: 'pristel', texto: 'Tiempo, justo eso que aquí en este pueblucho tienen de sobra. Parece ser que alguien dice que están como congelados.' },
+  { quien: 'crawly', texto: 'Más bien detenidos. El tiempo es como un sitio más y a ellos les han puesto el freno.' },
+  { quien: 'fluxor', texto: '¿Algo así como los votantes de derechas?' },
+  { quien: 'pristel', texto: 'Parece ser que hace un par de meses apareció una de estas anomalías, un relojero que parece ser controla el tiempo.' },
+  { quien: 'fluxor', texto: 'Pues habrá que darle cuerda a hostias.' },
+  { quien: 'crawly', texto: 'Sabes que hay que contener todo lo que se pueda. Hay que sacar información de esas... cosas.' },
+];
+
 export const TREN = {
   puertaSinPicar: ['Entre estaciones no se abre. Al fondo del vagón, el revisor está picando billetes.'],
   billete1: [

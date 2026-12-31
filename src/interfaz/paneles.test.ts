@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CASO_LAYOUT, CELDAS_PUEBLO, GRUPO_LAYOUT, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL,
-  RESULTADOS_LAYOUT, ajustarTexto, anchoEstimado, caracteresQueCaben,
+  CASO_LAYOUT, CELDAS_PUEBLO, GRUPO_LAYOUT, MARGEN_DIALOGO, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL,
+  RESULTADOS_LAYOUT, ajustarTexto, anchoEstimado, cajaDialogo, caracteresQueCaben,
   fraccionExperiencia, grupoSinSolapes, lineasResumenResultados, lineasSubidaStats,
   menuPuebloCabe, paginaMenu, partirEnLineas, resultadosSinSolapes,
   textoBotin, textoCeldaPueblo, unaLinea,
 } from './paneles';
+import { vistaDe } from './vista';
 import { estadisticasDe, partidaNueva } from '../progreso/progreso';
 import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
@@ -112,8 +113,9 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
   });
 
   it('todo lo que se lee en la caja de diálogo cabe en 2 líneas sin pisar el indicador', () => {
-    // Caja de diálogo: texto a 11 px en 400 px útiles (el ▼ va a la derecha).
-    const maxCaracteres = caracteresQueCaben(400, 11);
+    // La caja más estrecha, a 11 px, con una letra de margen: al partir, Phaser
+    // cuenta también el espacio que queda a final de línea.
+    const maxCaracteres = caracteresQueCaben(cajaDialogo(vistaDe(0, 0)).ancho - MARGEN_DIALOGO, 11) - 1;
     const textosDe = (v: unknown): string[] => (typeof v === 'string' ? [v]
       : v && typeof v === 'object' ? Object.values(v).flatMap(textosDe) : []);
     const lineas = [...NPCS.flatMap((n) => n.dialogo), ...CLAVES.flatMap((c) => c.texto), ...textosDe({ ...GUION })];

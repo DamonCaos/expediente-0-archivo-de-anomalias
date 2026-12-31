@@ -124,7 +124,7 @@ En el juego ya: «Nunca repitas» (archivo municipal), «No mires directamente»
 
 El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro lo recuerda.
 
-1. **Llegada en tren.** Tutorial de movimiento y diálogo. El revisor dice la misma frase dos veces, palabra por palabra.
+1. **Llegada en tren.** Se abre con la conversación del grupo que presenta quiénes son y a qué van (texto de Javi, 2026-12-31, tal cual: una caja por intervención). El revisor la corta pidiendo el billete. Tutorial de movimiento y diálogo con el segundo billete. El revisor dice la misma frase dos veces, palabra por palabra.
 2. **Investigación en el pueblo.** NPCs con rutinas idénticas; tres pistas: el reloj de la plaza marca siempre las 6:66, la panadera hornea para un funeral que nunca llega, un niño dibuja al grupo antes de conocerlos.
 3. **El archivo municipal inundado.** Primera mazmorra: salas con agua, documentos flotando, enemigos menores (archiveros ahogados, sellos vivientes). Primeros combates con protocolo sencillo.
 4. **Jefe: Anomalía 001, el Relojero (Sin expediente).** Cose los días para que nadie envejezca… ni salga. Las claves de su protocolo están repartidas por Brumalta y el archivo inundado. Protocolo: «Nunca repitas» + cada tres turnos rebobina un turno del grupo. Contención o eliminación según lo que la historia pida, con finales de capítulo distintos.

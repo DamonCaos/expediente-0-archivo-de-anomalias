@@ -26,7 +26,7 @@ export const MAPAS: Record<IdMapa, Mapa> = {
     id: 'brumalta', nombre: 'Brumalta', filas: MAPA_BRUMALTA, solido: SUELO_SOLIDO,
     decorado: DECORADO, ocupadas: OCUPADAS, ambiente: 'noche', entrada: INICIO,
   },
-  tren: interior('tren', 'Tren nocturno', 'tren', { tileX: 2, tileY: 4 }, [
+  tren: interior('tren', 'Tren nocturno', 'tren', { tileX: 5, tileY: 4 }, [
     '###########################',
     '###########################',
     '#.BB..BB..BB..BB..BB..BB..#',

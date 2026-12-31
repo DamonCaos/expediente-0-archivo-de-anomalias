@@ -50,6 +50,7 @@ Escena de combate: grupo de tres contra una anomalía, menú clásico completo (
 
 Hecho el 2026-12-30, de tren a tren:
 
+- **Conversación del tren** (2026-12-31): lo primero que se lee, antes de Brumalta. Nueve cajas de Javi, literales; justo después el revisor pide el billete. Recargar a media charla la empieza otra vez y, picado el billete, no vuelve.
 - **Tren de llegada:** se aprende a andar y a hablar jugando, con teclado o con el dedo. El revisor repite su frase palabra por palabra y el billete acaba con dos agujeros.
 - **Archivo inundado:** recepción, depósito con dos compuertas que mueven el agua a la vista, y antesala con un reloj de pie que enseña la pauta. Dos combates visibles, armarios, y un desagüe que hace de atajo. Huir deja volver a intentarlo; caer lleva a la posada sin perder lo hecho, y sin monedas hay una silla junto al fuego.
 - **El Relojero:** deshace la ronda cada tres, avisando antes. Contenerlo o eliminarlo cambia Brumalta y se explica en la puerta, antes de lo irreversible.
