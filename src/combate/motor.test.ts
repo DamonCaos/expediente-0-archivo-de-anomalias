@@ -119,6 +119,26 @@ describe('motor de combate clásico con Protocolo', () => {
     expect(buscar(estado, 'sello-viviente')!.pv).toBeLessThan(84);
   });
 
+  it('dice si la orden llegó a hacerse, para no enseñar un gesto que no ha ocurrido', () => {
+    const atacar = { actorId: 'fluxor', tipo: 'atacar' as const, clave: 'atacar', objetivoId: combate().enemigos[0].id };
+    expect(ejecutarOrden(combate(), atacar, sinAzar).actua).toBe(true);
+    // Con locura y mala suerte se pierde el turno.
+    const loco = combate();
+    loco.grupo[0].locura = true;
+    expect(ejecutarOrden(loco, atacar, sinAzar).actua).toBe(false);
+    expect(ejecutarOrden(loco, atacar, () => 0.9).actua).toBe(true);
+    // Parado por un trámite, sin PM o ya caído, tampoco.
+    const parado = combate();
+    parado.grupo[0].estados.tramite = 1;
+    expect(ejecutarOrden(parado, atacar, sinAzar).actua).toBe(false);
+    const seco = combate();
+    seco.grupo[2].pm = 0;
+    expect(ejecutarOrden(seco, { actorId: 'crawly', tipo: 'magia', clave: 'umbra', objetivoId: atacar.objetivoId }, sinAzar).actua).toBe(false);
+    const caido = combate();
+    caido.grupo[0].pv = 0;
+    expect(ejecutarOrden(caido, atacar, sinAzar).actua).toBe(false);
+  });
+
   it('objetos consumen cantidad y curan', () => {
     let estado = combate();
     estado.grupo[2].pv = 10;

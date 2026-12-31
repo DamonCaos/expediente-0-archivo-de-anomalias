@@ -1,10 +1,12 @@
 /**
  * Un jefe contenido que acude: sale de entre su grupo y las anomalías, hace
- * lo suyo y se va. Provisional: es el mismo dibujo por código con el que se
- * le combate; el arte propio, cuando lo haya, entra aquí.
+ * lo suyo y se va. Con figura propia usa su gesto de rebobinar; sin ella,
+ * su dibujo por código, algo más grande.
  */
 import type Phaser from 'phaser';
-import { AGUJAS, DIBUJOS_ANOMALIA } from './anomalias';
+import { DIBUJOS_ANOMALIA } from './anomalias';
+import { FiguraCombate } from './figura';
+import { FIGURAS } from './figuras';
 
 /** Lo que dura entera, en milisegundos. No pasa del mensaje que la cuenta. */
 export const DURA_INVOCACION = 1500;
@@ -20,17 +22,14 @@ export function pintarInvocacion(
     lado, raya: escena.add.rectangle(donde.x, velo.y, 3, campo.alto, 0x8fd0e0, 0.8).setAlpha(0),
   }));
   const c = escena.add.container(donde.x, donde.y + 10).setScale(escala).setAlpha(0);
-  const g = escena.add.graphics();
-  DIBUJOS_ANOMALIA[dibujo](g);
-  c.add(g);
-  const reloj = AGUJAS[dibujo];
-  if (reloj) {
-    const aguja = (largo: number, grueso: number) => escena.add.rectangle(reloj.x, reloj.y, grueso, largo, 0x14100c).setOrigin(0.5, 1);
-    const [horario, minutero] = [aguja(reloj.horario, 2), aguja(reloj.minutero, 1.5)];
-    c.add([horario, minutero]);
-    // Giran y se clavan: de ahí en adelante no corre nada.
-    escena.tweens.add({ targets: minutero, rotation: Math.PI * 4, duration: DURA_INVOCACION * 0.45, ease: 'Cubic.easeOut' });
-    escena.tweens.add({ targets: horario, rotation: Math.PI * 0.7, duration: DURA_INVOCACION * 0.45, ease: 'Cubic.easeOut' });
+  if (FIGURAS[dibujo]) {
+    const figura = new FiguraCombate(escena, dibujo, 32);
+    c.add(figura.objetos);
+    figura.hacer('rebobinado');
+  } else {
+    const g = escena.add.graphics().setScale(1.3);
+    DIBUJOS_ANOMALIA[dibujo](g);
+    c.add(g);
   }
   const visto = { hold: DURA_INVOCACION * 0.45, yoyo: true };
   escena.tweens.add({ targets: velo, fillAlpha: 0.6, duration: DURA_INVOCACION * 0.2, ...visto });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
+import { FIGURAS } from '../arte/figuras';
 import { MAX_ANOMALIAS } from '../combate/interfaz';
 import type { Elemento } from '../combate/tipos';
 import { fichasArchivo, fichasTecnicas, proximaTecnica } from '../interfaz/archivo';
@@ -159,7 +160,10 @@ describe('los catálogos de combate encajan entre sí', () => {
   });
 
   it('cada anomalía tiene su dibujo', () => {
-    for (const e of Object.values(ESPECIES)) expect(DIBUJOS_ANOMALIA, e.id).toHaveProperty(e.dibujo);
+    for (const e of Object.values(ESPECIES)) {
+      // Uno, y solo uno: figura animada o dibujo por código.
+      expect([e.dibujo in FIGURAS, e.dibujo in DIBUJOS_ANOMALIA].filter(Boolean), e.id).toHaveLength(1);
+    }
   });
 
   it('los encuentros llevan anomalías y Protocolo que existen, y caben en pantalla', () => {

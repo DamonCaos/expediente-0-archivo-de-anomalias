@@ -1,7 +1,9 @@
 import Phaser from 'phaser';
 import { ESCALA_ARTE } from '../arte/cargar';
 import { claveTira } from '../arte/reparto';
-import { AGUJAS, DIBUJOS_ANOMALIA } from '../arte/anomalias';
+import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
+import { FiguraCombate } from '../arte/figura';
+import { FIGURAS, haceGesto } from '../arte/figuras';
 import { crearObjetos } from '../arte/objetos';
 import { pintarInvocacion } from '../arte/invocacion';
 import { DURA_TRAZO, gestoDe, pintarTrazo } from '../arte/trazos';
@@ -45,7 +47,8 @@ import { alCambiarTamano, vistaDeEscena } from './vistaEscena';
  * Adelanto del hito 4: combate por turnos.
  * Núcleo clásico FF6/Wild Arms (Atacar/Habilidades/Magias/Objetos/
  * Defender/Huir, PV/PM/cordura, orden por agilidad) con el Protocolo y la
- * Contención encima. Arte placeholder generado por código.
+ * Contención encima. El grupo y el jefe son figuras animadas (src/arte/figura.ts);
+ * las demás anomalías siguen dibujadas por código.
  *
  * Correcciones del playtest en móvil de Javi (2026-12-30): menú en rejilla
  * de celdas grandes para el dedo con feedback al tocar, mensajes que se
@@ -80,6 +83,9 @@ const AVISO_REBOBINADO = {
   proxima: '« Como en el dibujo: la próxima ronda se deshará',
 };
 
+/** Lo que queda a la vista de una anomalía eliminada. */
+const ALFA_ELIMINADA = 0.18;
+
 const FUENTE = { fontFamily: 'monospace', color: '#e8e3d3' };
 /** Con fondo: detrás puede haber una ventana encendida. */
 const FUENTE_NOMBRE = { ...FUENTE, fontSize: '9px', backgroundColor: '#0b0e14e0', padding: { x: 2, y: 0 } };
@@ -93,6 +99,8 @@ export class EscenaCombate extends Phaser.Scene {
   private resaltado = '';
   private estado!: EstadoMotor;
   private sprites = new Map<string, Phaser.GameObjects.Container>();
+  /** Quienes llevan animaciones propias. */
+  private figuras = new Map<string, FiguraCombate>();
   private barrasEnemigo = new Map<string, Phaser.GameObjects.Rectangle>();
   private nombresEnemigo = new Map<string, Phaser.GameObjects.Text>();
   /** Etiquetas de estados alterados, junto a cada cual. */
@@ -134,8 +142,7 @@ export class EscenaCombate extends Phaser.Scene {
   /** Resuelve la pantalla de resultados cuando el jugador toca/pulsa. */
   private avanceResultados: (() => void) | null = null;
 
-  /** Lo que delata a la anomalía que rebobina: sus agujas y los papeles del aire. */
-  private agujas: { minutero: Phaser.GameObjects.Rectangle; horario: Phaser.GameObjects.Rectangle }[] = [];
+  /** Lo que delata que se va a rebobinar, además de la cara del Relojero: los papeles del aire. */
   private papeles: Phaser.GameObjects.Image[] = [];
   private avisoReloj!: Phaser.GameObjects.Text;
   /** Vueltas por segundo del minutero: despacio si se acerca, al revés si ya toca. */
@@ -227,13 +234,13 @@ export class EscenaCombate extends Phaser.Scene {
     this.tweens.killAll();
     this.children.removeAll(true);
     this.sprites.clear();
+    this.figuras.clear();
     this.barrasEnemigo.clear();
     this.nombresEnemigo.clear();
     this.etiquetas.clear();
     this.textosEstado.clear();
     this.barrasEstado.clear();
     this.cifras.clear();
-    this.agujas = [];
     this.papeles = [];
     this.vaivenes.clear();
     this.invocacion = null;
@@ -321,14 +328,10 @@ export class EscenaCombate extends Phaser.Scene {
       .setAngle(i * 40).setAlpha(0.55));
   }
 
-  /** Agujas y papeles: despacio cuando se acerca el rebobinado, al revés cuando llega. */
+  /** Los papeles: despacio cuando se acerca el rebobinado, al revés cuando llega. */
   update(_ahora: number, delta: number): void {
     sesion.sumarTiempo(delta);
     const paso = (delta / 1000) * this.giro;
-    for (const { minutero, horario } of this.agujas) {
-      minutero.rotation += paso * Math.PI * 2;
-      horario.rotation += (paso * Math.PI * 2) / 4;
-    }
     const { vista } = this.geo;
     this.papeles.forEach((p, i) => {
       p.x += paso * (50 + (i % 3) * 22);
@@ -343,38 +346,41 @@ export class EscenaCombate extends Phaser.Scene {
     this.estado.enemigos.forEach((e, i) => {
       const { x, y } = anomalias[i];
       const c = this.add.container(x, y).setScale(escala);
-      const g = this.add.graphics();
-      DIBUJOS_ANOMALIA[ESPECIES[e.especie].dibujo](g);
+      const { dibujo } = ESPECIES[e.especie];
+      if (FIGURAS[dibujo]) {
+        const figura = this.ponerFigura(e.id, dibujo, 32, c);
+        if (e.pv <= 0) figura.caer(true);
+      } else {
+        const g = this.add.graphics();
+        DIBUJOS_ANOMALIA[dibujo](g);
+        c.add(g);
+        this.vaivenes.set(e.id, this.tweens.add({ targets: c, y: y - 4, duration: 1100 + i * 200, yoyo: true, repeat: -1 }));
+      }
       const nombre = this.add.text(0, 38, e.nombre, FUENTE_NOMBRE).setOrigin(0.5);
       const fondo = this.add.rectangle(0, 48, 56, 5, 0x0b0e14).setStrokeStyle(1, 0x9aa5b5);
       const barra = this.add.rectangle(-27, 48, 54, 3, 0xc94f4f).setOrigin(0, 0.5);
       // Por debajo de la marca, se puede sellar.
       const marca = this.add.rectangle(-27 + Math.round(54 * UMBRAL_SELLADO), 48, 1, 7, 0xffc46b);
-      c.add([g, nombre, fondo, barra, marca]);
-      const reloj = AGUJAS[ESPECIES[e.especie].dibujo];
-      if (reloj) {
-        const aguja = (largo: number, grueso: number) =>
-          this.add.rectangle(reloj.x, reloj.y, grueso, largo, 0x14100c).setOrigin(0.5, 1);
-        const agujas = { horario: aguja(reloj.horario, 2).setRotation(2), minutero: aguja(reloj.minutero, 1.5) };
-        c.add([agujas.horario, agujas.minutero]);
-        this.agujas.push(agujas);
-      }
+      c.add([nombre, fondo, barra, marca]);
       this.nombresEnemigo.set(e.id, nombre);
       this.sprites.set(e.id, c);
       this.barrasEnemigo.set(e.id, barra);
-      this.vaivenes.set(e.id, this.tweens.add({ targets: c, y: y - 4, duration: 1100 + i * 200, yoyo: true, repeat: -1 }));
     });
 
     this.estado.grupo.forEach((p, i) => {
       const c = this.add.container(grupo[i].x, grupo[i].y).setScale(escala);
-      const sombra = this.add.ellipse(0, 20, 30, 8, 0x000000, 0.35);
-      // De cara a las anomalías: enfrente si es apaisado, arriba si es de pie.
-      const sprite = this.add.sprite(0, -8, claveTira(p.id, 'idle', this.puestos.mira))
-        .play(claveTira(p.id, 'idle', this.puestos.mira));
-      const nombre = this.add.text(0, 30, p.nombre, FUENTE_NOMBRE).setOrigin(0.5);
-      c.add([sombra, sprite, nombre]);
+      const figura = this.ponerFigura(p.id, p.id, 22, c, i * 3);
+      if (p.pv <= 0) figura.caer(true);
+      c.add(this.add.text(0, 30, p.nombre, FUENTE_NOMBRE).setOrigin(0.5));
       this.sprites.set(p.id, c);
     });
+  }
+
+  private ponerFigura(id: string, quien: string, suelo: number, c: Phaser.GameObjects.Container, desfase = 0): FiguraCombate {
+    const figura = new FiguraCombate(this, quien, suelo, desfase);
+    c.add(figura.objetos);
+    this.figuras.set(id, figura);
+    return figura;
   }
 
   private pintarInterfaz(): void {
@@ -470,18 +476,29 @@ export class EscenaCombate extends Phaser.Scene {
       barras.pv.width = BARRA_ESTADO.ancho * Math.max(0, p.pv / p.pvMax);
       barras.pm.width = BARRA_ESTADO.ancho * Math.max(0, p.pm / p.pmMax);
       barras.cor.width = BARRA_ESTADO.ancho * Math.max(0, p.cordura / p.corduraMax);
-      this.sprites.get(p.id)?.setAlpha(p.pv <= 0 ? 0.35 : 1);
+      if (p.pv > 0) this.figuras.get(p.id)?.levantarse();
     }
     for (const e of this.estado.enemigos) {
       const barra = this.barrasEnemigo.get(e.id)!;
       barra.width = 54 * Math.max(0, e.pv / e.pvMax);
       barra.setFillStyle(debilitada(e) || e.sellada ? 0xffc46b : 0xc94f4f);
-      if (e.sellada) this.nombresEnemigo.get(e.id)!.setText('CONTENIDA').setColor('#ffc46b');
-      this.sprites.get(e.id)?.setAlpha(e.pv <= 0 ? 0.18 : e.sellada ? 0.7 : 1);
+      const figura = this.figuras.get(e.id);
+      figura?.alPaso(aviso === 'ahora' ? -1 : aviso === 'proxima' ? 0.35 : 1);
+      if (e.sellada) {
+        this.nombresEnemigo.get(e.id)!.setText('CONTENIDA').setColor('#ffc46b');
+        figura?.detener();
+      }
+      this.sprites.get(e.id)?.setAlpha(e.pv <= 0 ? ALFA_ELIMINADA : e.sellada ? 0.7 : 1);
       if (e.estados.detenido) this.vaivenes.get(e.id)?.pause();
       else this.vaivenes.get(e.id)?.resume();
     }
     for (const c of [...this.estado.grupo, ...this.estado.enemigos]) this.pintarEtiquetas(c);
+  }
+
+  /** Donde empiezan las etiquetas de alguien, sin taparle la cara. */
+  private ladoDe({ id, esAnomalia }: Combatiente): number {
+    const figura = this.figuras.get(id);
+    return figura ? FIGURAS[figura.quien].medio - 4 : esAnomalia ? 24 : 19;
   }
 
   /** «CEG», «MUD»…: a la derecha de quien lo sufre, una debajo de otra. */
@@ -490,7 +507,7 @@ export class EscenaCombate extends Phaser.Scene {
     for (const vieja of this.etiquetas.get(c.id) ?? []) vieja.destroy();
     if (!sprite) return;
     this.etiquetas.set(c.id, (enPie(c) ? etiquetasEstado(c) : []).map(({ sigla, color }, i) => {
-      const texto = this.add.text(c.esAnomalia ? 24 : 19, -22 + i * 12, sigla, {
+      const texto = this.add.text(this.ladoDe(c), -22 + i * 12, sigla, {
         ...FUENTE, fontSize: '8px', backgroundColor: `#${color.toString(16).padStart(6, '0')}`, padding: { x: 2, y: 1 },
       });
       sprite.add(texto);
@@ -862,7 +879,9 @@ export class EscenaCombate extends Phaser.Scene {
   private resaltar(id: string): void {
     this.resaltado = id;
     for (const [clave, sprite] of this.sprites) {
-      sprite.setScale(this.puestos.escala * (clave === id ? 1.12 : 1));
+      const figura = this.figuras.get(clave);
+      figura?.destacar(clave === id);
+      if (!figura) sprite.setScale(this.puestos.escala * (clave === id ? 1.12 : 1));
     }
   }
 
@@ -877,11 +896,11 @@ export class EscenaCombate extends Phaser.Scene {
       if (!actor || !enPie(actor)) continue;
       const pvAntes = this.vidas();
       this.resaltar(orden.actorId);
-      const { estado, mensajes } = ejecutarOrden(this.estado, orden);
+      const { estado, mensajes, actua } = ejecutarOrden(this.estado, orden);
       const noticia = esNoticia(this.estado, estado);
       this.estado = estado;
       this.refrescar();
-      this.animarOrden(orden, pvAntes);
+      this.animarOrden(orden, pvAntes, actua);
       await this.contar(mensajes, noticia, racha);
       if (!this.scene.isActive()) return;
     }
@@ -918,6 +937,8 @@ export class EscenaCombate extends Phaser.Scene {
     this.refrescar();
     if (cierre.mensajes.length) {
       this.cameras.main.flash(260, 120, 90, 160);
+      for (const e of vivos(this.estado.enemigos)) this.figuras.get(e.id)?.hacer('rebobinado');
+      this.acusar(pvAntes, false);
       this.animarVidas(pvAntes);
       await this.contar(cierre.mensajes, true, racha, ronda);
       if (!this.scene.isActive()) return;
@@ -1070,8 +1091,12 @@ export class EscenaCombate extends Phaser.Scene {
     return new Map([...this.estado.grupo, ...this.estado.enemigos].map((c) => [c.id, c.pv]));
   }
 
-  /** Quién, a quién y qué: el que golpea se echa encima; el resto actúa desde su sitio. */
-  private animarOrden(orden: Orden, pvAntes: Map<string, number>): void {
+  /**
+   * Quién, a quién y qué. Quien tiene animación para eso la hace desde su
+   * sitio; sin ella, o si es una anomalía, el que golpea se echa encima. Con
+   * el turno perdido solo se ve lo que le haya pasado.
+   */
+  private animarOrden(orden: Orden, pvAntes: Map<string, number>, actua: boolean): void {
     const actor = buscar(this.estado, orden.actorId);
     const desde = this.sprites.get(orden.actorId);
     if (orden.tipo === 'invocar' && this.estado.invocada === orden.clave) {
@@ -1080,11 +1105,14 @@ export class EscenaCombate extends Phaser.Scene {
       pintarInvocacion(
         this, ESPECIES[invocacionPorId(orden.clave)!.especie].dibujo,
         { x: (vista.izq + vista.der) / 2, y: campo.arr + alto * 0.55 }, { x: vista.izq, y: campo.arr, ancho: vista.ancho, alto },
-        this.puestos.escala * 1.3,
+        this.puestos.escala,
       );
     }
-    const gesto = gestoDe(orden);
-    if (desde && actor) {
+    const gesto = actua ? gestoDe(orden) : null;
+    const figura = this.figuras.get(orden.actorId);
+    const anima = figura !== undefined && haceGesto(figura.quien, gesto?.trazo);
+    if (anima) figura.hacer('ataque');
+    if (desde && actor && actua && (!anima || actor.esAnomalia)) {
       const golpe = gesto?.trazo === 'golpe';
       this.tweens.add(golpe
         ? { targets: desde, x: desde.x + (actor.esAnomalia ? 18 : -18), duration: 130, yoyo: true }
@@ -1096,8 +1124,25 @@ export class EscenaCombate extends Phaser.Scene {
         if (hasta) pintarTrazo(this, gesto, desde, hasta, this.puestos.escala);
       }
     }
+    this.acusar(pvAntes, true);
     // El número sale cuando llega el golpe, no antes.
     this.time.delayedCall(DURA_TRAZO / 3, () => this.animarVidas(pvAntes));
+  }
+
+  /** Quien encaja un golpe lo acusa y quien cae, cae. Lo que deshace un rebobinado no es un golpe. */
+  private acusar(pvAntes: Map<string, number>, golpe: boolean): void {
+    for (const [id, figura] of this.figuras) {
+      const c = buscar(this.estado, id)!;
+      const antes = pvAntes.get(id) ?? c.pv;
+      if (c.pv > 0) {
+        if (golpe && c.pv < antes) figura.hacer('dano');
+      } else if (antes > 0) {
+        figura.caer();
+        // Las anomalías, además, se desvanecen.
+        const sprite = this.sprites.get(id)!;
+        if (c.esAnomalia) this.tweens.add({ targets: sprite.setAlpha(1), alpha: ALFA_ELIMINADA, delay: 350, duration: 900 });
+      }
+    }
   }
 
   /** A quién llega una orden: su objetivo, él mismo o, si es de grupo, todo su lado. */

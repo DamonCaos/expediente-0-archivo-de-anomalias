@@ -1,8 +1,9 @@
-/** Carga del arte del pueblo y sus animaciones (Starter Village, de TheTogi). */
+/** Carga del arte y sus animaciones: el pueblo (Starter Village, de TheTogi) y las figuras de PixelLab. */
 import Phaser from 'phaser';
 import { DECORADO, DIBUJOS } from '../datos/decorado';
 import { PERSONAJES } from '../datos/personajes';
 import type { Direccion } from '../mapa/direccion';
+import { FIGURAS, RITMO, TIRAS_FIGURAS, claveCombate } from './figuras';
 import { FOTOGRAMA, PASOS, REPARTO, claveRetrato, claveTira, rutaTira, tirasNecesarias, type Gesto } from './reparto';
 
 /** Las láminas vienen al doble: a la mitad, cada píxel suyo es uno nuestro. */
@@ -29,6 +30,9 @@ export function cargarArte(escena: Phaser.Scene): void {
   // Solo los que alguien haya puesto: lo que no está, no se pide.
   for (const { id, retrato } of PERSONAJES) {
     if (retrato && falta(claveRetrato(id))) escena.load.image(claveRetrato(id), retrato);
+  }
+  for (const { clave, ruta, lado } of TIRAS_FIGURAS) {
+    if (falta(clave)) escena.load.spritesheet(clave, ruta, { frameWidth: lado, frameHeight: lado });
   }
   const pedidas = new Set<string>();
   for (const { quien, gesto, direccion } of tirasNecesarias()) {
@@ -74,6 +78,14 @@ export function crearAnimaciones(escena: Phaser.Scene): void {
     escena.anims.create({
       key, frames: escena.anims.generateFrameNumbers(key, {}), frameRate: PASOS[gesto].ritmo, repeat: -1,
     });
+  }
+  for (const [quien, { gestos }] of Object.entries(FIGURAS)) for (const gesto of gestos) {
+    const key = claveCombate(quien, gesto);
+    if (escena.anims.exists(key) || !escena.textures.exists(key)) continue;
+    const { ritmo, aguanta, bucle } = RITMO[gesto];
+    const frames = escena.anims.generateFrameNumbers(key, {});
+    if (aguanta) frames[frames.length - 1].duration = aguanta;
+    escena.anims.create({ key, frames, frameRate: ritmo, repeat: bucle ? -1 : 0 });
   }
   for (const dibujo of DIBUJOS_USADOS) {
     if (!DIBUJOS[dibujo].fotogramas || escena.anims.exists(dibujo) || !escena.textures.exists(dibujo)) continue;

@@ -384,22 +384,23 @@ function represalia(estado: EstadoMotor, culpable: Combatiente, rng: () => numbe
 /**
  * Ejecuta una orden y devuelve estado nuevo + mensajes para la caja de
  * combate. No muta el estado anterior. `rng` inyectable para tests.
+ * `actua` es falso si se quedó en nada: turno perdido, sin ayuda que dar…
  */
 export function ejecutarOrden(
   estadoPrevio: EstadoMotor,
   orden: Orden,
   rng: () => number = Math.random,
-): { estado: EstadoMotor; mensajes: string[] } {
+): { estado: EstadoMotor; mensajes: string[]; actua: boolean } {
   const estado = clonar(estadoPrevio);
   const mensajes: string[] = [];
-  if (estado.resultado !== 'en-curso') return { estado, mensajes };
+  if (estado.resultado !== 'en-curso') return { estado, mensajes, actua: false };
   const actor = buscar(estado, orden.actorId);
-  if (!actor || !enPie(actor)) return { estado, mensajes };
+  if (!actor || !enPie(actor)) return { estado, mensajes, actua: false };
   actor.defendiendo = false;
-  actuar(estado, actor, orden, rng, mensajes);
+  const actua = actuar(estado, actor, orden, rng, mensajes);
   comprobarFin(estado, mensajes);
   if (estado.resultado === 'en-curso') pasarEstados(actor, mensajes);
-  return { estado, mensajes };
+  return { estado, mensajes, actua };
 }
 
 /**
@@ -501,10 +502,10 @@ export function cerrarRonda(previo: EstadoMotor): { estado: EstadoMotor; mensaje
   return { estado, mensajes };
 }
 
-/** El turno de `actor`, de lo que se lo impide a lo que consigue. Muta `estado`. */
+/** El turno de `actor`, de lo que se lo impide a lo que consigue. Dice si llegó a hacerlo. Muta `estado`. */
 function actuar(
   estado: EstadoMotor, actor: Combatiente, ordenada: Orden, rng: () => number, mensajes: string[],
-): void {
+): boolean {
   let orden = ordenada;
   // Quien pierde el turno lo pierde también para las reglas que miran atrás.
   const pierdeTurno = (texto: string) => {
@@ -514,13 +515,13 @@ function actuar(
   const parado = paron(actor);
   if (parado) {
     pierdeTurno(parado(actor.nombre));
-    return;
+    return false;
   }
 
   // Locura: a veces el personaje pierde el turno oyendo voces.
   if (actor.locura && rng() < 0.4) {
     pierdeTurno(`${actor.nombre} se queda mirando algo que no está. ¡La locura le roba el turno!`);
-    return;
+    return false;
   }
   // Sin voz, una anomalía solo sabe atacar.
   if (actor.estados.mudez && actor.esAnomalia) orden = { ...orden, tipo: 'atacar', clave: 'atacar' };
@@ -533,19 +534,19 @@ function actuar(
       objetivo = vivos(objetivo.esAnomalia ? estado.enemigos : estado.grupo)[0];
     } else {
       mensajes.push(`${objetivo.nombre} ya ha caído: ${actor.nombre} se guarda la ayuda.`);
-      return;
+      return false;
     }
   }
 
   const imposible = porQueNo(estado, orden, objetivo);
   if (imposible) {
     mensajes.push(imposible);
-    return;
+    return false;
   }
 
   if (!actor.esAnomalia && sujetaAProtocolo(orden)) {
     pasarProtocolo(estado, actor, orden, objetivo?.id, rng, mensajes);
-    if (!enPie(actor)) return; // La represalia pudo con él antes de actuar.
+    if (!enPie(actor)) return false; // La represalia pudo con él antes de actuar.
   }
 
   const aplicar = (efectos: Efecto[], alcance: Accion['objetivo']) => {
@@ -604,6 +605,7 @@ function actuar(
       break;
     }
   }
+  return true;
 }
 
 /** Qué hace una anomalía: su conducta por probabilidad y, si no, atacar. */

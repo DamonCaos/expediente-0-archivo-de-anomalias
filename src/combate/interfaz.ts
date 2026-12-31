@@ -103,7 +103,7 @@ export function siguienteCelda(i: number, delta: number, total: number): number 
 
 /** Lo que ocupa alguien del grupo desde su puesto, a escala 1: a cada lado y hacia arriba. */
 export const MEDIO_CUERPO = 26;
-export const ALTO_CABEZA = 40;
+export const ALTO_CABEZA = 47;
 
 export interface PuestosCombate {
   anomalias: { x: number; y: number }[];
@@ -147,7 +147,7 @@ export function puestosCombate(g: GeometriaCombate, anomalias: number): PuestosC
   return {
     anomalias: disenoAnomalias().map((p) => ({ x: x(p.x), y: y(p.y) })),
     // En diagonal: nadie tapa a nadie y se leen los nombres.
-    grupo: [{ x: 436, y: 64 }, { x: 382, y: 88 }, { x: 328, y: 112 }].map((p) => ({ x: x(p.x), y: y(p.y) })),
+    grupo: [{ x: 436, y: 69 }, { x: 382, y: 92 }, { x: 328, y: 115 }].map((p) => ({ x: x(p.x), y: y(p.y) })),
     escala: 1,
     mira: 'left',
     horizonte: campo.aba - 22,
