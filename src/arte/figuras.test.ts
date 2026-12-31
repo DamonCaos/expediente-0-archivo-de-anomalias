@@ -1,0 +1,77 @@
+/// <reference types="vite/client" />
+import { describe, expect, it } from 'vitest';
+import { MEDIO_CUERPO, tiempoLecturaMensaje, tiempoRutina } from '../combate/interfaz';
+import { ACCIONES } from '../datos/acciones';
+import { ESPECIES } from '../datos/anomalias';
+import { OBJETOS } from '../datos/objetos';
+import { PERSONAJES } from '../datos/personajes';
+import {
+  CUADRO_COMBATE, CUADRO_MAPA, ENCOGIDO, FIGURAS, RITMO, RUMBOS, TIRAS_FIGURAS, claveCombate, duraGesto, haceGesto, type GestoCombate,
+} from './figuras';
+import { gestoDe } from './trazos';
+
+// Sin los tipos de Node en el proyecto, se pide por su nombre.
+const { readFileSync } = await import('node:fs' as string);
+const RAIZ = new URL('../../public/', import.meta.url);
+const FICHEROS = Object.keys(import.meta.glob('/public/assets/personajes/**/*'));
+
+/** Un PNG lleva el ancho y el alto en los bytes 16 a 23. */
+function medidas(ruta: string): [number, number] {
+  const png = readFileSync(new URL(ruta, RAIZ));
+  return [png.readUInt32BE(16), png.readUInt32BE(20)];
+}
+
+describe('figuras de PixelLab', () => {
+  it('están todas las tiras, con sus fotogramas, y no sobra ningún fichero', () => {
+    expect([...FICHEROS].sort()).toEqual(TIRAS_FIGURAS.map((t) => `/public/${t.ruta}`).sort());
+    for (const { ruta, lado } of TIRAS_FIGURAS) {
+      const fotogramas = lado === CUADRO_MAPA.lado ? RUMBOS.length : CUADRO_COMBATE.fotogramas;
+      expect(medidas(ruta), ruta).toEqual([lado * fotogramas, lado]);
+    }
+    expect(new Set(TIRAS_FIGURAS.map((t) => t.clave)).size).toBe(TIRAS_FIGURAS.length);
+  });
+
+  it('el grupo entero reposa, ataca, encaja golpes, cae y anda por el mapa', () => {
+    for (const { id } of PERSONAJES) {
+      expect(FIGURAS[id].gestos, id).toEqual(['idle', 'ataque', 'dano', 'muerte']);
+      expect(FIGURAS[id].anda, id).toBe(true);
+    }
+  });
+
+  it('el Relojero rebobina con su animación y, sin la de muerte, se encoge con la de daño', () => {
+    expect(FIGURAS.relojero.gestos).toContain('rebobinado');
+    expect(ESPECIES.relojero.rebobina).toBeDefined();
+    expect(FIGURAS.relojero.gestos).not.toContain('muerte');
+    expect(ENCOGIDO).toBeLessThan(CUADRO_COMBATE.fotogramas);
+    // Más corpulento que cualquiera de los tres.
+    for (const { id } of PERSONAJES) expect(FIGURAS.relojero.medio).toBeGreaterThan(FIGURAS[id].medio);
+  });
+
+  it('nadie del grupo ocupa más de lo que el combate le reserva', () => {
+    for (const { id } of PERSONAJES) expect(FIGURAS[id].medio, id).toBeLessThanOrEqual(MEDIO_CUERPO);
+  });
+
+  it('ningún gesto alarga un turno', () => {
+    for (const gesto of ['ataque', 'dano'] as const) expect(duraGesto(gesto), gesto).toBeLessThan(tiempoRutina(''));
+    // Caer y rebobinar siempre se cuentan con un mensaje de los largos.
+    for (const gesto of ['muerte', 'rebobinado'] as const) expect(duraGesto(gesto), gesto).toBeLessThan(tiempoLecturaMensaje(''));
+    const enBucle = (Object.keys(RITMO) as GestoCombate[]).filter((g) => RITMO[g].bucle);
+    expect(enBucle).toEqual(['idle']);
+  });
+
+  it('atacan con su animación, Pristel también cura con la suya y nadie dispara para dar una poción', () => {
+    const conClave = (quien: string, clave: string) => haceGesto(quien, gestoDe({ tipo: ACCIONES[clave].tipo, clave })?.trazo);
+    for (const { id } of PERSONAJES) expect(conClave(id, 'atacar'), id).toBe(true);
+    for (const { clave } of ESPECIES.relojero.conducta) expect(conClave('relojero', clave), clave).toBe(true);
+    expect(conClave('pristel', 'curar')).toBe(true);
+    expect(conClave('crawly', 'umbra')).toBe(true);
+    for (const quien of ['fluxor', 'crawly']) {
+      for (const { id } of OBJETOS) expect(haceGesto(quien, gestoDe({ tipo: 'objeto', clave: id })?.trazo), id).toBe(false);
+      for (const clave of ['defender', 'inspeccionar']) expect(conClave(quien, clave), clave).toBe(false);
+    }
+    // Ni quien no tiene figura, ni quien huye.
+    expect(haceGesto('archivero', 'golpe')).toBe(false);
+    expect(haceGesto('fluxor', gestoDe({ tipo: 'huir', clave: 'huir' })?.trazo)).toBe(false);
+    expect(claveCombate('fluxor', 'dano')).toBe('fluxor-combate-dano');
+  });
+});

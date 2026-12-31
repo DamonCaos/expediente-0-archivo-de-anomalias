@@ -102,7 +102,7 @@ export function siguienteCelda(i: number, delta: number, total: number): number 
 }
 
 /** Lo que ocupa alguien del grupo desde su puesto, a escala 1: a cada lado y hacia arriba. */
-export const MEDIO_CUERPO = 18;
+export const MEDIO_CUERPO = 26;
 export const ALTO_CABEZA = 40;
 
 export interface PuestosCombate {

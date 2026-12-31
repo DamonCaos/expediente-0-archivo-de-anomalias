@@ -1,5 +1,23 @@
 # Créditos de arte
 
+## Protagonistas y Relojero (PixelLab) — `public/assets/personajes/`
+
+Fluxor, Pristel, Crawly y el Relojero están generados por Javi (DamonCaos) con
+**PixelLab** (https://www.pixellab.ai).
+
+- **Uso comercial permitido.** Según sus condiciones, los derechos de lo
+  generado son de quien lo crea, para uso comercial y no comercial
+  (https://www.pixellab.ai/termsofservice, https://www.pixellab.ai/docs/faq;
+  consultado el 2026-12-31).
+- PixelLab pide **no entrenar modelos de IA** con estas imágenes.
+- Son arte propio de este juego: no van con la licencia del código.
+
+No están los ZIP exportados, solo las tiras que usa el juego, preparadas con
+`tools/sprites.py`: `combate-<gesto>.png` (9 fotogramas mirando al sur) y
+`mapa-idle.png` (8 direcciones). El trío va a vez y media en combate y a tres
+cuartos en el mapa; el Relojero, al doble. Se conservan las proporciones y los
+colores originales.
+
 ## Starter Village (TheTogi) — `public/assets/brumalta/`
 
 Selección curada y mínima del pack **Starter Village — Top-Down RPG Pixel Art Pack**
