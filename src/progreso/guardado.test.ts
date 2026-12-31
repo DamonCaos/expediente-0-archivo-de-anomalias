@@ -5,6 +5,7 @@ import { crearCombate } from '../combate/motor';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { cosasDe, sePisa } from '../historia/cosas';
 import { alLlegar, interactuar, objetivo } from '../historia/historia';
+import { TUMORES } from '../datos/tumores';
 import { empezarCuenta } from '../mapa/tumores';
 import { opcionesTitulo, resumenPartida } from '../interfaz/titulo';
 import {
@@ -261,7 +262,7 @@ describe('lo que falta para el próximo encuentro', () => {
     const q = leida(JSON.stringify(vieja));
     expect(q).toEqual({ ...vieja, encuentros: empezarCuenta(641) });
     expect(leida(JSON.stringify(vieja))).toEqual(q);
-    expect(leida(JSON.stringify(deLaVersion1())).encuentros.falta).toBeGreaterThanOrEqual(18);
+    expect(leida(JSON.stringify(deLaVersion1())).encuentros.falta).toBeGreaterThanOrEqual(TUMORES.brumalta!.cada[0]);
   });
 
   it('cada partida nueva tiene sus encuentros', () => {

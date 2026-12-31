@@ -60,6 +60,22 @@ const LISTA: Encuentro[] = [
     nivelZona: 3,
   },
   {
+    id: 'sur-sello',
+    nombre: 'Sello viviente',
+    presentacion: 'La calle calla. Un Sello viviente busca dónde estampar.',
+    anomalias: ['sello-viviente'],
+    protocolo: 'silencio',
+    nivelZona: 4,
+  },
+  {
+    id: 'sur-muerto',
+    nombre: 'Muerto de ayer',
+    presentacion: 'La calle calla. El muerto pide lo mismo, con un dedo cosido en los labios.',
+    anomalias: ['muerto-de-ayer'],
+    protocolo: 'silencio',
+    nivelZona: 4,
+  },
+  {
     id: 'sur-campanario',
     nombre: 'Anomalías de la calle sur',
     presentacion: 'La calle calla. Las costillas del esqueleto, a punto de repicar.',

@@ -24,9 +24,12 @@ function dado(semilla: number): [number, number] {
 }
 
 /** Lo que se cuenta antes de saber en qué zona se está. */
-const CADA: ZonaTumores['cada'] = [18, 34];
-/** Más de esto no puede faltar nunca: una partida tocada no se queda sin encuentros. */
-const TOPE = 80;
+const CADA: ZonaTumores['cada'] = [8, 16];
+/**
+ * Más de esto no puede faltar nunca: ni en una partida tocada, ni en una de
+ * cuando salían la mitad, que traen apuntadas hasta 46.
+ */
+const TOPE = 20;
 
 function sortear(semilla: number, [min, max]: [number, number]): Cuenta {
   const [n, siguiente] = dado(semilla);
@@ -57,7 +60,7 @@ export const sectorDe = (zona: ZonaTumores, casilla: Casilla): Sector | null =>
   (zona.tranquilo.some((t) => dentro(casilla, t)) ? null : zona.sectores.find((s) => dentro(casilla, s.tramo)) ?? null);
 
 export const formacionesPara = (sector: Sector, nivel: number): Formacion[] =>
-  sector.formaciones.filter((f) => nivel >= (f.desde ?? 1));
+  sector.formaciones.filter((f) => nivel >= (f.desde ?? 1) && nivel < (f.antesDe ?? Infinity));
 
 /** Cada cuánto se mira por dónde se va, en casillas: un píxel. */
 const PASO = 1 / 16;

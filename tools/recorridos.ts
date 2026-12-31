@@ -33,14 +33,17 @@ export interface Plan {
   rodeos: number;
   /** Se queda en la calle sur hasta tener este nivel. */
   entrenaHasta?: number;
+  /** Por dónde pasa, ya con el caso resuelto, antes de volver al tren. Sin nada, va derecho. */
+  tras?: string[];
 }
 
 const TESTIMONIOS = ['reloj', 'panadera'];
 const NOTAS = ['clave-nunca-repitas', 'clave-no-mires', 'clave-silencio'];
-export const PLANES: Record<'corto' | 'normal' | 'rodeos' | 'entero' | 'entrenar', Plan> = {
+export const PLANES: Record<'corto' | 'normal' | 'rodeos' | 'despedida' | 'entero' | 'entrenar', Plan> = {
   corto: { nombre: 'Corto: dos testimonios y al Archivo', visitas: TESTIMONIOS, rodeos: 0 },
   normal: { nombre: 'Normal: los tres, una nota, tienda y posada', visitas: ['reloj', 'nino', 'posada', NOTAS[0], 'tienda', 'panadera'], rodeos: 0 },
   rodeos: { nombre: 'Normal, dando rodeos', visitas: ['reloj', 'nino', 'posada', NOTAS[0], 'tienda', 'panadera'], rodeos: 0.6 },
+  despedida: { nombre: 'Normal, y tras el jefe, posada y tienda antes del tren', visitas: ['reloj', 'nino', 'posada', NOTAS[0], 'tienda', 'panadera'], rodeos: 0, tras: ['posada', 'tienda'] },
   entero: { nombre: 'Todo el pueblo: también el callejón y la calle sur', visitas: ['reloj', 'nino', 'posada', ...NOTAS, 'tienda', 'panadera'], rodeos: 0 },
   entrenar: { nombre: 'Entrenar en la calle sur hasta nivel 3', visitas: ['reloj', 'panadera', NOTAS[2]], rodeos: 0, entrenaHasta: 3 },
 };
@@ -52,7 +55,7 @@ export interface Recorrido {
   pueblo: number;
   elegible: number;
   /** Encuentros al azar: qué formación, y si fue antes de entrar en el Archivo, mientras, o después del jefe. */
-  salen: { encuentro: string; cuando: 'antes' | 'durante' | 'despues'; nivel: number; casilla: Casilla }[];
+  salen: { encuentro: string; cuando: 'antes' | 'durante' | 'despues'; nivel: number; casilla: Casilla; acude: boolean }[];
   derrotas: { encuentro: string; nivel: number }[];
   noches: number;
   nivelJefe: number | null;
@@ -123,6 +126,8 @@ export function recorrer(plan: Plan, pelear: Pelea, semilla: number): Recorrido 
   const rng = azar(semilla);
   let p = partidaNueva(semilla);
   let resto = 0;
+  /** Si en el último combate acudió un jefe contenido. */
+  let acude = false;
   const r: Recorrido = {
     acaba: 'completo', pueblo: 0, elegible: 0, salen: [], derrotas: [], noches: 0, nivelJefe: null, intentosJefe: 0, partida: p,
   };
@@ -131,6 +136,7 @@ export function recorrer(plan: Plan, pelear: Pelea, semilla: number): Recorrido 
   const combatir = (id: string) => {
     const estado = pelear(p, id, rng);
     const fin = finDe(estado);
+    acude = estado.invocada !== null;
     if (fin === 'limite') { r.acaba = 'cortado'; r.en = id; throw new Corte(); }
     if (fin === 'derrota') r.derrotas.push({ encuentro: id, nivel: nivelMedioGrupo(p) });
     p = trasCombate(aplicarResultadoCombate(p, estado, ENCUENTROS[id].nivelZona, rng).partida, id, estado);
@@ -166,12 +172,14 @@ export function recorrer(plan: Plan, pelear: Pelea, semilla: number): Recorrido 
         if (paso.sale) {
           const { encuentro, casilla } = paso.sale;
           if (sePisa(p, casilla.tileX, casilla.tileY)) p = { ...p, posicion: casilla };
-          r.salen.push({
-            encuentro, casilla, nivel: nivelMedioGrupo(p),
+          const sale: Recorrido['salen'][number] = {
+            encuentro, casilla, nivel: nivelMedioGrupo(p), acude: false,
             cuando: p.fase === 'investigacion' ? 'antes' : p.fase === 'archivo' ? 'durante' : 'despues',
-          });
+          };
+          r.salen.push(sale);
           if (r.salen.length > 80) { r.acaba = 'atascado'; r.en = 'el pueblo'; throw new Corte(); }
           combatir(encuentro);
+          sale.acude = acude;
           if (cansados()) descansar();
           puntos = camino(p, meta).slice(1);
           [x, y] = [p.posicion.tileX, p.posicion.tileY];
@@ -245,6 +253,7 @@ export function recorrer(plan: Plan, pelear: Pelea, semilla: number): Recorrido 
       if (intento === INTENTOS) { r.acaba = 'atascado'; r.en = 'relojero'; throw new Corte(); }
       if (fin === 'derrota') { descansar(); volver(); }
     }
+    for (const id of plan.tras ?? []) tocar(id);
     tocar('revisor');
     p = subirAlTren(p).partida;
   } catch (e) {

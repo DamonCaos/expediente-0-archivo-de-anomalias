@@ -18,12 +18,14 @@ export interface Formacion {
   peso: number;
   /** No sale hasta que el grupo tiene este nivel de media. */
   desde?: number;
+  /** Deja de salir cuando el grupo llega a este nivel de media. */
+  antesDe?: number;
 }
 
 export interface Sector {
   nombre: string;
   tramo: Tramo;
-  /** Lo que cuenta cada casilla andada: con 2, salen el doble de seguidos. */
+  /** Lo que cuenta cada casilla andada: con 2, salen el doble de seguidos; con 0,5, la mitad. */
   actividad: number;
   formaciones: Formacion[];
 }
@@ -33,7 +35,7 @@ export interface ZonaTumores {
   cada: [number, number];
   /** Lo mínimo que falta al aparecer en el mapa: recién llegado, no salta nada. */
   alLlegar: number;
-  /** Lo que se añade tras huir. */
+  /** Lo que se añade tras huir: lo justo para no encadenar dos, sin esconder el siguiente. */
   trasHuir: number;
   /** Donde no cuenta nada, esté en el sector que esté. */
   tranquilo: Tramo[];
@@ -43,9 +45,9 @@ export interface ZonaTumores {
 
 export const TUMORES: Partial<Record<IdMapa, ZonaTumores>> = {
   brumalta: {
-    cada: [18, 34],
+    cada: [8, 16],
     alLlegar: 8,
-    trasHuir: 12,
+    trasHuir: 4,
     tranquilo: [
       // La estación y la calle que sube de ella: se llega y se vuelve al tren sin sustos.
       { x: [1, 18], y: [17, 24] },
@@ -55,7 +57,7 @@ export const TUMORES: Partial<Record<IdMapa, ZonaTumores>> = {
     sectores: [
       {
         // «Dos sujetos. No mires directamente»: aquí siempre vienen de dos en dos.
-        nombre: 'Callejón oeste', tramo: { x: [1, 7], y: [8, 15] }, actividad: 1.2,
+        nombre: 'Callejón oeste', tramo: { x: [1, 7], y: [8, 15] }, actividad: 1,
         formaciones: [
           { encuentro: 'callejon-oeste', peso: 3 },
           { encuentro: 'callejon-entierro', peso: 2 },
@@ -65,18 +67,24 @@ export const TUMORES: Partial<Record<IdMapa, ZonaTumores>> = {
       {
         // «Norma vigente también en la calle sur»: silencio. No hace falta venir;
         // es donde más salen, para quien quiera subir de nivel.
-        nombre: 'Calle sur', tramo: { x: [19, 38], y: [18, 24] }, actividad: 1.5,
+        nombre: 'Calle sur', tramo: { x: [19, 38], y: [18, 24] }, actividad: 1.2,
         formaciones: [
-          { encuentro: 'sur-campanario', peso: 3 },
-          { encuentro: 'sur-entierro', peso: 2 },
+          // De uno en uno hasta el nivel 2: con el doble de encuentros, dos a
+          // la vez y sin poder hacer ruido tumbaban a quien acaba de llegar.
+          { encuentro: 'sur-sello', peso: 3, antesDe: 2 },
+          { encuentro: 'sur-muerto', peso: 2, antesDe: 2 },
+          { encuentro: 'sur-campanario', peso: 3, desde: 2 },
+          { encuentro: 'sur-entierro', peso: 2, desde: 2 },
           { encuentro: 'calle-sur', peso: 3, desde: 3 },
         ],
       },
       {
-        nombre: 'La plaza y las calles de arriba', tramo: { x: [1, 38], y: [1, 17] }, actividad: 0.8,
+        nombre: 'La plaza y las calles de arriba', tramo: { x: [1, 38], y: [1, 17] }, actividad: 0.65,
         formaciones: [
-          { encuentro: 'campanario', peso: 3 },
-          { encuentro: 'entierro', peso: 3 },
+          // Los sueltos acaban antes de que un jefe contenido pueda acudir: al
+          // nivel con el que se sale de la antesala ya vienen acompañados.
+          { encuentro: 'campanario', peso: 3, antesDe: 3 },
+          { encuentro: 'entierro', peso: 3, antesDe: 3 },
           { encuentro: 'cortejo', peso: 2, desde: 2 },
           { encuentro: 'archivo-exterior', peso: 3, desde: 2 },
         ],

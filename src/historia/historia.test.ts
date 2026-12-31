@@ -236,13 +236,13 @@ describe('Archivo inundado', () => {
   });
 
   it('lo que sale al paso deja seguir donde se estaba; caer lleva a la posada', () => {
-    const p = { ...enBrumalta(), posicion: { tileX: 30, tileY: 23 }, encuentros: { semilla: 5, falta: 20 } };
+    const p = { ...enBrumalta(), posicion: { tileX: 30, tileY: 23 }, encuentros: { semilla: 5, falta: 12 } };
     for (const fin of ['contenida', 'eliminada', 'huida'] as const) {
       const q = pelear(p, 'sur-campanario', fin);
       expect([q.mapa, q.posicion], fin).toEqual(['brumalta', p.posicion]);
       expect([q.fase, q.resueltos, q.marcas], fin).toEqual([p.fase, [], p.marcas]);
       // Ya venía sorteado el siguiente; huir da un respiro de más.
-      expect(q.encuentros, fin).toEqual({ semilla: 5, falta: fin === 'huida' ? 20 + TUMORES.brumalta!.trasHuir : 20 });
+      expect(q.encuentros, fin).toEqual({ semilla: 5, falta: fin === 'huida' ? 12 + TUMORES.brumalta!.trasHuir : 12 });
       recargar(q);
     }
     expect(pelear(p, 'sur-campanario', 'derrota').posicion).toEqual(VUELTA_DERROTA);

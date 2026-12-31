@@ -70,7 +70,8 @@ Hecho el 2026-12-30, de tren a tren:
 
 - **Grupo** abre con Equipo y Objetos. Antes de cambiar una pieza se ve lo que cambia, también en la tienda; un sello se puede pasar de uno a otro sin duplicarlo; la bolsa se usa andando y nunca se gasta en balde. Cada cual tiene su ficha y sitio para un retrato.
 - **Lo que sale al paso.** Fuera los tres puntos fijos del pueblo. Salen tumores según lo que se anda, con reglas propias por sector y zonas tranquilas. Dos criaturas nuevas: Esqueleto del campanario y Muerto de ayer.
-- **Medido con bots**, no con personas: entre 1,1 y 1,8 peleas de media en una investigación normal, y ninguna al volver del Archivo al tren.
+- **Más seguidos (2026-12-31, tras jugarlo Javi):** de 8 a 16 casillas efectivas entre uno y otro, en vez de 18 a 34; al huir, 4 más y no 12. A nivel 1, de uno en uno también en la calle sur; desde el nivel 3, ninguno suelto, para que dé tiempo a llamar al Relojero.
+- **Medido con bots**, no con personas: 2,4 peleas de media en una investigación normal (3,6 con rodeos), y ninguna si se va derecho del Archivo al tren.
 
 **Provisional de esta entrega, por validar jugando:** que un sello se comparta y cuál; los nombres, los dibujos, los textos y los números de las dos criaturas; cada cuánto y dónde salen; y que no enseñen poderes.
 

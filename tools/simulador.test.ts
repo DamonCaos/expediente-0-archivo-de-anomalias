@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { finDe, jugar } from '../src/combate/bots';
 import type { EstadoMotor } from '../src/combate/tipos';
+import { TUMORES } from '../src/datos/tumores';
+import { formacionesPara } from '../src/mapa/tumores';
 import { partidaNueva } from '../src/progreso/progreso';
 import { PLANES, percentil, recorrer } from './recorridos';
 import { conBot, semillaDe, simularSuelto, simularVuelta, type Pelea } from './simulador';
@@ -109,16 +111,41 @@ describe('andando de tren a tren', () => {
     expect(una()).not.toEqual(recorrer(PLANES.rodeos, conBot('eliminar', false), semillaDe(4)));
   });
 
-  // El objetivo del encargo (2026-12-31): una o dos peleas al azar en una
-  // investigación normal, y ninguna obligatoria para llegar hasta el final.
-  it('investigar con normalidad trae una o dos peleas, con rodeos o sin ellos', () => {
-    for (const plan of ['normal', 'rodeos'] as const) {
+  // El objetivo de Javi (2026-12-31): dos o tres peleas al azar en una
+  // investigación normal. Hasta entonces eran una o dos, y jugando no salía
+  // ninguna: por eso ahora también se pide que nadie se vaya sin ver una.
+  it('investigar con normalidad trae dos o tres peleas, y nadie se queda sin ninguna', () => {
+    const cuantas = (plan: 'corto' | 'normal' | 'rodeos') => {
       const rs = andar(plan);
-      const cuantos = rs.map((r) => r.salen.length);
       expect(rs.every((r) => r.acaba === 'completo'), plan).toBe(true);
-      expect(media(cuantos), plan).toBeGreaterThan(0.9);
-      expect(media(cuantos), plan).toBeLessThan(2.2);
-      expect(percentil(cuantos, 0.95), plan).toBeLessThanOrEqual(3);
+      const n = rs.map((r) => r.salen.length);
+      expect(Math.min(...n), plan).toBeGreaterThanOrEqual(1);
+      return n;
+    };
+    const normal = cuantas('normal');
+    expect(media(normal)).toBeGreaterThan(2);
+    expect(media(normal)).toBeLessThan(3);
+    expect(percentil(normal, 0.95)).toBeLessThanOrEqual(4);
+    // Con rodeos se anda más, y salen más; sin entretenerse, menos.
+    expect(media(cuantas('rodeos'))).toBeLessThan(4);
+    expect(media(cuantas('corto'))).toBeLessThan(2);
+  });
+
+  it('con el Relojero contenido, pasar por la posada y la tienda da para llamarlo', () => {
+    const rs = andar('despedida');
+    const contenido = rs.filter((r) => r.partida.desenlace === 'contencion');
+    expect(contenido.length).toBeGreaterThan(55);
+    const llamado = contenido.filter((r) => r.salen.some((s) => s.cuando === 'despues' && s.acude));
+    expect(llamado.length / contenido.length).toBeGreaterThan(0.9);
+    for (const r of rs) expect(r.salen.filter((s) => s.cuando !== 'despues' && s.acude)).toEqual([]);
+  });
+
+  it('a nivel 1 lo que sale al paso no es un castigo', () => {
+    const sale = TUMORES.brumalta!.sectores.flatMap((s) => formacionesPara(s, 1).map((f) => f.encuentro));
+    for (const encuentro of new Set(sale)) for (const estilo of ['a-lo-bruto', 'eliminar', 'contener'] as const) {
+      const ganados = Array.from({ length: 60 }, (_, i) => finDe(simularSuelto(encuentro, 1, conBot(estilo, false), semillaDe(i), false)))
+        .filter((fin) => fin === 'victoria').length;
+      expect(ganados / 60, `${encuentro}, ${estilo}`).toBeGreaterThan(estilo === 'a-lo-bruto' ? 0.9 : 0.95);
     }
   });
 

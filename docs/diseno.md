@@ -60,9 +60,9 @@ Aclaración de Javi (2026-12-30): el combate debe parecerse también a los RPG c
 - **Menú por personaje**: Atacar / Habilidades / Magias / Objetos / Huir (y Defender si encaja). Atacar es el golpe básico con el arma equipada; Habilidades son técnicas propias de cada personaje; Magias consumen PM (o el recurso equivalente que se cierre: tinta, carga, cordura…) y cubren daño elemental, curación, estados y apoyo; Objetos usa el inventario compartido; Huir puede fallar según agilidad y tipo de encuentro.
 - **Estadísticas clásicas**: PV, PM (o equivalente), fuerza, defensa, agilidad, inteligencia, carisma y cordura. La agilidad decide el orden de turno; fuerza e inteligencia alimentan daño físico y mágico; defensa reduce daño; carisma afecta a diálogo, precios y ciertas habilidades de imposición/negociación; cordura es la estadística propia del Archivo (voces, miedo, protocolos).
 - **Encuentros** (cambia el 2026-12-31): por el pueblo de Brumalta salen tumores al andar, sin carteles ni figuras esperando. Dentro del Archivo siguen a la vista y pasan una sola vez, y el Relojero avisa antes. Cada zona decide lo suyo.
-  - *Dónde*: en la plaza y las calles de arriba, de uno en uno al principio y en parejas desde el nivel 2; en el callejón oeste, siempre dos; en la calle sur, donde más, y desde el nivel 3 también de tres en tres. Cada sitio conserva la regla de su nota.
+  - *Dónde*: en la plaza, las calles de arriba y la calle sur, de uno en uno al principio y en parejas desde el nivel 2; en el callejón oeste, siempre dos. Desde el nivel 3 ya no sale ninguno suelto, y en la calle sur, donde más hay, los hay también de tres en tres. Cada sitio conserva la regla de su nota.
   - *Dónde no*: en la estación, en la calle que sube de ella y delante del Archivo. Del Archivo al tren se puede volver sin una sola pelea. Tampoco con algo o alguien al alcance.
-  - *Cada cuánto*: por distancia andada, entre 18 y 34 casillas efectivas. Hay un respiro al llegar a un mapa y otro, mayor, tras huir.
+  - *Cada cuánto*: por distancia andada, entre 8 y 16 casillas efectivas. Una casilla cuenta 0,65 en la plaza y las calles de arriba, 1 en el callejón y 1,2 en la calle sur. Hay un respiro al llegar a un mapa y otro, corto, tras huir: 4 casillas más. Hasta el 2026-12-31 eran de 18 a 34, y 12 al huir: Javi jugó Brumalta y no le salió ninguno.
 - **Progresión clásica**: experiencia y subida de nivel tras los combates, estadísticas que crecen por personaje, habilidades y magias desbloqueadas por nivel, equipo (arma, protección, accesorio/sello) comprable o encontrable, objetos consumibles y dinero.
 - **Elementos** (2026-12-30): plomo, lacre, fuego, tinta y umbra. Cada anomalía teme unos (×1,5) y resiste otros (×0,5): el Archivero ahogado teme el lacre y, empapado, no arde; el Sello viviente es lacre y el fuego lo derrite. Se aprende probando o con Inspeccionar, y desde entonces el menú de objetivos dice el multiplicador y el Archivo lo recuerda.
 - **Tumores de la anomalía** (2026-12-31): criaturas menores nacidas de la anomalía de cada zona, que recuerdan a ella. En Brumalta, el día que se repite y quien lo cose. Nombres, números y dibujos provisionales.
@@ -298,8 +298,10 @@ Sin objetos ni equipo, con la regla sabida (salvo «ignorándola»):
 | Archivero y Sello, nivel 2 | gana 99 %, sale con 62 % de vida | 100 %, 79 % de vida, 4 rondas | 100 %, 84 %, 6 rondas |
 | Callejón oeste, dos Archiveros, nivel 1 | gana 100 %, pero con 43 % de cordura | 100 %, 82 % de cordura, 5 rondas | 100 %, 77 %, 7 rondas |
 | Callejón oeste, Archivero y Muerto, nivel 1 | gana 96 %, con 46 % de cordura | 100 %, 88 % de cordura, 5 rondas | 100 %, 91 %, 7 rondas |
-| Calle sur, Esqueleto y Sello, nivel 1 | 84 % | 100 % | 100 % |
-| Calle sur, Muerto y Sello, nivel 1 | 69 % | 94 % | 99 % |
+| Calle sur, Sello solo, nivel 1 | gana 100 %, 2 rondas | 100 %, 83 % de vida, 3 rondas | 100 %, 78 %, 3 rondas |
+| Calle sur, Muerto solo, nivel 1 | gana 100 %, 2 rondas | 100 %, 85 % de vida, 3 rondas | 100 %, 80 %, 3 rondas |
+| Calle sur, Esqueleto y Sello, nivel 2 | 98 % | 100 % | 100 % |
+| Calle sur, Muerto y Sello, nivel 2 | 96 % | 100 % | 100 % |
 | Calle sur, los tres, nivel 3 | 90 % | 100 % | 100 % |
 
 Uno solo se gana de cualquier manera, y a propósito: es para el primer día. La regla
@@ -328,19 +330,33 @@ Ningún combate se quedó sin acabar.
 
 | Recorrido | Casillas por el pueblo | Que cuentan | Encuentros: media | Mediana | p95 | Máximo | Derrotas al azar | Nivel ante el jefe | Gana al jefe a la primera |
 |---|---|---|---|---|---|---|---|---|---|
-| Corto: dos testimonios y al Archivo | 67 | 36 | 0,5 | 0-1 | 1 | 1 | 0 | 2,1 | 98 % |
-| Normal: tres testimonios, una nota, tienda y posada | 98 | 55 | 1,1 | 1 | 2 | 2 | 0 | 2,1 | 99 % |
-| Normal, dando rodeos | 128 | 76 | 1,8 | 2 | 3 | 4 | 0 | 2,6 | 99 % |
-| Todo el pueblo, con el callejón y la calle sur | 183 | 117 | 3,8 | 4 | 5 | 6 | 36 | 3,5 | 100 % |
-| Entrenar en la calle sur hasta nivel 3 | 145 | 105 | 3,8 | 4 | 6 | 9 | 71 | 3,7 | 100 % |
+| Corto: dos testimonios y al Archivo | 67 | 37 | 1,3 | 1 | 2 | 3 | 0 | 2,3 | 99 % |
+| Normal: tres testimonios, una nota, tienda y posada | 99 | 56 | 2,4 | 2 | 3 | 4 | 0 | 3,0 | 99 % |
+| Normal, dando rodeos | 130 | 77 | 3,6 | 3-4 | 5 | 7 | 0 | 3,3 | 100 % |
+| Normal, y tras el jefe, posada y tienda antes del tren | 132 | 81 | 3,5 | 3 | 5 | 6 | 3 | 3,0 | 99 % |
+| Todo el pueblo, con el callejón y la calle sur | 183 | 118 | 7,1 | 7 | 9 | 11 | 22 | 4,7 | 100 % |
+| Entrenar en la calle sur hasta nivel 3 | 120 | 80 | 5,2 | 5 | 7 | 8 | 16 | 4,0 | 100 % |
 
-- El objetivo es una o dos peleas en una investigación normal, y es lo que sale. Los
-  rodeos son una suposición: los bots van por el camino más corto, y una persona anda más.
-- Del Archivo al tren no sale nada en ninguna de las 2.000 vueltas. En la ruta corta, 2
-  de 400 se atascan, y no por lo que sale: caen cinco veces seguidas a nivel 1 ante lo que
-  guarda el Archivo.
-- Todas las derrotas al azar son en la calle sur, a nivel 1 o 2: es opcional y es la
-  más dura. El trío de siempre no sale hasta el nivel 3, por esto:
+Lo que cambia respecto a cuando salían la mitad, con las mismas semillas:
+
+| Recorrido | Media | Mediana | Máximo | Sin ninguno | Derrotas al azar |
+|---|---|---|---|---|---|
+| Corto | 0,5 → 1,3 | 0-1 → 1 | 1 → 3 | 50 % → 0 % | 0 → 0 |
+| Normal | 1,1 → 2,4 | 1 → 2 | 2 → 4 | 0 % → 0 % | 0 → 0 |
+| Normal, dando rodeos | 1,8 → 3,6 | 2 → 3-4 | 4 → 7 | 0 % → 0 % | 0 → 0 |
+| Todo el pueblo | 3,8 → 7,1 | 4 → 7 | 6 → 11 | 0 % → 0 % | 36 → 22 |
+| Entrenar | 3,8 → 5,2 | 4 → 5 | 9 → 8 | 0 % → 0 % | 71 → 16 |
+
+- El objetivo de Javi son dos o tres peleas en una investigación normal, y es lo que sale.
+  Los rodeos son una suposición: los bots van por el camino más corto, y una persona anda más.
+- Con más peleas se llega al Relojero con nivel 3 en vez de 2.
+- Quien va derecho del Archivo al tren no se cruza con nada en ninguna de las 2.000
+  vueltas. Quien contuvo al Relojero y pasa antes por la posada y la tienda pelea una vez
+  de media, y le da para «Parar el reloj» en 199 de 200. Por eso desde el nivel 3 no
+  salen sueltos: caían antes de que se llenase la barra.
+- A nivel 1 no se pierde ninguno de los que salen por la calle, y antes, 78. Entonces la
+  calle sur daba parejas desde el principio; ahora, de uno en uno hasta el nivel 2. El
+  trío sigue sin salir hasta el nivel 3, por esto:
 
 | Calle sur, el trío, con la bolsa inicial | Eliminando, sin saber / sabiendo | Conteniendo | Sellados |
 |---|---|---|---|

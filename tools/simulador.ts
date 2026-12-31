@@ -16,7 +16,7 @@ import { ENCUENTROS } from '../src/datos/encuentros';
 import { PROTOCOLOS } from '../src/datos/protocolos';
 import {
   PRECIO_POSADA, aplicarResultadoCombate, combatientesDesdePartida, descansarEnPosada, enemigosEscalados,
-  estadisticasDe, experienciaParaNivel, nivelMedioGrupo, partidaNueva, recoger, reposarEnSilla, type Partida,
+  estadisticasDe, experienciaParaNivel, invocacionesDe, nivelMedioGrupo, partidaNueva, recoger, reposarEnSilla, type Partida,
 } from '../src/progreso/progreso';
 
 /** Veces que se intenta el mismo combate antes de darse por atascado. */
@@ -24,13 +24,13 @@ export const INTENTOS = 5;
 
 export type Pelea = (partida: Partida, encuentro: string, rng: () => number) => EstadoMotor;
 
-/** Un bot de ese estilo, con la regla leída o por descubrir y, si los hay, jefes a los que llamar. */
-export const conBot = (estilo: Estilo, sabe: boolean, invocaciones: string[] = []): Pelea => (partida, encuentro, rng) => {
+/** Un bot de ese estilo, con la regla leída o por descubrir y los jefes que haya contenido, más los que se le presten. */
+export const conBot = (estilo: Estilo, sabe: boolean, prestadas: string[] = []): Pelea => (partida, encuentro, rng) => {
   const { anomalias, protocolo } = ENCUENTROS[encuentro];
   return jugar(crearCombate(
     combatientesDesdePartida(partida), enemigosEscalados(nivelMedioGrupo(partida), crearAnomalias(anomalias)),
     partida.inventario, PROTOCOLOS[protocolo], sabe || partida.claves.includes(PROTOCOLOS[protocolo].claveId), partida.probados,
-    invocaciones,
+    [...invocacionesDe(partida).map((i) => i.id), ...prestadas],
   ), estilo, rng);
 };
 
