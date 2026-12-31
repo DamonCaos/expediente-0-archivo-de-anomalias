@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CUADRO_MAPA, RUMBOS, fotogramaMapa } from '../arte/figuras';
+import { CUADRO_MAPA, RUMBOS, ZANCADA, fotogramaMapa } from '../arte/figuras';
 import { QUIETO, Seguimiento, alPixel, marchar, type Marcha } from './marcha';
 
 const VELOCIDAD = 78;
@@ -7,7 +7,7 @@ const HERCIOS = [30, 60, 75, 90, 120, 144];
 /** Lo que dura cada fotograma en un segundo, con el temblor normal de un reloj de verdad. */
 const reloj = (hz: number, temblor = 0): number[] =>
   Array.from({ length: hz }, (_, i) => (1000 / hz) * (1 + temblor * Math.sin(i * 12.9898)));
-const fila = (m: Marcha): number => Math.floor(fotogramaMapa('left', m.andado) / RUMBOS.length);
+const fila = (m: Marcha): number => Math.floor(fotogramaMapa('left', m.andado) / RUMBOS.length) - CUADRO_MAPA.reposo;
 const cambios = (n: number[]): number => n.filter((v, i) => i > 0 && v !== n[i - 1]).length;
 
 describe('las piernas', () => {
@@ -17,7 +17,7 @@ describe('las piernas', () => {
         let m = QUIETO;
         return cambios(reloj(hz, temblor).map((ms) => fila(m = marchar(m, (VELOCIDAD * ms) / 1000, ms))));
       });
-      for (const v of veces) expect(Math.abs(v - VELOCIDAD / 8), `${temblor}: ${veces}`).toBeLessThanOrEqual(1);
+      for (const v of veces) expect(Math.abs(v - VELOCIDAD / ZANCADA), `${temblor}: ${veces}`).toBeLessThanOrEqual(1);
     }
   });
 
@@ -31,7 +31,7 @@ describe('las piernas', () => {
   it('un fotograma sin avanzar no las para: con la física a 60 en una pantalla de 120 pasa en la mitad', () => {
     let m = QUIETO;
     const vistas = reloj(120).map((ms, i) => fila(m = marchar(m, i % 2 ? 0 : VELOCIDAD / 60, ms)));
-    expect(Math.abs(cambios(vistas) - VELOCIDAD / 8)).toBeLessThanOrEqual(1);
+    expect(Math.abs(cambios(vistas) - VELOCIDAD / ZANCADA)).toBeLessThanOrEqual(1);
   });
 
   it('al pararse o empujar una pared juntan los pies enseguida, y al volver a andar empiezan por el suyo', () => {

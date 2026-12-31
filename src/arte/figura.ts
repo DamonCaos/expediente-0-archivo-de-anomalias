@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { CUADRO_COMBATE, ENCOGIDO, FIGURAS, claveCombate, type GestoCombate, type Lado } from './figuras';
+import { CUADRO_COMBATE, FIGURAS, claveCombate, type GestoCombate } from './figuras';
 
 /**
  * Alguien de figuras.ts en combate. Reposa mientras no le pasa nada y, hecho
@@ -12,7 +12,7 @@ export class FiguraCombate {
   private marcha = 1;
 
   /** `suelo`: donde pisa, desde el centro de su puesto. `desfase`: para que no respiren todos a la vez. */
-  constructor(escena: Phaser.Scene, readonly quien: string, private readonly lado: Lado, suelo: number, desfase = 0) {
+  constructor(escena: Phaser.Scene, readonly quien: string, suelo: number, desfase = 0) {
     this.sombra = escena.add.ellipse(0, suelo - 2, FIGURAS[quien].medio * 1.8, 9, 0x000000, 0.35);
     this.sprite = escena.add.sprite(0, suelo, this.clave('idle'))
       .setOrigin(0.5, CUADRO_COMBATE.pies / CUADRO_COMBATE.lado)
@@ -20,7 +20,7 @@ export class FiguraCombate {
       .on('animationcomplete', () => this.reposar());
   }
 
-  private clave(gesto: GestoCombate): string { return claveCombate(this.quien, gesto, this.lado); }
+  private clave(gesto: GestoCombate): string { return claveCombate(this.quien, gesto); }
 
   get objetos(): Phaser.GameObjects.GameObject[] { return [this.sombra, this.sprite]; }
 
@@ -48,17 +48,11 @@ export class FiguraCombate {
     if (this.reposando) this.reposar();
   }
 
-  /** Cae y ahí se queda. Sin muerte propia, encogido por el golpe. `yaEstaba`: sin volver a verlo. */
+  /** Cae y ahí se queda. `yaEstaba`: sin volver a verlo. */
   caer(yaEstaba = false): void {
     if (this.fuera) return;
-    const propia = FIGURAS[this.quien].gestos.includes('muerte');
-    const clave = this.clave(propia ? 'muerte' : 'dano');
-    const ultimo = propia ? CUADRO_COMBATE.fotogramas - 1 : ENCOGIDO;
-    if (yaEstaba) this.quedarse(clave, ultimo);
-    else {
-      this.hacer(propia ? 'muerte' : 'dano');
-      if (!propia) this.sprite.stopOnFrame(this.sprite.anims.currentAnim!.frames[ultimo]);
-    }
+    if (yaEstaba) this.quedarse(this.clave('muerte'), CUADRO_COMBATE.fotogramas - 1);
+    else this.hacer('muerte');
     this.fuera = true;
   }
 

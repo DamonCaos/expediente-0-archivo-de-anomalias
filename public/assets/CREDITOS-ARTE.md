@@ -1,9 +1,15 @@
 # Créditos de arte
 
-## Protagonistas y Relojero (PixelLab) — `public/assets/personajes/`
+## Personajes y anomalías (PixelLab) — `public/assets/personajes/`
 
-Fluxor, Pristel, Crawly y el Relojero están generados por Javi (DamonCaos) con
-**PixelLab** (https://www.pixellab.ai).
+Generados por Javi (DamonCaos) con **PixelLab** (https://www.pixellab.ai):
+
+- Grupo: Fluxor, Pristel y Crawly.
+- Anomalías: el Relojero, Esqueleto del campanario, Muerto de ayer, Masa madre,
+  El borrón, Revisor sin billete y Reloj de arena humano.
+- Vecinos: panadera, niño y revisor.
+
+Condiciones:
 
 - **Uso comercial permitido.** Según sus condiciones, los derechos de lo
   generado son de quien lo crea, para uso comercial y no comercial
@@ -12,22 +18,20 @@ Fluxor, Pristel, Crawly y el Relojero están generados por Javi (DamonCaos) con
 - PixelLab pide **no entrenar modelos de IA** con estas imágenes.
 - Son arte propio de este juego: no van con la licencia del código.
 
-No están los ZIP exportados, solo las tiras que usa el juego, preparadas con
+No están los ZIP exportados, solo lo que usa el juego, preparado con
 `tools/sprites.py`:
 
-- `frente-<gesto>.png`: 9 fotogramas de PixelLab, mirando al sur. Los cuatro
-  gestos del Relojero y el reposo del trío, que se enmarca en su ficha.
-- `espaldas-<gesto>.png` y `perfil-<gesto>.png`: el trío en combate, con la
-  pantalla de pie y apaisada. **Provisional, hecho aquí**: PixelLab no ha dado
-  animaciones hacia ahí, y `tools/gestos.py` las saca de sus poses fijas
-  moviendo tronco, brazos y lo que llevan en la mano. La caída sí es la suya,
-  desde que se vuelven hacia la cámara.
-- `mapa-andar.png`: 8 direcciones y 4 fotogramas por paso. Provisional, igual:
-  piernas, brazos y faldones de las mismas poses.
+- `combate-<gesto>.png`: 9 fotogramas mirando al sur. Reposo (`idle`), ataque,
+  daño y muerte; el Relojero, además, su ataque especial (`rebobinado`).
+- `mapa.png`: una columna por dirección, desde el sur y en contra de las agujas
+  del reloj. Las cuatro primeras filas son el reposo y, en el grupo, las seis
+  siguientes, el paso.
 
-El trío va a vez y media en combate y a tres cuartos en el mapa; el Relojero,
-al doble. Se conservan las proporciones y los colores originales. Cuando haya
-animaciones de verdad, se cambian las tiras y `tools/gestos.py` sobra.
+Se conservan las proporciones y los colores originales. En combate van a vez y
+media, y el Relojero, al doble; en el mapa, a tres cuartos, y el niño algo más
+pequeño, porque venía tan alto como los mayores. Dos retoques: al caer, fuera
+las motas sueltas del último fotograma; y el Esqueleto se queda en el suelo, sin
+los dos últimos, en los que se incorporaba.
 
 ## Starter Village (TheTogi) — `public/assets/brumalta/`
 
@@ -64,10 +68,9 @@ Phaser se cargan con rutas tipo `assets/brumalta/pueblo/house_night_red.png`.
   no trae monstruos como tal; el espantapájaros y el cementerio están en
   `pueblo/`.
 
-Reparto actual de los vecinos, provisional (`src/arte/reparto.ts`): panadera ←
-aldeana, revisor ← mercader con tinte azul, niño ← niño, tienda ← mercader,
-posada ← posadero. Cazador, sacerdotisa y anciano hicieron del grupo hasta que
-llegaron sus sprites, y ya no se usan.
+Reparto actual, provisional (`src/arte/reparto.ts`): tienda ← mercader, posada ←
+posadero. Los demás vecinos y el grupo ya tienen dibujo propio, y sus láminas de
+aquí no se usan.
 La capilla hace de torre del reloj y el mausoleo, de Archivo municipal.
 
 ## Fuera del repo por licencia

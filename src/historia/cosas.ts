@@ -10,6 +10,7 @@ import { CIERRE, pistaPorId } from '../datos/caso';
 import { ENCUENTROS } from '../datos/encuentros';
 import { DESPUES } from '../datos/guion';
 import { MAPAS, buscarLetra, esSolidoEn } from '../datos/mapas';
+import type { Direccion8 } from '../mapa/direccion';
 import type { Casilla, IdMapa } from '../mapa/tipos';
 import type { Partida } from '../progreso/progreso';
 import { LEVANTE_ABIERTA, PONIENTE_CERRADA, aguaBaja } from './agua';
@@ -23,11 +24,11 @@ export interface Cosa extends Casilla {
   nombre: string;
   /** Lo que ofrece el aviso: «Hablar», «Leer»… */
   verbo: string;
-  /** Qué se pinta: de REPARTO, un vecino; de ESPECIES, una anomalía; si no, un objeto de src/arte/objetos.ts. */
+  /** Qué se pinta: de figuras.ts o REPARTO, un vecino; de ESPECIES, una anomalía; si no, un objeto de src/arte/objetos.ts. */
   dibujo?: string;
   rotulo?: string;
-  /** Rutina de un vecino, y lo que repite en ella. */
-  ronda?: Casilla[];
+  /** Rutina de un vecino: hacia dónde mira, y lo que repite. */
+  miradas?: Direccion8[];
   muletilla?: string;
   /** Id de src/datos/encuentros.ts. */
   encuentro?: string;
@@ -81,8 +82,8 @@ const POR_MAPA: Record<IdMapa, (p: Partida) => Cosa[]> = {
     return [
       ...NPCS.map((n) => cosa(n.id, 'vecino', n.nombre, 'Hablar', en(n), {
         dibujo: n.id,
-        // Resuelto el caso, los vecinos dejan de dar vueltas.
-        ronda: despues ? undefined : n.ronda,
+        // Resuelto el caso, los vecinos dejan de repetirse.
+        miradas: despues ? undefined : n.miradas,
         muletilla: despues ? despues.muletillas[n.id as keyof typeof despues.muletillas] : n.muletilla,
         pendiente: despues ? n.id === 'revisor' || (n.id === 'panadera' && !p.marcas.includes('pan'))
           : Boolean(pistaPorId(pistaDe(n.id))) && !p.pistas.includes(pistaDe(n.id)),

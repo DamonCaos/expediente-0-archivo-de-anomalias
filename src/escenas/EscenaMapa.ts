@@ -1,12 +1,11 @@
 import Phaser from 'phaser';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
-import { ESCALA_ARTE, animar, mirarA, vestir, vestirGrupo } from '../arte/cargar';
-import { CAMBIO_DE_PIE, claveMapa } from '../arte/figuras';
+import { ESCALA_ARTE, mirarA, vestir } from '../arte/cargar';
+import { VECINOS, arranque } from '../arte/figuras';
 import { ALZADO, FOTOGRAMAS_AGUA, pintarAgua, pintarInterior, pintarMuebles, tieneMuebles } from '../arte/interiores';
 import { LAMINA, pintarLamina } from '../arte/laminas';
 import { COLOR_FONDO, PROFUNDIDAD_ROTULO, pintarNoche, pintarPenumbra, ponerLuz } from '../arte/noche';
 import { crearObjetos } from '../arte/objetos';
-import { claveTira } from '../arte/reparto';
 import { pintarSuelo, ruido } from '../arte/suelo';
 import { ESPECIES } from '../datos/anomalias';
 import { RADIO_INTERACCION, TAM_TILE } from '../datos/brumalta';
@@ -25,7 +24,7 @@ import {
 import { MARGEN_DIALOGO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, cajaDialogo, unaLinea } from '../interfaz/paneles';
 import { alternarPantallaCompleta, esTactil, puedePantallaCompleta } from '../interfaz/pantalla';
 import { limitesCamara, zoomMapa, type Vista } from '../interfaz/vista';
-import { direccion8De, direccionDe, type Direccion, type Direccion8 } from '../mapa/direccion';
+import { direccion8De, type Direccion8 } from '../mapa/direccion';
 import { Estela, SEPARACION_FILA, colaInicial, type Punto } from '../mapa/estela';
 import { QUIETO, Seguimiento, alPixel, marchar, type Marcha } from '../mapa/marcha';
 import type { Casilla, Mapa } from '../mapa/tipos';
@@ -46,11 +45,10 @@ import { alCambiarTamano, puntoDiseno, vistaDeEscena } from './vistaEscena';
  */
 
 const VELOCIDAD = 78;
-const VELOCIDAD_VECINO = 20;
 /** Lo más que avanza el mundo de una vez, en ms: tras un parón no se atraviesan paredes. */
 const FOTOGRAMA_MAX = 50;
-/** Lo que un vecino se queda en cada esquina de su ronda, y lo que dura su muletilla. */
-const PAUSA_VECINO = 1500;
+/** Lo que tarda un vecino en volver a lo mismo, y lo que dura su muletilla, en ms. */
+const VUELTA_VECINO = 8000;
 const DURA_MULETILLA = 2600;
 /** Cada cuánto se apunta dónde está el grupo, si se ha movido. */
 const CADA_APUNTE = 2500;
@@ -69,9 +67,9 @@ interface Ficha {
   vecino?: Phaser.GameObjects.Sprite;
   marca?: Phaser.GameObjects.Image;
   bocadillo?: Phaser.GameObjects.Text;
-  /** Ronda: hacia qué esquina va, y cuánto le queda de pausa. */
-  paso: number;
-  pausa: number;
+  /** Hacia dónde mira un vecino, y por dónde va de lo que repite, en ms. */
+  mira: Direccion8;
+  rato: number;
 }
 
 interface Dialogo { nombre: string; lineas: Linea[]; indice: number; alCerrar: () => void }
@@ -292,8 +290,8 @@ export class EscenaMapa extends Phaser.Scene {
     this.lider.body.setOffset(0, 3.5).setCollideWorldBounds(true);
     this.physics.add.collider(this.lider, this.capa);
     this.grupo = GRUPO_MAPA.map((id) => {
-      const sprite = this.add.sprite(x, y, claveMapa(id));
-      vestirGrupo(sprite, id, mira);
+      const sprite = this.add.sprite(x, y, '');
+      vestir(sprite, id, mira);
       return sprite;
     });
     this.habla = this.add.text(0, 0, '…', {
@@ -317,7 +315,6 @@ export class EscenaMapa extends Phaser.Scene {
     if (!this.libre) {
       this.antes = this.enCasillas();
       this.lider.body.setVelocity(0, 0);
-      for (const f of this.fichas.values()) if (f.vecino) this.quieto(f);
       return;
     }
     let dx = 0;
@@ -339,7 +336,7 @@ export class EscenaMapa extends Phaser.Scene {
     } else this.lider.body.setVelocity(0, 0);
     this.physics.world.update(ahora, Math.min(delta, FOTOGRAMA_MAX));
     const cercana = this.cosaCercana();
-    for (const f of this.fichas.values()) if (f.vecino) this.moverVecino(f, delta, f === cercana);
+    for (const f of this.fichas.values()) if (f.vecino) this.atenderVecino(f, delta, f === cercana);
     this.mostrarAviso(cercana);
     this.contarPasos(cercana !== null);
   }
@@ -375,21 +372,24 @@ export class EscenaMapa extends Phaser.Scene {
    * Con el líder ya en su sitio de este fotograma: la fila por su camino, a
    * distancia fija, las piernas de cada uno, el farol y la cámara.
    */
-  private moverGrupo(_ahora: number, delta: number): void {
+  private moverGrupo(ahora: number, delta: number): void {
     const aumento = this.cameras.main.zoom;
     this.estela.avanzar(this.lider.x, this.lider.y);
     this.grupo.forEach((s, i) => {
       const p = i ? this.estela.aDistancia(i * SEPARACION_FILA) : { x: this.lider.x, y: this.lider.y };
       const [mx, my] = [p.x - this.sitios[i].x, p.y - this.sitios[i].y];
       this.sitios[i] = p;
-      // El segundo de la fila echa a andar con el otro pie: no van a paso militar.
-      this.marchas[i] = this.libre ? marchar(this.marchas[i], Math.hypot(mx, my), delta, i % 2 ? CAMBIO_DE_PIE : 0) : QUIETO;
+      this.marchas[i] = this.libre ? marchar(this.marchas[i], Math.hypot(mx, my), delta, arranque(i)) : QUIETO;
       // El líder mira a donde se le manda, aunque choque; los demás, a donde van.
       if (i && this.marchas[i].parado === 0) this.miradas[i] = direccion8De(mx, my, this.miradas[i]);
-      mirarA(s, this.miradas[i], this.marchas[i].andado);
+      // Quietos, cada uno respira a su aire.
+      mirarA(s, this.miradas[i], this.marchas[i].andado, ahora + i * 400);
       s.setPosition(alPixel(p.x, aumento), alPixel(p.y, aumento)).setDepth(p.y);
     });
     this.farol.setPosition(this.grupo[0].x, this.grupo[0].y - 6);
+    for (const { vecino, cosa, mira, x } of this.fichas.values()) {
+      if (vecino && VECINOS.includes(cosa.dibujo!)) mirarA(vecino, mira, 0, ahora + x * 10);
+    }
     if (!this.siguiendo) return;
     const { x, y } = this.seguimiento.seguir(this.lider, delta, aumento);
     this.cameras.main.centerOn(x, y);
@@ -397,46 +397,18 @@ export class EscenaMapa extends Phaser.Scene {
 
   // ---------- Vecinos ----------
 
-  private quieto(f: Ficha): void {
-    animar(f.vecino!, f.cosa.dibujo!, 'idle', (f.vecino!.getData('mira') as Direccion) ?? 'down');
-  }
-
-  /** Da su vuelta de siempre; si el grupo se le acerca, se para y le mira. */
-  private moverVecino(f: Ficha, delta: number, conGrupo: boolean): void {
-    const { ronda, muletilla, dibujo } = f.cosa;
-    const sprite = f.vecino!;
-    f.pausa -= delta;
-    f.bocadillo?.setVisible(!conGrupo && f.paso === 0 && f.pausa > -DURA_MULETILLA + PAUSA_VECINO && Boolean(muletilla))
-      .setPosition(f.x, f.y - 30);
-    if (conGrupo) {
-      const mira = ronda ? direccionDe(this.lider.x - f.x, this.lider.y - f.y, 'down') : 'down';
-      sprite.setData('mira', mira);
-      this.quieto(f);
-      return;
-    }
-    // Quien no tiene ronda repite lo suyo desde el sitio.
-    if (!ronda) {
-      if (f.pausa < -DURA_MULETILLA * 2) f.pausa = PAUSA_VECINO;
-      this.quieto(f);
-      return;
-    }
-    if (f.pausa > 0) { this.quieto(f); return; }
-    const meta = ronda[(f.paso + 1) % ronda.length];
-    const [mx, my] = [centro(meta.tileX) - f.x, centro(meta.tileY) - f.y];
-    const falta = Math.hypot(mx, my);
-    const avance = (VELOCIDAD_VECINO * delta) / 1000;
-    if (falta <= avance) {
-      Object.assign(f, { x: centro(meta.tileX), y: centro(meta.tileY), paso: (f.paso + 1) % ronda.length, pausa: PAUSA_VECINO });
-    } else {
-      f.x += (mx / falta) * avance;
-      f.y += (my / falta) * avance;
-      const mira = direccionDe(mx, my, 'down');
-      sprite.setData('mira', mira);
-      animar(sprite, dibujo!, 'walk', mira);
-    }
-    sprite.setPosition(f.x, f.y).setDepth(f.y);
-    f.marca?.setPosition(f.x, f.marca.y - f.marca.getData('base') + f.y);
-    f.marca?.setData('base', f.y);
+  /**
+   * Repite lo suyo desde su sitio: suelta su muletilla mirando al frente y
+   * luego mira a donde siempre. Si el grupo se le acerca, le mira a él.
+   */
+  private atenderVecino(f: Ficha, delta: number, conGrupo: boolean): void {
+    const { miradas, muletilla } = f.cosa;
+    f.rato = (f.rato + delta) % VUELTA_VECINO;
+    const habla = f.rato < DURA_MULETILLA;
+    f.bocadillo?.setVisible(!conGrupo && habla && Boolean(muletilla));
+    if (conGrupo) f.mira = direccion8De(this.lider.x - f.x, this.lider.y - f.y, f.mira);
+    else if (habla || !miradas) f.mira = 'down';
+    else f.mira = miradas[Math.floor((f.rato - DURA_MULETILLA) / (VUELTA_VECINO - DURA_MULETILLA) * miradas.length)];
   }
 
   // ---------- Lo que hay en el mapa ----------
@@ -469,17 +441,17 @@ export class EscenaMapa extends Phaser.Scene {
   private pintarCosa(cosa: Cosa): Ficha {
     const [x, y] = [centro(cosa.tileX), centro(cosa.tileY)];
     const antes = this.children.length;
-    const f: Ficha = { cosa, firma: firma(cosa), x, y, objetos: [], paso: 0, pausa: PAUSA_VECINO };
+    const f: Ficha = { cosa, firma: firma(cosa), x, y, objetos: [], mira: 'down', rato: 0 };
     const flotar = (objeto: Phaser.GameObjects.Components.Transform, duracion = 600) =>
       this.tweens.add({ targets: objeto, y: '-=3', duration: duracion, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     let alturaMarca = 24;
     switch (cosa.tipo) {
       case 'vecino':
-        f.vecino = this.add.sprite(x, y, claveTira(cosa.dibujo!, 'idle', 'down')).setDepth(y);
-        vestir(f.vecino, cosa.dibujo!, 'down');
-        alturaMarca = 34;
+        f.vecino = this.add.sprite(x, y, '').setDepth(y);
+        vestir(f.vecino, cosa.dibujo!);
+        alturaMarca = 38;
         if (cosa.muletilla) {
-          f.bocadillo = this.add.text(x, y - 30, cosa.muletilla, {
+          f.bocadillo = this.add.text(x, y - 34, cosa.muletilla, {
             fontFamily: 'monospace', fontSize: '8px', color: '#14100c', backgroundColor: '#e8e3d3dd', padding: { x: 3, y: 1 },
           }).setOrigin(0.5).setDepth(PROFUNDIDAD_ROTULO).setVisible(false);
         }
@@ -516,8 +488,8 @@ export class EscenaMapa extends Phaser.Scene {
     }
     if (cosa.rotulo) f.objetos.push(this.rotulo(x, y - (cosa.tipo === 'mecanismo' ? 24 : 28), cosa.rotulo));
     if (cosa.pendiente !== undefined) {
-      f.marca = this.add.image(x, y - alturaMarca, 'marca').setDepth(PROFUNDIDAD_ROTULO + 1).setVisible(cosa.pendiente).setData('base', y);
-      if (!cosa.ronda) flotar(f.marca, 700);
+      f.marca = this.add.image(x, y - alturaMarca, 'marca').setDepth(PROFUNDIDAD_ROTULO + 1).setVisible(cosa.pendiente);
+      flotar(f.marca, 700);
     }
     this.camaraInterfaz.ignore(this.children.list.slice(antes));
     return f;
@@ -976,5 +948,5 @@ export class EscenaMapa extends Phaser.Scene {
 const ALFA_AGUA = 0.88;
 
 /** Lo que obliga a volver a pintar una cosa: sitio, dibujo, rótulo y rutina. */
-const firma = ({ tileX, tileY, tipo, dibujo, rotulo, muletilla, ronda }: Cosa): string =>
-  JSON.stringify([tileX, tileY, tipo, dibujo, rotulo, muletilla, Boolean(ronda)]);
+const firma = ({ tileX, tileY, tipo, dibujo, rotulo, muletilla, miradas }: Cosa): string =>
+  JSON.stringify([tileX, tileY, tipo, dibujo, rotulo, muletilla, miradas]);

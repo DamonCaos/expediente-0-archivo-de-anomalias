@@ -8,6 +8,7 @@
  *  . hierba   , calle/plaza   ; tierra   = andén   E vías   ~ borde del bosque
  * Lo que hay encima (casas, farolas, árboles…), en decorado.ts.
  */
+import type { Direccion8 } from '../mapa/direccion';
 import type { Casilla } from '../mapa/tipos';
 import { OCUPADAS } from './decorado';
 import { PUEBLO } from './guion';
@@ -71,9 +72,9 @@ export interface Npc {
   tileX: number;
   tileY: number;
   dialogo: string[];
-  /** Su rutina: casillas por las que da vueltas, en línea recta de una a otra. */
-  ronda: Casilla[];
-  /** Lo que se le escapa en cada vuelta, siempre igual. */
+  /** Su rutina: a dónde mira, siempre igual. Sin animación de caminar, no se mueve del sitio. */
+  miradas: Direccion8[];
+  /** Lo que se le escapa cada vez, y también siempre igual. */
   muletilla: string;
 }
 
@@ -84,7 +85,7 @@ export const NPCS: Npc[] = [
     tileX: 13,
     tileY: 7,
     dialogo: PUEBLO.panadera,
-    ronda: [{ tileX: 13, tileY: 7 }, { tileX: 16, tileY: 7 }],
+    miradas: ['down-right', 'right', 'down-left'],
     muletilla: '«Para el funeral de mañana.»',
   },
   {
@@ -93,7 +94,7 @@ export const NPCS: Npc[] = [
     tileX: 8,
     tileY: 22,
     dialogo: PUEBLO.revisor,
-    ronda: [{ tileX: 8, tileY: 22 }, { tileX: 6, tileY: 22 }, { tileX: 6, tileY: 21 }, { tileX: 8, tileY: 21 }],
+    miradas: ['down-left', 'left', 'down-right'],
     muletilla: '«Billetes, por favor.»',
   },
   {
@@ -102,7 +103,7 @@ export const NPCS: Npc[] = [
     tileX: 25,
     tileY: 9,
     dialogo: PUEBLO.nino,
-    ronda: [{ tileX: 25, tileY: 9 }, { tileX: 25, tileY: 11 }, { tileX: 23, tileY: 11 }, { tileX: 23, tileY: 9 }],
+    miradas: ['left', 'up-left', 'up'],
     muletilla: '«Yo no repito.»',
   },
 ];

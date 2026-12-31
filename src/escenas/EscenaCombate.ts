@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { FiguraCombate } from '../arte/figura';
-import { FIGURAS, claveMapa, fotogramaMapa, haceGesto, type Lado } from '../arte/figuras';
+import { FIGURAS, claveMapa, fotogramaMapa, haceGesto } from '../arte/figuras';
 import { crearObjetos } from '../arte/objetos';
 import { pintarInvocacion } from '../arte/invocacion';
 import { DURA_TRAZO, gestoDe, pintarTrazo } from '../arte/trazos';
@@ -340,13 +340,13 @@ export class EscenaCombate extends Phaser.Scene {
   }
 
   private pintarCombatientes(): void {
-    const { anomalias, grupo, escala, mira } = this.puestos;
+    const { anomalias, grupo, escala } = this.puestos;
     this.estado.enemigos.forEach((e, i) => {
       const { x, y } = anomalias[i];
       const c = this.add.container(x, y).setScale(escala);
       const { dibujo } = ESPECIES[e.especie];
       if (FIGURAS[dibujo]) {
-        const figura = this.ponerFigura(e.id, dibujo, 'frente', 32, c);
+        const figura = this.ponerFigura(e.id, dibujo, 32, c);
         if (e.pv <= 0) figura.caer(true);
       } else {
         const g = this.add.graphics();
@@ -367,15 +367,15 @@ export class EscenaCombate extends Phaser.Scene {
 
     this.estado.grupo.forEach((p, i) => {
       const c = this.add.container(grupo[i].x, grupo[i].y).setScale(escala);
-      const figura = this.ponerFigura(p.id, p.id, mira === 'up' ? 'espaldas' : 'perfil', 22, c, i * 3);
+      const figura = this.ponerFigura(p.id, p.id, 22, c, i * 3);
       if (p.pv <= 0) figura.caer(true);
       c.add(this.add.text(0, 30, p.nombre, FUENTE_NOMBRE).setOrigin(0.5));
       this.sprites.set(p.id, c);
     });
   }
 
-  private ponerFigura(id: string, quien: string, lado: Lado, suelo: number, c: Phaser.GameObjects.Container, desfase = 0): FiguraCombate {
-    const figura = new FiguraCombate(this, quien, lado, suelo, desfase);
+  private ponerFigura(id: string, quien: string, suelo: number, c: Phaser.GameObjects.Container, desfase = 0): FiguraCombate {
+    const figura = new FiguraCombate(this, quien, suelo, desfase);
     c.add(figura.objetos);
     this.figuras.set(id, figura);
     return figura;

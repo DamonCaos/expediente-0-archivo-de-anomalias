@@ -1,38 +1,41 @@
 /**
- * Los sprites definitivos: Fluxor, Pristel, Crawly y el Relojero, hechos con
- * PixelLab (public/assets/CREDITOS-ARTE.md). El paso y los gestos de espaldas
- * y de perfil están sacados de sus poses, y son provisionales
- * (`tools/gestos.py`). `tools/sprites.py` los deja en
- * public/assets/personajes/ ya a su tamaño en pantalla, así que se pintan a
- * escala 1. El resto del reparto sigue en reparto.ts.
+ * Los sprites de PixelLab (public/assets/CREDITOS-ARTE.md): el grupo, el
+ * Relojero, los tumores y los vecinos con nombre. `tools/sprites.py` los deja
+ * en public/assets/personajes/ ya a su tamaño en pantalla, así que se pintan
+ * a escala 1. Tienda y posada siguen en reparto.ts, y las demás anomalías,
+ * en anomalias.ts.
  */
 import type { Direccion8 } from '../mapa/direccion';
 import type { Trazo } from './trazos';
 
 export type GestoCombate = 'idle' | 'ataque' | 'dano' | 'muerte' | 'rebobinado';
-/** Por dónde se les ve en combate. El grupo da la espalda a la cámara o, con la pantalla apaisada, el perfil. */
-export type Lado = 'frente' | 'espaldas' | 'perfil';
 
-/** Fotograma de combate: cuadrado, y con los pies de los cuatro en la misma fila. */
-export const CUADRO_COMBATE = { lado: 104, pies: 88, fotogramas: 9 };
-/** En el mapa: una columna por dirección y una fila por fotograma del paso. */
-export const CUADRO_MAPA = { lado: 36, pies: 35, pasos: 4 };
+/** Fotograma de combate: cuadrado, y con los pies de todos en la misma fila. */
+export const CUADRO_COMBATE = { lado: 112, pies: 88, fotogramas: 9 };
+/** En el mapa: una columna por dirección; las primeras filas son el reposo y las demás, el paso. */
+export const CUADRO_MAPA = { lado: 36, pies: 35, reposo: 4, pasos: 6 };
 export const RUMBOS: Direccion8[] = ['down', 'down-right', 'right', 'up-right', 'up', 'up-left', 'left', 'down-left'];
-/** La fila de los pies juntos: así espera quien no anda. */
-const QUIETO = 1;
 /** Lo que se avanza con cada fotograma del paso, en píxeles del mapa. */
-const ZANCADA = 8;
-/** Medio ciclo: de pisar con un pie a pisar con el otro. */
-export const CAMBIO_DE_PIE = ZANCADA * CUADRO_MAPA.pasos / 2;
+export const ZANCADA = 6;
+/** Lo que dura cada fotograma del reposo, en ms. */
+const RESPIRA = 240;
 
 /**
- * Qué fotograma toca. Va con lo andado y no con el reloj: el pie no patina,
- * y empujar una pared no mueve las piernas. Sin andar, quieto.
+ * Qué fotograma toca. El paso va con lo andado y no con el reloj: empujar una
+ * pared no mueve las piernas. Sin andar respira, y eso sí va con el reloj.
  */
-export function fotogramaMapa(direccion: Direccion8, andado = 0): number {
-  const fila = andado > 0 ? Math.floor(andado / ZANCADA) % CUADRO_MAPA.pasos : QUIETO;
+export function fotogramaMapa(direccion: Direccion8, andado = 0, ahora = 0): number {
+  const { reposo, pasos } = CUADRO_MAPA;
+  const fila = andado > 0 ? reposo + Math.floor(andado / ZANCADA) % pasos : Math.floor(ahora / RESPIRA) % reposo;
   return fila * RUMBOS.length + RUMBOS.indexOf(direccion);
 }
+
+/**
+ * Por dónde empieza el paso quien va en ese puesto de la fila: con la pierna
+ * ya en el aire, y cada uno con el pie contrario al de delante. No van a paso
+ * militar.
+ */
+export const arranque = (puesto: number): number => ZANCADA * (1 + (puesto % 2) * CUADRO_MAPA.pasos / 2);
 
 /** Fotogramas por segundo y, si no se repite, cuánto se aguanta el último (ms). */
 export const RITMO: Record<GestoCombate, { ritmo: number; aguanta?: number; bucle?: true }> = {
@@ -45,48 +48,48 @@ export const RITMO: Record<GestoCombate, { ritmo: number; aguanta?: number; bucl
 
 interface Figura {
   gestos: GestoCombate[];
-  lados: Lado[];
   /** Lo que ocupa a cada lado en reposo. */
   medio: number;
   /** Con qué trazos hace su gesto de ataque. */
   ataca: Trazo[];
-  /** Quien anda por el mapa y tiene ficha: hace falta su paso, y su reposo de frente para el retrato. */
-  anda?: true;
 }
 
-const GRUPO: Pick<Figura, 'gestos' | 'lados' | 'anda'> = {
-  gestos: ['idle', 'ataque', 'dano', 'muerte'], lados: ['espaldas', 'perfil'], anda: true,
-};
+const COMBATIENTE: Pick<Figura, 'gestos' | 'ataca'> = { gestos: ['idle', 'ataque', 'dano', 'muerte'], ataca: ['golpe', 'magia'] };
 
+/** Quien pelea con figura propia. En las anomalías, el nombre es el `dibujo` de su ficha. */
 export const FIGURAS: Record<string, Figura> = {
-  fluxor: { ...GRUPO, medio: 26, ataca: ['golpe', 'magia'] },
+  fluxor: { ...COMBATIENTE, medio: 26 },
   // La misma animación le sirve para atacar y para curar.
-  pristel: { ...GRUPO, medio: 22, ataca: ['golpe', 'magia', 'ayuda'] },
-  crawly: { ...GRUPO, medio: 24, ataca: ['golpe', 'magia'] },
-  // Sin muerte todavía: mientras tanto se encoge con la de daño y se desvanece.
-  relojero: { gestos: ['idle', 'ataque', 'dano', 'rebobinado'], lados: ['frente'], medio: 48, ataca: ['golpe', 'magia'] },
+  pristel: { ...COMBATIENTE, medio: 22, ataca: ['golpe', 'magia', 'ayuda'] },
+  crawly: { ...COMBATIENTE, medio: 24 },
+  relojero: { gestos: [...COMBATIENTE.gestos, 'rebobinado'], medio: 48, ataca: COMBATIENTE.ataca },
+  'esqueleto-campanario': { ...COMBATIENTE, medio: 34 },
+  'muerto-de-ayer': { ...COMBATIENTE, medio: 28 },
+  // Dibujados y a la espera de ficha en src/datos/anomalias.ts: todavía no salen.
+  'masa-madre': { ...COMBATIENTE, medio: 32 },
+  borron: { ...COMBATIENTE, medio: 26 },
+  'revisor-sin-billete': { ...COMBATIENTE, medio: 34 },
+  'reloj-de-arena': { ...COMBATIENTE, medio: 30 },
 };
 
-/** El fotograma de daño en que más encogido está: ahí se queda quien no tiene muerte propia. */
-export const ENCOGIDO = 5;
+/** Quien anda por el mapa, y quien solo está: de estos no hay animación de caminar. */
+export const CAMINANTES = ['fluxor', 'pristel', 'crawly'];
+export const VECINOS = ['panadera', 'nino', 'revisor'];
 
-export const claveCombate = (quien: string, gesto: GestoCombate, lado: Lado = 'frente'): string => `${quien}-${lado}-${gesto}`;
-export const claveMapa = (quien: string): string => `${quien}-mapa-andar`;
+export const claveCombate = (quien: string, gesto: GestoCombate): string => `${quien}-combate-${gesto}`;
+export const claveMapa = (quien: string): string => `${quien}-mapa`;
 
 const CARPETA = 'assets/personajes';
 
-interface Tira { clave: string; ruta: string; cuadro: number; gesto?: GestoCombate }
-
 /** Cada tira que hay que cargar: su clave, su fichero, lo que mide su fotograma y, si es de combate, qué gesto es. */
-export const TIRAS_FIGURAS: Tira[] = Object.entries(FIGURAS).flatMap(([quien, f]) => {
-  const deCombate = (lado: Lado) => (gesto: GestoCombate): Tira => ({
-    clave: claveCombate(quien, gesto, lado), ruta: `${CARPETA}/${quien}/${lado}-${gesto}.png`, cuadro: CUADRO_COMBATE.lado, gesto,
-  });
-  return [
-    ...f.lados.flatMap((lado) => f.gestos.map(deCombate(lado))),
-    ...(f.anda ? [deCombate('frente')('idle'), { clave: claveMapa(quien), ruta: `${CARPETA}/${quien}/mapa-andar.png`, cuadro: CUADRO_MAPA.lado }] : []),
-  ];
-});
+export const TIRAS_FIGURAS: { clave: string; ruta: string; cuadro: number; gesto?: GestoCombate }[] = [
+  ...Object.entries(FIGURAS).flatMap(([quien, { gestos }]) => gestos.map((gesto) => ({
+    clave: claveCombate(quien, gesto), ruta: `${CARPETA}/${quien}/combate-${gesto}.png`, cuadro: CUADRO_COMBATE.lado, gesto,
+  }))),
+  ...[...CAMINANTES, ...VECINOS].map((quien) => ({
+    clave: claveMapa(quien), ruta: `${CARPETA}/${quien}/mapa.png`, cuadro: CUADRO_MAPA.lado,
+  })),
+];
 
 /** Lo que tarda en verse un gesto entero, en milisegundos. */
 export const duraGesto = (gesto: GestoCombate): number =>

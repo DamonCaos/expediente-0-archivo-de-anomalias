@@ -1,13 +1,12 @@
 """
 Prepara los sprites de PixelLab: de los ZIP exportados a las tiras del juego.
-Lo que los ZIP no traen (caminar, y combatir de espaldas y de perfil) lo saca
-gestos.py de las poses fijas, mientras no haya animaciones de verdad.
 
-    python3 tools/sprites.py <carpeta con fluxor.zip, pristel.zip, crawly.zip y relojero.zip>
+    python3 tools/sprites.py <carpeta con un ZIP por figura: fluxor.zip, masa-madre.zip, nino.zip...>
 
-Deja en public/assets/personajes/<quien>/ una tira por animación, ya a su
-tamaño en pantalla: en el juego van a escala 1 y no se estira nada. Los ZIP
-no se suben. Medidas y nombres, los de src/arte/figuras.ts. Necesita Pillow.
+Deja en public/assets/personajes/<quien>/ una tira por gesto de combate y una
+lámina para el mapa, ya a su tamaño en pantalla: en el juego van a escala 1 y
+no se estira nada. Los ZIP no se suben. Medidas y nombres, los de
+src/arte/figuras.ts. Necesita Pillow.
 """
 import sys
 import zipfile
@@ -16,19 +15,26 @@ from pathlib import Path
 
 from PIL import Image
 
-from gestos import COMBATE, RUMBOS, VUELTA, andar, combatir, sin_motas
-
 DESTINO = Path(__file__).resolve().parent.parent / 'public/assets/personajes'
 # Cada fotograma de combate, y la fila donde pisan todos.
-LADO, PIES = 104, 88
-FOTOGRAMAS = 9
-# Cómo empieza la carpeta de cada animación en el ZIP. Del grupo, de frente
-# solo hacen falta el reposo (el retrato) y la caída: pelea dando la espalda.
-GRUPO = {'idle': 'Idle', 'muerte': 'Death'}
-FIGURAS = {
-    'fluxor': GRUPO, 'pristel': GRUPO, 'crawly': GRUPO,
-    'relojero': {'idle': 'Idle', 'ataque': 'Attack', 'dano': 'Hurt', 'rebobinado': 'Special'},
-}
+LADO, PIES, FOTOGRAMAS = 112, 88, 9
+# Cómo empieza la carpeta de cada animación en el ZIP; todas miran al sur.
+GESTOS = {'idle': ('Idle_battle', 'Battle_idle'), 'ataque': ('Attack',), 'dano': ('Hurt',), 'muerte': ('Death',)}
+# El sello del Relojero es su ataque especial: deshace la ronda.
+DE_JEFE = {**GESTOS, 'rebobinado': ('Special',)}
+# Se desploma en el séptimo y luego se incorpora: se queda en el suelo.
+SE_LEVANTA = {'esqueleto-campanario': 7}
+
+# En el mapa: lado del fotograma, fila donde pisan y lo que se aprovecha del original.
+LADO_MAPA, PIES_MAPA, ORIGINAL = 36, 35, 48
+RUMBOS = ['south', 'south-east', 'east', 'north-east', 'north', 'north-west', 'west', 'south-west']
+REPOSO, PASO = ('Breathing_Idle', 4), ('Walking', 6)
+# A tres cuartos miden como los vecinos. El niño viene tan alto como los mayores.
+TALLA, TALLA_NINO = 3 / 4, 9 / 16
+
+GRUPO = ['fluxor', 'pristel', 'crawly']
+TUMORES = ['esqueleto-campanario', 'muerto-de-ayer', 'masa-madre', 'borron', 'revisor-sin-billete', 'reloj-de-arena']
+VECINOS = ['panadera', 'nino', 'revisor']
 
 
 def al_triple(imagen):
@@ -53,19 +59,18 @@ def al_triple(imagen):
 
 
 def para_combate(imagen, quien):
-    """El trío, a vez y media; el Relojero, al doble: así le saca la cabeza a los tres."""
+    """Todos a vez y media; el Relojero, al doble: así le saca la cabeza a cualquiera."""
     if quien == 'relojero':
         return imagen.resize((imagen.width * 2, imagen.height * 2), Image.NEAREST)
     return al_triple(imagen).resize((imagen.width * 3 // 2, imagen.height * 3 // 2), Image.NEAREST)
 
 
-def para_mapa(imagen):
+def encoger(imagen, talla):
     """
-    A tres cuartos, para que midan como los vecinos. Cada píxel se queda con
-    uno de los colores que tapa (el más parecido a la media, con ventaja para
-    el que más ocupa): ni borrones ni contornos a medias.
+    Cada píxel se queda con uno de los colores que tapa (el más parecido a la
+    media, con ventaja para el que más ocupa): ni borrones ni contornos a medias.
     """
-    lado, paso = imagen.width * 3 // 4, 4 / 3
+    lado, paso = round(imagen.width * talla), 1 / talla
     origen, salida = imagen.load(), Image.new('RGBA', (lado, lado))
     for y in range(lado):
         for x in range(lado):
@@ -87,72 +92,99 @@ def para_mapa(imagen):
     return salida
 
 
+def sin_motas(imagen, minimo):
+    """Fuera los píxeles sueltos: todo grupo de menos de `minimo` que no toque a nadie."""
+    pixeles, vistos = imagen.load(), set()
+    for y in range(imagen.height):
+        for x in range(imagen.width):
+            if (x, y) in vistos or not pixeles[x, y][3]:
+                continue
+            grupo, cola = [], [(x, y)]
+            vistos.add((x, y))
+            while cola:
+                a, b = cola.pop()
+                grupo.append((a, b))
+                for v in ((a + i, b + j) for i in (-1, 0, 1) for j in (-1, 0, 1)):
+                    if 0 <= v[0] < imagen.width and 0 <= v[1] < imagen.height and v not in vistos and pixeles[v][3]:
+                        vistos.add(v)
+                        cola.append(v)
+            if len(grupo) < minimo:
+                for v in grupo:
+                    pixeles[v] = (0, 0, 0, 0)
+    return imagen
+
+
 def pintados(imagen):
     return sum(imagen.getchannel('A').histogram()[1:])
 
 
-def en_tira(imagenes, lado):
-    tira = Image.new('RGBA', (lado * len(imagenes), lado))
-    for k, imagen in enumerate(imagenes):
-        tira.paste(imagen, (k * lado, 0))
-    return tira
+def poner(imagen, lado, arriba):
+    """Centrada en su cuadro. Si algo se sale, mejor enterarse aquí."""
+    cuadro = Image.new('RGBA', (lado, lado))
+    cuadro.paste(imagen, ((lado - imagen.width) // 2, arriba))
+    assert pintados(cuadro) == pintados(imagen), 'un fotograma no cabe'
+    return cuadro
 
 
-def encuadrar(imagenes, suelo):
-    """Centradas y con los pies en la misma fila. Si algo se sale, mejor enterarse aquí."""
-    salida = []
-    for imagen in imagenes:
-        cuadro = Image.new('RGBA', (LADO, LADO))
-        cuadro.paste(imagen, ((LADO - imagen.width) // 2, PIES - suelo))
-        assert pintados(cuadro) == pintados(imagen), 'un fotograma no cabe'
-        salida.append(cuadro)
-    return salida
+def lamina(filas, lado):
+    hoja = Image.new('RGBA', (lado * len(filas[0]), lado * len(filas)))
+    for y, fila in enumerate(filas):
+        for x, imagen in enumerate(fila):
+            hoja.paste(imagen, (x * lado, y * lado))
+    return hoja
 
 
-def grupo_en_combate(quien, pose, caida, destino):
-    """De espaldas y de perfil. Al caer se vuelve hacia la cámara y acaba como en PixelLab."""
-    for vista, datos in COMBATE.items():
-        original = pose(datos['rumbo'])
-        suelo = original.getbbox()[3]
-        en_su_sitio = lambda r: encuadrar([para_combate(pose(r), quien)], suelo * 3 // 2)[0]
-        gestos = combatir(en_su_sitio(datos['rumbo']), quien, vista, suelo, PIES)
-        giro = [en_su_sitio(r) for r in VUELTA[vista]]
-        gestos['muerte'] = giro + caida[len(giro):]
-        for gesto, fotogramas in gestos.items():
-            assert len(fotogramas) == FOTOGRAMAS
-            en_tira(fotogramas, LADO).save(destino / f'{vista}-{gesto}.png', optimize=True)
+class Paquete:
+    def __init__(self, ruta):
+        self.zip = zipfile.ZipFile(ruta)
+        self.nombres = sorted(self.zip.namelist())
+
+    def animacion(self, comienzos, rumbo, cuantos):
+        rutas = [n for n in self.nombres if n.endswith('.png') and f'/{rumbo}/' in n
+                 and any(f'/animations/{c}' in n for c in comienzos)]
+        assert len(rutas) == cuantos, f'{self.zip.filename} {comienzos} {rumbo}: {len(rutas)} fotogramas'
+        return [Image.open(BytesIO(self.zip.read(n))).convert('RGBA') for n in rutas]
+
+
+def combate(paquete, quien, destino, gestos):
+    suelo = None
+    for gesto, comienzos in gestos.items():
+        imagenes = [para_combate(i, quien) for i in paquete.animacion(comienzos, 'south', FOTOGRAMAS)]
+        suelo = suelo or imagenes[0].getbbox()[3]
+        if gesto == 'muerte':
+            # El último se queda a la vista: sin nada flotando.
+            ultimo = SE_LEVANTA.get(quien, FOTOGRAMAS)
+            imagenes[ultimo - 1:] = [sin_motas(imagenes[ultimo - 1], 24)] * (FOTOGRAMAS - ultimo + 1)
+        lamina([[poner(i, LADO, PIES - suelo) for i in imagenes]], LADO).save(destino / f'combate-{gesto}.png', optimize=True)
+
+
+def mapa(paquete, quien, destino, animaciones):
+    """Una columna por rumbo; las filas, primero las del reposo y luego las del paso."""
+    talla = TALLA_NINO if quien == 'nino' else TALLA
+    columnas = []
+    for rumbo in RUMBOS:
+        columna = []
+        for nombre, cuantos in animaciones:
+            for imagen in paquete.animacion([nombre + '/'], rumbo, cuantos):
+                margen = (imagen.width - ORIGINAL) // 2
+                corte = imagen.crop((margen, margen, margen + ORIGINAL, margen + ORIGINAL))
+                assert pintados(corte) == pintados(imagen), 'un fotograma no cabe'
+                chica = encoger(corte, talla)
+                # Los pies del original caen un píxel por encima de su borde.
+                columna.append(poner(chica, LADO_MAPA, PIES_MAPA + 1 - chica.height))
+        columnas.append(columna)
+    lamina(list(zip(*columnas)), LADO_MAPA).save(destino / 'mapa.png', optimize=True)
 
 
 def main(carpeta):
-    for quien, animaciones in FIGURAS.items():
+    for quien in [*GRUPO, 'relojero', *TUMORES, *VECINOS]:
         destino = DESTINO / quien
         destino.mkdir(parents=True, exist_ok=True)
-        with zipfile.ZipFile(carpeta / f'{quien}.zip') as paquete:
-            nombres = sorted(paquete.namelist())
-            leer = lambda nombre: Image.open(BytesIO(paquete.read(nombre))).convert('RGBA')
-            pose = lambda rumbo: leer(next(n for n in nombres if n.endswith(f'/rotations/{rumbo}.png')))
-            suelo, caida = None, None
-            for gesto, empieza in animaciones.items():
-                rutas = [n for n in nombres if f'/animations/{empieza}' in n and '/south/' in n and n.endswith('.png')]
-                assert len(rutas) == FOTOGRAMAS, f'{quien} {gesto}: {len(rutas)} fotogramas'
-                imagenes = [para_combate(leer(n), quien) for n in rutas]
-                suelo = suelo or imagenes[0].getbbox()[3]
-                fotogramas = encuadrar(imagenes, suelo)
-                if gesto == 'muerte':
-                    caida = [sin_motas(f, 24) for f in fotogramas]
-                else:
-                    en_tira(fotogramas, LADO).save(destino / f'frente-{gesto}.png', optimize=True)
-            # El Relojero no sale en el mapa ni cae: espera detrás de su puerta.
-            if quien != 'relojero':
-                grupo_en_combate(quien, pose, caida, destino)
-                # Una columna por rumbo y una fila por fotograma del paso.
-                ciclos = [andar(para_mapa(pose(r)), quien, r) for r in RUMBOS]
-                lado = ciclos[0][0].width
-                hoja = Image.new('RGBA', (lado * len(RUMBOS), lado * len(ciclos[0])))
-                for x, ciclo in enumerate(ciclos):
-                    for y, fotograma in enumerate(ciclo):
-                        hoja.paste(fotograma, (x * lado, y * lado))
-                hoja.save(destino / 'mapa-andar.png', optimize=True)
+        paquete = Paquete(carpeta / f'{quien}.zip')
+        if quien not in VECINOS:
+            combate(paquete, quien, destino, DE_JEFE if quien == 'relojero' else GESTOS)
+        if quien in GRUPO + VECINOS:
+            mapa(paquete, quien, destino, [REPOSO, PASO] if quien in GRUPO else [REPOSO])
         print(quien, *sorted(f.name for f in destino.glob('*.png')))
 
 

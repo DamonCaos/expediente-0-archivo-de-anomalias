@@ -6,7 +6,7 @@ import { ESPECIES } from '../datos/anomalias';
 import { OBJETOS } from '../datos/objetos';
 import { PERSONAJES } from '../datos/personajes';
 import {
-  CAMBIO_DE_PIE, CUADRO_COMBATE, CUADRO_MAPA, ENCOGIDO, FIGURAS, RITMO, RUMBOS, TIRAS_FIGURAS, claveCombate, duraGesto,
+  CAMINANTES, CUADRO_COMBATE, CUADRO_MAPA, FIGURAS, RITMO, RUMBOS, TIRAS_FIGURAS, ZANCADA, arranque, claveMapa, duraGesto,
   fotogramaMapa, haceGesto, type GestoCombate,
 } from './figuras';
 import { gestoDe } from './trazos';
@@ -25,54 +25,53 @@ function medidas(ruta: string): [number, number] {
 describe('figuras de PixelLab', () => {
   it('están todas las tiras, con sus fotogramas, y no sobra ningún fichero', () => {
     expect([...FICHEROS].sort()).toEqual(TIRAS_FIGURAS.map((t) => `/public/${t.ruta}`).sort());
-    for (const { ruta, cuadro, gesto } of TIRAS_FIGURAS) {
-      const [columnas, filas] = gesto ? [CUADRO_COMBATE.fotogramas, 1] : [RUMBOS.length, CUADRO_MAPA.pasos];
+    const { reposo, pasos } = CUADRO_MAPA;
+    for (const { clave, ruta, cuadro, gesto } of TIRAS_FIGURAS) {
+      const anda = CAMINANTES.some((id) => claveMapa(id) === clave);
+      const [columnas, filas] = gesto ? [CUADRO_COMBATE.fotogramas, 1] : [RUMBOS.length, reposo + (anda ? pasos : 0)];
       expect(medidas(ruta), ruta).toEqual([cuadro * columnas, cuadro * filas]);
     }
     expect(new Set(TIRAS_FIGURAS.map((t) => t.clave)).size).toBe(TIRAS_FIGURAS.length);
   });
 
-  it('el grupo entero reposa, ataca, encaja golpes, cae y anda por el mapa', () => {
-    for (const { id } of PERSONAJES) {
-      expect(FIGURAS[id].gestos, id).toEqual(['idle', 'ataque', 'dano', 'muerte']);
-      expect(FIGURAS[id].anda, id).toBe(true);
+  it('todos reposan, atacan, encajan golpes y caen, y el grupo entero anda por el mapa', () => {
+    for (const [quien, { gestos }] of Object.entries(FIGURAS)) {
+      expect(gestos.filter((g) => g !== 'rebobinado'), quien).toEqual(['idle', 'ataque', 'dano', 'muerte']);
     }
+    expect(CAMINANTES).toEqual(PERSONAJES.map((p) => p.id));
+    for (const { id } of PERSONAJES) expect(FIGURAS).toHaveProperty(id);
   });
 
-  it('en combate el grupo da la espalda o el perfil, con todos sus gestos; el Relojero da la cara', () => {
-    const cargadas = TIRAS_FIGURAS.map((t) => t.clave);
-    for (const { id } of PERSONAJES) {
-      expect(FIGURAS[id].lados, id).toEqual(['espaldas', 'perfil']);
-      for (const lado of FIGURAS[id].lados) for (const gesto of FIGURAS[id].gestos) expect(cargadas).toContain(claveCombate(id, gesto, lado));
-      // De frente, solo el reposo: es el que se enmarca en su ficha.
-      expect(cargadas.filter((c) => c.startsWith(`${id}-frente`))).toEqual([claveCombate(id, 'idle')]);
-    }
-    expect(FIGURAS.relojero.lados).toEqual(['frente']);
-  });
-
-  it('en el mapa las piernas van con lo andado: pisa con un pie, los junta y pisa con el otro', () => {
-    const fila = (andado?: number) => Math.floor(fotogramaMapa('up', andado) / RUMBOS.length);
-    const quieto = fila();
-    expect(fila(0)).toBe(quieto);
+  it('en el mapa las piernas van con lo andado, y cada uno empieza con el pie contrario al de delante', () => {
+    const { reposo, pasos } = CUADRO_MAPA;
+    const fila = (andado?: number, ahora?: number) => Math.floor(fotogramaMapa('up', andado, ahora) / RUMBOS.length);
     // Un ciclo entero, píxel a píxel: cada fotograma dura lo mismo y vuelve a empezar.
-    const vistas = Array.from({ length: CAMBIO_DE_PIE * 4 }, (_, i) => fila(i + 0.5));
-    expect(vistas.slice(0, CAMBIO_DE_PIE * 2)).toEqual(vistas.slice(CAMBIO_DE_PIE * 2));
-    for (let f = 0; f < CUADRO_MAPA.pasos; f++) expect(vistas.filter((v) => v === f), `${f}`).toHaveLength(CAMBIO_DE_PIE * 4 / CUADRO_MAPA.pasos);
-    // El primer fotograma al echar a andar ya es un paso, y a medio ciclo, el del otro pie.
-    expect(vistas[0]).not.toBe(quieto);
-    expect(vistas[CAMBIO_DE_PIE]).not.toBe(quieto);
-    expect(vistas[CAMBIO_DE_PIE]).not.toBe(vistas[0]);
+    const ciclo = ZANCADA * pasos;
+    const vistas = Array.from({ length: ciclo * 2 }, (_, i) => fila(i + 0.5));
+    expect(vistas.slice(0, ciclo)).toEqual(vistas.slice(ciclo));
+    for (let f = 0; f < pasos; f++) expect(vistas.filter((v) => v === reposo + f), `${f}`).toHaveLength(ZANCADA * 2);
+    // Da igual la hora: solo cuenta lo andado.
+    expect(fila(20, 99999)).toBe(fila(20));
+    // Los fotogramas 0 y 3 son los de pies juntos: al echar a andar ya se ve un paso.
+    const primeros = [0, 1, 2].map((i) => fila(arranque(i) + 1) - reposo);
+    for (const p of primeros) expect([0, 3]).not.toContain(p);
+    expect((primeros[1] - primeros[0] + pasos) % pasos).toBe(pasos / 2);
+    expect(primeros[2]).toBe(primeros[0]);
     // Y sin dejar de mirar hacia donde va.
-    for (const [i, rumbo] of RUMBOS.entries()) for (const a of [0, 1, 9, 17, 25]) expect(fotogramaMapa(rumbo, a) % RUMBOS.length).toBe(i);
+    for (const [i, rumbo] of RUMBOS.entries()) for (const a of [0, 1, 9, 17, 25]) expect(fotogramaMapa(rumbo, a, 700) % RUMBOS.length).toBe(i);
   });
 
-  it('el Relojero rebobina con su animación y, sin la de muerte, se encoge con la de daño', () => {
-    expect(FIGURAS.relojero.gestos).toContain('rebobinado');
+  it('quien no anda respira, y nunca con un fotograma del paso', () => {
+    const vistas = Array.from({ length: 200 }, (_, i) => Math.floor(fotogramaMapa('left', 0, i * 17) / RUMBOS.length));
+    expect(new Set(vistas)).toEqual(new Set(Array.from({ length: CUADRO_MAPA.reposo }, (_, i) => i)));
+  });
+
+  it('el Relojero rebobina con su animación, y nadie es tan corpulento', () => {
     expect(ESPECIES.relojero.rebobina).toBeDefined();
-    expect(FIGURAS.relojero.gestos).not.toContain('muerte');
-    expect(ENCOGIDO).toBeLessThan(CUADRO_COMBATE.fotogramas);
-    // Más corpulento que cualquiera de los tres.
-    for (const { id } of PERSONAJES) expect(FIGURAS.relojero.medio).toBeGreaterThan(FIGURAS[id].medio);
+    for (const [quien, { gestos, medio }] of Object.entries(FIGURAS)) {
+      expect(gestos.includes('rebobinado'), quien).toBe(quien === 'relojero');
+      if (quien !== 'relojero') expect(FIGURAS.relojero.medio, quien).toBeGreaterThan(medio);
+    }
   });
 
   it('nadie del grupo ocupa más de lo que el combate le reserva', () => {
@@ -90,7 +89,10 @@ describe('figuras de PixelLab', () => {
   it('atacan con su animación, Pristel también cura con la suya y nadie dispara para dar una poción', () => {
     const conClave = (quien: string, clave: string) => haceGesto(quien, gestoDe({ tipo: ACCIONES[clave].tipo, clave })?.trazo);
     for (const { id } of PERSONAJES) expect(conClave(id, 'atacar'), id).toBe(true);
-    for (const { clave } of ESPECIES.relojero.conducta) expect(conClave('relojero', clave), clave).toBe(true);
+    // Y toda anomalía con figura, haga lo que haga.
+    for (const { dibujo, conducta } of Object.values(ESPECIES).filter((e) => e.dibujo in FIGURAS)) {
+      for (const clave of ['atacar', ...conducta.map((c) => c.clave)]) expect(conClave(dibujo, clave), `${dibujo} ${clave}`).toBe(true);
+    }
     expect(conClave('pristel', 'curar')).toBe(true);
     expect(conClave('crawly', 'umbra')).toBe(true);
     for (const quien of ['fluxor', 'crawly']) {

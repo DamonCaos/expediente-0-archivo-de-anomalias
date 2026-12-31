@@ -23,7 +23,7 @@ export function pintarInvocacion(
   }));
   const c = escena.add.container(donde.x, donde.y + 10).setScale(escala).setAlpha(0);
   if (FIGURAS[dibujo]) {
-    const figura = new FiguraCombate(escena, dibujo, 'frente', 32);
+    const figura = new FiguraCombate(escena, dibujo, 32);
     c.add(figura.objetos);
     figura.hacer('rebobinado');
   } else {

@@ -1,21 +1,5 @@
-/** Hacia dónde mira quien camina, con los nombres de las tiras del paquete. */
-export type Direccion = 'down' | 'left' | 'right' | 'up';
-
-/**
- * En diagonal conserva la que llevaba si sigue siendo válida: sin eso, al
- * andar justo a 45° el personaje cambiaba de lado en cada fotograma.
- */
-export function direccionDe(dx: number, dy: number, previa: Direccion): Direccion {
-  const h: Direccion | null = dx < 0 ? 'left' : dx > 0 ? 'right' : null;
-  const v: Direccion | null = dy < 0 ? 'up' : dy > 0 ? 'down' : null;
-  if (!h || !v) return h ?? v ?? previa;
-  const [ax, ay] = [Math.abs(dx), Math.abs(dy)];
-  if ((previa === h || previa === v) && Math.min(ax, ay) > Math.max(ax, ay) * 0.6) return previa;
-  return ax >= ay ? h : v;
-}
-
-/** Con diagonales: para quien tiene un dibujo por cada una. */
-export type Direccion8 = Direccion | 'down-right' | 'up-right' | 'up-left' | 'down-left';
+/** Hacia dónde mira alguien del mapa: tiene un dibujo por cada una. */
+export type Direccion8 = 'down' | 'left' | 'right' | 'up' | 'down-right' | 'up-right' | 'up-left' | 'down-left';
 
 /** En el sentido de las agujas del reloj (la y crece hacia abajo) y desde la derecha, de 45 en 45 grados. */
 const VUELTA: Direccion8[] = ['right', 'down-right', 'down', 'down-left', 'left', 'up-left', 'up', 'up-right'];

@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { CLAVES, MAPA_BRUMALTA, NPCS, POSADA, TIENDA } from './brumalta';
 import { DECORADO, DIBUJOS, casillasDe } from './decorado';
 import { PERSONAJES } from './personajes';
-import { ANDAN, REPARTO, rutaTira, tirasNecesarias } from '../arte/reparto';
+import { VECINOS } from '../arte/figuras';
+import { REPARTO, rutaVecino } from '../arte/reparto';
 
 /** Láminas que hay de verdad en la carpeta pública. */
 const LAMINAS = Object.keys(import.meta.glob('/public/assets/brumalta/**/*.png'));
@@ -46,15 +47,15 @@ describe('decorado de Brumalta', () => {
 });
 
 describe('reparto', () => {
-  it('cada vecino tiene dibujo, y sus tiras existen; los del grupo llevan el suyo aparte', () => {
-    for (const id of [...ANDAN, ...NPCS.map((n) => n.id), 'tienda', 'posada']) expect(REPARTO, id).toHaveProperty(id);
-    for (const { quien, gesto, direccion } of tirasNecesarias()) {
-      expect(LAMINAS).toContain(`/public/${rutaTira(quien, gesto, direccion)}`);
+  it('cada vecino tiene un dibujo, y solo uno: figura propia o lámina del paquete, que existe', () => {
+    for (const id of [...NPCS.map((n) => n.id), 'tienda', 'posada']) {
+      expect([VECINOS.includes(id), id in REPARTO].filter(Boolean), id).toHaveLength(1);
     }
-    for (const { id } of PERSONAJES) expect(REPARTO, id).not.toHaveProperty(id);
+    for (const id of Object.keys(REPARTO)) expect(LAMINAS).toContain(`/public/${rutaVecino(id)}`);
   });
 
-  it('los que andan se distinguen: ninguno repite dibujo', () => {
-    expect(new Set(ANDAN.map((id) => REPARTO[id].carpeta)).size).toBe(ANDAN.length);
+  it('se distinguen: ninguno repite dibujo, y los del grupo llevan el suyo', () => {
+    expect(new Set(Object.values(REPARTO)).size).toBe(Object.keys(REPARTO).length);
+    for (const { id } of PERSONAJES) expect([...VECINOS, ...Object.keys(REPARTO)], id).not.toContain(id);
   });
 });
