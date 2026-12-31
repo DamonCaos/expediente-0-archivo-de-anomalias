@@ -35,11 +35,19 @@ Escape vuelve atrás. En combate, R abre el Parte.
 
 **Contener.** Que nadie repita lo que acaba de hacer: la barra sube. Dejar al
 Relojero por debajo de la marca de su vida y usar «Contener» con la barra llena.
-La torre marca las 7:07.
+La torre marca las 7:07. En los resultados sale su invocación, y en Grupo ›
+Archivo, lo que hace.
 
 **Eliminar.** Lo mismo, sin contener y pegando hasta el final. Cada tercera ronda
 se deshace para el grupo, no para él: es la buena para gastar lo caro y la mala
-para curarse. La torre se queda sin agujas.
+para curarse. Paga las 120 monedas enteras y deja un arma. La torre se queda sin
+agujas.
+
+**Invocarlo (solo si se contuvo).** En el pueblo, después, quedan las anomalías
+del Archivo y de la calle sur. En combate hay una barra azul y un botón «Invocar»:
+sube al cumplir el Protocolo y al recibir golpes, no al darlos. Llena, El Relojero
+acude y ninguna anomalía actúa en esa ronda. No vuelve hasta el combate siguiente,
+donde la barra empieza a cero. Recargar no la quita.
 
 Después: hablar con el pueblo, subir al tren con el revisor y leer el
 expediente del asiento.

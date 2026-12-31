@@ -4,10 +4,12 @@
  * Protocolo.
  * Texto puro, con tests; lo pinta MenusMapa.
  */
+import type { Invocacion } from '../combate/tipos';
 import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
 import { PISTAS } from '../datos/caso';
 import { describirAfinidad } from '../datos/elementos';
+import { INVOCACIONES } from '../datos/invocaciones';
 import { nombreDe, personajePorId } from '../datos/personajes';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { yaEn } from '../historia/tipos';
@@ -30,6 +32,10 @@ export function textoAprendido(nuevas: Aprendizaje[]): string {
   if (nuevas.length > 2) return `¡Se aprenden ${nuevas.length} técnicas! Están en Grupo › Agentes.`;
   return `¡Se aprende ${nuevas.map(nombrePoder).join(' y ')}!`;
 }
+
+/** Lo mismo con un jefe recién contenido, si no hay técnicas que contar: su nombre ya va en el botín. */
+export const textoInvocable = (nuevas: Invocacion[]): string =>
+  (nuevas.length ? `${ESPECIES[nuevas[0].especie].nombre} ya puede acudir: una vez por combate, con su barra llena.` : '');
 
 /**
  * Lo que sabe hacer un agente y lo que aprenderá subiendo de nivel. Lo de
@@ -71,11 +77,13 @@ export function fichasArchivo(partida: Pick<Partida, 'expedientes' | 'claves' | 
     const tiene = partida.expedientes[e.id] ?? 0;
     const proximo = e.poderes.find((p) => p.expedientes > tiene);
     const afinidad = describirAfinidad(e.afinidad, partida.probados[e.id] ?? []);
+    const acude = tiene > 0 && INVOCACIONES.find((i) => i.especie === e.id);
     return {
       texto: e.numero ? `${e.numero} · ${e.nombre}` : `${e.nombre} · ${tiene}`,
       detalle: [
-        afinidad && `${afinidad}.`,
-        proximo ? `Con ${proximo.expedientes}: ${nombrePoder(proximo)}.` : e.poderes.length ? 'Ya no enseña más.' : `Clase: ${e.clase}, hasta hoy.`,
+        // Lo que hace por el grupo importa más que lo que teme: ya no se le combate.
+        acude ? `${acude.nombre}: ${acude.descripcion}` : afinidad && `${afinidad}.`,
+        acude ? '' : proximo ? `Con ${proximo.expedientes}: ${nombrePoder(proximo)}.` : e.poderes.length ? 'Ya no enseña más.' : `Clase: ${e.clase}, hasta hoy.`,
       ].filter(Boolean).join(' '),
     };
   });

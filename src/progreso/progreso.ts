@@ -295,7 +295,7 @@ export interface ResultadoAplicado {
   dineroRecibido: number;
   /** Dinero perdido (derrota); 0 en el resto de casos. */
   dineroPerdido: number;
-  /** Expedientes, equipo y objetos de la victoria; vacío en huida/derrota. */
+  /** Expedientes, invocaciones, equipo y objetos de la victoria; vacío en huida/derrota. */
   botin: string[];
   /** Lo que se aprende justo ahora, por nivel o por expedientes. */
   aprendido: Aprendizaje[];
@@ -330,6 +330,7 @@ export function aplicarResultadoCombate(
   let dineroRecibido = 0;
   let dineroPerdido = 0;
   const botin: string[] = [];
+  const invocaciones: Invocacion[] = [];
   // Foto de antes para la pantalla de resultados: nivel, experiencia y
   // estadísticas tal como entraron al combate.
   const antesPorId = new Map(partidaPrevia.grupo.map((p) => [p.id, {
@@ -348,6 +349,8 @@ export function aplicarResultadoCombate(
   }
   partida.inventario = estado.objetos.map((o) => ({ ...o }));
   partida.probados = { ...estado.probados };
+  // Ya se sabe cómo se llama a un jefe: no hace falta volver a explicarlo.
+  if (estado.invocada && !partida.marcas.includes('invocado')) partida.marcas.push('invocado');
   if (estado.protocoloConocido && !partida.claves.includes(estado.protocolo.claveId)) {
     partida.claves.push(estado.protocolo.claveId);
   }
@@ -370,6 +373,8 @@ export function aplicarResultadoCombate(
     for (const especie of [...new Set(contenidas)].reverse()) {
       botin.unshift(`Expediente: ${ESPECIES[especie].nombre} (${partida.expedientes[especie]})`);
     }
+    invocaciones.push(...invocacionesDe(partida).filter((i) => !partidaPrevia.expedientes[i.especie]));
+    botin.push(...invocaciones.map((i) => `Invocación: ${i.nombre}`));
     mensajes.push(
       `Experiencia: +${experienciaRecibida} para cada uno`
       + (factorExperiencia(nivelGrupo, nivelZona) < 1
@@ -442,7 +447,7 @@ export function aplicarResultadoCombate(
     partida, mensajes, subidas, experienciaRecibida, dineroRecibido,
     dineroPerdido, botin, detalleGrupo,
     aprendido: aprendido(partida).filter((a) => !yaSabian.has(a.accion)),
-    invocaciones: invocacionesDe(partida).filter((i) => !partidaPrevia.expedientes[i.especie]),
+    invocaciones,
   };
 }
 

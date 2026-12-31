@@ -235,7 +235,7 @@ export class MenusMapa {
   /** Lo aprendido: expedientes, poderes que faltan y reglas conocidas. */
   private abrirArchivo(): void {
     this.menu.mostrar('Archivo · Expedientes y Protocolos',
-      'Contener una anomalía deja su expediente, y con varios se aprende un poder.', [
+      'Contener una anomalía deja su expediente, y con varios se aprende un poder. Un jefe, además, acude cuando se le invoca.', [
         ...fichasArchivo(this.partida).map((f) => ({ ...f, activo: false, info: true, accion: () => {} })),
         { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirGrupo() },
       ]);

@@ -22,7 +22,7 @@ const COLOR_VIDA = 0x8ad98a;
 const COLOR_CORDURA = 0x7fa6d9;
 const COLOR_SELLO = 0xffc46b;
 
-/** Qué se pinta con cada orden. Huir no se pinta. */
+/** Qué se pinta con cada orden. Huir no se pinta, y quien acude tiene su propia entrada (invocacion.ts). */
 export function gestoDe(orden: Pick<Orden, 'tipo' | 'clave'>): Gesto | null {
   if (orden.tipo === 'contener') return { trazo: 'contencion', color: COLOR_SELLO };
   if (orden.tipo === 'huir') return null;

@@ -8,9 +8,12 @@
  */
 import { caracteresQueCaben, partirEnLineas } from '../interfaz/paneles';
 import { ALTO_LIENZO, ANCHO_LIENZO, type Vista } from '../interfaz/vista';
+import { ESPECIES } from '../datos/anomalias';
 import { ESTADOS, LISTA_ESTADOS } from '../datos/estados';
-import { debilitada } from './motor';
-import type { Combatiente } from './tipos';
+import { invocacionPorId } from '../datos/invocaciones';
+import { buscar, debilitada } from './motor';
+import { ordenesLegales } from './ordenes';
+import type { Combatiente, EstadoMotor, Orden, TipoOrden } from './tipos';
 
 /** Más no caben en el campo ni en el menú de objetivos (6 celdas con «Volver»). */
 export const MAX_ANOMALIAS = 4;
@@ -67,20 +70,40 @@ export function geometriaCombate(vista: Vista): GeometriaCombate {
 /**
  * Celdas de un menú de `total` opciones. Con dos columnas caben los nombres
  * largos; con tres, el menú principal. Si sobran filas, crecen de alto.
- * Con `ultimaAncha`, la última ocupa ella sola la fila entera.
+ * Las `anchas` últimas se reparten la fila de abajo entera.
  */
-export function celdasMenu(g: GeometriaCombate, total: number, columnas = 2, ultimaAncha = false): Caja[] {
-  const filas = Math.max(2, Math.ceil(total / columnas));
+export function celdasMenu(g: GeometriaCombate, total: number, columnas = 2, anchas = 0): Caja[] {
+  const normales = total - anchas;
+  const filas = Math.max(2, Math.ceil(normales / columnas) + (anchas ? 1 : 0));
   const altoTotal = FILAS_MENU * g.celdaAlto + (FILAS_MENU - 1) * SEPARACION_Y;
   const alto = Math.min(g.celdaAlto + 14, Math.floor((altoTotal - (filas - 1) * SEPARACION_Y) / filas));
-  const ancho = Math.floor((g.menu.ancho - 12 - (columnas - 1) * SEPARACION_X) / columnas);
-  return Array.from({ length: total }, (_, i) => ({
-    x: g.menu.x + 6 + (i % columnas) * (ancho + SEPARACION_X),
-    y: g.panelY + CABECERA_MENU + Math.floor(i / columnas) * (alto + SEPARACION_Y),
-    ancho: ultimaAncha && i === total - 1 ? g.menu.ancho - 12 : ancho,
-    alto,
-  }));
+  return Array.from({ length: total }, (_, i) => {
+    const abajo = i >= normales;
+    const enFila = abajo ? anchas : columnas;
+    const ancho = Math.floor((g.menu.ancho - 12 - (enFila - 1) * SEPARACION_X) / enFila);
+    return {
+      x: g.menu.x + 6 + (abajo ? i - normales : i % columnas) * (ancho + SEPARACION_X),
+      y: g.panelY + CABECERA_MENU + (abajo ? filas - 1 : Math.floor(i / columnas)) * (alto + SEPARACION_Y),
+      ancho,
+      alto,
+    };
+  });
 }
+
+/**
+ * La celda a la que se llega desde `i`: de una en una o, si `delta` es una
+ * fila entera, a la de abajo o la de arriba. Bajar desde una columna que no
+ * llega a la última fila lleva a la última celda, no a la primera.
+ */
+export function siguienteCelda(i: number, delta: number, total: number): number {
+  const fila = (n: number) => Math.floor(n / delta);
+  if (delta > 1 && i + delta >= total && fila(i) < fila(total - 1)) return total - 1;
+  return (((i + delta) % total) + total) % total;
+}
+
+/** Lo que ocupa alguien del grupo desde su puesto, a escala 1: a cada lado y hacia arriba. */
+export const MEDIO_CUERPO = 18;
+export const ALTO_CABEZA = 40;
 
 export interface PuestosCombate {
   anomalias: { x: number; y: number }[];
@@ -161,6 +184,45 @@ export function detalleAnomalia(c: Combatiente, afinidad?: number): string {
   return debilitada(c) && entero.length <= 22 ? entero : partes.join(' · ');
 }
 
+/** Lo que se lee en una celda del menú, y si se puede elegir. */
+export interface TextoCelda { texto: string; detalle?: string; activo: boolean }
+
+/** Quién del grupo ha pedido ya algo que solo se hace una vez por ronda. */
+const yaLoPide = (estado: EstadoMotor, previas: Orden[], tipo: TipoOrden): string | undefined =>
+  buscar(estado, previas.find((o) => o.tipo === tipo)?.actorId)?.nombre;
+
+/**
+ * Contener, siempre a la vista: cuando no se puede, dice qué falta. Ocupa la
+ * fila de abajo entera o, si hay a quién invocar, la mitad.
+ */
+export function celdaContener(estado: EstadoMotor, previas: Orden[], actorId: string): TextoCelda {
+  const media = estado.invocaciones.length > 0;
+  const otro = yaLoPide(estado, previas, 'contener');
+  const falta = otro ? `ya lo hace ${otro}` : estado.contencion < 100 ? `barra al ${estado.contencion}%`
+    : ordenesLegales(estado, previas, actorId).some((o) => o.tipo === 'contener') ? null
+      : media ? 'bájale más la vida' : 'baja su vida hasta la marca';
+  if (media) return { texto: falta ? 'Contener' : '★ CONTENER', detalle: falta ?? 'a la agotada', activo: !falta };
+  // En una línea: la fila es ancha y así se lee también apagada.
+  return { texto: falta ? `Contener · ${falta}` : '★ CONTENER a la anomalía agotada', activo: !falta };
+}
+
+/** Invocar, igual: a quién o, si no se puede, por qué. Sin jefes contenidos, no hay celda. */
+export function celdaInvocar(estado: EstadoMotor, previas: Orden[]): TextoCelda | null {
+  const { invocaciones, invocacion, invocada } = estado;
+  if (!invocaciones.length) return null;
+  const otro = yaLoPide(estado, previas, 'invocar');
+  const falta = invocada ? 'uno por combate' : otro ? `ya llama ${otro}` : invocacion < 100 ? `barra al ${invocacion}%` : null;
+  const quien = invocaciones.length > 1 ? `${invocaciones.length} jefes` : jefeDe(invocaciones[0]);
+  return { texto: falta ? 'Invocar' : '★ INVOCAR', detalle: falta ?? quien, activo: !falta };
+}
+
+/** El nombre del jefe que hace esa invocación. */
+export const jefeDe = (id: string): string => ESPECIES[invocacionPorId(id)!.especie].nombre;
+
+/** Lo que dice la barra de invocación. */
+export const textoInvocacion = ({ invocacion, invocada }: EstadoMotor): string =>
+  (invocada ? 'Invocación gastada' : invocacion >= 100 ? 'INVOCACIÓN LLENA' : `Invocación ${invocacion}%`);
+
 /** Ancho útil de texto en la caja de estado, en píxeles del lienzo. */
 export const ANCHO_TEXTO_ESTADO = 186 - 12;
 
@@ -209,6 +271,19 @@ export function tiempoLecturaMensaje(texto: string): number {
 
 /** Lo que se para cada orden de rutina: lo que dura verla. Queda en el parte. */
 export const tiempoRutina = (texto: string): number => Math.min(1700, 850 + texto.length * 9);
+
+/**
+ * Barra de invocación, bajo la de arriba. Solo está si hay a quién invocar.
+ * De pie va debajo de la Contención; apaisado, ahí está la cara de Fluxor y
+ * se corre a su izquierda, encima de Pristel, que queda más abajo.
+ */
+export function cajaInvocacion(g: GeometriaCombate): Caja {
+  const { vista } = g;
+  const caja = { y: vista.arr + 25, ancho: 122, alto: 12 };
+  const { grupo, mira, escala } = puestosCombate(g, 1);
+  return mira === 'up' ? { ...caja, x: vista.der - 128 }
+    : { ...caja, x: Math.min(vista.der - 194, grupo[0].x - MEDIO_CUERPO * escala - 6 - caja.ancho) };
+}
 
 /** Botón «Parte», en la barra de arriba, entre el Protocolo y la Contención. */
 export const cajaParte = (vista: Vista): Caja => ({ x: vista.der - 194, y: vista.arr + 2, ancho: 54, alto: 18 });

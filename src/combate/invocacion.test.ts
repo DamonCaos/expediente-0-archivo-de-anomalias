@@ -4,6 +4,8 @@ import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
 import { INVOCACIONES, invocacionPorId } from '../datos/invocaciones';
 import { PROTOCOLOS } from '../datos/protocolos';
+import { textoInvocable } from '../interfaz/archivo';
+import { PANEL_CONTENIDO_ANCHO, anchoEstimado, textoBotin } from '../interfaz/paneles';
 import { leerPartida, serializarPartida } from '../progreso/guardado';
 import { aplicarResultadoCombate, invocacionesDe, partidaNueva, type Partida } from '../progreso/progreso';
 import { crearAnomalias, grupoInicial } from './combatientes';
@@ -169,8 +171,21 @@ describe('lo que se lleva el grupo', () => {
   it('contener al Relojero lo deja disponible; eliminarlo, no', () => {
     expect(vencer(partidaNueva(), true).invocaciones.map((i) => i.id)).toEqual([RELOJ]);
     expect(vencer(partidaNueva(), false).invocaciones).toEqual([]);
+    // Se lee en los resultados, y cabe.
+    const { botin, invocaciones } = vencer(partidaNueva(), true);
+    expect(botin).toEqual(['Expediente: El Relojero (1)', 'Invocación: Parar el reloj']);
+    expect(textoBotin(botin)).not.toContain('…');
+    expect(anchoEstimado(textoInvocable(invocaciones), 10)).toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
     // Se anuncia una vez.
     expect(vencer(vencer(partidaNueva(), true).partida, true).invocaciones).toEqual([]);
+  });
+
+  it('la explicación de cómo se llama deja de salir en cuanto se ha hecho una vez', () => {
+    const { partida } = vencer(partidaNueva(), true);
+    const e = { ...crearCombate(grupoInicial(), crearAnomalias(['archivero']), [], PROTOCOLOS['nunca-repitas']), resultado: 'huida' as const };
+    expect(aplicarResultadoCombate(partida, e).partida.marcas).not.toContain('invocado');
+    const usada = aplicarResultadoCombate(partida, { ...e, invocada: RELOJ }).partida;
+    expect(aplicarResultadoCombate(usada, { ...e, invocada: RELOJ }).partida.marcas.filter((m) => m === 'invocado')).toHaveLength(1);
   });
 
   it('sobrevive a recargar y no depende de la zona, la fase ni nada del capítulo', () => {

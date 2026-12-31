@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { vistaDe } from '../interfaz/vista';
 import {
-  ANCHO_TEXTO_ESTADO, MAX_ANOMALIAS, anchoEstimado, celdasMenu, geometriaCombate, lineasEstado,
-  detalleAnomalia, etiquetasEstado, paginarMensajes, puestosCombate, tiempoLecturaMensaje,
+  ALTO_CABEZA, ANCHO_TEXTO_ESTADO, MAX_ANOMALIAS, MEDIO_CUERPO, anchoEstimado, cajaInvocacion, celdaContener, celdaInvocar, celdasMenu, geometriaCombate,
+  detalleAnomalia, etiquetasEstado, jefeDe, lineasEstado, paginarMensajes, puestosCombate, siguienteCelda, textoInvocacion,
+  tiempoLecturaMensaje,
 } from './interfaz';
 import { caracteresQueCaben, partirEnLineas } from '../interfaz/paneles';
+import { INVOCACIONES } from '../datos/invocaciones';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { crearAnomalias, grupoInicial } from './combatientes';
+import { crearCombate } from './motor';
 
 /** Lienzos de pantallas de verdad: lo mínimo, móviles apaisados, tableta y móvil de pie. */
 const LIENZOS: [string, number, number][] = [
@@ -129,8 +132,72 @@ describe('mensajes de combate', () => {
 
   it('Contener ocupa él solo la última fila del menú principal', () => {
     const g = geometriaCombate(vistaDe(480, 270));
-    const celdas = celdasMenu(g, 7, 3, true);
+    const celdas = celdasMenu(g, 7, 3, 1);
     expect(celdas[6].ancho).toBe(g.menu.ancho - 12);
     expect(celdas[6].y).toBeGreaterThan(celdas[5].y);
+  });
+});
+
+describe('invocar en pantalla', () => {
+  const combate = (invocaciones = INVOCACIONES.map((i) => i.id)) => crearCombate(
+    grupoInicial(), crearAnomalias(['archivero']), [], PROTOCOLOS['nunca-repitas'], true, {}, invocaciones,
+  );
+
+  it.each(PANTALLAS)('$nombre: Contener e Invocar se reparten la fila de abajo, y la barra no pisa a nadie', ({ vista }) => {
+    const g = geometriaCombate(vista);
+    const celdas = celdasMenu(g, 8, 3, 2);
+    const [contener, invocar] = celdas.slice(6);
+    expect(contener.y).toBe(invocar.y);
+    expect(contener.y).toBeGreaterThan(celdas[5].y + celdas[5].alto);
+    expect(invocar.y + invocar.alto).toBeLessThanOrEqual(g.panelY + g.panelAlto);
+    expect(contener.x + contener.ancho).toBeLessThan(invocar.x);
+    expect(invocar.x + invocar.ancho).toBeLessThanOrEqual(g.menu.x + g.menu.ancho - 4);
+    for (const c of celdas) expect(c.alto).toBeGreaterThanOrEqual(25);
+    const barra = cajaInvocacion(g);
+    expect(barra.x).toBeGreaterThan(vista.izq);
+    expect(barra.x + barra.ancho).toBeLessThan(vista.der);
+    expect(barra.y).toBeGreaterThanOrEqual(g.campo.arr);
+    const { grupo, escala } = puestosCombate(g, 3);
+    for (const p of grupo) {
+      const alLado = p.x + MEDIO_CUERPO * escala <= barra.x || p.x - MEDIO_CUERPO * escala >= barra.x + barra.ancho;
+      expect(alLado || p.y - ALTO_CABEZA * escala >= barra.y + barra.alto - 1, JSON.stringify([p, barra])).toBe(true);
+    }
+  });
+
+  it('sin jefe contenido no hay celda ni cambia Contener; con él, las dos dicen qué falta', () => {
+    expect(celdaInvocar(combate([]), [])).toBeNull();
+    expect(celdaContener(combate([]), [], 'fluxor')).toEqual({ texto: 'Contener · barra al 0%', activo: false });
+    const e = combate();
+    expect(celdaContener(e, [], 'fluxor')).toEqual({ texto: 'Contener', detalle: 'barra al 0%', activo: false });
+    expect(celdaInvocar({ ...e, invocacion: 45 }, [])).toEqual({ texto: 'Invocar', detalle: 'barra al 45%', activo: false });
+    expect(celdaInvocar({ ...e, invocacion: 100 }, [])).toEqual({ texto: '★ INVOCAR', detalle: 'El Relojero', activo: true });
+  });
+
+  it('todo lo que pueden decir cabe en su celda más estrecha y en la barra', () => {
+    const cabe = caracteresQueCaben(celdasMenu(geometriaCombate(vistaDe(0, 0)), 8, 3, 2)[7].ancho - 10, 9);
+    const e = { ...combate(), contencion: 100, invocacion: 100 };
+    const floja = { ...e, enemigos: e.enemigos.map((x) => ({ ...x, pv: 1 })) };
+    const pedida = (tipo: 'contener' | 'invocar') => [{ actorId: 'pristel', tipo, clave: INVOCACIONES[0].id }];
+    const textos = [
+      celdaContener(combate(), [], 'fluxor'), celdaContener(e, [], 'fluxor'), celdaContener(floja, [], 'fluxor'),
+      celdaContener(floja, pedida('contener'), 'crawly'),
+      celdaInvocar(combate(), []), celdaInvocar(e, []), celdaInvocar({ ...e, invocada: 'x' }, []), celdaInvocar(e, pedida('invocar')),
+      ...INVOCACIONES.map((i) => ({ texto: jefeDe(i.id), detalle: i.breve })),
+    ].flatMap((c) => [c!.texto, c!.detalle!]);
+    for (const t of textos) expect(t.length, t).toBeLessThanOrEqual(cabe);
+    for (const x of [{ ...e, invocacion: 99 }, e, { ...e, invocada: 'x' }]) {
+      expect(anchoEstimado(textoInvocacion(x), 9)).toBeLessThan(cajaInvocacion(geometriaCombate(vistaDe(0, 0))).ancho - 8);
+    }
+  });
+
+  it('las flechas llegan a las ocho celdas, y bajar nunca salta arriba si queda fila debajo', () => {
+    expect([3, 4, 5].map((i) => siguienteCelda(i, 3, 8))).toEqual([6, 7, 7]);
+    expect([3, 4, 5].map((i) => siguienteCelda(i, 3, 7))).toEqual([6, 6, 6]);
+    expect(siguienteCelda(7, 1, 8)).toBe(0);
+    expect(siguienteCelda(0, -1, 8)).toBe(7);
+    for (const total of [2, 5, 6, 7, 8]) for (const delta of [1, -1, 2, -2, 3, -3]) for (let i = 0; i < total; i++) {
+      expect(siguienteCelda(i, delta, total)).toBeGreaterThanOrEqual(0);
+      expect(siguienteCelda(i, delta, total)).toBeLessThan(total);
+    }
   });
 });

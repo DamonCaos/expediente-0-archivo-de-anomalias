@@ -13,7 +13,7 @@ export const INVOCACIONES: Invocacion[] = [
     id: 'parar-el-reloj',
     especie: 'relojero',
     nombre: 'Parar el reloj',
-    breve: 'paran una ronda',
+    breve: 'todas pierden un turno',
     descripcion: 'Ninguna anomalía actúa ni responde en toda la ronda.',
     texto: 'El Relojero acude y sujeta las agujas.',
     objetivo: 'enemigos',
