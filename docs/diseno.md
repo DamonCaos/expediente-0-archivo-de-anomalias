@@ -97,6 +97,7 @@ Reglas del sistema (implementadas el 2026-12-30; los números, en `src/datos/` y
 - **Contener pide dos cosas**: la barra llena y una anomalía **debilitada** (35 % de vida o menos; su barra se pone dorada al pasar la marca). Sella a una, gasta la barra entera y el combate sigue con las demás. Uno por ronda.
 - **Mensajes**: las noticias (rupturas, bajas, sellos, estados nuevos, descubrimientos, la barra llena) se paran a leer; la rutina se acumula en la misma caja y pasa sola. Todo queda en el **Parte**, que se abre con R o con su botón.
 - **Un objeto prometido está apartado**: con un botiquín no se puede ordenar curar a tres. Al volver atrás se devuelve.
+- **Levantar a quien ha caído** (2026-12-31; provisionales el nombre, el precio y la cifra): las sales de amoníaco lo ponen en pie con un tercio de sus PV, sin los estados que tuviera y con la cordura que le quedara. No sirven a quien está en pie, y si al llegar el turno ya se ha levantado, no se gastan. Quien se levanta da órdenes en la ronda siguiente.
 - **Defender** corta la mirada, no hace ruido y deja el daño en la mitad hasta el siguiente turno: es la salida cuando todo lo demás rompería la regla.
 
 En el juego ya: «Nunca repitas» (archivo municipal), «No mires directamente» (callejón oeste) y «Silencio en la sala» (calle sur, la más dura). En las dos últimas la versión jugable es: nadie va dos veces seguidas a por la misma anomalía; y quien abre la ronda no puede hacer ruido (armas y frascos suenan, las magias no).
@@ -161,7 +162,7 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 - **Sin expediente**: Inspeccionar no lee una ficha, porque no la hay. Da una observación cada vez, tres en total, y nunca dice la regla ni cada cuánto se deshace el rato: eso se averigua explorando.
 - **«Nunca repitas»**, agente por agente, como en el resto del Archivo.
 - **Rebobinado**: al acabar las rondas 3, 6, 9…, si la lucha sigue, el grupo vuelve a como estaba al empezar esa ronda: PV, PM, cordura, locura, guardia y estados. Quien cayó en ella se levanta. **No vuelven** el daño ni los estados del jefe, los objetos gastados, la barra, el historial de órdenes, las rupturas, lo que cuela una vez por combate ni lo aprendido. Ganar, contener, caer o huir van antes: el combate no se reabre nunca.
-- Es un arma de doble filo, y a propósito: en la ronda que se deshace, curarse es tirar la poción, y pegar con todo sale gratis.
+- Es un arma de doble filo, y a propósito: en la ronda que se deshace, curarse es tirar la poción, levantar a alguien es tirar las sales (vuelve a caer), y pegar con todo sale gratis.
 - **Aviso** antes de dar las órdenes de la ronda afectada, y desde la anterior si se lleva el dibujo del niño. Sin el dibujo también se gana.
 - **Contener** (barra llena y 35 % de vida o menos) o **eliminar** (hasta el final): las dos se pueden al nivel de llegada, 2 o 3, sin repetir combates ni técnicas opcionales. Los bots ganan más del 90 % sin saber la regla de antemano ni gastar objetos; a golpes y sin escuchar, ninguna.
 
@@ -235,8 +236,8 @@ los enemigos también serán más difíciles—. Implementado en
   unidad; al pasarlo cambian los dos a la vez, y quien se queda sin él vuelve
   a su sello del primer día. Las demás piezas siguen siendo de cada cual.
 - **La bolsa se gasta también andando** (2026-12-31), en Grupo › Objetos, con
-  los mismos efectos que en combate. No levanta a quien ha caído (eso es de la
-  posada) y no se gasta si no serviría de nada.
+  los mismos efectos que en combate. A quien ha caído solo lo levantan las sales
+  o la posada, y nada se gasta si no serviría de nada.
 - **Carisma**: cada punto ganado entre los tres rebaja un 1 % la tienda,
   hasta un 25 %. Antes no hacía nada.
 - Los bonos del equipo se suman a las estadísticas derivadas; tienda y posada en Brumalta; dinero de los
@@ -315,12 +316,17 @@ depósito y jefe.
 
 | Ruta | Nivel ante el jefe | Gana al jefe a la primera | Sellado | Rondas | Vida al acabar | Derrotas en 200 partidas | Noches | Dinero | Expedientes |
 |---|---|---|---|---|---|---|---|---|---|
-| Directa, eliminando | 1,9 | 99 % | — | 8,6 | 55 % | 24 | 1,1 | 203 | 0 |
-| Directa, conteniendo | 1,9 | 99 % | 100 % | 6,8 | 64 % | 21 | 1,2 | 104 | 4 |
-| A golpes y sin escuchar | — | 0 % | — | — | — | 1018 | 2,0 | 0 | 0 |
+| Directa, eliminando | 2,0 | 99 % | — | 8,3 | 59 % | 9 | 1,1 | 207 | 0 |
+| Directa, conteniendo | 2,0 | 100 % | 100 % | 6,5 | 66 % | 5 | 1,1 | 106 | 4 |
+| A golpes y sin escuchar | — | 0 % | — | — | — | 1008 | 2,0 | 0 | 0 |
 
-Saber la regla de antemano apenas cambia la ruta directa (del 99 al 100 % conteniendo):
-quien inspecciona la descubre a tiempo.
+Saber la regla de antemano apenas cambia la ruta directa: quien inspecciona la
+descubre a tiempo.
+
+**Con las sales es más fácil** (2026-12-31). Las tablas de este apartado y del siguiente
+ya cuentan con las que trae una partida nueva. En la ruta directa, las derrotas en 200
+partidas bajan de 24 a 9 eliminando y de 21 a 5 conteniendo. A quien va a golpes no le
+salvan: sigue sin llegar nunca. Los bots no compran más.
 
 ### Lo que sale al paso, de tren a tren
 
@@ -330,14 +336,14 @@ Ningún combate se quedó sin acabar.
 
 | Recorrido | Casillas por el pueblo | Que cuentan | Encuentros: media | Mediana | p95 | Máximo | Derrotas al azar | Nivel ante el jefe | Gana al jefe a la primera |
 |---|---|---|---|---|---|---|---|---|---|
-| Corto: dos testimonios y al Archivo | 67 | 37 | 1,3 | 1 | 2 | 3 | 0 | 2,3 | 99 % |
-| Normal: tres testimonios, una nota, tienda y posada | 99 | 56 | 2,4 | 2 | 3 | 4 | 0 | 3,0 | 99 % |
+| Corto: dos testimonios y al Archivo | 67 | 36 | 1,3 | 1 | 2 | 3 | 0 | 2,3 | 100 % |
+| Normal: tres testimonios, una nota, tienda y posada | 100 | 56 | 2,4 | 2 | 3 | 4 | 0 | 3,0 | 100 % |
 | Normal, dando rodeos | 130 | 77 | 3,6 | 3-4 | 5 | 7 | 0 | 3,3 | 100 % |
-| Normal, y tras el jefe, posada y tienda antes del tren | 132 | 81 | 3,5 | 3 | 5 | 6 | 3 | 3,0 | 99 % |
-| Todo el pueblo, con el callejón y la calle sur | 183 | 118 | 7,1 | 7 | 9 | 11 | 22 | 4,7 | 100 % |
-| Entrenar en la calle sur hasta nivel 3 | 120 | 80 | 5,2 | 5 | 7 | 8 | 16 | 4,0 | 100 % |
+| Normal, y tras el jefe, posada y tienda antes del tren | 131 | 80 | 3,5 | 3 | 5 | 6 | 0 | 3,0 | 100 % |
+| Todo el pueblo, con el callejón y la calle sur | 183 | 117 | 7,1 | 7 | 9 | 11 | 3 | 4,8 | 100 % |
+| Entrenar en la calle sur hasta nivel 3 | 116 | 78 | 5,0 | 5 | 6 | 7 | 5 | 4,0 | 100 % |
 
-Lo que cambia respecto a cuando salían la mitad, con las mismas semillas:
+Lo que cambió respecto a cuando salían la mitad, con las mismas semillas y todavía sin sales:
 
 | Recorrido | Media | Mediana | Máximo | Sin ninguno | Derrotas al azar |
 |---|---|---|---|---|---|
@@ -352,7 +358,7 @@ Lo que cambia respecto a cuando salían la mitad, con las mismas semillas:
 - Con más peleas se llega al Relojero con nivel 3 en vez de 2.
 - Quien va derecho del Archivo al tren no se cruza con nada en ninguna de las 2.000
   vueltas. Quien contuvo al Relojero y pasa antes por la posada y la tienda pelea una vez
-  de media, y le da para «Parar el reloj» en 199 de 200. Por eso desde el nivel 3 no
+  de media, y le da para «Parar el reloj» en al menos 199 de 200. Por eso desde el nivel 3 no
   salen sueltos: caían antes de que se llenase la barra.
 - A nivel 1 no se pierde ninguno de los que salen por la calle, y antes, 78. Entonces la
   calle sur daba parejas desde el principio; ahora, de uno en uno hasta el nivel 2. El
@@ -360,9 +366,12 @@ Lo que cambia respecto a cuando salían la mitad, con las mismas semillas:
 
 | Calle sur, el trío, con la bolsa inicial | Eliminando, sin saber / sabiendo | Conteniendo | Sellados |
 |---|---|---|---|
-| Nivel 1 | 41 / 50 % | 60 / 61 % | 72 / 76 % |
-| Nivel 2 | 89 / 95 % | 94 / 98 % | 93 / 97 % |
+| Nivel 1 | 59 / 70 % | 75 / 77 % | 83 / 86 % |
+| Nivel 2 | 99 / 99 % | 100 / 100 % | 96 / 98 % |
 | Nivel 3 | 100 / 100 % | 100 / 100 % | 97 / 91 % |
+
+Con las sales, a nivel 2 el trío ya casi no gana nunca. Se deja en el 3 de todos modos:
+los bots no se equivocan, y unas sales gastadas ahí no están para el jefe.
 
 
 Lectura: contener es viable y cuesta dinero, no victorias. Por eso el umbral del

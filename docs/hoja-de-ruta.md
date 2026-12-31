@@ -77,7 +77,9 @@ Hecho el 2026-12-30, de tren a tren:
 
 **Pendiente de validar por Javi:** todos los textos nuevos (`src/datos/guion.ts`), las fechas 14·11·87 y 14·11·97, la forma de las tres salas, los números del Relojero, qué cambia con cada desenlace, los interiores (por código, sustituibles), el nombre «Parar el reloj», sus textos y sus números.
 
-**Sprites definitivos (2026-12-31):** Fluxor, Pristel, Crawly y el Relojero, de PixelLab. *Hecho:* reposo, ataque, daño y muerte del grupo (Pristel cura con la de ataque); reposo, ataque, daño y rebobinado del Relojero; y el grupo por el mapa en ocho direcciones. *De momento:* la muerte del Relojero, que se encoge con su gesto de daño y se desvanece; su invocación, que usa el de rebobinar; y los retratos, que son el busto de la figura. *Falta:* la muerte del Relojero, caminar en ocho direcciones y los retratos.
+**Sprites definitivos (2026-12-31):** Fluxor, Pristel, Crawly y el Relojero, de PixelLab. *Hecho:* reposo, ataque, daño y muerte del grupo (Pristel cura con la de ataque); reposo, ataque, daño y rebobinado del Relojero; y el grupo por el mapa en ocho direcciones. *De momento:* caminar, y el grupo de espaldas o de perfil en combate, sacados de las poses quietas; la muerte del Relojero, que se encoge con su gesto de daño y se desvanece; su invocación, que usa el de rebobinar; y los retratos, que son el busto de la figura. *Falta:* la muerte del Relojero; caminar en ocho direcciones; reposo, ataque y daño del grupo al norte y al oeste; y los retratos.
+
+**Objeto para revivir (2026-12-31, pedido por Javi):** sales de amoníaco, en combate y andando. *Provisional:* el nombre, el precio (40), que levanten con un tercio de los PV y que una partida nueva traiga unas. Hacen la zona más fácil: las cifras, en `diseno.md` §7.
 
 **Arte provisional:** siluetas de los vecinos (quien lleva la tienda y el revisor comparten dibujo, con otro color) y, por código, las demás anomalías, los interiores y las láminas. Hay arte del paquete en el repositorio que el juego todavía no usa (76 ficheros; entre ellos, los dos enemigos).
 

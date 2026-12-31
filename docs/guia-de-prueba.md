@@ -44,6 +44,10 @@ se deshace para el grupo, no para él: es la buena para gastar lo caro y la mala
 para curarse. Paga las 120 monedas enteras y deja un arma. La torre se queda sin
 agujas.
 
+**Levantar a alguien.** Dejar que caiga uno de los tres. En combate, Objetos › Sales de
+amoníaco: solo ofrece a quien está en el suelo, y con todos en pie sale apagado. Andando,
+en Grupo › Objetos. Dárselas en la ronda que se rebobina es tirarlas: vuelve a caer.
+
 **Invocarlo (solo si se contuvo).** Antes de subir al tren, dar una vuelta por la plaza o por la
 calle sur (abajo a la derecha): sale algo cada pocos pasos, y a esas alturas ya
 vienen acompañados. Quien no quiera pelear vuelve del Archivo a la estación sin
