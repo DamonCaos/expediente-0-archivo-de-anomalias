@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
-import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { ESCALA_ARTE, mirarA, texturaDe, vestir } from '../arte/cargar';
-import { VECINOS, arranque } from '../arte/figuras';
+import { arranque } from '../arte/figuras';
 import {
   ALZADO, FOTOGRAMAS_AGUA, SOBRE_EL_MAPA, claveInterior, pintarAgua, pintarInterior, pintarMuebles, tieneMuebles, type PiezaInterior,
 } from '../arte/interiores';
@@ -391,9 +390,7 @@ export class EscenaMapa extends Phaser.Scene {
       s.setPosition(alPixel(p.x, aumento), alPixel(p.y, aumento)).setDepth(p.y);
     });
     this.farol.setPosition(this.grupo[0].x, this.grupo[0].y - 6);
-    for (const { vecino, cosa, mira, x } of this.fichas.values()) {
-      if (vecino && VECINOS.includes(cosa.dibujo!)) mirarA(vecino, mira, 0, ahora + x * 10);
-    }
+    for (const { vecino, mira, x } of this.fichas.values()) if (vecino) mirarA(vecino, mira, 0, ahora + x * 10);
     if (!this.siguiendo) return;
     const { x, y } = this.seguimiento.seguir(this.lider, delta, aumento);
     this.cameras.main.centerOn(x, y);
@@ -468,14 +465,12 @@ export class EscenaMapa extends Phaser.Scene {
         break;
       }
       case 'anomalia': {
-        // La silueta de quien espera, a la escala del mapa.
-        const especie = ESPECIES[cosa.dibujo!];
-        const g = this.add.graphics({ x, y: y - 6 }).setScale(0.42).setDepth(y);
-        DIBUJOS_ANOMALIA[especie.dibujo](g);
-        flotar(g, 650);
-        const luz = ponerLuz(this, x, y - 4, 32, 0.85, 0xb070ff);
+        const quien = this.add.sprite(x, y, '').setDepth(y);
+        vestir(quien, ESPECIES[cosa.dibujo!].dibujo);
+        // En el suelo, como el farol: por encima lo dejaba blanco.
+        const luz = ponerLuz(this, x, y - 4, 40, 0.95, 0xb070ff, 0);
         this.tweens.add({ targets: luz, alpha: 0.5, duration: 650, yoyo: true, repeat: -1 });
-        f.objetos.push(g, luz);
+        f.objetos.push(quien, luz);
         break;
       }
       case 'mecanismo': {
@@ -490,7 +485,7 @@ export class EscenaMapa extends Phaser.Scene {
         break;
       case 'puerta': break;
     }
-    if (cosa.rotulo) f.objetos.push(this.rotulo(x, y - (cosa.tipo === 'mecanismo' ? 24 : 28), cosa.rotulo));
+    if (cosa.rotulo) f.objetos.push(this.rotulo(x, y - (cosa.tipo === 'mecanismo' ? 24 : 33), cosa.rotulo));
     if (cosa.pendiente !== undefined) {
       f.marca = this.add.image(x, y - alturaMarca, 'marca').setDepth(PROFUNDIDAD_ROTULO + 1).setVisible(cosa.pendiente);
       flotar(f.marca, 700);

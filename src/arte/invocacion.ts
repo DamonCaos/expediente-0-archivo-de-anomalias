@@ -1,12 +1,10 @@
 /**
  * Un jefe contenido que acude: sale de entre su grupo y las anomalías, hace
- * lo suyo y se va. Con figura propia usa su gesto de rebobinar; sin ella,
- * su dibujo por código, algo más grande.
+ * lo suyo, que es su gesto de rebobinar, y se va.
  */
 import type Phaser from 'phaser';
-import { DIBUJOS_ANOMALIA } from './anomalias';
 import { FiguraCombate } from './figura';
-import { FIGURAS, ladoDe } from './figuras';
+import { ladoDe } from './figuras';
 
 /** Lo que dura entera, en milisegundos. No pasa del mensaje que la cuenta. */
 export const DURA_INVOCACION = 1500;
@@ -22,17 +20,11 @@ export function pintarInvocacion(
     lado, raya: escena.add.rectangle(donde.x, velo.y, 3, campo.alto, 0x8fd0e0, 0.8).setAlpha(0),
   }));
   const c = escena.add.container(donde.x, donde.y + 10).setScale(escala).setAlpha(0);
-  if (FIGURAS[dibujo]) {
-    const figura = new FiguraCombate(escena, dibujo, ladoDe(mira, false), 32);
-    // Viene a ayudar: de cara a las anomalías, no al grupo.
-    figura.sprite.setFlipX(mira === 'left');
-    c.add(figura.objetos);
-    figura.hacer('rebobinado');
-  } else {
-    const g = escena.add.graphics().setScale(1.3);
-    DIBUJOS_ANOMALIA[dibujo](g, mira === 'left' ? -1 : 0);
-    c.add(g);
-  }
+  const figura = new FiguraCombate(escena, dibujo, ladoDe(mira, false), 32);
+  // Viene a ayudar: de cara a las anomalías, no al grupo.
+  figura.sprite.setFlipX(mira === 'left');
+  c.add(figura.objetos);
+  figura.hacer('rebobinado');
   const visto = { hold: DURA_INVOCACION * 0.45, yoyo: true };
   escena.tweens.add({ targets: velo, fillAlpha: 0.6, duration: DURA_INVOCACION * 0.2, ...visto });
   escena.tweens.add({ targets: c, alpha: 1, y: donde.y, duration: DURA_INVOCACION * 0.2, ...visto });

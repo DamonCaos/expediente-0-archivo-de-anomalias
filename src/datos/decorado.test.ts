@@ -2,9 +2,13 @@
 import { describe, expect, it } from 'vitest';
 import { CLAVES, MAPA_BRUMALTA, NPCS, POSADA, TIENDA } from './brumalta';
 import { DECORADO, DIBUJOS, TORRE_SIN_AGUJAS, casillasDe } from './decorado';
+import { ESPECIES } from './anomalias';
+import { MAPAS } from './mapas';
 import { PERSONAJES } from './personajes';
-import { VECINOS } from '../arte/figuras';
-import { REPARTO, rutaVecino } from '../arte/reparto';
+import { AL_ACECHO, VECINOS } from '../arte/figuras';
+import { cosasDe } from '../historia/cosas';
+import type { IdMapa } from '../mapa/tipos';
+import { partidaNueva } from '../progreso/progreso';
 
 /** Láminas que hay de verdad en la carpeta pública. */
 const LAMINAS = Object.keys(import.meta.glob(['/public/assets/brumalta/**/*.png', '/public/assets/entornos/pueblo/*.png']));
@@ -55,15 +59,23 @@ describe('decorado de Brumalta', () => {
 });
 
 describe('reparto', () => {
-  it('cada vecino tiene un dibujo, y solo uno: figura propia o lámina del paquete, que existe', () => {
-    for (const id of [...NPCS.map((n) => n.id), 'tienda', 'posada']) {
-      expect([VECINOS.includes(id), id in REPARTO].filter(Boolean), id).toHaveLength(1);
-    }
-    for (const id of Object.keys(REPARTO)) expect(LAMINAS).toContain(`/public/${rutaVecino(id)}`);
+  // Todo lo que llega a haber en el juego, en cualquier momento de la partida.
+  const momentos = (['investigacion', 'archivo', 'resuelta'] as const).flatMap((fase) =>
+    (Object.keys(MAPAS) as IdMapa[]).flatMap((mapa) => cosasDe({ ...partidaNueva(), fase, mapa })));
+  const dibujos = (tipo: string) => [...new Set(momentos.filter((c) => c.tipo === tipo).map((c) => c.dibujo!))].sort();
+
+  it('cada vecino tiene su figura, también quienes llevan la tienda y la posada, y no sobra ninguna', () => {
+    expect(dibujos('vecino')).toEqual([...VECINOS].sort());
+    const de = (id: string) => momentos.find((c) => c.id === id)!.dibujo;
+    expect([de('tienda'), de('posada')]).toEqual(['tendera', 'posadero']);
   });
 
-  it('se distinguen: ninguno repite dibujo, y los del grupo llevan el suyo', () => {
-    expect(new Set(Object.values(REPARTO)).size).toBe(Object.keys(REPARTO).length);
-    for (const { id } of PERSONAJES) expect([...VECINOS, ...Object.keys(REPARTO)], id).not.toContain(id);
+  it('quien espera dentro del Archivo se ve con su figura, y nadie más está al acecho', () => {
+    expect(dibujos('anomalia').map((id) => ESPECIES[id].dibujo).sort()).toEqual([...AL_ACECHO].sort());
+  });
+
+  it('se distinguen: los del grupo llevan la suya y nadie sale con la de otro', () => {
+    const todos = [...VECINOS, ...AL_ACECHO, ...PERSONAJES.map((p) => p.id)];
+    expect(new Set(todos).size).toBe(todos.length);
   });
 });

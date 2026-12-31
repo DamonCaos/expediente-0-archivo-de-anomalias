@@ -24,7 +24,7 @@ export interface Cosa extends Casilla {
   nombre: string;
   /** Lo que ofrece el aviso: «Hablar», «Leer»… */
   verbo: string;
-  /** Qué se pinta: de figuras.ts o REPARTO, un vecino; de ESPECIES, una anomalía; si no, un objeto de src/arte/objetos.ts. */
+  /** Qué se pinta: de figuras.ts, un vecino; de ESPECIES, una anomalía; si no, un objeto de src/arte/objetos.ts. */
   dibujo?: string;
   rotulo?: string;
   /** Rutina de un vecino: hacia dónde mira, y lo que repite. */
@@ -90,8 +90,8 @@ const POR_MAPA: Record<IdMapa, (p: Partida) => Cosa[]> = {
       })),
       cosa('reloj', 'mueble', 'Reloj de la torre', 'Mirar', en(RELOJ), { pendiente: !despues && !p.pistas.includes('reloj') }),
       ...CLAVES.map((c) => cosa(c.id, 'nota', c.titulo, 'Leer', en(c), { dibujo: 'nota' })),
-      cosa('tienda', 'vecino', 'Tienda de Brumalta', 'Entrar', en(TIENDA), { dibujo: 'tienda', rotulo: 'TIENDA' }),
-      cosa('posada', 'vecino', 'Posada de Brumalta', 'Entrar', en(POSADA), { dibujo: 'posada', rotulo: 'POSADA' }),
+      cosa('tienda', 'vecino', 'Tienda de Brumalta', 'Entrar', en(TIENDA), { dibujo: 'tendera', rotulo: 'TIENDA' }),
+      cosa('posada', 'vecino', 'Posada de Brumalta', 'Entrar', en(POSADA), { dibujo: 'posadero', rotulo: 'POSADA' }),
       cosa('archivo', 'puerta', 'Archivo municipal', yaEn(p, 'archivo') && !despues ? 'Entrar' : 'Mirar', en(PUERTA_ARCHIVO)),
     ];
   },

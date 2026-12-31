@@ -195,7 +195,7 @@ export interface Especie {
   dinero: number;
   /** Elementos que teme (más de 1) o resiste (menos de 1). */
   afinidad: Partial<Record<Elemento, number>>;
-  /** Clave de su dibujo en src/arte/anomalias.ts. */
+  /** Clave de su figura en src/arte/figuras.ts. */
   dibujo: string;
   /** Con qué probabilidad usa cada acción; el resto de las veces, ataca. */
   conducta: { clave: string; probabilidad: number }[];

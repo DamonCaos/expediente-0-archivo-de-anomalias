@@ -2,7 +2,7 @@ import type { Especie } from '../combate/tipos';
 import { RESISTE, TEME } from './elementos';
 
 /**
- * Fichas de anomalías. Su dibujo va en src/arte/anomalias.ts.
+ * Fichas de anomalías. Su figura va en src/arte/figuras.ts.
  *
  * Contener o eliminar: contenida deja su expediente, y con varios el grupo
  * aprende un poder; eliminada paga más y puede soltar equipo u objetos. Un

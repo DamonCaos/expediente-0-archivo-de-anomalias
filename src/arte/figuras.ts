@@ -1,10 +1,9 @@
 /**
- * Los sprites de PixelLab (public/assets/CREDITOS-ARTE.md): el grupo, el
- * Relojero, los tumores y los vecinos con nombre. `tools/sprites.py` los deja
- * en public/assets/personajes/ ya a su tamaño en pantalla, así que se pintan
- * a escala 1. Lo que PixelLab no trae hacia cada lado lo saca, de momento,
- * `tools/gestos.py`. Tienda y posada siguen en reparto.ts, y las demás
- * anomalías, en anomalias.ts.
+ * Los sprites de PixelLab (public/assets/CREDITOS-ARTE.md): el grupo, las
+ * anomalías y los vecinos. `tools/sprites.py` los deja en
+ * public/assets/personajes/ ya a su tamaño en pantalla, así que se pintan a
+ * escala 1. Lo que alguno no trae hacia cada lado lo saca, de momento,
+ * `tools/gestos.py`.
  */
 import type { Direccion8 } from '../mapa/direccion';
 import type { Trazo } from './trazos';
@@ -75,6 +74,8 @@ export const FIGURAS: Record<string, Figura> = {
   pristel: { ...DEL_GRUPO, medio: 20, ataca: ['golpe', 'magia', 'ayuda'] },
   crawly: { ...DEL_GRUPO, medio: 20 },
   relojero: { ...COMBATIENTE, gestos: [...COMBATIENTE.gestos, 'rebobinado'], medio: 48 },
+  archivero: { ...COMBATIENTE, medio: 24 },
+  'sello-viviente': { ...COMBATIENTE, medio: 30 },
   'esqueleto-campanario': { ...COMBATIENTE, medio: 34 },
   'muerto-de-ayer': { ...COMBATIENTE, medio: 28 },
   // Dibujados y a la espera de ficha en src/datos/anomalias.ts: todavía no salen.
@@ -86,7 +87,9 @@ export const FIGURAS: Record<string, Figura> = {
 
 /** Quien anda por el mapa, y quien solo está: de estos no hay animación de caminar. */
 export const CAMINANTES = ['fluxor', 'pristel', 'crawly'];
-export const VECINOS = ['panadera', 'nino', 'revisor'];
+export const VECINOS = ['panadera', 'nino', 'revisor', 'tendera', 'posadero'];
+/** Quien espera a la vista dentro del Archivo: en su sitio, de frente y con su reposo de combate. */
+export const AL_ACECHO = ['archivero', 'sello-viviente'];
 
 /** Hacia dónde se ve a cada bando según dónde tenga al otro: a los lados o arriba y abajo. */
 export const ladoDe = (mira: 'left' | 'up', delGrupo: boolean): Lado => mira === 'left' ? 'perfil' : delGrupo ? 'espaldas' : 'frente';
@@ -96,7 +99,7 @@ export const claveMapa = (quien: string): string => `${quien}-mapa`;
 
 const CARPETA = 'assets/personajes';
 
-/** Cada tira que hay que cargar: su clave, su fichero, lo que mide su fotograma y, si es de combate, qué gesto es. */
+/** Cada tira que hay que cargar: su clave, su fichero, lo que mide su fotograma y, si se mueve sola, qué gesto es. */
 export const TIRAS_FIGURAS: { clave: string; ruta: string; cuadro: number; gesto?: GestoCombate }[] = [
   ...Object.entries(FIGURAS).flatMap(([quien, { gestos, lados }]) => {
     const deCombate = (lado: Lado, gesto: GestoCombate) => ({
@@ -110,6 +113,9 @@ export const TIRAS_FIGURAS: { clave: string; ruta: string; cuadro: number; gesto
   }),
   ...[...CAMINANTES, ...VECINOS].map((quien) => ({
     clave: claveMapa(quien), ruta: `${CARPETA}/${quien}/mapa.png`, cuadro: CUADRO_MAPA.lado,
+  })),
+  ...AL_ACECHO.map((quien) => ({
+    clave: claveMapa(quien), ruta: `${CARPETA}/${quien}/mapa.png`, cuadro: CUADRO_MAPA.lado, gesto: 'idle' as const,
   })),
 ];
 

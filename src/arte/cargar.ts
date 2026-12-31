@@ -5,15 +5,13 @@ import { PERSONAJES } from '../datos/personajes';
 import type { Direccion8 } from '../mapa/direccion';
 import { LAMINAS_BATALLA } from './fondos';
 import { PIEZAS_INTERIOR, claveInterior, type PiezaInterior } from './interiores';
-import { CUADRO_MAPA, RITMO, TIRAS_FIGURAS, claveMapa, fotogramaMapa } from './figuras';
+import { AL_ACECHO, CUADRO_MAPA, RITMO, TIRAS_FIGURAS, claveMapa, fotogramaMapa } from './figuras';
 import { TELONES, claveTelon, type NombreTelon } from './telones';
-import { FOTOGRAMA, REPARTO, claveRetrato, claveVecino, rutaVecino } from './reparto';
+import { claveRetrato } from './retrato';
 
 /** Las láminas del paquete vienen al doble: a la mitad, cada píxel suyo es uno nuestro. */
 export const ESCALA_ARTE = 0.5;
-/** Con este anclaje, la (x, y) del personaje queda a media pierna, como antes. */
-const ANCLA_PIES = 22 / 32;
-/** Lo mismo, en píxeles del mapa: lo que hay de la (x, y) a donde pisa. */
+/** La (x, y) de alguien queda a media pierna: lo que hay de ahí a donde pisa, en píxeles del mapa. */
 const HASTA_LOS_PIES = 9;
 
 export const DIBUJOS_USADOS = [...new Set(DECORADO.map(([dibujo]) => dibujo))];
@@ -44,19 +42,10 @@ export function cargarArte(escena: Phaser.Scene): void {
   for (const { clave, ruta, cuadro } of TIRAS_FIGURAS) {
     if (falta(clave)) escena.load.spritesheet(clave, ruta, { frameWidth: cuadro, frameHeight: cuadro });
   }
-  for (const quien of Object.keys(REPARTO)) {
-    if (falta(claveVecino(quien))) {
-      escena.load.spritesheet(claveVecino(quien), rutaVecino(quien), { frameWidth: FOTOGRAMA.ancho, frameHeight: FOTOGRAMA.alto });
-    }
-  }
 }
 
 /** Las animaciones son del juego entero: basta crearlas una vez. */
 export function crearAnimaciones(escena: Phaser.Scene): void {
-  for (const key of Object.keys(REPARTO).map(claveVecino)) {
-    if (escena.anims.exists(key) || !escena.textures.exists(key)) continue;
-    escena.anims.create({ key, frames: escena.anims.generateFrameNumbers(key, {}), frameRate: FOTOGRAMA.ritmo, repeat: -1 });
-  }
   for (const { clave: key, gesto } of TIRAS_FIGURAS) {
     if (!gesto || escena.anims.exists(key) || !escena.textures.exists(key)) continue;
     const { ritmo, aguanta, bucle } = RITMO[gesto];
@@ -83,13 +72,11 @@ function anochecer(escena: Phaser.Scene, dibujo: string): void {
   lienzo.refresh();
 }
 
-/** A alguien en el mapa: con su figura, en ocho direcciones; tienda y posada, de frente y respirando solas. */
+/** A alguien en el mapa, con su figura: en ocho direcciones o, si está al acecho, de frente y moviéndose solo. */
 export function vestir(sprite: Phaser.GameObjects.Sprite, quien: string, direccion: Direccion8 = 'down'): void {
-  if (REPARTO[quien]) sprite.setTexture(claveVecino(quien)).setScale(ESCALA_ARTE).setOrigin(0.5, ANCLA_PIES).play(claveVecino(quien));
-  else {
-    sprite.setTexture(claveMapa(quien)).setDisplayOrigin(CUADRO_MAPA.lado / 2, CUADRO_MAPA.pies - HASTA_LOS_PIES);
-    mirarA(sprite, direccion);
-  }
+  sprite.setTexture(claveMapa(quien)).setDisplayOrigin(CUADRO_MAPA.lado / 2, CUADRO_MAPA.pies - HASTA_LOS_PIES);
+  if (AL_ACECHO.includes(quien)) sprite.play(claveMapa(quien));
+  else mirarA(sprite, direccion);
 }
 
 /** `andado`: lo que lleva desde que echó a andar, que mueve las piernas. Sin eso respira, con el reloj de `ahora`. */

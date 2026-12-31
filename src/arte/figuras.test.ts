@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { MEDIO_CUERPO, geometriaCombate, puestosCombate, tiempoLecturaMensaje, tiempoRutina } from '../combate/interfaz';
 import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
+import { INVOCACIONES } from '../datos/invocaciones';
 import { OBJETOS } from '../datos/objetos';
 import { PERSONAJES } from '../datos/personajes';
 import {
@@ -92,6 +93,10 @@ describe('figuras de PixelLab', () => {
     }
   });
 
+  it('todo jefe que acude cuando se le llama tiene el gesto con que lo hace', () => {
+    for (const { especie } of INVOCACIONES) expect(FIGURAS[ESPECIES[especie].dibujo].gestos, especie).toContain('rebobinado');
+  });
+
   it('nadie del grupo ocupa más de lo que el combate le reserva', () => {
     for (const { id } of PERSONAJES) expect(FIGURAS[id].medio, id).toBeLessThanOrEqual(MEDIO_CUERPO);
   });
@@ -108,7 +113,7 @@ describe('figuras de PixelLab', () => {
     const conClave = (quien: string, clave: string) => haceGesto(quien, gestoDe({ tipo: ACCIONES[clave].tipo, clave })?.trazo);
     for (const { id } of PERSONAJES) expect(conClave(id, 'atacar'), id).toBe(true);
     // Y toda anomalía con figura, haga lo que haga.
-    for (const { dibujo, conducta } of Object.values(ESPECIES).filter((e) => e.dibujo in FIGURAS)) {
+    for (const { dibujo, conducta } of Object.values(ESPECIES)) {
       for (const clave of ['atacar', ...conducta.map((c) => c.clave)]) expect(conClave(dibujo, clave), `${dibujo} ${clave}`).toBe(true);
     }
     expect(conClave('pristel', 'curar')).toBe(true);
@@ -118,7 +123,7 @@ describe('figuras de PixelLab', () => {
       for (const clave of ['defender', 'inspeccionar']) expect(conClave(quien, clave), clave).toBe(false);
     }
     // Ni quien no tiene figura, ni quien huye.
-    expect(haceGesto('archivero', 'golpe')).toBe(false);
+    expect(haceGesto('nadie', 'golpe')).toBe(false);
     expect(haceGesto('fluxor', gestoDe({ tipo: 'huir', clave: 'huir' })?.trazo)).toBe(false);
   });
 });

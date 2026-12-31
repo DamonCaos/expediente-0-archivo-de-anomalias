@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { FiguraCombate } from '../arte/figura';
 import { FIGURAS, claveMapa, fotogramaMapa, haceGesto, ladoDe, type Lado } from '../arte/figuras';
 import { FONDOS, claveFondo, claveTorre, cuadroTorre, medidasFondo, pintarFondoBatalla, pintarTorre, sitioDe } from '../arte/fondos';
@@ -120,7 +119,6 @@ export class EscenaCombate extends Phaser.Scene {
   /** Solo si hay a quién invocar. */
   private invocacion: { barra: Phaser.GameObjects.Rectangle; texto: Phaser.GameObjects.Text } | null = null;
   /** El balanceo de cada anomalía: se para con ella. */
-  private vaivenes = new Map<string, Phaser.Tweens.Tween>();
   private menuContenedor!: Phaser.GameObjects.Container;
   private items: ItemMenu[] = [];
   private cursor = 0;
@@ -240,7 +238,6 @@ export class EscenaCombate extends Phaser.Scene {
     this.barrasEstado.clear();
     this.cifras.clear();
     this.papeles = [];
-    this.vaivenes.clear();
     this.invocacion = null;
     this.celdasMenu = [];
     const vista = vistaDeEscena(this);
@@ -298,15 +295,8 @@ export class EscenaCombate extends Phaser.Scene {
       const { x, y } = anomalias[i];
       const c = this.add.container(x, y).setScale(escala);
       const { dibujo } = ESPECIES[e.especie];
-      if (FIGURAS[dibujo]) {
-        const figura = this.ponerFigura(e.id, dibujo, ladoDe(mira, false), PIES.anomalia, c);
-        if (e.pv <= 0) figura.caer(true);
-      } else {
-        const g = this.add.graphics();
-        DIBUJOS_ANOMALIA[dibujo](g, mira === 'left' ? 1 : 0);
-        c.add(g);
-        this.vaivenes.set(e.id, this.tweens.add({ targets: c, y: y - 4, duration: 1100 + i * 200, yoyo: true, repeat: -1 }));
-      }
+      const figura = this.ponerFigura(e.id, dibujo, ladoDe(mira, false), PIES.anomalia, c, i * 3);
+      if (e.pv <= 0) figura.caer(true);
       const nombre = this.add.text(0, 38, e.nombre, FUENTE_NOMBRE).setOrigin(0.5);
       const fondo = this.add.rectangle(0, 48, 56, 5, 0x0b0e14).setStrokeStyle(1, 0x9aa5b5);
       const barra = this.add.rectangle(-27, 48, 54, 3, 0xc94f4f).setOrigin(0, 0.5);
@@ -440,16 +430,13 @@ export class EscenaCombate extends Phaser.Scene {
         figura?.detener();
       }
       this.sprites.get(e.id)?.setAlpha(e.pv <= 0 ? ALFA_ELIMINADA : e.sellada ? 0.7 : 1);
-      if (e.estados.detenido) this.vaivenes.get(e.id)?.pause();
-      else this.vaivenes.get(e.id)?.resume();
     }
     for (const c of [...this.estado.grupo, ...this.estado.enemigos]) this.pintarEtiquetas(c);
   }
 
   /** Donde empiezan las etiquetas de alguien, sin taparle la cara. */
-  private ladoDe({ id, esAnomalia }: Combatiente): number {
-    const figura = this.figuras.get(id);
-    return figura ? FIGURAS[figura.quien].medio - 4 : esAnomalia ? 24 : 19;
+  private ladoDe({ id }: Combatiente): number {
+    return FIGURAS[this.figuras.get(id)!.quien].medio - 4;
   }
 
   /** «CEG», «MUD»…: a la derecha de quien lo sufre, una debajo de otra. */

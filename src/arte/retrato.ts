@@ -1,7 +1,9 @@
 import type Phaser from 'phaser';
 import type { Caja } from '../interfaz/paneles';
 import { CUADRO_COMBATE, claveCombate } from './figuras';
-import { claveRetrato } from './reparto';
+
+/** La imagen propia de alguien, si la tiene. */
+export const claveRetrato = (id: string): string => `retrato-${id}`;
 
 /** Donde empieza la cabeza de las figuras del grupo, con un poco de aire. */
 const SOBRE_LA_CABEZA = 18;
