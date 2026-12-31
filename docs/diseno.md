@@ -188,7 +188,7 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 - **El depósito**: con poniente abierta entra el agua y con levante abierta sale. Baja cuando una se cierra y la otra se abre, y se puede deshacer. No hay forma de quedarse encerrado, y hay una prueba que lo comprueba en todas las situaciones posibles.
 - **La antesala** enseña la pauta sin decirla: adelante, adelante, atrás. El reloj de pie lleva la llave: acertar abre la puerta del Relojero, y fallar solo devuelve la aguja al principio. El tictac de la puerta la repite para quien no la pille.
 - **Contención**: la torre marca las 7:07, el Archivo queda precintado y el funeral, por fin, fue hoy. **Eliminación**: no hay agujas, ni sala detrás de la puerta, y nadie recuerda para quién era el pan. Las dos cierran Brumalta; ninguna es la mala.
-- **El expediente final** no lo firma nadie. Quién lo escribe y por qué queda para Javi.
+- **El expediente final** no lo firma nadie.
 
 ## 6. Sistemas
 

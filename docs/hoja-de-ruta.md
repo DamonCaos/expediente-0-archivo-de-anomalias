@@ -54,7 +54,7 @@ Hecho el 2026-12-30, de tren a tren:
 - **Tren de llegada:** se aprende a andar y a hablar jugando, con teclado o con el dedo. El revisor repite su frase palabra por palabra y el billete acaba con dos agujeros.
 - **Archivo inundado:** recepción, depósito con dos compuertas que mueven el agua a la vista, y antesala con un reloj de pie que enseña la pauta. Dos combates visibles, armarios, y un desagüe que hace de atajo. Huir deja volver a intentarlo; caer lleva a la posada sin perder lo hecho, y sin monedas hay una silla junto al fuego.
 - **El Relojero:** deshace la ronda cada tres, avisando antes. Contenerlo o eliminarlo cambia Brumalta y se explica en la puerta, antes de lo irreversible.
-- **Invocar al Relojero** (2026-12-31): contenido, acude una vez por combate y ninguna anomalía actúa en esa ronda; eliminado, paga entero y deja un arma. Se usa en los combates que quedan en el pueblo e irá con el grupo a la zona siguiente. Otro jefe contenido se añade con una entrada de datos.
+- **Invocar al Relojero** (2026-12-31): contenido, acude una vez por combate y ninguna anomalía actúa en esa ronda; eliminado, paga entero y deja un arma. Se usa en lo que sale por el pueblo e irá con el grupo a la zona siguiente. Otro jefe contenido se añade con una entrada de datos.
 - **Cierre:** tren de vuelta, el expediente del propio grupo y fin de la demo. Se relee desde el título; empezar otra pregunta antes.
 
 **Estabilización (2026-12-31), tras una auditoría independiente:**
@@ -66,9 +66,15 @@ Hecho el 2026-12-30, de tren a tren:
 - **Lectura.** En combate, cada cifra va encima de su barra (la de cordura caía sobre la de PM), las de daño llevan contorno y los nombres, fondo.
 - **Nombre.** Brumalta es la primera zona del acto I, no «el capítulo 1».
 
-**Pendiente de validar por Javi:** todos los textos nuevos (`src/datos/guion.ts`), las fechas 14·11·87 y 14·11·97, la forma de las tres salas, los números del Relojero, qué cambia con cada desenlace, los interiores y la silueta del jefe (por código, sustituibles), el nombre «Parar el reloj», sus textos, sus números y su animación (por código), y quién escribe el expediente final y por qué, que se deja sin contestar a propósito.
+**Equipo, objetos y encuentros (2026-12-31):**
 
-**Decisiones de Javi que la demo no resuelve por su cuenta:** si PEC se nombra dentro del juego y dónde (hoy solo sale en los documentos); si en la tienda, la posada y el menú de Grupo se sigue diciendo «agentes», siendo exagentes; y si «hace un par de meses» (conversación del tren) convive con los 31 días que cuenta el Archivo.
+- **Grupo** abre con Equipo y Objetos. Antes de cambiar una pieza se ve lo que cambia, también en la tienda; un sello se puede pasar de uno a otro sin duplicarlo; la bolsa se usa andando y nunca se gasta en balde. Cada cual tiene su ficha y sitio para un retrato.
+- **Lo que sale al paso.** Fuera los tres puntos fijos del pueblo. Salen tumores según lo que se anda, con reglas propias por sector y zonas tranquilas. Dos criaturas nuevas: Esqueleto del campanario y Muerto de ayer.
+- **Medido con bots**, no con personas: entre 1,1 y 1,8 peleas de media en una investigación normal, y ninguna al volver del Archivo al tren.
+
+**Provisional de esta entrega, por validar jugando:** que un sello se comparta y cuál; los nombres, los dibujos, los textos y los números de las dos criaturas; cada cuánto y dónde salen; y que no enseñen poderes.
+
+**Pendiente de validar por Javi:** todos los textos nuevos (`src/datos/guion.ts`), las fechas 14·11·87 y 14·11·97, la forma de las tres salas, los números del Relojero, qué cambia con cada desenlace, los interiores y la silueta del jefe (por código, sustituibles), el nombre «Parar el reloj», sus textos, sus números y su animación (por código).
 
 **Arte provisional:** reparto de siluetas (quien lleva la tienda y el revisor comparten dibujo, con otro color), anomalías, jefe, interiores, láminas y animación de la invocación, todo por código. Hay arte del paquete en el repositorio que el juego todavía no usa (76 ficheros; entre ellos, los dos enemigos).
 
