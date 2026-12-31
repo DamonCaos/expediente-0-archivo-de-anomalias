@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { FiguraCombate } from '../arte/figura';
-import { FIGURAS, claveMapa, haceGesto } from '../arte/figuras';
+import { FIGURAS, claveMapa, fotogramaMapa, haceGesto } from '../arte/figuras';
 import { crearObjetos } from '../arte/objetos';
 import { pintarInvocacion } from '../arte/invocacion';
 import { DURA_TRAZO, gestoDe, pintarTrazo } from '../arte/trazos';
@@ -1030,7 +1030,7 @@ export class EscenaCombate extends Phaser.Scene {
     aplicado.detalleGrupo.forEach((detalle, i) => {
       const y = L.filaY + i * L.filaAlto;
       const subio = detalle.nivelDespues > detalle.nivelAntes;
-      this.add.image(40, y + 13, claveMapa(detalle.id), 0).setDepth(D + 2);
+      this.add.image(40, y + 13, claveMapa(detalle.id), fotogramaMapa('down')).setDepth(D + 2);
       const nivelTexto = subio
         ? `${detalle.nombre}  Nv ${detalle.nivelAntes} → ${detalle.nivelDespues}  ¡SUBE DE NIVEL!`
         : `${detalle.nombre}  Nv ${detalle.nivelDespues}`;

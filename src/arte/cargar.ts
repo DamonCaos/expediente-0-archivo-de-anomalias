@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { DECORADO, DIBUJOS } from '../datos/decorado';
 import { PERSONAJES } from '../datos/personajes';
 import type { Direccion, Direccion8 } from '../mapa/direccion';
-import { CUADRO_MAPA, FIGURAS, RITMO, RUMBOS, TIRAS_FIGURAS, claveCombate, claveMapa } from './figuras';
+import { CUADRO_MAPA, FIGURAS, RITMO, TIRAS_FIGURAS, claveCombate, claveMapa, fotogramaMapa } from './figuras';
 import { FOTOGRAMA, PASOS, REPARTO, claveRetrato, claveTira, rutaTira, tirasNecesarias, type Gesto } from './reparto';
 
 /** Las láminas vienen al doble: a la mitad, cada píxel suyo es uno nuestro. */
@@ -108,15 +108,13 @@ export function vestir(sprite: Phaser.GameObjects.Sprite, quien: string, direcci
   animar(sprite, quien, 'idle', direccion);
 }
 
-/**
- * Alguien del grupo en el mapa: su reposo hacia cada una de las ocho
- * direcciones. Todavía no hay animación de caminar: al andar se desliza.
- */
+/** Alguien del grupo en el mapa, quieto y mirando hacia ahí. */
 export function vestirGrupo(sprite: Phaser.GameObjects.Sprite, quien: string, direccion: Direccion8): void {
   sprite.setTexture(claveMapa(quien)).setDisplayOrigin(CUADRO_MAPA.lado / 2, CUADRO_MAPA.pies - HASTA_LOS_PIES);
   mirarA(sprite, direccion);
 }
 
-export function mirarA(sprite: Phaser.GameObjects.Sprite, direccion: Direccion8): void {
-  sprite.setFrame(RUMBOS.indexOf(direccion), false, false);
+/** `andado`: lo que lleva desde que echó a andar, que es lo que mueve las piernas. */
+export function mirarA(sprite: Phaser.GameObjects.Sprite, direccion: Direccion8, andado = 0): void {
+  sprite.setFrame(fotogramaMapa(direccion, andado), false, false);
 }

@@ -6,7 +6,8 @@ import { ESPECIES } from '../datos/anomalias';
 import { OBJETOS } from '../datos/objetos';
 import { PERSONAJES } from '../datos/personajes';
 import {
-  CUADRO_COMBATE, CUADRO_MAPA, ENCOGIDO, FIGURAS, RITMO, RUMBOS, TIRAS_FIGURAS, claveCombate, duraGesto, haceGesto, type GestoCombate,
+  CAMBIO_DE_PIE, CUADRO_COMBATE, CUADRO_MAPA, ENCOGIDO, FIGURAS, RITMO, RUMBOS, TIRAS_FIGURAS, claveCombate, duraGesto,
+  fotogramaMapa, haceGesto, type GestoCombate,
 } from './figuras';
 import { gestoDe } from './trazos';
 
@@ -25,8 +26,8 @@ describe('figuras de PixelLab', () => {
   it('están todas las tiras, con sus fotogramas, y no sobra ningún fichero', () => {
     expect([...FICHEROS].sort()).toEqual(TIRAS_FIGURAS.map((t) => `/public/${t.ruta}`).sort());
     for (const { ruta, lado } of TIRAS_FIGURAS) {
-      const fotogramas = lado === CUADRO_MAPA.lado ? RUMBOS.length : CUADRO_COMBATE.fotogramas;
-      expect(medidas(ruta), ruta).toEqual([lado * fotogramas, lado]);
+      const [columnas, filas] = lado === CUADRO_MAPA.lado ? [RUMBOS.length, CUADRO_MAPA.pasos] : [CUADRO_COMBATE.fotogramas, 1];
+      expect(medidas(ruta), ruta).toEqual([lado * columnas, lado * filas]);
     }
     expect(new Set(TIRAS_FIGURAS.map((t) => t.clave)).size).toBe(TIRAS_FIGURAS.length);
   });
@@ -36,6 +37,22 @@ describe('figuras de PixelLab', () => {
       expect(FIGURAS[id].gestos, id).toEqual(['idle', 'ataque', 'dano', 'muerte']);
       expect(FIGURAS[id].anda, id).toBe(true);
     }
+  });
+
+  it('en el mapa las piernas van con lo andado: pisa con un pie, los junta y pisa con el otro', () => {
+    const fila = (andado?: number) => Math.floor(fotogramaMapa('up', andado) / RUMBOS.length);
+    const quieto = fila();
+    expect(fila(0)).toBe(quieto);
+    // Un ciclo entero, píxel a píxel: cada fotograma dura lo mismo y vuelve a empezar.
+    const vistas = Array.from({ length: CAMBIO_DE_PIE * 4 }, (_, i) => fila(i + 0.5));
+    expect(vistas.slice(0, CAMBIO_DE_PIE * 2)).toEqual(vistas.slice(CAMBIO_DE_PIE * 2));
+    for (let f = 0; f < CUADRO_MAPA.pasos; f++) expect(vistas.filter((v) => v === f), `${f}`).toHaveLength(CAMBIO_DE_PIE * 4 / CUADRO_MAPA.pasos);
+    // El primer fotograma al echar a andar ya es un paso, y a medio ciclo, el del otro pie.
+    expect(vistas[0]).not.toBe(quieto);
+    expect(vistas[CAMBIO_DE_PIE]).not.toBe(quieto);
+    expect(vistas[CAMBIO_DE_PIE]).not.toBe(vistas[0]);
+    // Y sin dejar de mirar hacia donde va.
+    for (const [i, rumbo] of RUMBOS.entries()) for (const a of [0, 1, 9, 17, 25]) expect(fotogramaMapa(rumbo, a) % RUMBOS.length).toBe(i);
   });
 
   it('el Relojero rebobina con su animación y, sin la de muerte, se encoge con la de daño', () => {

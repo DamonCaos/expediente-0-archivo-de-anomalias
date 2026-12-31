@@ -14,7 +14,9 @@ Fluxor, Pristel, Crawly y el Relojero están generados por Javi (DamonCaos) con
 
 No están los ZIP exportados, solo las tiras que usa el juego, preparadas con
 `tools/sprites.py`: `combate-<gesto>.png` (9 fotogramas mirando al sur) y
-`mapa-idle.png` (8 direcciones). El trío va a vez y media en combate y a tres
+`mapa-andar.png` (8 direcciones, 4 fotogramas por paso). Lo de caminar **no es de
+PixelLab**: `tools/gestos.py` lo saca de sus poses fijas moviendo piernas, brazos
+y faldones, mientras no haya una animación de verdad. El trío va a vez y media en combate y a tres
 cuartos en el mapa; el Relojero, al doble. Se conservan las proporciones y los
 colores originales.
 

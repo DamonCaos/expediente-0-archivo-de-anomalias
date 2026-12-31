@@ -11,9 +11,24 @@ export type GestoCombate = 'idle' | 'ataque' | 'dano' | 'muerte' | 'rebobinado';
 
 /** Fotograma de combate: cuadrado, y con los pies de los cuatro en la misma fila. */
 export const CUADRO_COMBATE = { lado: 104, pies: 88, fotogramas: 9 };
-/** En el mapa, quieto y en ocho direcciones: un fotograma por cada una. */
-export const CUADRO_MAPA = { lado: 36, pies: 35 };
+/** En el mapa: una columna por dirección y una fila por fotograma del paso. */
+export const CUADRO_MAPA = { lado: 36, pies: 35, pasos: 4 };
 export const RUMBOS: Direccion8[] = ['down', 'down-right', 'right', 'up-right', 'up', 'up-left', 'left', 'down-left'];
+/** La fila de los pies juntos: así espera quien no anda. */
+const QUIETO = 1;
+/** Lo que se avanza con cada fotograma del paso, en píxeles del mapa. */
+const ZANCADA = 8;
+/** Medio ciclo: de pisar con un pie a pisar con el otro. */
+export const CAMBIO_DE_PIE = ZANCADA * CUADRO_MAPA.pasos / 2;
+
+/**
+ * Qué fotograma toca. Va con lo andado y no con el reloj: el pie no patina,
+ * y empujar una pared no mueve las piernas. Sin andar, quieto.
+ */
+export function fotogramaMapa(direccion: Direccion8, andado = 0): number {
+  const fila = andado > 0 ? Math.floor(andado / ZANCADA) % CUADRO_MAPA.pasos : QUIETO;
+  return fila * RUMBOS.length + RUMBOS.indexOf(direccion);
+}
 
 /** Fotogramas por segundo y, si no se repite, cuánto se aguanta el último (ms). */
 export const RITMO: Record<GestoCombate, { ritmo: number; aguanta?: number; bucle?: true }> = {
@@ -49,14 +64,14 @@ export const FIGURAS: Record<string, Figura> = {
 export const ENCOGIDO = 5;
 
 export const claveCombate = (quien: string, gesto: GestoCombate): string => `${quien}-combate-${gesto}`;
-export const claveMapa = (quien: string): string => `${quien}-mapa-idle`;
+export const claveMapa = (quien: string): string => `${quien}-mapa-andar`;
 
 const CARPETA = 'assets/personajes';
 
 /** Cada tira que hay que cargar: su clave, su fichero y el lado de su fotograma. */
 export const TIRAS_FIGURAS: { clave: string; ruta: string; lado: number }[] = Object.entries(FIGURAS).flatMap(([quien, f]) => [
   ...f.gestos.map((gesto) => ({ clave: claveCombate(quien, gesto), ruta: `${CARPETA}/${quien}/combate-${gesto}.png`, lado: CUADRO_COMBATE.lado })),
-  ...(f.anda ? [{ clave: claveMapa(quien), ruta: `${CARPETA}/${quien}/mapa-idle.png`, lado: CUADRO_MAPA.lado }] : []),
+  ...(f.anda ? [{ clave: claveMapa(quien), ruta: `${CARPETA}/${quien}/mapa-andar.png`, lado: CUADRO_MAPA.lado }] : []),
 ]);
 
 /** Lo que tarda en verse un gesto entero, en milisegundos. */

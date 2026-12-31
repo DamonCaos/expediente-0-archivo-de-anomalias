@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { DIBUJOS_ANOMALIA } from '../arte/anomalias';
 import { ESCALA_ARTE, animar, mirarA, vestir, vestirGrupo } from '../arte/cargar';
-import { claveMapa } from '../arte/figuras';
+import { CAMBIO_DE_PIE, claveMapa } from '../arte/figuras';
 import { ALZADO, FOTOGRAMAS_AGUA, pintarAgua, pintarInterior, pintarMuebles, tieneMuebles } from '../arte/interiores';
 import { LAMINA, pintarLamina } from '../arte/laminas';
 import { COLOR_FONDO, PROFUNDIDAD_ROTULO, pintarNoche, pintarPenumbra, ponerLuz } from '../arte/noche';
@@ -110,6 +110,8 @@ export class EscenaMapa extends Phaser.Scene {
   private ocupado = false;
   /** Lo andado desde que se abrió la escena, para saber si ya se sabe andar. */
   private andado = 0;
+  /** Lo que lleva andado cada uno, del líder al último, desde que se paró: mueve las piernas. */
+  private pasos = [0, 0, 0];
   private reloj = { apunte: 0, agua: 0, fotograma: 0 };
   /** Lo que falta para el próximo encuentro. Llega a la partida al guardar, no en cada fotograma. */
   private cuenta!: Cuenta;
@@ -131,6 +133,7 @@ export class EscenaMapa extends Phaser.Scene {
     this.agua = null;
     this.ocupado = false;
     this.andado = 0;
+    this.pasos = [0, 0, 0];
     this.reloj = { apunte: 0, agua: 0, fotograma: 0 };
     this.joy = { activo: false, dx: 0, dy: 0, id: -1 };
   }
@@ -294,6 +297,7 @@ export class EscenaMapa extends Phaser.Scene {
     this.contarTiempo(delta);
     this.moverAgua(delta);
     if (!this.libre) {
+      if (this.pasos.some((p) => p > 0)) [this.lider, ...this.seguidores].forEach((s, i) => this.pisar(s, i, 0));
       this.antes = this.enCasillas();
       this.lider.setVelocity(0, 0);
       for (const f of this.fichas.values()) if (f.vecino) this.quieto(f);
@@ -315,7 +319,6 @@ export class EscenaMapa extends Phaser.Scene {
       this.lider.setVelocity((dx / magnitud) * VELOCIDAD, (dy / magnitud) * VELOCIDAD);
       this.miradas[0] = direccion8De(dx, dy, this.miradas[0]);
       this.andado += (VELOCIDAD * delta) / 1000;
-      mirarA(this.lider, this.miradas[0]);
     } else this.lider.setVelocity(0, 0);
     this.moverFila();
     const cercana = this.cosaCercana();
@@ -354,16 +357,26 @@ export class EscenaMapa extends Phaser.Scene {
   /** Seguidores: van por el camino del líder, a distancia fija. */
   private moverFila(): void {
     this.estela.avanzar(this.lider.x, this.lider.y);
+    const { x, y } = this.enCasillas();
+    this.pisar(this.lider, 0, Math.hypot(x - this.antes.x, y - this.antes.y) * TAM_TILE);
     this.seguidores.forEach((s, i) => {
       const p = this.estela.aDistancia((i + 1) * SEPARACION_FILA);
       const [mx, my] = [p.x - s.x, p.y - s.y];
-      if (Math.hypot(mx, my) > 0.1) this.miradas[i + 1] = direccion8De(mx, my, this.miradas[i + 1]);
-      mirarA(s, this.miradas[i + 1]);
+      const avance = Math.hypot(mx, my);
+      if (avance > 0.1) this.miradas[i + 1] = direccion8De(mx, my, this.miradas[i + 1]);
+      this.pisar(s, i + 1, avance);
       s.setPosition(p.x, p.y);
       s.setDepth(p.y);
     });
     this.lider.setDepth(this.lider.y);
     this.farol.setPosition(this.lider.x, this.lider.y - 6);
+  }
+
+  /** Mueve las piernas de uno según lo que acaba de avanzar. Quien se para junta los pies. */
+  private pisar(sprite: Phaser.GameObjects.Sprite, i: number, avance: number): void {
+    // El segundo de la fila echa a andar con el otro pie: no van a paso militar.
+    this.pasos[i] = avance > 0.1 ? (this.pasos[i] || (i % 2 ? CAMBIO_DE_PIE : 0)) + avance : 0;
+    mirarA(sprite, this.miradas[i], this.pasos[i]);
   }
 
   // ---------- Vecinos ----------
