@@ -70,10 +70,10 @@ const DEL_GRUPO: typeof COMBATIENTE = { ...COMBATIENTE, lados: ['espaldas', 'per
 
 /** Quien pelea con figura propia. En las anomalías, el nombre es el `dibujo` de su ficha. */
 export const FIGURAS: Record<string, Figura> = {
-  fluxor: { ...DEL_GRUPO, medio: 26 },
+  fluxor: { ...DEL_GRUPO, medio: 20 },
   // La misma animación le sirve para atacar y para curar.
-  pristel: { ...DEL_GRUPO, medio: 22, ataca: ['golpe', 'magia', 'ayuda'] },
-  crawly: { ...DEL_GRUPO, medio: 24 },
+  pristel: { ...DEL_GRUPO, medio: 20, ataca: ['golpe', 'magia', 'ayuda'] },
+  crawly: { ...DEL_GRUPO, medio: 20 },
   relojero: { ...COMBATIENTE, gestos: [...COMBATIENTE.gestos, 'rebobinado'], medio: 48 },
   'esqueleto-campanario': { ...COMBATIENTE, medio: 34 },
   'muerto-de-ayer': { ...COMBATIENTE, medio: 28 },
