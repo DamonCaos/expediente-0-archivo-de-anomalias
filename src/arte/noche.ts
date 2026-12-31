@@ -2,11 +2,11 @@
 import Phaser from 'phaser';
 import { DECORADO, DIBUJOS } from '../datos/decorado';
 import type { Mapa } from '../mapa/tipos';
+import { VELO, sabeMultiplicar, veloDe, type Mezclador } from './velo';
 
 /** Por encima de personajes y tejados (depth = y) y por debajo del HUD. */
 export const PROFUNDIDAD_NOCHE = 600;
 export const PROFUNDIDAD_ROTULO = 640;
-const COLOR_NOCHE = 0x6d78b4;
 export const COLOR_FONDO = 0x131a2a;
 
 function mancha(escena: Phaser.Scene, clave: string, ancho: number, alto: number, rgb: string, alfa: number): void {
@@ -24,21 +24,28 @@ function mancha(escena: Phaser.Scene, clave: string, ancho: number, alto: number
   lienzo.refresh();
 }
 
+/** El color de una llama. */
+const LUZ = [255, 176, 92];
+
 /** Una luz suelta: el farol del grupo, el brillo de una anomalía o de una nota. */
 export function ponerLuz(
   escena: Phaser.Scene, x: number, y: number, radio: number, alfa: number, tinte = 0xffffff,
 ): Phaser.GameObjects.Image {
-  return escena.add.image(x, y, 'luz').setDisplaySize(radio * 2, radio * 2).setAlpha(alfa).setTint(tinte)
+  // El color va en la mancha y no como tinte: Canvas 2D no tiñe.
+  const clave = `luz-${tinte.toString(16)}`;
+  mancha(escena, clave, 128, 128, LUZ.map((c, i) => Math.round((c * ((tinte >> (16 - i * 8)) & 255)) / 255)).join(), 0.75);
+  return escena.add.image(x, y, clave).setDisplaySize(radio * 2, radio * 2).setAlpha(alfa)
     .setBlendMode(Phaser.BlendModes.ADD).setDepth(PROFUNDIDAD_NOCHE + 1);
 }
 
-/** Las manchas de luz y de niebla, que comparten todos los mapas. */
-function prepararManchas(escena: Phaser.Scene): void {
-  mancha(escena, 'luz', 128, 128, '255,176,92', 0.75);
-  mancha(escena, 'niebla', 256, 96, '150,168,205', 0.5);
-}
+const prepararNiebla = (escena: Phaser.Scene): void => mancha(escena, 'niebla', 256, 96, '150,168,205', 0.5);
 
-const VELO: Record<Mapa['ambiente'], number> = { noche: COLOR_NOCHE, tren: 0xa58a92, archivo: 0x7088a0 };
+/** Oscurece todo lo que quede por debajo, con margen de sobra por los lados. */
+function ponerVelo(escena: Phaser.Scene, ancho: number, alto: number, ambiente: Mapa['ambiente']): void {
+  const { color, alfa, multiplica } = veloDe(VELO[ambiente], sabeMultiplicar(escena.sys.renderer as Mezclador));
+  escena.add.rectangle(ancho / 2, alto / 2, ancho * 4, alto * 6, color, alfa)
+    .setBlendMode(multiplica ? Phaser.BlendModes.MULTIPLY : Phaser.BlendModes.NORMAL).setDepth(PROFUNDIDAD_NOCHE);
+}
 
 /** Lámparas de los interiores, en casillas: sobre la pared, donde ayudan a orientarse. */
 const LAMPARAS: Record<string, [number, number][]> = {
@@ -50,10 +57,9 @@ const LAMPARAS: Record<string, [number, number][]> = {
 
 /** Penumbra de interior: velo, lámparas que tiemblan y, en el Archivo, vaho sobre el agua. */
 export function pintarPenumbra(escena: Phaser.Scene, mapa: Mapa, tam: number): void {
-  prepararManchas(escena);
+  prepararNiebla(escena);
   const [ancho, alto] = [mapa.filas[0].length * tam, mapa.filas.length * tam];
-  escena.add.rectangle(ancho / 2, alto / 2, ancho * 4, alto * 6, VELO[mapa.ambiente])
-    .setBlendMode(Phaser.BlendModes.MULTIPLY).setDepth(PROFUNDIDAD_NOCHE);
+  ponerVelo(escena, ancho, alto, mapa.ambiente);
   for (const [x, y] of LAMPARAS[mapa.id] ?? []) {
     const frio = mapa.ambiente === 'archivo' && y > 1;
     const luz = ponerLuz(escena, (x + 0.5) * tam, (y + 0.8) * tam, frio ? 58 : 48, 0.6, frio ? 0x8fd0ff : 0xffffff);
@@ -67,10 +73,8 @@ export function pintarPenumbra(escena: Phaser.Scene, mapa: Mapa, tam: number): v
 }
 
 export function pintarNoche(escena: Phaser.Scene, ancho: number, alto: number, tam: number): void {
-  prepararManchas(escena);
-
-  escena.add.rectangle(ancho / 2, alto / 2, ancho * 4, alto * 6, COLOR_NOCHE)
-    .setBlendMode(Phaser.BlendModes.MULTIPLY).setDepth(PROFUNDIDAD_NOCHE);
+  prepararNiebla(escena);
+  ponerVelo(escena, ancho, alto, 'noche');
 
   for (const [dibujo, tileX, tileY] of DECORADO) {
     const { huella, luces = [] } = DIBUJOS[dibujo];

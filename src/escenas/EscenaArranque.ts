@@ -119,8 +119,15 @@ export class EscenaArranque extends Phaser.Scene {
   /** Niebla de Brumalta con farolas de gas, dibujada por código. */
   private pintarFondo({ izq, arr, aba, ancho, alto }: Vista): void {
     const fondo = this.add.graphics();
-    fondo.fillGradientStyle(0x0b0e14, 0x0b0e14, 0x1a2233, 0x1a2233, 1);
-    fondo.fillRect(izq, arr, ancho, alto);
+    // Por franjas: el degradado de Phaser solo existe en WebGL.
+    const [cielo, suelo] = [0x0b0e14, 0x1a2233].map((c) => Phaser.Display.Color.ValueToColor(c));
+    const franjas = 30;
+    for (let i = 0; i < franjas; i++) {
+      const { r, g, b } = Phaser.Display.Color.Interpolate.ColorWithColor(cielo, suelo, franjas - 1, i);
+      const desde = Math.round((alto * i) / franjas);
+      fondo.fillStyle(Phaser.Display.Color.GetColor(r, g, b), 1);
+      fondo.fillRect(izq, arr + desde, ancho, Math.round((alto * (i + 1)) / franjas) - desde);
+    }
     for (const f of [0.08, 0.2, 0.8, 0.92]) {
       const x = izq + Math.round(f * ancho);
       fondo.fillStyle(0x2a2f3a, 1);

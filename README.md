@@ -36,6 +36,7 @@ npm run dev      # servidor de desarrollo (Vite)
 npm test         # tests de la lógica pura (Vitest)
 npm run build    # comprobación de tipos + build de producción
 npm run simular  # el capítulo jugado por bots, con semillas fijas (balance)
+npm run visual   # ¿se ve igual con y sin WebGL? (tras el build; pide Playwright)
 ```
 
 ## Estructura
