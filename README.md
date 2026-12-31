@@ -22,6 +22,7 @@ RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) de terror cósmi
 - 🕰️ **Brumalta se juega de tren a tren (2026-12-30):** llegada, investigación, Archivo inundado, el Relojero, dos desenlaces y cierre. Se ha recorrido entero en navegador, por las dos vías, con guiones que juegan solos. **Falta que lo juegue una persona**: ni la duración ni si se entiende están medidas.
 - 🚂 **Conversación en el tren (2026-12-31):** el grupo se presenta antes de llegar, con el texto de Javi.
 - ⏱️ **Invocar a un jefe contenido (2026-12-31):** contener al Relojero deja llamarlo una vez por combate para que ninguna anomalía actúe en una ronda; eliminarlo paga entero y deja un arma. La barra sube cumpliendo el Protocolo y recibiendo golpes. Detalle en `docs/diseno.md` §4. El nombre, los textos y la animación son provisionales.
+- 🔧 **Estabilización de Brumalta (2026-12-31):** se ve igual con WebGL y sin él, las simulaciones distinguen perder de no acabar, dos pestañas no se pisan la partida y el combate se lee mejor. Detalle en `docs/hoja-de-ruta.md`, hito 5.
 - 🧷 **Provisional, para validar por Javi:** los textos de Brumalta (menos la conversación del tren, que es suya), la forma de la mazmorra, los números del Relojero, lo que cambia en Brumalta con cada desenlace, las siluetas y los interiores, que van dibujados por código. Lista en `docs/hoja-de-ruta.md`, hito 5.
 - ❌ Aún sin sonido ni música, y sin más zonas que Brumalta.
 - 🌐 Demo pública en GitHub Pages con despliegue automático desde `main` (workflow incluido): https://damoncaos.github.io/expediente-0-archivo-de-anomalias/
@@ -53,7 +54,7 @@ src/mapa/        fila del grupo por el mapa (puro, con tests)
 src/entrada/     teclado: una pulsación, una acción (puro, con tests)
 src/progreso/    niveles, equipo, economía y guardado (puro, con tests)
 src/interfaz/    geometría y ajuste de texto de paneles (puro, con tests)
-tools/           simulador de balance
+tools/           simulador de balance y regresión visual
 index.html       página contenedora
 ```
 
@@ -63,7 +64,7 @@ index.html       página contenedora
 2. ✅ Pueblo de Brumalta caminable con colisiones
 3. ✅ Diálogo, rutinas y tres pistas
 4. ✅ Combate clásico por turnos con Protocolo encima
-5. Archivo inundado y jefe, el Relojero: hecho, a falta de la prueba de Javi
+5. Archivo inundado y jefe, el Relojero: hecho y estabilizado, a falta de la prueba de Javi
 6. Demo pública en GitHub Pages
 
 Detalle y criterio de «hecho» de cada hito en `docs/hoja-de-ruta.md`.

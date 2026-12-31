@@ -21,7 +21,7 @@ src/mapa/             fila del grupo por el mapa (puro, con tests)
 src/entrada/          una pulsación, una acción; tocar fuera cierra el panel (puro, con tests)
 src/interfaz/         geometría de paneles y del título (puro, con tests), pantalla adaptable y pantalla completa
 src/historia/         por dónde va la historia (puro, con tests)
-tools/                simulador de balance (no va en el juego)
+tools/                simulador de balance y regresión visual (no van en el juego)
 index.html            contenedor
 ```
 
@@ -75,7 +75,7 @@ El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa): `npm r
 - **El suelo** es el texto de `MAPA_BRUMALTA` (`brumalta.ts`) y se pinta una vez en un lienzo (`suelo.ts`), con los bordes de cada camino sacados de sus esquinas. **Lo que se levanta del suelo** está en `decorado.ts`: qué dibujo, en qué casilla y cuánto ocupa. De ahí salen a la vez el choque y el orden de pintado, así que no se pueden desajustar; un test comprueba que nada tapa a un vecino, una nota o una anomalía.
 - **Quién lleva qué silueta**, en `REPARTO` (`src/arte/reparto.ts`). Cambiar a Crawly de aspecto es cambiar una palabra. Las láminas son `<gesto>_<dirección>.png`, de 48×64 por fotograma (4 en reposo, 6 andando), con los pies en el mismo punto.
 - **La noche** (`noche.ts`) es un velo por encima de todo, con las luces sumadas encima y los rótulos por encima de las luces. El vagón y el Archivo llevan su propio velo y sus lámparas. Con WebGL el velo multiplica; en Canvas 2D Phaser 3.90 no lo hace nunca (lo decide antes de saber si puede) y va uno translúcido que da casi la misma luz (`velo.ts`).
-- **Todo se tiene que ver igual sin WebGL.** Ahí no hay tintes ni degradados de Phaser: el color de una luz va en su mancha, y el cielo del título, por franjas. `npm run visual` compara los dos en Chromium y falla si no se parecen. Solo se pierde el tono azulado del revisor.
+- **Todo se tiene que ver igual sin WebGL.** Ahí no hay tintes ni degradados de Phaser: el color de una luz va en su mancha, el de una lámina teñida se mezcla al cargarla (`tenir()` en `cargar.ts`) y el cielo del título va por franjas. `npm run visual` compara los dos en Chromium y falla si no se parecen.
 - **Los interiores** (`interiores.ts`) se pintan una vez por mapa en lienzos: suelo y paredes, una tira por fila de muebles (para que se ordenen con quien anda) y cuatro fotogramas de agua sacados de `water_tileset_animated.png`. Al mover una compuerta, el agua se funde y se ve el canal que ya estaba debajo.
 
 ## Resolución interna

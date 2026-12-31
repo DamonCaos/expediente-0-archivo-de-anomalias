@@ -57,7 +57,20 @@ Hecho el 2026-12-30, de tren a tren:
 - **Invocar al Relojero** (2026-12-31): contenido, acude una vez por combate y ninguna anomalía actúa en esa ronda; eliminado, paga entero y deja un arma. Se usa en los combates que quedan en el pueblo e irá con el grupo a la zona siguiente. Otro jefe contenido se añade con una entrada de datos.
 - **Cierre:** tren de vuelta, el expediente del propio grupo y fin de la demo. Se relee desde el título; empezar otra pregunta antes.
 
+**Estabilización (2026-12-31), tras una auditoría independiente:**
+
+- **Sin WebGL también se ve.** En Canvas 2D la noche tapaba el mapa entero. Se comprueba con `npm run visual`, que compara los dos renderizadores en ocho sitios.
+- **Simulaciones fiables.** Un combate que llega al límite de rondas ya no cuenta como derrota, y los bots ya no se quedan cubriéndose para siempre: ninguna de las 43 filas llega al límite. La dificultad no se ha tocado. Cifras en `docs/diseno.md` §4 y §7.
+- **Partidas.** Dos pestañas abiertas no se pisan, y un guardado con datos rotos o se rechaza o se puede jugar.
+- **Controles.** Una E de más tras comprar o cambiar equipo no hace otra cosa; el botón marcado se queda donde estaba.
+- **Lectura.** En combate, cada cifra va encima de su barra (la de cordura caía sobre la de PM), las de daño llevan contorno y los nombres, fondo.
+- **Nombre.** Brumalta es la primera zona del acto I, no «el capítulo 1».
+
 **Pendiente de validar por Javi:** todos los textos nuevos (`src/datos/guion.ts`), las fechas 14·11·87 y 14·11·97, la forma de las tres salas, los números del Relojero, qué cambia con cada desenlace, los interiores y la silueta del jefe (por código, sustituibles), el nombre «Parar el reloj», sus textos, sus números y su animación (por código), y quién escribe el expediente final y por qué, que se deja sin contestar a propósito.
+
+**Decisiones de Javi que la demo no resuelve por su cuenta:** si PEC se nombra dentro del juego y dónde (hoy solo sale en los documentos); si en la tienda, la posada y el menú de Grupo se sigue diciendo «agentes», siendo exagentes; y si «hace un par de meses» (conversación del tren) convive con los 31 días que cuenta el Archivo.
+
+**Arte provisional:** reparto de siluetas (quien lleva la tienda y el revisor comparten dibujo, con otro color), anomalías, jefe, interiores, láminas y animación de la invocación, todo por código. Hay arte del paquete en el repositorio que el juego todavía no usa (76 ficheros; entre ellos, los dos enemigos).
 
 **Lo que no se sabe hasta que lo juegue alguien sin indicaciones:** cuánto dura, si se entiende sin ayuda y si el aviso del rebobinado se ve a tiempo. La prueba: ¿puede explicar qué descubrió en el pueblo, qué se rebobinó y por qué decidió contener o eliminar al Relojero?
 **Hecho cuando:** Javi termina Brumalta entera, de tren a tren, en 30-45 minutos.
