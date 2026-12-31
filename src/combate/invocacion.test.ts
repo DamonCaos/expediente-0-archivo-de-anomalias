@@ -186,6 +186,26 @@ describe('lo que se lleva el grupo', () => {
   });
 });
 
+describe('contener o eliminar a un jefe: duele en los dos sentidos', () => {
+  const jefes = Object.values(ENCUENTROS).filter((e) => INVOCACIONES.some((i) => e.anomalias.includes(i.especie)));
+
+  it.each(jefes.map((e) => [e.id, e.anomalias[0]]))('%s: eliminarlo paga más del doble y deja equipo seguro; contenerlo, la invocación', (_id, especie) => {
+    const fin = (sellada: boolean, suerte: number) => {
+      const e = crearCombate(grupoInicial(), crearAnomalias([especie]), [], PROTOCOLOS['nunca-repitas']);
+      Object.assign(e.enemigos[0], sellada ? { pv: 1, sellada } : { pv: 0 });
+      const partida = partidaNueva();
+      const r = aplicarResultadoCombate(partida, { ...e, resultado: 'victoria' }, 3, () => suerte);
+      return { ...r, piezas: r.partida.equipoPoseido.length - partida.equipoPoseido.length };
+    };
+    for (const suerte of [0, 0.5, 0.999]) {
+      const [contenido, eliminado] = [fin(true, suerte), fin(false, suerte)];
+      expect(eliminado.dineroRecibido).toBeGreaterThan(contenido.dineroRecibido * 2);
+      expect([eliminado.piezas, contenido.piezas]).toEqual([1, 0]);
+      expect([eliminado.invocaciones.length, contenido.invocaciones.length]).toEqual([0, 1]);
+    }
+  });
+});
+
 describe('el catálogo', () => {
   afterEach(() => { INVOCACIONES.length = 1; });
 

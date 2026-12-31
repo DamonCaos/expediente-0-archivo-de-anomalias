@@ -5,7 +5,8 @@ import { RESISTE, TEME } from './elementos';
  * Fichas de anomalías. Su dibujo va en src/arte/anomalias.ts.
  *
  * Contener o eliminar: contenida deja su expediente, y con varios el grupo
- * aprende un poder; eliminada paga más y puede soltar equipo u objetos.
+ * aprende un poder; eliminada paga más y puede soltar equipo u objetos. Un
+ * jefe contenido, además, puede acudir en combate (invocaciones.ts).
  */
 const LISTA: Especie[] = [
   {
@@ -66,7 +67,12 @@ const LISTA: Especie[] = [
       { texto: 'No es un traje: está cosido. El hilo es viejo, y está seco como yesca.', revela: ['fuego'] },
       { texto: 'Dos pasos adelante y uno atrás. Cuando desanda, no se mira a sí mismo: os mira a vosotros.' },
     ],
-    botin: { piezas: [], probabilidadPieza: 0, objeto: 'tonico-cordura', probabilidadObjeto: 1 },
+    // Un arma segura, de las que nadie más suelta: contenerlo da una
+    // invocación, así que eliminarlo también tiene que valer la pena.
+    botin: {
+      piezas: ['fluxor-arma-1', 'fluxor-arma-2', 'pristel-arma-1', 'pristel-arma-2', 'crawly-arma-1', 'crawly-arma-2'],
+      probabilidadPieza: 1, objeto: 'tonico-cordura', probabilidadObjeto: 1,
+    },
     poderes: [],
   },
 ];

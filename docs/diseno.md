@@ -118,6 +118,7 @@ En el juego ya: «Nunca repitas» (archivo municipal), «No mires directamente»
   - **Contener** deja su expediente y paga el 40 %. Reunir expedientes de una especie enseña poderes: 3 de Archivero, *Marea de tinta* (Crawly, daño a todas); 8, *Respirar juntos* (Pristel, cura a todo el grupo); 3 de Sello viviente, *Precinto* (Fluxor, golpe fuerte que nunca remata). Se consultan en Grupo › Archivo.
   - **Eliminar** paga entero, es más rápido y puede soltar equipo (se equipa solo) u objetos.
   - Pendiente: historia y aprobación o sanción del Archivo.
+- **Un jefe duele en los dos sentidos** (2026-12-31): contenido, paga el 40 % y acude en combate (ver abajo); eliminado, paga entero —El Relojero, 120 monedas frente a 48— y deja **un arma segura**, de las que nadie más suelta (130-150 en la tienda).
 - **Jefes / bosses**: la elección depende de la historia. Algunos serán realmente decidibles, con consecuencias distintas y válidas.
 - Algún jefe tendrá una salida incorrecta: contener o matar mal acaba el juego y hay que repetir. Será un game over con sentido narrativo, avisado con justicia mediante claves previas, nunca una trampa sin información.
 
