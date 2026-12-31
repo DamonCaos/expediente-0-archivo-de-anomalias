@@ -36,7 +36,7 @@ export function gestoDe(orden: Pick<Orden, 'tipo' | 'clave'>): Gesto | null {
       case 'quitar-cordura': return { trazo: 'magia', color: 0xd98ab5 };
       case 'poner-estado': return { trazo: 'magia', color: 0x9aa5b5 };
       case 'curar-cordura': return { trazo: 'ayuda', color: COLOR_CORDURA };
-      case 'curar-pv': case 'quitar-estados': return { trazo: 'ayuda', color: COLOR_VIDA };
+      case 'curar-pv': case 'reanimar': case 'quitar-estados': return { trazo: 'ayuda', color: COLOR_VIDA };
       default: break; // Lo que se paga o lo que baja la defensa acompaña a otra cosa.
     }
   }

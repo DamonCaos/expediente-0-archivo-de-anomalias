@@ -12,7 +12,7 @@ import { ESPECIES } from '../datos/anomalias';
 import { describirAfinidad } from '../datos/elementos';
 import { ESTADOS, LISTA_ESTADOS } from '../datos/estados';
 import { invocacionPorId } from '../datos/invocaciones';
-import { objetoPorId, sirveEn } from '../datos/objetos';
+import { esParaCaidos, objetoPorId, pvAlLevantar, sirveEn } from '../datos/objetos';
 import type {
   Accion, Combatiente, Efecto, Elemento, Especie, EstadoMotor, ObjetoInventario, Observacion, Orden, Protocolo,
 } from './tipos';
@@ -224,6 +224,13 @@ const EFECTOS: { [T in Efecto['tipo']]: AplicarEfecto<T> } = {
     objetivo.pv += real;
     mensajes.push(`${objetivo.nombre} recupera ${real} PV.`);
   },
+  reanimar: ({ parte }, { objetivo, mensajes }) => {
+    objetivo.pv = pvAlLevantar(objetivo.pvMax, parte);
+    // Lo que tuviera encima se quedó en el suelo; la cordura, no.
+    Object.assign(objetivo, { estados: {}, defendiendo: false, locura: false });
+    mensajes.push(`${objetivo.nombre} se levanta con ${objetivo.pv} PV.`);
+    comprobarLocura(objetivo, mensajes);
+  },
   'curar-cordura': (e, { objetivo, mensajes }) => {
     const real = Math.min(e.base, objetivo.corduraMax - objetivo.cordura);
     objetivo.cordura += real;
@@ -434,6 +441,10 @@ export function porQueNo(
       const enBolsa = estado.objetos.find((o) => o.id === orden.clave);
       if (!objetoPorId(orden.clave) || !enBolsa?.cantidad) return `No quedan ${enBolsa?.nombre ?? 'objetos'}.`;
       if (!sirveEn(orden.clave, 'combate')) return `${enBolsa.nombre}: aquí no sirve de nada.`;
+      if (esParaCaidos(orden.clave)) {
+        if (!objetivo || objetivo.esAnomalia !== actor.esAnomalia) return `${nombre} busca a quién levantar. Nada ocurre.`;
+        return enPie(objetivo) ? `${objetivo.nombre} ya está en pie: ${nombre} no gasta nada.` : null;
+      }
       return sinDestino('aliado') ? `${nombre} busca a quién dárselo. Nada ocurre.` : null;
     }
     default: {
@@ -475,7 +486,8 @@ function rebobinar(estado: EstadoMotor, texto: string): string[] {
     if (ahora.locura !== antes.locura) partes.push(antes.locura ? 'vuelve la locura' : 'se va la locura');
     if (ahora.defendiendo !== antes.defendiendo) partes.push(antes.defendiendo ? 'vuelve a cubrirse' : 'deja de cubrirse');
     if (JSON.stringify(ahora.estados) !== JSON.stringify(antes.estados)) partes.push('estados de antes');
-    if (partes.length) cambios.push(`${ahora.nombre}${enPie(ahora) || !enPie(antes) ? '' : ' se levanta'}: ${partes.join(', ')}.`);
+    const vuelco = enPie(ahora) === enPie(antes) ? '' : enPie(antes) ? ' se levanta' : ' vuelve a caer';
+    if (partes.length) cambios.push(`${ahora.nombre}${vuelco}: ${partes.join(', ')}.`);
     // El trámite cuela una vez por combate, y eso no se deshace.
     return { ...copiar(antes), tramitado: ahora.tramitado };
   });
@@ -527,12 +539,13 @@ function actuar(
   if (actor.estados.mudez && actor.esAnomalia) orden = { ...orden, tipo: 'atacar', clave: 'atacar' };
 
   // El objetivo pudo caer antes en la misma ronda: contra un caído se
-  // golpea a otro del mismo bando; a un aliado caído no se le gasta nada.
+  // golpea a otro del mismo bando; a un aliado caído no se le gasta nada,
+  // salvo lo que sirve justo para eso.
   let objetivo = buscar(estado, orden.objetivoId);
   if (objetivo && !enPie(objetivo) && orden.tipo !== 'contener') {
     if (objetivo.esAnomalia !== actor.esAnomalia) {
       objetivo = vivos(objetivo.esAnomalia ? estado.enemigos : estado.grupo)[0];
-    } else {
+    } else if (orden.tipo !== 'objeto' || !esParaCaidos(orden.clave)) {
       mensajes.push(`${objetivo.nombre} ya ha caído: ${actor.nombre} se guarda la ayuda.`);
       return false;
     }

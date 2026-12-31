@@ -17,9 +17,9 @@
  */
 import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
-import { objetoPorId } from '../datos/objetos';
+import { esParaCaidos, objetoPorId } from '../datos/objetos';
 import {
-  afinidadConocida, avisaRuptura, cerrarRonda, debilitada, ejecutarOrden, elementoDe, enPie, vivos,
+  afinidadConocida, avisaRuptura, avisoRebobinado, cerrarRonda, debilitada, ejecutarOrden, elementoDe, enPie, vivos,
 } from './motor';
 import { ordenesLegales, planificarRonda } from './ordenes';
 import type { Combatiente, Efecto, EstadoMotor, Orden } from './tipos';
@@ -71,8 +71,10 @@ function valor(estado: EstadoMotor, actor: Combatiente, orden: Orden, estilo: Es
     : accion?.objetivo === 'grupo' ? vivos(estado.grupo)
       : [...estado.grupo, ...estado.enemigos].filter((c) => c.id === orden.objetivoId);
   for (const o of objetivos) {
+    // Levantar a alguien vale por todo lo que hará después, salvo que la ronda vaya a deshacerse.
+    if (orden.tipo === 'objeto' && esParaCaidos(orden.clave)) v += avisoRebobinado(estado, false) === 'ahora' ? -30 : 45;
     // A la que otro va a sellar, ni tocarla: el golpe se iría a la siguiente.
-    if (!enPie(o)) v -= 25;
+    else if (!enPie(o)) v -= 25;
     else if (o.esAnomalia) {
       const d = dano(estado, actor, o, orden.clave);
       if (estilo === 'contener' && !accion.efectos.some((e) => e.tipo === 'dano-fisico' && e.sinMatar)) {

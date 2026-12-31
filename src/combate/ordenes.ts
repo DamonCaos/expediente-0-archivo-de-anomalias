@@ -5,7 +5,7 @@
  */
 import { ACCIONES, ACCIONES_COMUNES } from '../datos/acciones';
 import { invocacionPorId } from '../datos/invocaciones';
-import { objetoPorId } from '../datos/objetos';
+import { esParaCaidos, objetoPorId } from '../datos/objetos';
 import { buscar, ordenDeRonda, ordenEnemiga, porQueNo, vivos } from './motor';
 import type { Alcance, EstadoMotor, Orden } from './tipos';
 
@@ -31,7 +31,9 @@ export function ordenesLegales(estado: EstadoMotor, previas: Orden[], actorId: s
     ...[...ACCIONES_COMUNES, ...actor.acciones].flatMap((clave) =>
       contra({ actorId, tipo: ACCIONES[clave].tipo, clave }, ACCIONES[clave].objetivo)),
     ...estado.objetos.filter((o) => objetoPorId(o.id) && disponibles(estado, previas, o.id) > 0)
-      .flatMap((o) => contra({ actorId, tipo: 'objeto', clave: o.id }, 'aliado')),
+      .flatMap((o) => (esParaCaidos(o.id)
+        ? estado.grupo.map(({ id }): Orden => ({ actorId, tipo: 'objeto', clave: o.id, objetivoId: id }))
+        : contra({ actorId, tipo: 'objeto', clave: o.id }, 'aliado'))),
     { actorId, tipo: 'huir' as const, clave: 'huir' },
     // Un sello por ronda: gasta la barra entera.
     ...(previas.some((o) => o.tipo === 'contener') ? []

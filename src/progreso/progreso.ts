@@ -41,7 +41,7 @@ export const PRECIO_POSADA = 30;
  */
 export const PAGA_POR_CONTENER = 0.4;
 /** Consumibles con los que empieza una partida. */
-const OBJETOS_INICIALES: Record<string, number> = { pocion: 3, 'tonico-cordura': 2, botiquin: 1 };
+const OBJETOS_INICIALES: Record<string, number> = { pocion: 3, 'tonico-cordura': 2, botiquin: 1, sales: 1 };
 
 export interface PersonajeGuardado {
   id: string;

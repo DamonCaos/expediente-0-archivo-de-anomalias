@@ -54,9 +54,17 @@ describe('la bolsa, andando', () => {
     expect([dos.usado, dos.partida, cuantos(dos.partida, 'pocion')]).toEqual([false, una.partida, 0]);
   });
 
-  it('a quien ha caído no le hace nada ningún objeto', () => {
-    const p = con({ pv: 0, cordura: 2 });
-    for (const { id } of OBJETOS) {
+  it('a quien ha caído solo le hacen algo las sales: un tercio de sus PV, y la cordura como estaba', () => {
+    const p = con({ pv: 0, cordura: 2 }, { sales: 2 });
+    const una = usarObjeto(p, 'sales', 'fluxor');
+    expect(una.mensaje).toBe('Fluxor se levanta: +29 PV. Queda 1.');
+    expect([una.partida.grupo[0].pv, una.partida.grupo[0].cordura, cuantos(una.partida, 'sales')]).toEqual([29, 2, 1]);
+    expect(recargar(una.partida).inventario).toEqual(una.partida.inventario);
+    // Ya en pie, otra no se gasta.
+    const otra = usarObjeto(una.partida, 'sales', 'fluxor');
+    expect([otra.usado, otra.partida]).toEqual([false, una.partida]);
+    expect(otra.mensaje).toContain('en pie');
+    for (const { id } of OBJETOS.filter((o) => o.id !== 'sales')) {
       const r = usarObjeto(p, id, 'fluxor');
       expect([r.usado, r.partida], id).toEqual([false, p]);
       expect(r.mensaje).toContain('fuera de combate');
@@ -92,6 +100,9 @@ describe('la bolsa, andando', () => {
       const peleando = estado.grupo[0];
       expect([andando.pv, andando.cordura], id).toEqual([peleando.pv, peleando.cordura]);
     }
+    const caido = con({ pv: 0 });
+    const { estado } = ejecutarOrden(combate(caido), { actorId: 'pristel', tipo: 'objeto', clave: 'sales', objetivoId: 'fluxor' }, () => 0.5);
+    expect(estado.grupo[0].pv).toBe(usarObjeto(caido, 'sales', 'fluxor').partida.grupo[0].pv);
   });
 
   it('nunca se pasa del máximo con el equipo puesto', () => {

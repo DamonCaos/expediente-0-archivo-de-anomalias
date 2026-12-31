@@ -189,7 +189,10 @@ describe('leer una partida', () => {
     const partida = leida(JSON.stringify(vieja));
     const { version, ...loDeAntes } = vieja;
     expect(version).toBe(1);
-    expect(partida).toMatchObject(loDeAntes);
+    // Lo que tenía sigue igual, y lo que entonces no existía aparece a cero.
+    const { inventario, ...elResto } = loDeAntes;
+    expect(partida).toMatchObject(elResto);
+    expect(partida.inventario).toEqual([...inventario, { id: 'sales', nombre: 'Sales de amoníaco', cantidad: 0 }]);
     expect(partida).toMatchObject({
       version: 2, fase: 'investigacion', mapa: 'brumalta', pistas: [], resueltos: [], marcas: [], desenlace: null,
     });

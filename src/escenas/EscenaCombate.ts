@@ -17,7 +17,7 @@ import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
 import { INVOCACIONES, invocacionPorId } from '../datos/invocaciones';
 import { MAPAS } from '../datos/mapas';
-import { sirveEn } from '../datos/objetos';
+import { esParaCaidos, sirveEn } from '../datos/objetos';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { trasCombate } from '../historia/historia';
 import {
@@ -833,10 +833,13 @@ export class EscenaCombate extends Phaser.Scene {
     const items: ItemMenu[] = this.estado.objetos.filter((o) => sirveEn(o.id, 'combate')).map((o) => {
       const quedan = disponibles(this.estado, this.ordenes, o.id);
       const apartados = o.cantidad - quedan;
+      const activo = this.posibles(actor, o.id).length > 0;
+      const porque = apartados ? ` · ${apartados} ya ${apartados > 1 ? 'pedidos' : 'pedido'}`
+        : quedan && !activo && esParaCaidos(o.id) ? ' · nadie ha caído' : '';
       return {
         texto: o.nombre,
-        detalle: apartados ? `×${quedan} · ${apartados} ya ${apartados > 1 ? 'pedidos' : 'pedido'}` : `×${quedan}`,
-        activo: this.posibles(actor, o.id).length > 0,
+        detalle: `×${quedan}${porque}`,
+        activo,
         rompe: avisaRuptura(this.estado, { actorId: actor.id, tipo: 'objeto', clave: o.id }),
         alElegir: () => this.elegirObjetivo(actor, o.id),
       };
@@ -858,7 +861,7 @@ export class EscenaCombate extends Phaser.Scene {
         texto: o.nombre,
         detalle: o.esAnomalia
           ? detalleAnomalia(o, afinidadConocida(this.estado, actor, orden.clave, o))
-          : `PV ${o.pv}/${o.pvMax} · COR ${o.cordura}/${o.corduraMax}`,
+          : `PV ${o.pv}/${o.pvMax} · ${enPie(o) ? `COR ${o.cordura}/${o.corduraMax}` : 'ha caído'}`,
         activo: true,
         destaca: debilitada(o),
         rompe: avisaRuptura(this.estado, orden),

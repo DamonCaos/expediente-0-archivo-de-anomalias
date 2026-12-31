@@ -4,7 +4,7 @@
  * partida, donde no hay turnos, ni estados, ni protocolo. Puro, con tests.
  */
 import type { Efecto } from '../combate/tipos';
-import { objetoPorId, sirveEn } from '../datos/objetos';
+import { esParaCaidos, objetoPorId, pvAlLevantar, sirveEn } from '../datos/objetos';
 import { nombreDe } from '../datos/personajes';
 import { estadisticasDe, type Partida, type PersonajeGuardado } from './progreso';
 
@@ -20,6 +20,7 @@ export interface Prueba {
 /** Lo que cada efecto hace andando. El que no está aquí, no hace nada fuera de un combate. */
 const ANDANDO: { [T in Efecto['tipo']]?: (e: Extract<Efecto, { tipo: T }>, p: PersonajeGuardado) => void } = {
   'curar-pv': (e, p) => { p.pv = Math.min(estadisticasDe(p).pvMax, p.pv + e.base); },
+  reanimar: (e, p) => { p.pv = pvAlLevantar(estadisticasDe(p).pvMax, e.parte); },
   // La locura no se guarda: sale de tener la cordura a cero al empezar un combate.
   'curar-cordura': (e, p) => { p.cordura = Math.min(estadisticasDe(p).corduraMax, p.cordura + e.base); },
 };
@@ -36,7 +37,8 @@ export function probarObjeto(partida: Partida, objetoId: string, personajeId: st
   if (!(partida.inventario.find((o) => o.id === objetoId)?.cantidad ?? 0)) return no(`${objeto.nombre}: no queda ninguna unidad.`);
   if (!sirveEn(objetoId, 'mapa')) return no(objeto.uso === 'caso' ? 'Es del caso: no se gasta.' : 'Solo sirve en combate.');
   const nombre = nombreDe(personajeId);
-  if (quien.pv <= 0) return no(`${nombre} está fuera de combate. Esto no levanta a nadie: la posada, sí.`);
+  if (quien.pv <= 0 && !esParaCaidos(objetoId)) return no(`${nombre} está fuera de combate: unas sales, o la posada.`);
+  if (quien.pv > 0 && esParaCaidos(objetoId)) return no(`${nombre} está en pie: no le hace falta.`);
   const copia = { ...quien };
   for (const e of objeto.efectos) (ANDANDO[e.tipo] as ((e: Efecto, p: PersonajeGuardado) => void) | undefined)?.(e, copia);
   const despues = recursos(copia);
@@ -65,6 +67,6 @@ export function usarObjeto(
   const queda = partida.inventario.find((o) => o.id === objetoId)!.cantidad;
   return {
     partida, usado: true,
-    mensaje: `${nombreDe(personajeId)}: ${loQueSube(prueba)}. ${queda ? `Quedan ${queda}.` : 'No quedan más.'}`,
+    mensaje: `${nombreDe(personajeId)}${prueba.antes.pv > 0 ? '' : ' se levanta'}: ${loQueSube(prueba)}. ${queda ? `Queda${queda > 1 ? 'n' : ''} ${queda}.` : 'No quedan más.'}`,
   };
 }

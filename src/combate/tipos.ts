@@ -76,6 +76,8 @@ export type Efecto =
   /** Inteligencia × potencia − media defensa. */
   | { tipo: 'dano-magico'; potencia: number; elemento?: Elemento }
   | { tipo: 'curar-pv'; base: number; porInteligencia?: number }
+  /** Levanta a quien ha caído, con esa parte de sus PV. Lo que lo lleva solo se da a un caído. */
+  | { tipo: 'reanimar'; parte: number }
   /** También cura la locura. */
   | { tipo: 'curar-cordura'; base: number }
   /** A cero de cordura, locura. */

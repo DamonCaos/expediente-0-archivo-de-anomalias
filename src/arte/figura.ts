@@ -62,10 +62,12 @@ export class FiguraCombate {
     this.fuera = true;
   }
 
+  /** Se pone en pie: la caída, al revés. */
   levantarse(): void {
     if (!this.fuera) return;
     this.fuera = false;
-    this.reposar();
+    this.sprite.anims.timeScale = 1;
+    this.sprite.playReverse(this.clave('muerte'));
   }
 
   /** Contenida: de pie y quieta. */

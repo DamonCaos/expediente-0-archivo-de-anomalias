@@ -35,6 +35,64 @@ function descuadres(e: EstadoMotor): string[] {
   return mal;
 }
 
+describe('levantar a quien ha caído', () => {
+  const conSales = (cantidad = 2): EstadoMotor => {
+    const e = crearCombate(grupoInicial(), crearAnomalias(['archivero']), [{ id: 'sales', nombre: 'Sales de amoníaco', cantidad }], PROTOCOLOS['nunca-repitas'], true);
+    Object.assign(buscar(e, 'crawly')!, { pv: 0, estados: { veneno: 2 }, defendiendo: true });
+    return e;
+  };
+  const sales = (objetivoId: string, actorId = 'pristel'): Orden => ({ actorId, tipo: 'objeto', clave: 'sales', objetivoId });
+  const quedan = (e: EstadoMotor) => e.objetos[0].cantidad;
+
+  it('el menú solo ofrece a los caídos, y con todos en pie no ofrece nada', () => {
+    const e = conSales();
+    const destinos = (estado: EstadoMotor) => ordenesLegales(estado, [], 'pristel').filter((o) => o.clave === 'sales').map((o) => o.objetivoId);
+    expect(destinos(e)).toEqual(['crawly']);
+    buscar(e, 'crawly')!.pv = 1;
+    expect(destinos(e)).toEqual([]);
+    // Y quien ha caído no se las da a sí mismo.
+    buscar(e, 'crawly')!.pv = 0;
+    expect(ordenesLegales(e, [], 'crawly')).toEqual([]);
+  });
+
+  it('se levanta con un tercio, sin lo que llevaba encima, y no actúa hasta la ronda siguiente', () => {
+    const e = conSales();
+    const { estado, mensajes } = ejecutarOrden(e, sales('crawly'), sinAzar);
+    const crawly = buscar(estado, 'crawly')!;
+    expect([crawly.pv, crawly.estados, crawly.defendiendo, crawly.locura]).toEqual([Math.round(crawly.pvMax / 3), {}, false, false]);
+    expect(mensajes).toContain(`Crawly se levanta con ${crawly.pv} PV.`);
+    expect([quedan(estado), quedan(e), buscar(e, 'crawly')!.pv]).toEqual([1, 2, 0]);
+    expect(planificarRonda(e, [sales('crawly')], sinAzar).map((o) => o.actorId)).not.toContain('crawly');
+    expect(ordenesLegales(cerrarRonda(estado).estado, [], 'crawly').length).toBeGreaterThan(0);
+  });
+
+  it('sin cordura, vuelve oyendo voces: eso no lo arreglan unas sales', () => {
+    const e = conSales();
+    buscar(e, 'crawly')!.cordura = 0;
+    const { estado, mensajes } = ejecutarOrden(e, sales('crawly'), sinAzar);
+    expect(buscar(estado, 'crawly')!.locura).toBe(true);
+    expect(mensajes.join(' ')).toContain('locura');
+  });
+
+  it('si otro se ha adelantado, no se gastan; y a una anomalía no se le dan', () => {
+    const { estado } = ejecutarOrden(conSales(), sales('crawly'), sinAzar);
+    const otra = ejecutarOrden(estado, sales('crawly', 'fluxor'), sinAzar);
+    expect([otra.actua, quedan(otra.estado)]).toEqual([false, 1]);
+    expect(otra.mensajes.join(' ')).toContain('ya está en pie');
+    const enemiga = conSales();
+    enemiga.enemigos[0].pv = 0;
+    expect(porQueNo(enemiga, sales('archivero'))).toContain('a quién levantar');
+  });
+
+  it('los bots las usan en cuanto hace falta, pero no en la ronda que se va a deshacer', () => {
+    const e = conSales();
+    for (const estilo of ['a-lo-bruto', 'eliminar', 'contener'] as const) expect(decidir(e, [], buscar(e, 'fluxor')!, estilo).clave, estilo).toBe('sales');
+    const jefe = { ...crearCombate(e.grupo, crearAnomalias(['relojero']), e.objetos, PROTOCOLOS['nunca-repitas'], true), ronda: 3 };
+    expect(decidir(jefe, [], buscar(jefe, 'fluxor')!, 'eliminar').clave).not.toBe('sales');
+    expect(decidir({ ...jefe, ronda: 4 }, [], buscar(jefe, 'fluxor')!, 'eliminar').clave).toBe('sales');
+  });
+});
+
 describe('a lo que salga', () => {
   const acaban = new Set<string>();
   let llamadas = 0;

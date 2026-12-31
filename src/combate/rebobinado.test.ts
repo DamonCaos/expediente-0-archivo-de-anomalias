@@ -53,6 +53,17 @@ describe('el Relojero deshace cada tercera ronda', () => {
     expect(repetida.estado.rupturas).toBe(1);
   });
 
+  it('levantar a alguien en la ronda que se deshace es tirar las sales', () => {
+    const sales: Orden = { actorId: 'pristel', tipo: 'objeto', clave: 'sales', objetivoId: 'crawly' };
+    const jugada = hacer(enRonda(3, (e) => { quien(e, 'crawly').pv = 0; }), sales);
+    expect(quien(jugada, 'crawly').pv).toBeGreaterThan(0);
+    const { estado, mensajes } = cerrarRonda(jugada);
+    expect([quien(estado, 'crawly').pv, cantidad(estado, 'sales')]).toEqual([0, 1]);
+    expect(mensajes.join(' ')).toContain('Crawly vuelve a caer');
+    // En cualquier otra, se queda en pie.
+    expect(quien(cerrarRonda(hacer(estado, sales)).estado, 'crawly').pv).toBeGreaterThan(0);
+  });
+
   it('pasa en la 3, la 6 y la 9; en las demás, nunca', () => {
     for (let ronda = 1; ronda <= 9; ronda++) {
       const herido = enRonda(ronda, (e) => { quien(e, 'fluxor').pv = 80; });
