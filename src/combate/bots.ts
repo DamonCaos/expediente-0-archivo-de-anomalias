@@ -9,6 +9,11 @@
  *
  * Ninguno sabe más que quien juega: si la regla no se ha descubierto, no la
  * cumplen salvo por casualidad, y los dos últimos procuran inspeccionar.
+ *
+ * Tampoco se quedan esperando. Si pasan unas rondas sin avanzar dejan de
+ * cubrirse y pegan, aunque sea poco; y si ni así, rompen la regla y pagan el
+ * castigo. Sin esto, con Crawly en el suelo, los otros dos se defendían por
+ * turnos para siempre, y Pristel sola no atacaba nunca en «Silencio».
  */
 import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
@@ -57,8 +62,8 @@ const estados = (actor: Combatiente, o: Combatiente, efectos: Efecto[], estilo: 
   return s + (e.estado === 'ceguera' ? 8 : 9);
 }, 0);
 
-/** Lo que vale una orden para ese estilo de juego; más es mejor. */
-function valor(estado: EstadoMotor, actor: Combatiente, orden: Orden, estilo: Estilo): number {
+/** Lo que vale una orden para ese estilo de juego; más es mejor. `prisa`: 1, ya no se cubre; 2, ni mira la regla. */
+function valor(estado: EstadoMotor, actor: Combatiente, orden: Orden, estilo: Estilo, prisa: number): number {
   const accion = ACCIONES[orden.clave];
   const efectos = accion?.efectos ?? objetoPorId(orden.clave)!.efectos;
   let v = 0.5 + (accion?.costePm ?? 3) * -0.4;
@@ -82,12 +87,12 @@ function valor(estado: EstadoMotor, actor: Combatiente, orden: Orden, estilo: Es
     // A ciegas, la mitad de los golpes se pierden.
     if (actor.estados.ceguera && efectos.some((e) => e.tipo === 'dano-fisico')) v *= 0.5;
   }
-  if (accion?.clave === 'defender' && estilo !== 'a-lo-bruto') v += 6;
+  if (accion?.clave === 'defender' && estilo !== 'a-lo-bruto' && !prisa) v += 6;
   if (accion?.clave === 'inspeccionar' && estilo === 'contener') v += 8;
   // A quien no tiene ficha no se le lee la regla: se aprende rompiéndola.
   if (accion?.clave === 'inspeccionar' && estilo !== 'a-lo-bruto' && !estado.protocoloConocido
     && !objetivos.some((o) => ESPECIES[o.especie]?.observaciones)) v += 40;
-  if (estilo !== 'a-lo-bruto' && avisaRuptura(estado, orden)) v -= 60;
+  if (estilo !== 'a-lo-bruto' && prisa < 2 && avisaRuptura(estado, orden)) v -= 60;
   return v;
 }
 
@@ -113,7 +118,7 @@ function prever(estado: EstadoMotor, ordenes: Orden[]): EstadoMotor {
  * ofrecería ahora mismo; contar con lo que harán los anteriores le sirve
  * para calcular el daño, no para adelantarse a lo que aún no ha pasado.
  */
-export function decidir(real: EstadoMotor, previas: Orden[], actor: Combatiente, estilo: Estilo): Orden {
+export function decidir(real: EstadoMotor, previas: Orden[], actor: Combatiente, estilo: Estilo, prisa = 0): Orden {
   const previsto = prever(real, previas);
   const legales = ordenesLegales(real, previas, actor.id);
   const sello = legales.find((o) => o.tipo === 'contener');
@@ -123,27 +128,51 @@ export function decidir(real: EstadoMotor, previas: Orden[], actor: Combatiente,
   if (llamada) return llamada;
   return legales
     .filter((o) => o.tipo !== 'huir' && o.tipo !== 'contener' && !(estilo === 'a-lo-bruto' && o.tipo === 'defender'))
-    .map((o) => ({ o, v: valor(previsto, actor, o, estilo) })).reduce((a, b) => (b.v > a.v ? b : a)).o;
+    .map((o) => ({ o, v: valor(previsto, actor, o, estilo, prisa) })).reduce((a, b) => (b.v > a.v ? b : a)).o;
 }
 
 /** Las órdenes de todo el grupo para esta ronda, una tras otra como en el menú. */
-export function ordenar(estado: EstadoMotor, estilo: Estilo): Orden[] {
+export function ordenar(estado: EstadoMotor, estilo: Estilo, prisa = 0): Orden[] {
   const ordenes: Orden[] = [];
-  for (const p of vivos(estado.grupo)) ordenes.push(decidir(estado, ordenes, p, estilo));
+  for (const p of vivos(estado.grupo)) ordenes.push(decidir(estado, ordenes, p, estilo, prisa));
   return ordenes;
 }
 
-/** Juega un combate entero con las mismas piezas que la escena. */
-export function jugar(inicial: EstadoMotor, estilo: Estilo, rng: () => number, maxRondas = 60): EstadoMotor {
+/** Rondas sin avanzar que aguanta un bot antes de dejar de cubrirse; al doble, rompe la regla. */
+const PACIENCIA = 3;
+/** Ningún combate de verdad dura tanto: quien llega aquí no estaba acabando. */
+export const MAX_RONDAS = 60;
+
+const vidaEnfrente = (estado: EstadoMotor): number => vivos(estado.enemigos).reduce((s, e) => s + e.pv, 0);
+
+/**
+ * Juega un combate entero con las mismas piezas que la escena. Si se llega a
+ * `maxRondas` vuelve sin acabar: mirar `finDe` antes de darlo por perdido.
+ */
+export function jugar(inicial: EstadoMotor, estilo: Estilo, rng: () => number, maxRondas = MAX_RONDAS): EstadoMotor {
   let estado = inicial;
+  let parados = 0;
+  /** Lo más que ha llegado a haber de Contención desde el último sello. */
+  let tope = 0;
   while (estado.resultado === 'en-curso' && estado.ronda <= maxRondas) {
-    for (const orden of planificarRonda(estado, ordenar(estado, estilo), rng)) {
+    const antes = estado;
+    for (const orden of planificarRonda(estado, ordenar(estado, estilo, Math.floor(parados / PACIENCIA)), rng)) {
       ({ estado } = ejecutarOrden(estado, orden, rng));
     }
     ({ estado } = cerrarRonda(estado));
+    // Avanzar es quitarles vida o acercarse al sello; recuperar la Contención
+    // que se perdió al romper la regla, no. Cada ronda que avanza perdona una
+    // que no: pegar poco y curarse mucho también es atascarse.
+    const avanza = vidaEnfrente(estado) < vidaEnfrente(antes) || estado.contencion > tope;
+    tope = vivos(estado.enemigos).length < vivos(antes.enemigos).length ? estado.contencion : Math.max(tope, estado.contencion);
+    parados = Math.max(0, parados + (avanza ? -1 : 1));
   }
   return estado;
 }
+
+/** Cómo acabó de verdad. `limite` no es perder: es que el simulador dejó de mirar. */
+export type Fin = 'victoria' | 'derrota' | 'huida' | 'limite';
+export const finDe = ({ resultado }: EstadoMotor): Fin => (resultado === 'en-curso' ? 'limite' : resultado);
 
 /** Azar repetible (mulberry32). */
 export function azar(semilla: number): () => number {

@@ -47,7 +47,7 @@ index.html            contenedor
 
 **Lo que se ve al ejecutar una orden** sale de sus efectos: `gestoDe()` (`src/arte/trazos.ts`) elige golpe, magia (con el color de su elemento), ayuda, mirada, guardia o Contención. Una acción nueva ya tiene gesto. Ninguno dura más que el mensaje más corto: ver más no alarga los turnos.
 
-El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa): `npm run simular` juega el capítulo entero (`tools/ruta.ts`) y `balance.test.ts` fija lo que tiene que sentirse: ignorar la regla sale peor, y con cabeza se gana. Al cambiar números de `src/datos/`, es lo primero que avisa.
+El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa): `npm run simular` juega la demo entera (`tools/simulador.ts` lleva las cuentas, con tests; `tools/ruta.ts` las imprime; un combate que llega al límite de rondas no es una derrota: se cuenta aparte) y `balance.test.ts` fija lo que tiene que sentirse: ignorar la regla sale peor, y con cabeza se gana. Al cambiar números de `src/datos/`, es lo primero que avisa.
 
 ## El capítulo y el mapa
 

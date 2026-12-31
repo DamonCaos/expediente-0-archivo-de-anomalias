@@ -152,7 +152,7 @@ acudir **una vez por combate**, cuando se llena su **barra de invocación**.
 - Medido con bots, regla sabida, a nivel 2: acude en más del 85 % de los combates
   del pueblo a quien cumple, hacia la ronda 4, y en menos del 15 % a quien solo
   pega (salvo en la calle sur, donde se reciben muchos golpes). En la calle sur
-  sube las victorias del 85 al 96 %.
+  sube las victorias del 90 al 97 %.
 
 Provisional, hasta que Javi lo valide: el nombre «Parar el reloj» y sus textos.
 
@@ -277,39 +277,45 @@ sigue doliendo y aguantando más de un golpe. Libertad intacta, paseo no.
 ### Balance de los combates (2026-12-30)
 
 Las anomalías aguantan y pegan más que antes: con 70 y 48 PV caían en dos
-rondas y no daba tiempo a decidir nada. Jugado por bots desde nivel 1 y
-sin objetos ni equipo, 300 veces por caso. Los de entonces cumplían la regla aunque nadie la hubiera
-descubierto; desde el cierre del capítulo solo saben lo que sabe quien juega
-(`balance.test.ts` mide las dos cosas, y los números nuevos van debajo):
+rondas y no daba tiempo a decidir nada. Todas las cifras de este apartado salen de
+`npm run simular`: bots con semillas fijas, 200 partidas por fila.
+
+**Recalculadas el 2026-12-31.** Las anteriores contaban como derrotas los combates
+que llegaban a 60 rondas sin acabar (20 de las 55 «derrotas» de la ruta directa
+eliminando), y les cobraban la posada. Eran los bots, no el juego: con Crawly en el
+suelo, los otros dos se cubrían por turnos sin atacar. Ahora se cansan de esperar, y
+un combate al límite se cuenta aparte, no mueve la partida ni entra en las medias:
+no queda ninguno. La dificultad no se ha tocado.
+
+Sin objetos ni equipo, con la regla sabida (salvo «ignorándola»):
 
 | Combate | Ignorando la regla | Cumpliéndola y eliminando | Conteniendo |
 |---|---|---|---|
-| Archivo municipal | gana 76 %, sale con 30 % de vida | 100 %, 71 % de vida, 5 rondas | 100 %, 74 %, 6 rondas |
-| Callejón oeste | gana 99 %, pero con 39 % de cordura | 100 %, 81 % de cordura, 5 rondas | 100 %, 79 %, 7 rondas |
-| Calle sur (nivel 1) | 6 % | 51 % | 69 % |
-| Calle sur (nivel 3) | 85 % | 100 % | 100 % |
+| Archivo municipal, nivel 1 | gana 90 %, sale con 44 % de vida | 100 %, 71 % de vida, 5 rondas | 100 %, 75 %, 6 rondas |
+| Callejón oeste, nivel 1 | gana 100 %, pero con 43 % de cordura | 100 %, 82 % de cordura, 5 rondas | 100 %, 77 %, 7 rondas |
+| Calle sur, nivel 1 | 6 % | 56 % | 62 % |
+| Calle sur, nivel 3 | 90 % | 100 % | 100 % |
 
-### Balance del capítulo 1 (2026-12-30)
+### Balance de Brumalta, de partida nueva al Relojero
 
-`npm run simular`: 200 vueltas por fila con semillas fijas, de partida nueva al
-Relojero, arrastrando vida, dinero, bolsa y nivel, y durmiendo antes del jefe.
-Son bots que solo saben lo que sabe quien juega.
+Arrastrando vida, dinero, bolsa y nivel, y durmiendo antes del jefe. Bots que solo
+saben lo que sabe quien juega.
 
-| Ruta | Nivel ante el jefe | Gana a la primera | Sellado | Rondas | Vida al acabar | Noches | Dinero | Expedientes |
-|---|---|---|---|---|---|---|---|---|
-| Directa, eliminando | 2,0 | 98 % | — | 8,5 | 55 % | 1,3 | 197 | 0 |
-| Directa, conteniendo | 1,9 | 99 % | 100 % | 6,8 | 63 % | 1,2 | 104 | 4 |
-| Con dos combates del pueblo, eliminando | 3,0 | 100 % | — | 7,1 | 72 % | 1,7 | 258 | 0 |
-| Con dos combates del pueblo, conteniendo | 3,0 | 100 % | 100 % | 5,1 | 66 % | 1,9 | 111 | 8 |
-| A golpes y sin escuchar | 1,9 | 0 % | — | — | — | 2,0 | 0 | 0 |
+| Ruta | Nivel ante el jefe | Gana al jefe a la primera | Sellado | Rondas | Vida al acabar | Derrotas en 200 partidas | Noches | Dinero | Expedientes |
+|---|---|---|---|---|---|---|---|---|---|
+| Directa, eliminando | 1,9 | 99 % | — | 8,6 | 55 % | 24 | 1,1 | 203 | 0 |
+| Directa, conteniendo | 1,9 | 99 % | 100 % | 6,8 | 64 % | 21 | 1,2 | 104 | 4 |
+| Con dos combates del pueblo, eliminando | 3,0 | 100 % | — | 7,1 | 72 % | 0 | 1,7 | 258 | 0 |
+| Con dos combates del pueblo, conteniendo | 3,0 | 100 % | 100 % | 5,1 | 66 % | 0 | 1,9 | 111 | 8 |
+| A golpes y sin escuchar | — | 0 % | — | — | — | 1018 | 2,0 | 0 | 0 |
 
-Saber la regla de antemano apenas cambia la ruta directa (del 98 al 99 % y del
-99 al 100 %): quien inspecciona la descubre a tiempo.
+Saber la regla de antemano apenas cambia la ruta directa (del 99 al 100 % en las
+dos): quien inspecciona la descubre a tiempo.
 
 | Calle sur, con la bolsa inicial | Eliminando, sin saber / sabiendo | Conteniendo | Sellados |
 |---|---|---|---|
-| Nivel 1 | 36 / 39 % | 60 / 61 % | 72 / 76 % |
-| Nivel 2 | 89 / 95 % | 95 / 98 % | 93 / 97 % |
+| Nivel 1 | 41 / 50 % | 60 / 61 % | 72 / 76 % |
+| Nivel 2 | 89 / 95 % | 94 / 98 % | 93 / 97 % |
 | Nivel 3 | 100 / 100 % | 100 / 100 % | 97 / 91 % |
 
 Lectura: contener es viable y cuesta dinero, no victorias. Por eso el umbral del

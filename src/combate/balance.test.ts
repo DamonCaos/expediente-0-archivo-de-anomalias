@@ -9,7 +9,7 @@ import { PROTOCOLOS } from '../datos/protocolos';
 import {
   combatientesDesdePartida, enemigosEscalados, estadisticasDe, experienciaParaNivel, partidaNueva,
 } from '../progreso/progreso';
-import { azar, jugar, type Estilo } from './bots';
+import { azar, finDe, jugar, type Estilo } from './bots';
 import { crearAnomalias } from './combatientes';
 import { crearCombate } from './motor';
 
@@ -36,6 +36,8 @@ function medir(encuentro: string, nivel: number, estilo: Estilo, sabe = false, i
     const fin = jugar(crearCombate(
       combatientesDesdePartida(partida), enemigosEscalados(nivel, crearAnomalias(anomalias)), [], PROTOCOLOS[protocolo], sabe, {}, invocaciones,
     ), estilo, azar(i * 7919 + 1));
+    // Un combate sin acabar no es una derrota: si pasa, la medida no vale.
+    expect(finDe(fin), `${encuentro} a nivel ${nivel}, ${estilo}, vuelta ${i}`).not.toBe('limite');
     const parte = (de: 'pv' | 'cordura', max: 'pvMax' | 'corduraMax') =>
       fin.grupo.reduce((s, c) => s + c[de], 0) / fin.grupo.reduce((s, c) => s + c[max], 0);
     m.gana += Number(fin.resultado === 'victoria') / VECES;

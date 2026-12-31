@@ -1,0 +1,81 @@
+/**
+ * El simulador no puede mentir: un combate sin acabar no es una derrota, y
+ * los bots no se quedan cubriéndose para siempre.
+ */
+import { describe, expect, it } from 'vitest';
+import { finDe, jugar } from '../src/combate/bots';
+import type { EstadoMotor } from '../src/combate/tipos';
+import { conBot, semillaDe, simularSuelto, simularVuelta, type Pelea } from './simulador';
+
+const RUTA = ['recepcion', 'deposito', 'relojero'];
+const con = (resultado: EstadoMotor['resultado']): Pelea => (partida, encuentro, rng) =>
+  ({ ...conBot('eliminar', true)(partida, encuentro, rng), resultado });
+
+describe('cómo acaba un combate simulado', () => {
+  it('distingue victoria, derrota, huida y límite', () => {
+    const estado = simularSuelto('archivo-exterior', 1, conBot('eliminar', true), 1);
+    expect((['victoria', 'derrota', 'huida', 'en-curso'] as const).map((resultado) => finDe({ ...estado, resultado })))
+      .toEqual(['victoria', 'derrota', 'huida', 'limite']);
+  });
+
+  it('jugar vuelve sin acabar al llegar a su límite, y eso no es una derrota', () => {
+    const inicial = simularSuelto('calle-sur', 1, (partida, encuentro, rng) => {
+      const pelea = conBot('eliminar', true)(partida, encuentro, rng);
+      return { ...pelea, grupo: pelea.inicioRonda, enemigos: pelea.enemigos.map((e) => ({ ...e, pv: e.pvMax })), resultado: 'en-curso', ronda: 1 };
+    }, 1);
+    expect(finDe(jugar(inicial, 'eliminar', () => 0.5, 1))).toBe('limite');
+  });
+});
+
+describe('una vuelta entera', () => {
+  it('el límite la corta: ni cobra, ni manda a dormir, ni gasta la bolsa', () => {
+    let antes: string | undefined;
+    const v = simularVuelta(RUTA, (partida, encuentro, rng) => {
+      if (encuentro === 'deposito') { antes = JSON.stringify(partida); return con('en-curso')(partida, encuentro, rng); }
+      return conBot('eliminar', true)(partida, encuentro, rng);
+    }, 1);
+    expect(v).toMatchObject({ acaba: 'cortada', en: 'deposito', finales: { victoria: 1, derrota: 0, huida: 0, limite: 1 } });
+    expect(JSON.stringify(v.partida)).toBe(antes);
+    expect(v.jefe).toBeUndefined();
+  });
+
+  it('las derrotas de verdad sí cuestan, y a la quinta se da por atascada', () => {
+    const v = simularVuelta(RUTA, con('derrota'), 1);
+    expect(v).toMatchObject({ acaba: 'atascada', en: 'recepcion', finales: { victoria: 0, derrota: 5, limite: 0 } });
+    expect(v.partida.dinero).toBeLessThan(75);
+  });
+
+  it('huir no es caer: no cuesta dinero, pero tampoco se avanza', () => {
+    const v = simularVuelta(RUTA, con('huida'), 1);
+    expect(v).toMatchObject({ acaba: 'atascada', en: 'recepcion', finales: { huida: 5, derrota: 0 } });
+  });
+
+  it('la misma semilla da la misma vuelta', () => {
+    const una = () => simularVuelta(RUTA, conBot('contener', false), semillaDe(7));
+    expect(una()).toEqual(una());
+    expect(una()).not.toEqual(simularVuelta(RUTA, conBot('contener', false), semillaDe(8)));
+  });
+});
+
+describe('los bots no dan vueltas para siempre', () => {
+  // Semilla 1, depósito: con Crawly en el suelo, Fluxor y Pristel se cubrían
+  // por turnos hasta la ronda 60, y se contaba como derrota.
+  it('el combate atascado que se encontró en la auditoría acaba', () => {
+    const v = simularVuelta(RUTA, conBot('eliminar', false), 1);
+    expect(v.acaba).toBe('completa');
+    expect(v.finales.limite).toBe(0);
+  });
+
+  it('ninguna ruta se queda a medias, elija lo que elija', () => {
+    for (const estilo of ['eliminar', 'contener'] as const) for (const sabe of [false, true]) {
+      for (let i = 0; i < 200; i++) expect(simularVuelta(RUTA, conBot(estilo, sabe), semillaDe(i)).finales.limite, `${estilo}, ${i}`).toBe(0);
+    }
+  });
+
+  // Pristel sola contra tres, sin poder atacar sin romper «Silencio».
+  it('ni el más difícil del pueblo a nivel 1, donde queda uno solo en pie', () => {
+    for (const estilo of ['eliminar', 'contener'] as const) for (const sabe of [false, true]) {
+      for (let i = 0; i < 200; i++) expect(finDe(simularSuelto('calle-sur', 1, conBot(estilo, sabe), semillaDe(i))), `${estilo}, ${i}`).not.toBe('limite');
+    }
+  });
+});

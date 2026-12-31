@@ -1,103 +1,81 @@
 /**
- * Simula el capítulo 1 con bots y semillas fijas: npm run simular
+ * Simula la demo con bots y semillas fijas: npm run simular
  *
- * Partida nueva, recepción, depósito y Relojero, con la bolsa, el dinero y el
- * nivel que se lleven puestos, durmiendo antes del jefe si hay monedas. Sale
- * la tabla de docs/diseno.md §7. Mide bots, no personas: no dice cuánto dura
- * la demo ni si se entiende.
+ * Saca las tablas de docs/diseno.md §7. Mide bots, no personas: no dice
+ * cuánto dura la demo ni si se entiende. Las cuentas, en simulador.ts.
  */
-import { azar, jugar, type Estilo } from '../src/combate/bots';
-import { crearAnomalias } from '../src/combate/combatientes';
-import { crearCombate } from '../src/combate/motor';
+import { finDe, type Estilo } from '../src/combate/bots';
 import type { EstadoMotor } from '../src/combate/tipos';
-import { ENCUENTROS } from '../src/datos/encuentros';
-import { PROTOCOLOS } from '../src/datos/protocolos';
-import {
-  PRECIO_POSADA, aplicarResultadoCombate, combatientesDesdePartida, descansarEnPosada, enemigosEscalados,
-  estadisticasDe, experienciaParaNivel, nivelMedioGrupo, partidaNueva, recoger, reposarEnSilla, type Partida,
-} from '../src/progreso/progreso';
+import { conBot, semillaDe, simularSuelto, simularVuelta } from './simulador';
 
 const VUELTAS = 200;
-const INTENTOS = 5;
+const semillas = Array.from({ length: VUELTAS }, (_, i) => semillaDe(i));
+const RUTA = ['recepcion', 'deposito', 'relojero'];
 
-const pelear = (partida: Partida, id: string, estilo: Estilo, sabe: boolean, rng: () => number): EstadoMotor => {
-  const { anomalias, protocolo } = ENCUENTROS[id];
-  return jugar(crearCombate(
-    combatientesDesdePartida(partida), enemigosEscalados(nivelMedioGrupo(partida), crearAnomalias(anomalias)),
-    partida.inventario, PROTOCOLOS[protocolo], sabe || partida.claves.includes(PROTOCOLOS[protocolo].claveId), partida.probados,
-  ), estilo, rng);
-};
-const parte = (n: number): string => `${Math.round((100 * n) / VUELTAS)} %`;
-const media = (n: number): string => (n / VUELTAS).toFixed(1);
-const vida = ({ grupo }: EstadoMotor): number =>
-  grupo.reduce((s, c) => s + c.pv, 0) / grupo.reduce((s, c) => s + c.pvMax, 0);
+const suma = (n: number[]): number => n.reduce((a, b) => a + b, 0);
+/** Sin nada que promediar no hay media: ni cero ni cien. */
+const media = (n: number[], decimales = 1): string => (n.length ? (suma(n) / n.length).toFixed(decimales) : '—');
+const parte = (n: number[]): string => (n.length ? `${Math.round((100 * suma(n)) / n.length)} %` : '—');
+const fila = (celdas: (string | number)[]): void => console.log(`| ${celdas.join(' | ')} |`);
 
-/** La ruta entera, o un combate suelto a un nivel dado si no hay `antes`. */
 function ruta(nombre: string, antes: string[], estilo: Estilo, sabe: boolean): void {
-  const m = { primera: 0, atascado: 0, sellado: 0, rondas: 0, vida: 0, nivel: 0, noches: 0, dinero: 0, expedientes: 0, derrotas: 0 };
-  for (let i = 0; i < VUELTAS; i++) {
-    const rng = azar(i * 7919 + 1);
-    // Lo que hay en los armarios y la caja del Archivo.
-    let partida = recoger(partidaNueva(), ['pocion', 'botiquin', 'tonico-cordura'], 15);
-    const descansar = () => {
-      if (partida.dinero < PRECIO_POSADA) { partida = reposarEnSilla(partida).partida; return; }
-      partida = descansarEnPosada(partida).partida;
-      m.noches++;
-    };
-    for (const id of [...antes, 'recepcion', 'deposito', 'relojero']) {
-      const jefe = id === 'relojero';
-      if (jefe || partida.grupo.some((p) => p.pv < estadisticasDe(p).pvMax * 0.6)) descansar();
-      if (jefe) m.nivel += nivelMedioGrupo(partida);
-      let intento = 0;
-      for (;;) {
-        const fin = pelear(partida, id, estilo, sabe, rng);
-        partida = aplicarResultadoCombate(partida, fin, ENCUENTROS[id].nivelZona, rng).partida;
-        intento++;
-        if (fin.resultado === 'victoria') {
-          if (!jefe) break;
-          if (intento === 1) m.primera++;
-          if (fin.enemigos.every((e) => e.sellada)) m.sellado++;
-          m.rondas += fin.ronda;
-          m.vida += vida(fin);
-          break;
-        }
-        m.derrotas++;
-        if (intento === INTENTOS) { m.atascado++; break; }
-        descansar();
-      }
-      if (intento === INTENTOS) break;
-    }
-    m.dinero += partida.dinero;
-    m.expedientes += Object.values(partida.expedientes).reduce((s, n) => s + n, 0);
-  }
-  console.log([
-    `| ${nombre}, ${estilo}, ${sabe ? 'sabe la regla' : 'sin saberla'}`, media(m.nivel), parte(m.primera), parte(m.sellado),
-    media(m.rondas), parte(m.vida), media(m.derrotas), media(m.noches), media(m.dinero), media(m.expedientes), parte(m.atascado),
-  ].join(' | ') + ' |');
+  const todas = semillas.map((s) => simularVuelta([...antes, ...RUTA], conBot(estilo, sabe), s));
+  const validas = todas.filter((v) => v.acaba !== 'cortada');
+  const jefes = validas.flatMap((v) => v.jefe ?? []);
+  fila([
+    `${nombre}, ${estilo}, ${sabe ? 'sabe la regla' : 'sin saberla'}`,
+    parte(validas.map((v) => Number(v.acaba === 'completa'))), todas.length - validas.length,
+    media(jefes.map((j) => j.nivel)), parte(validas.map((v) => Number(v.jefe?.intento === 1))), parte(jefes.map((j) => Number(j.sellado))),
+    media(jefes.map((j) => j.rondas)), parte(jefes.map((j) => j.vida)),
+    suma(todas.map((v) => v.finales.derrota)), media(validas.map((v) => v.noches)), media(validas.map((v) => v.partida.dinero), 0),
+    media(validas.map((v) => suma(Object.values(v.partida.expedientes)))),
+  ]);
 }
 
-function suelto(id: string, nivel: number, estilo: Estilo, sabe: boolean): void {
-  const partida = partidaNueva();
-  for (const p of partida.grupo) {
-    Object.assign(p, { nivel, experiencia: experienciaParaNivel(nivel) });
-    const s = estadisticasDe(p);
-    Object.assign(p, { pv: s.pvMax, pm: s.pmMax, cordura: s.corduraMax });
-  }
-  let [ganados, sellados, rondas] = [0, 0, 0];
-  for (let i = 0; i < VUELTAS; i++) {
-    const fin = pelear(partida, id, estilo, sabe, azar(i * 7919 + 1));
-    if (fin.resultado === 'victoria') ganados++;
-    sellados += fin.enemigos.filter((e) => e.sellada).length / fin.enemigos.length;
-    rondas += fin.ronda;
-  }
-  console.log(`| ${id} a nivel ${nivel}, ${estilo}, ${sabe ? 'sabe la regla' : 'sin saberla'} | ${parte(ganados)} | ${parte(sellados)} | ${media(rondas)} |`);
-}
+const deGrupo = (e: EstadoMotor, de: 'pv' | 'cordura', max: 'pvMax' | 'corduraMax'): number =>
+  suma(e.grupo.map((c) => c[de])) / suma(e.grupo.map((c) => c[max]));
 
+/** Cómo acaban 200 combates sueltos: lo que se sabe de cada fila, en el mismo orden que `SUELTO`. */
+function suelto(nombre: string, todos: EstadoMotor[]): void {
+  const veces = (fin: string) => todos.filter((e) => finDe(e) === fin).length;
+  const validos = todos.filter((e) => finDe(e) !== 'limite');
+  fila([
+    nombre, parte(validos.map((e) => Number(finDe(e) === 'victoria'))), veces('victoria'), veces('derrota'), veces('huida'), veces('limite'),
+    parte(validos.map((e) => e.enemigos.filter((x) => x.sellada).length / e.enemigos.length)), media(validos.map((e) => e.ronda)),
+    parte(validos.map((e) => deGrupo(e, 'pv', 'pvMax'))), parte(validos.map((e) => deGrupo(e, 'cordura', 'corduraMax'))),
+    parte(validos.map((e) => Number(e.invocada !== null))),
+  ]);
+}
+const SUELTO = ['Gana', 'Victorias', 'Derrotas', 'Huidas', 'Al límite', 'Sellado', 'Rondas', 'Vida', 'Cordura', 'Acude el jefe'];
+
+const cabecera = (titulos: string[]): void => { fila(titulos); console.log(`|${'---|'.repeat(titulos.length)}`); };
 const ESTILOS: Estilo[] = ['eliminar', 'contener'];
-console.log('| Ruta | Nivel ante el jefe | Gana a la primera | Sellado | Rondas | Vida al acabar | Derrotas | Noches | Dinero | Expedientes | Atascado |');
-console.log('|---|---|---|---|---|---|---|---|---|---|---|');
+console.log(`${VUELTAS} vueltas por fila. «Al límite»: sin acabar en 60 rondas; no cuentan como derrota ni entran en las medias.\n`);
+cabecera([
+  'Ruta', 'Llega al final', 'Al límite', 'Nivel ante el jefe', 'Gana al jefe a la primera', 'Sellado', 'Rondas', 'Vida al acabar',
+  'Derrotas (total)', 'Noches', 'Dinero', 'Expedientes',
+]);
 for (const estilo of ESTILOS) for (const sabe of [false, true]) ruta('Directa', [], estilo, sabe);
 for (const estilo of ESTILOS) ruta('Con los combates del pueblo', ['archivo-exterior', 'callejon-oeste'], estilo, false);
 ruta('Directa', [], 'a-lo-bruto', false);
-console.log('\n| Combate suelto, con la bolsa inicial | Gana | Sellado | Rondas |\n|---|---|---|---|');
-for (const nivel of [1, 2, 3]) for (const estilo of ESTILOS) for (const sabe of [false, true]) suelto('calle-sur', nivel, estilo, sabe);
+const saber = (sabe: boolean) => (sabe ? 'sabe la regla' : 'sin saberla');
+console.log('');
+cabecera(['Calle sur, con la bolsa inicial', ...SUELTO]);
+for (const nivel of [1, 2, 3]) for (const estilo of ESTILOS) for (const sabe of [false, true]) {
+  suelto(`Nivel ${nivel}, ${estilo}, ${saber(sabe)}`, semillas.map((s) => simularSuelto('calle-sur', nivel, conBot(estilo, sabe), s)));
+}
+console.log('');
+cabecera(['El pueblo sin objetos', ...SUELTO]);
+for (const [id, nivel] of [['archivo-exterior', 1], ['callejon-oeste', 1], ['calle-sur', 1], ['calle-sur', 3]] as const) {
+  for (const estilo of ['a-lo-bruto', ...ESTILOS] as const) {
+    suelto(`${id} a nivel ${nivel}, ${estilo}`, semillas.map((s) => simularSuelto(id, nivel, conBot(estilo, estilo !== 'a-lo-bruto'), s, false)));
+  }
+}
+console.log('');
+cabecera(['Con El Relojero contenido, a nivel 2 y sin objetos', ...SUELTO]);
+for (const id of ['archivo-exterior', 'callejon-oeste', 'calle-sur']) for (const estilo of ['a-lo-bruto', ...ESTILOS] as const) {
+  for (const jefes of [[], ['parar-el-reloj']]) {
+    suelto(`${id}, ${estilo}, ${jefes.length ? 'con' : 'sin'} invocación`,
+      semillas.map((s) => simularSuelto(id, 2, conBot(estilo, true, jefes), s, false)));
+  }
+}
