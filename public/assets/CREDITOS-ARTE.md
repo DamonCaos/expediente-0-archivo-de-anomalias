@@ -5,9 +5,10 @@
 Generados por Javi (DamonCaos) con **PixelLab** (https://www.pixellab.ai):
 
 - Grupo: Fluxor, Pristel y Crawly.
-- Anomalías: el Relojero, Esqueleto del campanario, Muerto de ayer, Masa madre,
-  El borrón, Revisor sin billete y Reloj de arena humano.
-- Vecinos: panadera, niño y revisor.
+- Anomalías: el Relojero, Archivero ahogado, Sello viviente, Esqueleto del
+  campanario, Muerto de ayer, Masa madre, El borrón, Revisor sin billete y Reloj
+  de arena humano.
+- Vecinos: panadera, niño, revisor, tendera y posadero.
 
 Condiciones:
 
@@ -23,13 +24,18 @@ No están los ZIP exportados, solo lo que usa el juego, preparado con
 
 - `<lado>-<gesto>.png`: 9 fotogramas de combate. Reposo (`idle`), ataque, daño
   y muerte; el Relojero, además, su ataque especial (`rebobinado`). Los lados:
-  `frente`, tal como viene; `perfil` y `espaldas`, para que cada bando mire al
-  otro, sacados de lo que hay con `tools/gestos.py` (piezas movidas y volteos).
+  `frente`, `perfil` y `espaldas`, para que cada bando mire al otro. Vienen así,
+  salvo el perfil del Relojero y de los tumores, que es su gesto de frente
+  volteado, y el reposo del grupo, que es su primera pose con el tronco
+  subiendo y bajando (`tools/gestos.py`).
 - `mapa.png`: una columna por dirección, desde el sur y en contra de las agujas
   del reloj. Las cuatro primeras filas son el reposo y, en el grupo, las seis
-  siguientes, el paso.
+  siguientes, el paso. El Archivero y el Sello, que esperan en su sitio, solo
+  llevan su reposo de frente.
 
-Se conservan las proporciones y los colores originales. En combate van a vez y
+Se conservan las proporciones y los colores originales, salvo en los gestos de
+combate de Fluxor y Crawly: son de otra tanda, más oscura, y llevan los colores
+de su figura del mapa. En combate van a vez y
 media, y el Relojero, al doble; en el mapa, a tres cuartos, y el niño algo más
 pequeño, porque venía tan alto como los mayores. Dos retoques: al caer, fuera
 las motas sueltas del último fotograma; y el Esqueleto se queda en el suelo, sin
@@ -96,9 +102,8 @@ Phaser se cargan con rutas tipo `assets/brumalta/pueblo/house_night_red.png`.
   no trae monstruos como tal; el espantapájaros y el cementerio están en
   `pueblo/`.
 
-Reparto actual, provisional (`src/arte/reparto.ts`): tienda ← mercader, posada ←
-posadero. Los demás vecinos y el grupo ya tienen dibujo propio, y sus láminas de
-aquí no se usan.
+Todos los personajes del juego tienen ya dibujo propio: las láminas de
+`personajes/` y de `enemigos/` no se usan.
 Del pueblo quedan suyos los árboles, las vallas, los puestos, las tumbas y los
 objetos sueltos, oscurecidos al cargarlos para que casen con los edificios. Las
 casas, el suelo, el agua, las farolas y el pozo ya no se usan.
