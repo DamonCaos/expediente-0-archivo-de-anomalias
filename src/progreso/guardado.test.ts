@@ -5,6 +5,7 @@ import { crearCombate } from '../combate/motor';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { cosasDe, sePisa } from '../historia/cosas';
 import { alLlegar, interactuar, objetivo } from '../historia/historia';
+import { empezarCuenta } from '../mapa/tumores';
 import { opcionesTitulo, resumenPartida } from '../interfaz/titulo';
 import {
   CLAVE_APARTADA, CLAVE_GUARDADO, Sesion, VERSION_GUARDADO, leerPartida, serializarPartida, type Almacen,
@@ -247,6 +248,32 @@ describe('leer una partida', () => {
   });
 });
 
+describe('lo que falta para el próximo encuentro', () => {
+  it('se guarda tal cual: recargar no lo adelanta, ni lo atrasa, ni lo vuelve a sortear', () => {
+    const p = { ...enBrumalta(), encuentros: { semilla: 77, falta: 3.4375 } };
+    let q = p;
+    for (let i = 0; i < 20; i++) q = leida(serializarPartida(q));
+    expect(q.encuentros).toEqual(p.encuentros);
+  });
+
+  it('una partida de antes de los tumores se lee entera y con una cuenta normal, siempre la misma', () => {
+    const { encuentros: _, ...vieja } = { ...enBrumalta(), segundos: 640, resueltos: ['recepcion'], pistas: ['reloj'] };
+    const q = leida(JSON.stringify(vieja));
+    expect(q).toEqual({ ...vieja, encuentros: empezarCuenta(641) });
+    expect(leida(JSON.stringify(vieja))).toEqual(q);
+    expect(leida(JSON.stringify(deLaVersion1())).encuentros.falta).toBeGreaterThanOrEqual(18);
+  });
+
+  it('cada partida nueva tiene sus encuentros', () => {
+    const cuentas = Array.from({ length: 5 }, () => {
+      const sesion = new Sesion(almacen().abrir);
+      sesion.empezarDeCero();
+      return sesion.partida.encuentros.falta;
+    });
+    expect(new Set(cuentas).size).toBeGreaterThan(1);
+  });
+});
+
 describe('dos pestañas a la vez', () => {
   it('la que cede deja de escribir, y lo jugado en la otra queda', () => {
     const { datos, abrir } = almacen(serializarPartida(enBrumalta()));
@@ -311,6 +338,7 @@ describe('datos corruptos', () => {
       const numeros = [q.dinero, q.combatesGanados, ...q.inventario.map((o) => o.cantidad),
         ...q.grupo.flatMap((c) => [c.nivel, c.experiencia, c.pv, c.pm, c.cordura])];
       expect(numeros.every((x) => Number.isInteger(x) && x >= 0), que).toBe(true);
+      expect(q.encuentros.falta >= 0 && q.encuentros.falta < 100, que).toBe(true);
       for (const c of cosasDe(q)) expect(interactuar(q, c.id), que).not.toBeNull();
       alLlegar(q);
       expect(objetivo(q), que).toBeTruthy();

@@ -240,7 +240,7 @@ export interface Protocolo {
 
 export interface Encuentro {
   id: string;
-  /** Lo que se lee en el mapa: «Combatir: …». */
+  /** Lo que se lee en el mapa, si está a la vista: «Combatir: …». */
   nombre: string;
   presentacion: string;
   /** Ids de especie, uno por anomalía; se pueden repetir. */
@@ -249,7 +249,7 @@ export interface Encuentro {
   protocolo: string;
   /** Nivel para el que está pensado: por encima, la experiencia baja. */
   nivelZona: number;
-  /** Se gana una sola vez y no vuelve. Los del pueblo se repiten. */
+  /** Está a la vista en su sitio, se gana una sola vez y no vuelve. Los demás salen andando (tumores.ts). */
   unico?: true;
 }
 

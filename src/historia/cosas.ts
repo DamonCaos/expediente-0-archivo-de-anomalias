@@ -4,7 +4,7 @@
  * y, al pulsar E, pregunta a historia.ts qué pasa.
  */
 import {
-  ANOMALIAS, CLAVES, NPCS, POSADA, PUERTA_ARCHIVO, RELOJ, TAM_TILE, TIENDA, RADIO_INTERACCION,
+  CLAVES, NPCS, POSADA, PUERTA_ARCHIVO, RELOJ, TAM_TILE, TIENDA, RADIO_INTERACCION,
 } from '../datos/brumalta';
 import { CIERRE, pistaPorId } from '../datos/caso';
 import { ENCUENTROS } from '../datos/encuentros';
@@ -49,7 +49,6 @@ const en = ({ tileX, tileY }: Casilla): [number, number] => [tileX, tileY];
 
 /** Dónde se reaparece tras cada combate de dentro del Archivo: lejos de todo. */
 export const VUELTAS: Record<string, { mapa: IdMapa; casilla: Casilla }> = {
-  ...Object.fromEntries(ANOMALIAS.map((a) => [a.encuentro, { mapa: 'brumalta' as IdMapa, casilla: a.vuelta }])),
   recepcion: { mapa: 'recepcion', casilla: { tileX: 14, tileY: 5 } },
   deposito: { mapa: 'deposito', casilla: { tileX: 12, tileY: 6 } },
   [CIERRE.jefe]: { mapa: 'antesala', casilla: { tileX: 8, tileY: 4 } },
@@ -92,8 +91,6 @@ const POR_MAPA: Record<IdMapa, (p: Partida) => Cosa[]> = {
       ...CLAVES.map((c) => cosa(c.id, 'nota', c.titulo, 'Leer', en(c), { dibujo: 'nota' })),
       cosa('tienda', 'vecino', 'Tienda de Brumalta', 'Entrar', en(TIENDA), { dibujo: 'tienda', rotulo: 'TIENDA' }),
       cosa('posada', 'vecino', 'Posada de Brumalta', 'Entrar', en(POSADA), { dibujo: 'posada', rotulo: 'POSADA' }),
-      ...ANOMALIAS.map((a) => cosa(a.encuentro, 'anomalia', ENCUENTROS[a.encuentro].nombre, 'Combatir', en(a),
-        { encuentro: a.encuentro, rotulo: a.rotulo, dibujo: ENCUENTROS[a.encuentro].anomalias[0] })),
       cosa('archivo', 'puerta', 'Archivo municipal', yaEn(p, 'archivo') && !despues ? 'Entrar' : 'Mirar', en(PUERTA_ARCHIVO)),
     ];
   },
@@ -163,3 +160,26 @@ export function sePisa(partida: Partida, tileX: number, tileY: number, cosas = c
 /** ¿Se alcanza desde ahí? La misma medida que usa la escena, en casillas. */
 export const alAlcance = (a: Casilla, b: Casilla): boolean =>
   Math.hypot(a.tileX - b.tileX, a.tileY - b.tileY) * TAM_TILE < RADIO_INTERACCION;
+
+/**
+ * La casilla donde está el grupo, o la más cercana en la que se pueda
+ * aparecer sin nada al alcance: una E de más al cerrar los resultados no
+ * tiene que hacer nada.
+ */
+export function casillaSegura(partida: Partida): Casilla {
+  const cosas = cosasDe(partida);
+  const cola: Casilla[] = [partida.posicion];
+  const vistas = new Set<string>();
+  const libre = ({ tileX, tileY }: Casilla) => sePisa(partida, tileX, tileY, cosas);
+  for (const c of cola) {
+    if (libre(c) && !cosas.some((x) => alAlcance(c, x))) return c;
+    for (const [dx, dy] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+      const n = { tileX: c.tileX + dx, tileY: c.tileY + dy };
+      const clave = `${n.tileX},${n.tileY}`;
+      if (vistas.has(clave) || !libre(n)) continue;
+      vistas.add(clave);
+      cola.push(n);
+    }
+  }
+  return MAPAS[partida.mapa].entrada;
+}

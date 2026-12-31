@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
-import { ANOMALIAS, CLAVES, MAPA_BRUMALTA, NPCS, POSADA, TIENDA } from './brumalta';
+import { CLAVES, MAPA_BRUMALTA, NPCS, POSADA, TIENDA } from './brumalta';
 import { DECORADO, DIBUJOS, casillasDe } from './decorado';
 import { ANDAN, REPARTO, rutaTira, tirasNecesarias } from '../arte/reparto';
 
@@ -33,7 +33,7 @@ describe('decorado de Brumalta', () => {
       mausoleum_night: 5, storehouse_night: 5, street_lantern: 2, lamp_post: 2, scarecrow: 3, market_stall_fruit: 3,
       market_stall_bread_closed: 3,
     };
-    for (const cosa of [...NPCS, ...CLAVES, ...ANOMALIAS, TIENDA, POSADA]) {
+    for (const cosa of [...NPCS, ...CLAVES, TIENDA, POSADA]) {
       for (const [dibujo, x, y] of DECORADO) {
         const [ancho, fondo] = DIBUJOS[dibujo].huella;
         const alto = altos[dibujo] ?? Math.max(fondo, dibujo.includes('house') || dibujo.includes('bakery') ? 4 : 1);

@@ -26,7 +26,8 @@ Escape vuelve atrás. En combate, R abre el Parte.
 1. Tren: leer la conversación; el revisor la corta y pica el billete. Tras el
    túnel, andar hasta él para el segundo. Salir por la puerta.
 2. Pueblo: dos testimonios de tres (reloj de la plaza, panadera, niño) y entrar
-   en el Archivo. La nota junto a la anomalía del Archivo dice la regla.
+   en el Archivo. Andando por la plaza puede salir alguna criatura; delante del
+   Archivo y en la estación, no. La nota de la calle de la derecha dice la regla.
 3. Recepción: abrir el armario, ganar el combate, pasar al depósito.
 4. Depósito: cerrar poniente (izquierda) y abrir levante (derecha), en el orden
    que sea. Con el agua baja, ganar el combate y cruzar.
@@ -43,8 +44,9 @@ se deshace para el grupo, no para él: es la buena para gastar lo caro y la mala
 para curarse. Paga las 120 monedas enteras y deja un arma. La torre se queda sin
 agujas.
 
-**Invocarlo (solo si se contuvo).** En el pueblo, después, quedan las anomalías
-del Archivo y de la calle sur. En combate hay una barra azul y un botón «Invocar»:
+**Invocarlo (solo si se contuvo).** Antes de subir al tren, andar por la plaza o,
+más deprisa, por la calle sur (abajo a la derecha) hasta que salga algo. Quien no
+quiera pelear vuelve del Archivo a la estación sin que salga nada. En combate hay una barra azul y un botón «Invocar»:
 sube al cumplir el Protocolo y al recibir golpes, no al darlos. Llena, El Relojero
 acude y ninguna anomalía actúa en esa ronda. No vuelve hasta el combate siguiente,
 donde la barra empieza a cero. Recargar no la quita.
@@ -62,5 +64,5 @@ y recargar.
 - En un móvil de verdad: joystick y botón a la vez, girar en mitad de un
   combate y que no vaya a tirones. Aquí solo se ha emulado.
 - Recargar o cerrar en cualquier momento: se sigue donde se estaba. En mitad
-  de un combate se vuelve al mapa, a un paso de la anomalía.
+  de un combate se vuelve al mapa, al sitio donde empezó.
 - Caer sin dinero: junto al fuego de la posada hay una silla gratis.

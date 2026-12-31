@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ANOMALIAS, CLAVES, INICIO, MAPA_BRUMALTA, NPCS, POSADA, RADIO_INTERACCION, TAM_TILE,
+  CLAVES, INICIO, MAPA_BRUMALTA, NPCS, POSADA, RADIO_INTERACCION, TAM_TILE,
   TIENDA, VUELTA_DERROTA, esSolido,
 } from './brumalta';
 import { ENCUENTROS } from './encuentros';
 import { PROTOCOLOS } from './protocolos';
+import { TUMORES } from './tumores';
 
 describe('datos de Brumalta', () => {
   it('el mapa es rectangular y el inicio es caminable', () => {
@@ -24,14 +25,15 @@ describe('datos de Brumalta', () => {
         cola.push([x + dx, y + dy]);
       }
     }
-    for (const c of [...NPCS, ...CLAVES, ...ANOMALIAS, ...ANOMALIAS.map((a) => a.vuelta), TIENDA, POSADA, VUELTA_DERROTA]) {
+    for (const c of [...NPCS, ...CLAVES, TIENDA, POSADA, VUELTA_DERROTA]) {
       expect(vistos, `${c.tileX},${c.tileY}`).toContain(`${c.tileX},${c.tileY}`);
     }
   });
 
-  it('cada anomalía del pueblo tiene su combate, y cada Protocolo su nota', () => {
-    for (const a of ANOMALIAS) expect(ENCUENTROS).toHaveProperty(a.encuentro);
-    const reglas = ANOMALIAS.map((a) => PROTOCOLOS[ENCUENTROS[a.encuentro].protocolo]);
+  it('cada Protocolo que rige en el pueblo tiene su nota', () => {
+    const formaciones = TUMORES.brumalta!.sectores.flatMap((s) => s.formaciones);
+    const reglas = new Set(formaciones.map((f) => PROTOCOLOS[ENCUENTROS[f.encuentro].protocolo]));
+    expect(reglas.size).toBe(3);
     for (const regla of reglas) {
       const nota = CLAVES.find((c) => c.id === regla.claveId);
       expect(nota?.texto.join(' ').toLowerCase(), regla.nombre).toContain(regla.nombre.toLowerCase());
@@ -39,8 +41,8 @@ describe('datos de Brumalta', () => {
   });
 
   it('se reaparece en suelo libre y lejos de todo: una pulsación de más no hace nada', () => {
-    const conAccion = [...NPCS, ...CLAVES, TIENDA, POSADA, ...ANOMALIAS];
-    for (const punto of [INICIO, VUELTA_DERROTA, ...ANOMALIAS.map((a) => a.vuelta)]) {
+    const conAccion = [...NPCS, ...CLAVES, TIENDA, POSADA];
+    for (const punto of [INICIO, VUELTA_DERROTA]) {
       expect(esSolido(punto.tileX, punto.tileY)).toBe(false);
       for (const otro of conAccion) {
         const d = Math.hypot(punto.tileX - otro.tileX, punto.tileY - otro.tileY) * TAM_TILE;

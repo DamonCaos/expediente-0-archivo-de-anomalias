@@ -17,7 +17,7 @@ src/combate/          tipos, motor, combatientes y geometría del combate (puro,
 src/datos/            catálogos de combate y equipo, mapas, guion y pistas de Brumalta
 src/arte/             carga del pixel art, reparto, suelo, noche; por código: interiores, objetos, láminas, anomalías y trazos de combate
 src/progreso/         niveles, equipo, economía y guardado (puro, con tests)
-src/mapa/             fila del grupo por el mapa (puro, con tests)
+src/mapa/             fila del grupo por el mapa y cuenta de los encuentros al azar (puro, con tests)
 src/entrada/          una pulsación, una acción; tocar fuera cierra el panel (puro, con tests)
 src/interfaz/         geometría de paneles y del título (puro, con tests), pantalla adaptable y pantalla completa
 src/historia/         por dónde va la historia (puro, con tests)
@@ -35,7 +35,8 @@ index.html            contenedor
 | El retrato de alguien | el fichero en `public/` y su ruta en `retrato`, en `personajes.ts`. Sin él sale su dibujo del mapa (`src/arte/retrato.ts`) |
 | Una anomalía | su ficha en `anomalias.ts` (con qué teme y qué resiste, su botín y los poderes que enseñan sus expedientes) y su dibujo en `src/arte/anomalias.ts` |
 | Una anomalía que se salga de lo normal | en su ficha: `clase` y `numero`; `observaciones`, si no hay expediente que leer; `rebobina`, si deshace rondas y cada cuántas. El motor mira la ficha, nunca el nombre |
-| Un combate | `encuentros.ts`: qué anomalías (hasta 4, se pueden repetir), qué Protocolo, qué nivel de zona y `unico` si solo pasa una vez; y dónde está, en `ANOMALIAS` de `brumalta.ts` o en `src/historia/cosas.ts` |
+| Un combate | `encuentros.ts`: qué anomalías (hasta 4, se pueden repetir), qué Protocolo, qué nivel de zona y `unico` si solo pasa una vez. Si está a la vista, su `cosa(...)` en `src/historia/cosas.ts`; si sale andando, en su sector de `tumores.ts` |
+| Encuentros al azar en una zona | `tumores.ts`: el mapa y sus sectores, con cuánta `actividad` y qué formaciones, su peso y desde qué nivel; dónde no sale nada (`tranquilo`) y cada cuántas casillas (`cada`). Un mapa que no esté ahí no tiene |
 | Una regla de Protocolo | `protocolos.ts`: qué orden la rompe, qué pista da, cuánta Contención carga, cuántas veces avisa y qué castigo pone; y su nota en `CLAVES` de `brumalta.ts` |
 | Un poder de expediente | la acción en `acciones.ts` y su entrada en `poderes` de la anomalía; no va en `personajes.ts` |
 | La invocación de un jefe | una entrada en `invocaciones.ts`: de qué especie es, a quién va, sus efectos y sus textos. La barra, el menú, el Archivo y el guardado la leen de ahí; se tiene en cuanto hay expediente suyo (`invocacionesDe`) |
@@ -54,7 +55,8 @@ El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa): `npm r
 
 - **`src/historia/` decide y `EscenaMapa` pinta.** `cosasDe(partida)` dice qué hay en el mapa de ahora y con qué se puede tocar; `interactuar(partida, id)` devuelve un `Suceso`: la partida nueva, lo que se lee, la lámina que se enseña y qué viene después (viaje, combate, tienda, agua…). `alLlegar`, `trasCombate`, `darCuerda`, `volverALaPosada` y `subirAlTren` hacen lo mismo en sus momentos. La escena no sabe nada del argumento: guarda la partida, lee las líneas y atiende a `despues`.
 - **Una sola escena de mapa.** Mapa y casilla salen de la partida (`mapa`, `posicion`); viajar es volver a abrir la escena. La casilla se apunta al interactuar, cada dos segundos y medio si ha cambiado, al ocultar la página y al salir al título.
-- **Se guarda de una vez.** Lo que ocurre y lo que se cobra van en el mismo `sesion.guardar()`, antes de leerlo: recargar a mitad de un diálogo o en los resultados de un combate no repite nada.
+- **Lo que sale al paso va por distancia, no por tiempo** (`src/mapa/tumores.ts`). Se sortea cuántas casillas faltan y se descuenta lo que el líder avanza de verdad, ya resueltos los choques, píxel a píxel: con la misma semilla sale lo mismo en la misma casilla a 30, 60 o 120 fotogramas. Empujar una pared, estar quieto, hablar, los menús y lo que esté al alcance de la mano no cuentan. Al saltar uno ya queda sorteado el siguiente, así que nunca hay dos esperando ni sale otro por recargar. Su azar es aparte del de los combates.
+- **Se guarda de una vez. Lo que ocurre y lo que se cobra van en el mismo `sesion.guardar()`, antes de leerlo: recargar a mitad de un diálogo o en los resultados de un combate no repite nada.
 - **Se recorre en los tests.** `historia.test.ts` anda por la rejilla de casa en casa, prueba las dos vías y explora todas las situaciones del Archivo (compuertas, desagüe, combates, recargas) para asegurar que nunca se encierra a nadie.
 
 | Para añadir… | Se toca |
@@ -67,7 +69,7 @@ El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa): `npm r
 ## La partida y cómo se guarda
 
 - **Una partida por sesión** (`sesion`, en `src/progreso/guardado.ts`). Las escenas leen `sesion.partida` y escriben con `sesion.guardar()`; ninguna toca `localStorage`. Manda la de memoria: si el navegador no deja escribir, no se pierde nada mientras la página siga abierta, se dice («Solo en esta sesión») y se vuelve a intentar en cada cambio.
-- **Versión 2**: a lo de siempre (grupo, dinero, bolsa, equipo, claves, expedientes, afinidades) añade fase, mapa, casilla, pistas, encuentros resueltos, marcas (compuertas, armarios) y desenlace. Una de la versión 1 se migra entera y queda en Brumalta con el caso por investigar. Al subir la versión, el paso va en `migrar()` y su prueba en `guardado.test.ts`.
+- **Versión 2**: a lo de siempre (grupo, dinero, bolsa, equipo, claves, expedientes, afinidades) añade fase, mapa, casilla, pistas, encuentros resueltos, marcas (compuertas, armarios), desenlace y lo que falta para el próximo encuentro (`encuentros`; a una de antes se le sortea al leerla). Una de la versión 1 se migra entera y queda en Brumalta con el caso por investigar. Al subir la versión, el paso va en `migrar()` y su prueba en `guardado.test.ts`.
 - **`leerPartida()` no se fía**: exactamente un Fluxor, una Pristel y un Crawly, una casilla que se pueda pisar y una fase que cuadre con el desenlace. Lo que no se entiende o viene de una versión más nueva no se pisa: solo al empezar de cero se aparta una copia (`expediente-0-partida-apartada`) y se escribe encima.
 
 ## El mapa y su arte

@@ -75,7 +75,10 @@ Aclaración de Javi (2026-12-30): el combate debe parecerse también a los RPG c
 
 - **Menú por personaje**: Atacar / Habilidades / Magias / Objetos / Huir (y Defender si encaja). Atacar es el golpe básico con el arma equipada; Habilidades son técnicas propias de cada personaje; Magias consumen PM (o el recurso equivalente que se cierre: tinta, carga, cordura…) y cubren daño elemental, curación, estados y apoyo; Objetos usa el inventario compartido; Huir puede fallar según agilidad y tipo de encuentro.
 - **Estadísticas clásicas**: PV, PM (o equivalente), fuerza, defensa, agilidad, inteligencia, carisma y cordura. La agilidad decide el orden de turno; fuerza e inteligencia alimentan daño físico y mágico; defensa reduce daño; carisma afecta a diálogo, precios y ciertas habilidades de imposición/negociación; cordura es la estadística propia del Archivo (voces, miedo, protocolos).
-- **Encuentros**: enemigos visibles en Brumalta; el juego completo puede mezclar visibles y aleatorios según zona, siempre con aviso justo antes de jefes.
+- **Encuentros** (cambia el 2026-12-31): por el pueblo de Brumalta salen tumores al andar, sin carteles ni figuras esperando. Dentro del Archivo siguen a la vista y pasan una sola vez, y el Relojero avisa antes. Cada zona decide lo suyo.
+  - *Dónde*: en la plaza y las calles de arriba, de uno en uno al principio y en parejas desde el nivel 2; en el callejón oeste, siempre dos; en la calle sur, donde más, y desde el nivel 3 también de tres en tres. Cada sitio conserva la regla de su nota.
+  - *Dónde no*: en la estación, en la calle que sube de ella y delante del Archivo. Del Archivo al tren se puede volver sin una sola pelea. Tampoco con algo o alguien al alcance.
+  - *Cada cuánto*: por distancia andada, entre 18 y 34 casillas efectivas. Hay un respiro al llegar a un mapa y otro, mayor, tras huir.
 - **Progresión clásica**: experiencia y subida de nivel tras los combates, estadísticas que crecen por personaje, habilidades y magias desbloqueadas por nivel, equipo (arma, protección, accesorio/sello) comprable o encontrable, objetos consumibles y dinero.
 - **Elementos** (2026-12-30): plomo, lacre, fuego, tinta y umbra. Cada anomalía teme unos (×1,5) y resiste otros (×0,5): el Archivero ahogado teme el lacre y, empapado, no arde; el Sello viviente es lacre y el fuego lo derrite. Se aprende probando o con Inspeccionar, y desde entonces el menú de objetivos dice el multiplicador y el Archivo lo recuerda.
 - **Tumores de la anomalía** (2026-12-31): criaturas menores nacidas de la anomalía de cada zona, que recuerdan a ella. En Brumalta, el día que se repite y quien lo cose. Nombres, números y dibujos provisionales.
@@ -190,7 +193,7 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 
 ## 6. Sistemas
 
-- **Exploración**: vista cenital, tilemaps, colisiones, interacción con NPCs y objetos, encuentros visibles en mazmorra (sin aleatorios en Brumalta).
+- **Exploración**: vista cenital, tilemaps, colisiones, interacción con NPCs y objetos, encuentros a la vista en el Archivo y al azar por el pueblo.
 - **Diálogo**: caja clásica inferior, nombre del hablante, retratos placeholder generados por código hasta tener arte propio.
 - **Combate por turnos clásico**: orden por agilidad, menú Atacar / Habilidades / Magias / Objetos / Defender / Huir, barra de Contención como capa especial, registro de texto del combate. La mayoría de turnos son RPG clásico; el Protocolo modifica decisiones concretas, no sustituye el menú.
 - **Inventario y equipo**: objetos consumibles (tinta, vendas, baterías), equipo por personaje (arma, protección, accesorio/sello) con mejoras por zona y tiendas cuando la zona las pida.

@@ -14,6 +14,7 @@ import { OBJETOS } from '../datos/objetos';
 import { pistaPorId } from '../datos/caso';
 import { FASES, yaEn, type Fase } from '../historia/tipos';
 import { aguaBaja } from '../historia/agua';
+import { leerCuenta } from '../mapa/tumores';
 
 /** 2: Brumalta entera, con fase, mapa, pistas y desenlace. */
 export const VERSION_GUARDADO = 2;
@@ -138,6 +139,8 @@ export function leerPartida(texto: string): Lectura {
         ...leerLugar(datos, fase, marcas),
         pistas: textos(datos.pistas).filter(pistaPorId),
         resueltos: textos(datos.resueltos).filter((id) => ENCUENTROS[id]?.unico),
+        // Las de antes de los tumores no la traen: el tiempo jugado hace de semilla.
+        encuentros: leerCuenta(datos.encuentros, entero(datos.segundos) + 1),
         marcas,
         desenlace,
         segundos: esNumero(datos.segundos) ? Math.max(0, datos.segundos) : 0,
@@ -167,7 +170,7 @@ export class Sesion {
   private cedidaA = false;
 
   /** `abrir` da el almacén del navegador; puede fallar si está bloqueado. */
-  constructor(private abrir: () => Almacen) {}
+  constructor(private abrir: () => Almacen, private semilla = () => Math.floor(Math.random() * 2 ** 32)) {}
 
   private leer(): void {
     if (this.leida) return;
@@ -189,7 +192,7 @@ export class Sesion {
 
   get partida(): Partida {
     this.leer();
-    return this.actual ??= partidaNueva();
+    return this.actual ??= partidaNueva(this.semilla());
   }
 
   /** ¿Hay algo que continuar? Basta con que se haya guardado una vez. */
@@ -245,7 +248,7 @@ export class Sesion {
   empezarDeCero(): Partida {
     this.leer();
     if (this.pegas && this.intentar(apartar)) this.pegas = null;
-    this.guardar(partidaNueva());
+    this.guardar(partidaNueva(this.semilla()));
     return this.partida;
   }
 

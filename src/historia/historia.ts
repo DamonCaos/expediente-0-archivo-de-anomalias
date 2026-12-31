@@ -12,11 +12,13 @@ import {
   SALIDA, TREN, type Frase,
 } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
+import { TUMORES } from '../datos/tumores';
 import type { EstadoMotor } from '../combate/tipos';
 import type { Casilla, IdMapa } from '../mapa/tipos';
+import { trasHuirDe } from '../mapa/tumores';
 import { estadisticasDe, recoger, registrarClave, type Partida } from '../progreso/progreso';
 import { LEVANTE_ABIERTA, PONIENTE_CERRADA, aguaBaja } from './agua';
-import { VUELTAS, cosasDe, pistaDe } from './cosas';
+import { VUELTAS, casillaSegura, cosasDe, pistaDe } from './cosas';
 import { yaEn } from './tipos';
 
 /** Dibujos que acompañan a lo que se lee. */
@@ -263,8 +265,13 @@ export function alLlegar(partida: Partida): Suceso | null {
  */
 export function trasCombate(partida: Partida, encuentro: string, estado: Pick<EstadoMotor, 'resultado' | 'enemigos'>): Partida {
   if (estado.resultado === 'derrota') return en(partida, 'brumalta', VUELTA_DERROTA);
+  if (!ENCUENTROS[encuentro].unico) {
+    // Salió al paso: se sigue donde se estaba. Huir da un respiro.
+    const sigue = en(partida, partida.mapa, casillaSegura(partida));
+    return estado.resultado === 'huida' ? { ...sigue, encuentros: trasHuirDe(TUMORES[partida.mapa], partida.encuentros) } : sigue;
+  }
   const { mapa, casilla } = VUELTAS[encuentro];
-  if (estado.resultado !== 'victoria' || !ENCUENTROS[encuentro].unico) return en(partida, mapa, casilla);
+  if (estado.resultado !== 'victoria') return en(partida, mapa, casilla);
   const ganada: Partida = partida.resueltos.includes(encuentro) ? partida
     : { ...partida, resueltos: [...partida.resueltos, encuentro] };
   if (encuentro !== CIERRE.jefe) return en(ganada, mapa, casilla);

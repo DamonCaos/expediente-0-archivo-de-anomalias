@@ -1,7 +1,8 @@
 /**
- * Datos puros de Brumalta (sin Phaser): mapa por tiles, NPCs, anomalías y
- * las claves del Protocolo. Contenido como datos, según docs/arquitectura.md,
- * para que las zonas siguientes añadan pueblos sin tocar sistemas.
+ * Datos puros de Brumalta (sin Phaser): mapa por tiles, NPCs y las claves
+ * del Protocolo. Contenido como datos, según docs/arquitectura.md, para que
+ * las zonas siguientes añadan pueblos sin tocar sistemas. Lo que sale al
+ * paso, en tumores.ts.
  *
  * Leyenda del suelo:
  *  . hierba   , calle/plaza   ; tierra   = andén   E vías   ~ borde del bosque
@@ -60,24 +61,6 @@ export const RELOJ: Casilla = { tileX: 21, tileY: 8 };
 /** La puerta del Archivo, y donde se queda el grupo al salir de él. */
 export const PUERTA_ARCHIVO: Casilla = { tileX: 22, tileY: 15 };
 export const FRENTE_ARCHIVO: Casilla = { tileX: 22, tileY: 17 };
-
-export interface AnomaliaMapa extends Casilla {
-  /** Id de src/datos/encuentros.ts. */
-  encuentro: string;
-  rotulo: string;
-  /**
-   * Dónde se reaparece tras el combate. Fuera del alcance de todo: al lado
-   * de la anomalía, una E de más al cerrar los resultados volvía a combatir.
-   */
-  vuelta: Casilla;
-}
-
-/** Anomalías visibles en el pueblo, cada una con su Protocolo. */
-export const ANOMALIAS: AnomaliaMapa[] = [
-  { tileX: 33, tileY: 15, encuentro: 'archivo-exterior', rotulo: '⚠ ANOMALÍA', vuelta: { tileX: 28, tileY: 16 } },
-  { tileX: 4, tileY: 8, encuentro: 'callejon-oeste', rotulo: '⚠ ANOMALÍA', vuelta: { tileX: 7, tileY: 6 } },
-  { tileX: 33, tileY: 21, encuentro: 'calle-sur', rotulo: '⚠ ANOMALÍA FUERTE', vuelta: { tileX: 29, tileY: 23 } },
-];
 
 /** Tras una derrota, delante de la posada, que es donde se despierta. */
 export const VUELTA_DERROTA: Casilla = { tileX: 28, tileY: 10 };

@@ -16,8 +16,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { preview } from 'vite';
-import { ANOMALIAS } from '../src/datos/brumalta';
 import { MAPAS, esSolidoEn } from '../src/datos/mapas';
+import { cosasDe } from '../src/historia/cosas';
 import { CLAVE_GUARDADO, serializarPartida } from '../src/progreso/guardado';
 import { partidaNueva } from '../src/progreso/progreso';
 
@@ -34,11 +34,11 @@ const VISTO = [
 const en = (mapa, mas = {}) => ({
   ...partidaNueva(), fase: 'archivo', mapa, posicion: { ...MAPAS[mapa].entrada }, marcas: VISTO, ...mas,
 });
-// A la izquierda hay una nota, y se leería antes.
-const alLado = ({ tileX, tileY }) => [[1, 0], [0, 1], [0, -1]]
+const alLado = (mapa, { tileX, tileY }) => [[0, 1], [1, 0], [-1, 0], [0, -1]]
   .map(([x, y]) => ({ tileX: tileX + x, tileY: tileY + y }))
-  .find((c) => !esSolidoEn(MAPAS.brumalta, c.tileX, c.tileY, true));
-const anomalia = ANOMALIAS.find((a) => a.encuentro === 'archivo-exterior');
+  .find((c) => !esSolidoEn(MAPAS[mapa], c.tileX, c.tileY, true));
+// En el pueblo salen andando; el primero que se ve está dentro del Archivo.
+const anomalia = cosasDe(en('recepcion')).find((c) => c.encuentro);
 const despues = { fase: 'resuelta', desenlace: 'contencion', resueltos: ['recepcion', 'deposito', 'relojero'] };
 
 /** Cada sitio: la partida con la que se entra y cuántas veces se pulsa E dentro. */
@@ -49,7 +49,7 @@ const SITIOS = {
   recepcion: { partida: en('recepcion') },
   deposito: { partida: en('deposito') },
   antesala: { partida: en('antesala') },
-  combate: { partida: en('brumalta', { posicion: alLado(anomalia) }), pulsa: 1 },
+  combate: { partida: en('recepcion', { posicion: alLado('recepcion', anomalia) }), pulsa: 1 },
   regreso: { partida: en('brumalta', { ...despues, marcas: [...VISTO, 'despues'] }) },
 };
 

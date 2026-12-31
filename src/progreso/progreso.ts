@@ -28,6 +28,7 @@ import { OBJETOS, objetoPorId } from '../datos/objetos';
 import { PERSONAJES, nombreDe, personajePorId } from '../datos/personajes';
 import type { Desenlace, Fase } from '../historia/tipos';
 import type { Casilla, IdMapa } from '../mapa/tipos';
+import { empezarCuenta, type Cuenta } from '../mapa/tumores';
 
 /** Nivel para el que está pensada Brumalta, la primera zona del acto I. */
 export const NIVEL_BRUMALTA = 3;
@@ -77,6 +78,8 @@ export interface Partida {
   pistas: string[];
   /** Combates que solo pasan una vez, ya ganados. */
   resueltos: string[];
+  /** Lo que falta para que algo salga al paso (src/mapa/tumores.ts). */
+  encuentros: Cuenta;
   /** Lo demás que ya ha pasado: compuertas movidas, armarios vacíos… */
   marcas: string[];
   desenlace: Desenlace | null;
@@ -214,7 +217,8 @@ export function experienciaAjustada(
   return Math.max(1, Math.round(experienciaBase * factorExperiencia(nivelGrupo, nivelZona)));
 }
 
-export function partidaNueva(): Partida {
+/** `semilla`: la de los encuentros al azar. Con la misma, salen los mismos y en los mismos pasos. */
+export function partidaNueva(semilla = 1): Partida {
   const grupo = grupoInicial().map((c) => ({
     id: c.id,
     nivel: 1,
@@ -244,6 +248,7 @@ export function partidaNueva(): Partida {
     posicion: { tileX: 5, tileY: 4 },
     pistas: [],
     resueltos: [],
+    encuentros: empezarCuenta(semilla),
     marcas: [],
     desenlace: null,
     segundos: 0,

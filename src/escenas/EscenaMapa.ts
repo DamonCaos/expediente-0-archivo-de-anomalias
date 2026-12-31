@@ -13,6 +13,7 @@ import { DIBUJOS } from '../datos/decorado';
 import { ANTESALA, TREN } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
 import { nombreDe } from '../datos/personajes';
+import { TUMORES } from '../datos/tumores';
 import { porPulsacion } from '../entrada/teclado';
 import { aguaBaja } from '../historia/agua';
 import { cosasDe, rotulosDe, sePisa, type Cosa } from '../historia/cosas';
@@ -25,9 +26,10 @@ import { alternarPantallaCompleta, esTactil, puedePantallaCompleta } from '../in
 import { limitesCamara, zoomMapa, type Vista } from '../interfaz/vista';
 import { direccionDe, type Direccion } from '../mapa/direccion';
 import { Estela, SEPARACION_FILA, colaInicial } from '../mapa/estela';
-import type { Mapa } from '../mapa/tipos';
+import type { Casilla, Mapa } from '../mapa/tipos';
+import { alLlegarA, andar, type AlPaso, type Cuenta } from '../mapa/tumores';
 import { sesion } from '../progreso/guardado';
-import type { Partida } from '../progreso/progreso';
+import { nivelMedioGrupo, type Partida } from '../progreso/progreso';
 import type { DatosCombate } from './EscenaCombate';
 import { MenusMapa } from './MenusMapa';
 import { MenuPanel } from './menu';
@@ -108,6 +110,11 @@ export class EscenaMapa extends Phaser.Scene {
   /** Lo andado desde que se abrió la escena, para saber si ya se sabe andar. */
   private andado = 0;
   private reloj = { apunte: 0, agua: 0, fotograma: 0 };
+  /** Lo que falta para el próximo encuentro. Llega a la partida al guardar, no en cada fotograma. */
+  private cuenta!: Cuenta;
+  /** Dónde estaba el líder en el fotograma anterior, en casillas: lo andado de verdad es la diferencia. */
+  private antes = { x: 0, y: 0 };
+  private restoPaso = 0;
 
   constructor() {
     super('mapa');
@@ -154,6 +161,9 @@ export class EscenaMapa extends Phaser.Scene {
 
     const { tileX, tileY } = this.partida.posicion;
     this.crearGrupo(centro(tileX), centro(tileY));
+    this.cuenta = alLlegarA(TUMORES[this.mapa.id], this.partida.encuentros);
+    this.antes = this.enCasillas();
+    this.restoPaso = 0;
     this.physics.world.setBounds(0, 0, ancho, alto);
     this.cameras.main.setBackgroundColor(FONDO[ambiente]);
     if (ambiente === 'noche') pintarNoche(this, ancho, alto, TAM_TILE);
@@ -282,6 +292,7 @@ export class EscenaMapa extends Phaser.Scene {
     this.contarTiempo(delta);
     this.moverAgua(delta);
     if (!this.libre) {
+      this.antes = this.enCasillas();
       this.lider.setVelocity(0, 0);
       [this.lider, ...this.seguidores].forEach((s, i) => animar(s, GRUPO_MAPA[i], 'idle', this.miradas[i]));
       for (const f of this.fichas.values()) if (f.vecino) this.quieto(f);
@@ -312,6 +323,34 @@ export class EscenaMapa extends Phaser.Scene {
     const cercana = this.cosaCercana();
     for (const f of this.fichas.values()) if (f.vecino) this.moverVecino(f, delta, f === cercana);
     this.mostrarAviso(cercana);
+    this.contarPasos(cercana !== null);
+  }
+
+  /**
+   * Descuenta lo que el líder ha avanzado, ya resueltos los choques: empujar
+   * una pared no suma. Con algo al alcance tampoco: antes es hablar que pelear.
+   */
+  private contarPasos(algoCerca: boolean): void {
+    const { antes } = this;
+    this.antes = this.enCasillas();
+    const zona = TUMORES[this.mapa.id];
+    if (!zona || algoCerca) return;
+    const { cuenta, resto, sale } = andar(zona, this.cuenta, this.restoPaso, antes, this.antes, nivelMedioGrupo(this.partida));
+    this.cuenta = cuenta;
+    this.restoPaso = resto;
+    if (sale) this.salirAlPaso(sale);
+  }
+
+  private enCasillas(): { x: number; y: number } { return { x: this.lider.x / TAM_TILE, y: this.lider.y / TAM_TILE }; }
+
+  /** Un tumor corta el paso. Lo que falta para el siguiente ya va guardado: recargar no trae otro. */
+  private salirAlPaso({ encuentro, casilla }: AlPaso): void {
+    this.apuntarSitio(casilla);
+    this.lider.setVelocity(0, 0);
+    this.aviso.setVisible(false);
+    this.cameras.main.shake(180, 0.006);
+    const datos: DatosCombate = { encuentro };
+    this.cambiarDeSitio(() => this.scene.start('combate', datos), [58, 32, 78]);
   }
 
   /** Seguidores: van por el camino del líder, a distancia fija. */
@@ -570,9 +609,9 @@ export class EscenaMapa extends Phaser.Scene {
     }
   }
 
-  private cambiarDeSitio(ir: () => void): void {
+  private cambiarDeSitio(ir: () => void, [r, g, b] = [11, 14, 20]): void {
     this.ocupado = true;
-    this.cameras.main.fadeOut(220, 11, 14, 20);
+    this.cameras.main.fadeOut(220, r, g, b);
     this.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, ir);
   }
 
@@ -755,7 +794,7 @@ export class EscenaMapa extends Phaser.Scene {
   /** Lo que ha pasado manda desde ya; y si aún se está en este mapa, se ve. */
   private guardar(partida: Partida): void {
     const enTunel = partida.marcas.includes('billete-1') && !this.partida.marcas.includes('billete-1');
-    sesion.guardar(partida);
+    sesion.guardar({ ...partida, encuentros: this.cuenta });
     // Con el primer billete en la mano, ni el revisor se ha ido al fondo ni
     // hay que decir que vuelve a pedirlo: eso, al salir del túnel.
     if (enTunel) return;
@@ -763,13 +802,14 @@ export class EscenaMapa extends Phaser.Scene {
     if (partida.mapa === this.mapa.id) this.ponerCosas();
   }
 
-  /** Apunta en qué casilla está el grupo, si se puede volver a aparecer en ella. */
-  private apuntarSitio(): void {
+  /** Apunta en qué casilla está el grupo, si se puede volver a aparecer en ella, y lo que falta para el próximo encuentro. */
+  private apuntarSitio(salta?: Casilla): void {
     const p = this.partida;
-    const [tileX, tileY] = [Math.floor(this.lider.x / TAM_TILE), Math.floor(this.lider.y / TAM_TILE)];
-    if (p.mapa !== this.mapa.id || this.ocupado || !sePisa(p, tileX, tileY)) return;
-    if (p.posicion.tileX === tileX && p.posicion.tileY === tileY) return;
-    sesion.guardar({ ...p, posicion: { tileX, tileY } });
+    if (p.mapa !== this.mapa.id || this.ocupado) return;
+    const { tileX, tileY } = salta ?? { tileX: Math.floor(this.lider.x / TAM_TILE), tileY: Math.floor(this.lider.y / TAM_TILE) };
+    const posicion = sePisa(p, tileX, tileY) ? { tileX, tileY } : p.posicion;
+    if (!salta && p.posicion.tileX === posicion.tileX && p.posicion.tileY === posicion.tileY) return;
+    sesion.guardar({ ...p, posicion, encuentros: this.cuenta });
   }
 
   private contarTiempo(delta: number): void {

@@ -1,15 +1,16 @@
 /** El capítulo 1 recorrido a pie, sin abrir el juego. */
 import { describe, expect, it } from 'vitest';
-import { RADIO_INTERACCION, TAM_TILE } from '../datos/brumalta';
+import { RADIO_INTERACCION, TAM_TILE, VUELTA_DERROTA } from '../datos/brumalta';
 import { CIERRE, PISTAS } from '../datos/caso';
 import { CONVERSACION_TREN, FRASE_REVISOR } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
 import { nombreDe } from '../datos/personajes';
+import { TUMORES } from '../datos/tumores';
 import type { Casilla } from '../mapa/tipos';
 import { leerPartida, serializarPartida } from '../progreso/guardado';
 import { partidaNueva, type Partida } from '../progreso/progreso';
 import { LEVANTE_ABIERTA, PONIENTE_CERRADA, aguaBaja } from './agua';
-import { alAlcance, cosasDe, horaTorre, rotulosDe, sePisa } from './cosas';
+import { alAlcance, casillaSegura, cosasDe, horaTorre, rotulosDe, sePisa } from './cosas';
 import {
   alLlegar, darCuerda, interactuar, objetivo, subirAlTren, testimonios, trasCombate, volverALaPosada, type Suceso,
 } from './historia';
@@ -221,13 +222,45 @@ describe('Archivo inundado', () => {
     expect(dos.inventario).toEqual(una.inventario);
   });
 
-  it('los encuentros de dentro no vuelven; los del pueblo, sí', () => {
+  it('los encuentros de dentro no vuelven, y en el pueblo no hay ninguno a la vista', () => {
     const p = ganar(enArchivo('reloj', 'panadera'), 'recepcion');
     expect(cosasDe(p).some((c) => c.encuentro)).toBe(false);
     expect(cosasDe(seguir(p, 'puerta-deposito', 'salida')).some((c) => c.encuentro)).toBe(false);
-    const calle = pelear(enBrumalta(), 'calle-sur', 'eliminada');
-    expect(cosasDe(calle).some((c) => c.encuentro === 'calle-sur')).toBe(true);
-    expect(calle.resueltos).toEqual([]);
+    // Ni figuras, ni carteles, ni avisos de «Combatir», antes o después del jefe.
+    const despues = pelear(anteElJefe(enArchivo('reloj', 'panadera')), CIERRE.jefe, 'contenida');
+    for (const q of [enBrumalta(), seguir(p, 'salida'), despues]) {
+      expect(q.mapa).toBe('brumalta');
+      expect(cosasDe(q).filter((c) => c.tipo === 'anomalia' || c.encuentro)).toEqual([]);
+      expect(JSON.stringify(cosasDe(q))).not.toMatch(/ANOMALÍA|Combatir/);
+    }
+  });
+
+  it('lo que sale al paso deja seguir donde se estaba; caer lleva a la posada', () => {
+    const p = { ...enBrumalta(), posicion: { tileX: 30, tileY: 23 }, encuentros: { semilla: 5, falta: 20 } };
+    for (const fin of ['contenida', 'eliminada', 'huida'] as const) {
+      const q = pelear(p, 'sur-campanario', fin);
+      expect([q.mapa, q.posicion], fin).toEqual(['brumalta', p.posicion]);
+      expect([q.fase, q.resueltos, q.marcas], fin).toEqual([p.fase, [], p.marcas]);
+      // Ya venía sorteado el siguiente; huir da un respiro de más.
+      expect(q.encuentros, fin).toEqual({ semilla: 5, falta: fin === 'huida' ? 20 + TUMORES.brumalta!.trasHuir : 20 });
+      recargar(q);
+    }
+    expect(pelear(p, 'sur-campanario', 'derrota').posicion).toEqual(VUELTA_DERROTA);
+  });
+
+  it('si justo ahí hay algo al alcance, o no se puede pisar, se vuelve al sitio libre más cercano', () => {
+    for (const p of [enBrumalta(), pelear(anteElJefe(enArchivo('reloj', 'panadera')), CIERRE.jefe, 'contenida')]) {
+      const cosas = cosasDe(p);
+      for (let tileY = 0; tileY < 26; tileY++) for (let tileX = 0; tileX < 40; tileX++) {
+        const c = casillaSegura({ ...p, posicion: { tileX, tileY } });
+        const limpia = (q: Casilla) => sePisa(p, q.tileX, q.tileY, cosas) && !cosas.some((x) => alAlcance(q, x));
+        // Desde lo sólido puede no haber salida: entonces, la entrada del mapa.
+        expect(limpia(c), `${tileX},${tileY} → ${c.tileX},${c.tileY}`).toBe(true);
+        if (!sePisa(p, tileX, tileY, cosas)) continue;
+        if (limpia({ tileX, tileY })) expect(c).toEqual({ tileX, tileY });
+        else expect(Math.hypot(c.tileX - tileX, c.tileY - tileY), `${tileX},${tileY}`).toBeLessThan(6);
+      }
+    }
   });
 
   it('huir deja la anomalía donde estaba; caer lleva a la posada, con el Archivo abierto', () => {
