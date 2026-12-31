@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { vistaDe } from '../interfaz/vista';
 import {
-  ALTO_CABEZA, ANCHO_TEXTO_ESTADO, BARRA_ESTADO, MAX_ANOMALIAS, MEDIO_CUERPO, anchoEstimado, cajaInvocacion, celdaContener, celdaInvocar, celdasMenu, geometriaCombate,
+  ALTO_CABEZA, ANCHO_TEXTO_ESTADO, BARRA_ESTADO, MAX_ANOMALIAS, MEDIO_CUERPO, PIES, anchoEstimado, cajaInvocacion, celdaContener, celdaInvocar, celdasMenu, geometriaCombate,
   detalleAnomalia, etiquetasEstado, estadoPersonaje, jefeDe, paginarMensajes, puestosCombate, siguienteCelda, textoInvocacion,
   tiempoLecturaMensaje,
 } from './interfaz';
@@ -48,6 +48,16 @@ describe('interfaz de combate en cualquier pantalla', () => {
     expect(g.atras.tactilAlto).toBeGreaterThanOrEqual(25);
     expect(g.atras.tactilY + g.atras.tactilAlto).toBeLessThan(celdasMenu(g, 6)[0].y);
     expect(g.atras.x + g.atras.ancho).toBeLessThan(g.menu.x + g.menu.ancho);
+  });
+
+  it.each(PANTALLAS)('$nombre: nadie flota, todos pisan por debajo del horizonte, y queda cielo', ({ vista }) => {
+    const g = geometriaCombate(vista);
+    for (let n = 1; n <= MAX_ANOMALIAS; n++) {
+      const { anomalias, grupo, escala, horizonte } = puestosCombate(g, n);
+      for (const p of anomalias) expect(p.y + PIES.anomalia * escala).toBeGreaterThan(horizonte);
+      for (const p of grupo) expect(p.y + PIES.grupo * escala).toBeGreaterThan(horizonte);
+      expect(horizonte - g.campo.arr).toBeGreaterThan(40);
+    }
   });
 
   it.each(PANTALLAS)('$nombre: hasta cuatro anomalías y el grupo caben sin pisarse los nombres', ({ vista }) => {

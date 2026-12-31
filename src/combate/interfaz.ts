@@ -105,13 +105,16 @@ export function siguienteCelda(i: number, delta: number, total: number): number 
 export const MEDIO_CUERPO = 26;
 export const ALTO_CABEZA = 47;
 
+/** Donde pisa cada cual, desde su puesto y a escala 1. */
+export const PIES = { anomalia: 32, grupo: 22 };
+
 export interface PuestosCombate {
   anomalias: { x: number; y: number }[];
   grupo: { x: number; y: number }[];
   escala: number;
   /** Hacia dónde mira el grupo para tener delante a las anomalías. */
   mira: 'left' | 'up';
-  /** Donde acaba el cielo y empieza el suelo. */
+  /** Donde acaba el cielo y empieza el suelo: por encima de todos los pies, que nadie flota. */
   horizonte: number;
 }
 
@@ -126,13 +129,12 @@ export function puestosCombate(g: GeometriaCombate, anomalias: number): PuestosC
     const reparto = (n: number, y: number, salto: number) => Array.from({ length: n }, (_, i) => ({
       x: vista.izq + Math.round(vista.ancho * (i + 0.5) / n), y: Math.round(y + (i % 2 ? salto : 0)),
     }));
-    return {
+    return conSuelo({
       anomalias: reparto(anomalias, campo.arr + altoCampo * 0.34, anomalias > 2 ? 110 : 40),
       grupo: reparto(3, campo.arr + altoCampo * 0.8, 24),
       escala: 1.6,
       mira: 'up',
-      horizonte: Math.round(campo.arr + altoCampo * 0.5),
-    };
+    });
   }
   // Medidas de diseño (480 de ancho, panel en y 162) estiradas a lo ancho.
   const x = (diseno: number) => vista.izq + Math.round(diseno * vista.ancho / ANCHO_LIENZO);
@@ -144,14 +146,18 @@ export function puestosCombate(g: GeometriaCombate, anomalias: number): PuestosC
     const paso = anomalias === 3 ? 88 : 73;
     return Array.from({ length: anomalias }, (_, i) => ({ x: x0 + i * paso, y: i % 2 ? 108 : 74 }));
   };
-  return {
+  return conSuelo({
     anomalias: disenoAnomalias().map((p) => ({ x: x(p.x), y: y(p.y) })),
     // En diagonal: nadie tapa a nadie y se leen los nombres.
     grupo: [{ x: 436, y: 69 }, { x: 382, y: 92 }, { x: 328, y: 115 }].map((p) => ({ x: x(p.x), y: y(p.y) })),
     escala: 1,
     mira: 'left',
-    horizonte: campo.aba - 22,
-  };
+  });
+}
+
+function conSuelo(p: Omit<PuestosCombate, 'horizonte'>): PuestosCombate {
+  const pies = [...p.anomalias.map(({ y }) => y + PIES.anomalia * p.escala), ...p.grupo.map(({ y }) => y + PIES.grupo * p.escala)];
+  return { ...p, horizonte: Math.round(Math.min(...pies) - 8 * p.escala) };
 }
 
 /** Las tres barras de cada personaje: cuánto miden y cada cuánto empieza una. */

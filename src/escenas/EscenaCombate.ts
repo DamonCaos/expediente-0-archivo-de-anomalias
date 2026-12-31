@@ -22,7 +22,7 @@ import { PROTOCOLOS } from '../datos/protocolos';
 import { trasCombate } from '../historia/historia';
 import {
   BARRA_ESTADO, FUENTE_MENSAJE, LINEAS_MENSAJE, cajaInvocacion, cajaParte, celdaContener, celdaInvocar, celdasMenu, detalleAnomalia, etiquetasEstado,
-  estadoPersonaje, geometriaCombate, jefeDe, paginarMensajes, puestosCombate, siguienteCelda, textoInvocacion, tiempoLecturaMensaje,
+  PIES, estadoPersonaje, geometriaCombate, jefeDe, paginarMensajes, puestosCombate, siguienteCelda, textoInvocacion, tiempoLecturaMensaje,
   tiempoRutina,
   type Caja, type GeometriaCombate, type PuestosCombate,
 } from '../combate/interfaz';
@@ -346,7 +346,7 @@ export class EscenaCombate extends Phaser.Scene {
       const c = this.add.container(x, y).setScale(escala);
       const { dibujo } = ESPECIES[e.especie];
       if (FIGURAS[dibujo]) {
-        const figura = this.ponerFigura(e.id, dibujo, 32, c);
+        const figura = this.ponerFigura(e.id, dibujo, PIES.anomalia, c);
         if (e.pv <= 0) figura.caer(true);
       } else {
         const g = this.add.graphics();
@@ -367,7 +367,7 @@ export class EscenaCombate extends Phaser.Scene {
 
     this.estado.grupo.forEach((p, i) => {
       const c = this.add.container(grupo[i].x, grupo[i].y).setScale(escala);
-      const figura = this.ponerFigura(p.id, p.id, 22, c, i * 3);
+      const figura = this.ponerFigura(p.id, p.id, PIES.grupo, c, i * 3);
       if (p.pv <= 0) figura.caer(true);
       c.add(this.add.text(0, 30, p.nombre, FUENTE_NOMBRE).setOrigin(0.5));
       this.sprites.set(p.id, c);
