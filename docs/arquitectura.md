@@ -14,13 +14,13 @@ docs/                 diseño, arquitectura, hoja de ruta
 src/main.ts           configuración de Phaser (tamaño, pixel art, escenas)
 src/escenas/          EscenaArranque, EscenaMapa (con MenusMapa), EscenaCombate, EscenaExpediente
 src/combate/          tipos, motor, combatientes y geometría del combate (puro, con tests)
-src/datos/            catálogos de combate y equipo, mapas, guion y pistas del capítulo
+src/datos/            catálogos de combate y equipo, mapas, guion y pistas de Brumalta
 src/arte/             carga del pixel art, reparto, suelo, noche; por código: interiores, objetos, láminas, anomalías y trazos de combate
 src/progreso/         niveles, equipo, economía y guardado (puro, con tests)
 src/mapa/             fila del grupo por el mapa (puro, con tests)
 src/entrada/          una pulsación, una acción; tocar fuera cierra el panel (puro, con tests)
 src/interfaz/         geometría de paneles y del título (puro, con tests), pantalla adaptable y pantalla completa
-src/historia/         por dónde va el capítulo (puro, con tests)
+src/historia/         por dónde va la historia (puro, con tests)
 tools/                simulador de balance (no va en el juego)
 index.html            contenedor
 ```
@@ -49,7 +49,7 @@ index.html            contenedor
 
 El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa): `npm run simular` juega la demo entera (`tools/simulador.ts` lleva las cuentas, con tests; `tools/ruta.ts` las imprime; un combate que llega al límite de rondas no es una derrota: se cuenta aparte) y `balance.test.ts` fija lo que tiene que sentirse: ignorar la regla sale peor, y con cabeza se gana. Al cambiar números de `src/datos/`, es lo primero que avisa.
 
-## El capítulo y el mapa
+## La historia y el mapa
 
 - **`src/historia/` decide y `EscenaMapa` pinta.** `cosasDe(partida)` dice qué hay en el mapa de ahora y con qué se puede tocar; `interactuar(partida, id)` devuelve un `Suceso`: la partida nueva, lo que se lee, la lámina que se enseña y qué viene después (viaje, combate, tienda, agua…). `alLlegar`, `trasCombate`, `darCuerda`, `volverALaPosada` y `subirAlTren` hacen lo mismo en sus momentos. La escena no sabe nada del argumento: guarda la partida, lee las líneas y atiende a `despues`.
 - **Una sola escena de mapa.** Mapa y casilla salen de la partida (`mapa`, `posicion`); viajar es volver a abrir la escena. La casilla se apunta al interactuar, cada dos segundos y medio si ha cambiado, al ocultar la página y al salir al título.
@@ -97,6 +97,6 @@ Claude y Muse no trabajan a la vez sobre lo mismo. Reparto previsto:
 - Claude: implementación de sistemas grandes en ramas propias, con el mismo criterio: rama nueva, commits pequeños, tests en verde, sin merge sin aprobación de Javi.
 - Este documento y `docs/diseno.md` son la fuente de verdad compartida; quien cambie una decisión, la actualiza aquí en el mismo commit.
 
-## Crecimiento por capítulos
+## Crecimiento por zonas
 
-El juego es algo grande por capítulos y la vertical slice es el capítulo 1. La arquitectura debe aguantar crecer sin rehacerse: contenido nuevo (pueblos, mazmorras, anomalías, diálogos) entra como datos en `src/datos/` y escenas reutilizables, no como sistemas nuevos por capítulo. Las clases de anomalía (Archivable / Sellada / Sin expediente) y las reglas de protocolo son datos configurables, no código duro por enemigo.
+El juego es algo grande, por actos y zonas, y la demo es la primera zona del acto I, Brumalta. La arquitectura debe aguantar crecer sin rehacerse: contenido nuevo (pueblos, mazmorras, anomalías, diálogos) entra como datos en `src/datos/` y escenas reutilizables, no como sistemas nuevos por zona. Las clases de anomalía (Archivable / Sellada / Sin expediente) y las reglas de protocolo son datos configurables, no código duro por enemigo.

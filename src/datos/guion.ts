@@ -1,5 +1,5 @@
 /**
- * Lo que se lee en el capítulo 1. Solo texto: cuándo sale cada cosa está
+ * Lo que se lee en Brumalta. Solo texto: cuándo sale cada cosa está
  * en src/historia/historia.ts.
  *
  * De Fluxor, Pristel y Crawly solo hay frases literales de Javi

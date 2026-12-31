@@ -14,7 +14,7 @@ Tilemap del pueblo generado por código (plaza con reloj 6:66, calles, casas, fa
 
 ## Hito 3 — Diálogo y NPCs ✅
 
-Caja de diálogo clásica y tres NPCs. Desde el cierre del capítulo, cada vecino da siempre la misma vuelta con su muletilla, el reloj marca las 6:66 y cada testimonio se recoge hablando o mirando, una vez, y se relee en Grupo › El caso. Con dos de los tres se abre el Archivo; el tercero sigue disponible.
+Caja de diálogo clásica y tres NPCs. Desde el cierre de Brumalta, cada vecino da siempre la misma vuelta con su muletilla, el reloj marca las 6:66 y cada testimonio se recoge hablando o mirando, una vez, y se relee en Grupo › El caso. Con dos de los tres se abre el Archivo; el tercero sigue disponible.
 **Hecho cuando:** Javi habla con la panadera, el revisor y el niño, y las tres pistas quedan claras jugando. *(Pendiente de su prueba jugable.)*
 
 ## Hito 4 — Combate clásico por turnos con Protocolo encima (adelanto jugable)
@@ -60,13 +60,13 @@ Hecho el 2026-12-30, de tren a tren:
 **Pendiente de validar por Javi:** todos los textos nuevos (`src/datos/guion.ts`), las fechas 14·11·87 y 14·11·97, la forma de las tres salas, los números del Relojero, qué cambia con cada desenlace, los interiores y la silueta del jefe (por código, sustituibles), el nombre «Parar el reloj», sus textos, sus números y su animación (por código), y quién escribe el expediente final y por qué, que se deja sin contestar a propósito.
 
 **Lo que no se sabe hasta que lo juegue alguien sin indicaciones:** cuánto dura, si se entiende sin ayuda y si el aviso del rebobinado se ve a tiempo. La prueba: ¿puede explicar qué descubrió en el pueblo, qué se rebobinó y por qué decidió contener o eliminar al Relojero?
-**Hecho cuando:** Javi termina el capítulo 1 entero, de tren a tren, en 30-45 minutos.
+**Hecho cuando:** Javi termina Brumalta entera, de tren a tren, en 30-45 minutos.
 
 ## Hito 6 — Demo pública (adelantado en el hito 2)
 
 GitHub Pages con build automática (workflow `.github/workflows/pages.yml`), enlace jugable en móvil y PC desde el hito 2 para que Javi pruebe cada entrega.
 **Hecho cuando:** el enlace abre y se juega sin instalar nada.
 
-## Después de la slice
+## Después de Brumalta
 
-El juego crece por capítulos, sin rehacer la arquitectura: cada capítulo nuevo añade pueblo/mazmorra, anomalías con su clase (Archivable / Sellada / Sin expediente) y reglas de protocolo nuevas. Los personajes definitivos los escribe Javi con la plantilla de cinco líneas del diseño.
+El juego crece por actos y zonas, sin rehacer la arquitectura: cada zona nueva añade pueblo/mazmorra, anomalías con su clase (Archivable / Sellada / Sin expediente) y reglas de protocolo nuevas. Los personajes definitivos los escribe Javi con la plantilla de cinco líneas del diseño.

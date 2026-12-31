@@ -1,5 +1,5 @@
 /**
- * Los mapas del capítulo 1, como texto. Brumalta va aparte (brumalta.ts);
+ * Los mapas de la primera zona, como texto. El pueblo va aparte (brumalta.ts);
  * aquí, el vagón y las tres salas del Archivo municipal inundado.
  *
  * Leyenda de los interiores:

@@ -127,7 +127,7 @@ export class EscenaExpediente extends Phaser.Scene {
 
   private pintarBoton(): void {
     const { desenlace, segundos } = sesion.partida;
-    this.texto(16, 226, 'Fin de la demo · Capítulo 1: Brumalta', 11, '#c9a86a');
+    this.texto(16, 226, 'Fin de la demo · Brumalta, acto I', 11, '#c9a86a');
     this.texto(16, 242, `${desenlace === 'eliminacion' ? 'Relojero eliminado' : 'Relojero contenido'} · ${tiempoJugado(segundos)}`, 10, '#e8e3d3');
     this.texto(16, 255, sesion.soloEnSesion ? 'Solo en esta sesión: no se ha podido guardar.' : 'Queda guardado: se relee desde el título.', 9, '#9aa5b5');
     const fondo = this.add.rectangle(388, 245, 156, 36, 0xc9a86a).setStrokeStyle(2, 0xffc46b).setInteractive({ useHandCursor: true });

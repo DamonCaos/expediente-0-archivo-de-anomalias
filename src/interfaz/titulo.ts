@@ -22,7 +22,7 @@ export const tiempoJugado = (segundos: number): string => {
 export function resumenPartida(partida: Partida, hayPartida: boolean, problema: Problema | null): string {
   if (problema === 'futura') return 'La partida guardada es de una versión más nueva del juego.\nNo se toca: abre esa versión, o empieza otra.';
   if (problema === 'ilegible') return 'Hay una partida guardada que no se puede leer.\nNo se toca hasta que empieces otra.';
-  if (!hayPartida) return 'Demo · Capítulo 1: Brumalta';
-  if (partida.fase === 'cerrada') return `Capítulo 1 terminado · ${tiempoJugado(partida.segundos)}`;
+  if (!hayPartida) return 'Demo · Brumalta, primera zona del acto I';
+  if (partida.fase === 'cerrada') return `Brumalta terminada · ${tiempoJugado(partida.segundos)}`;
   return `${MAPAS[partida.mapa].nombre} · Nv ${partida.grupo.map((p) => p.nivel).join('/')} · ${tiempoJugado(partida.segundos)}`;
 }

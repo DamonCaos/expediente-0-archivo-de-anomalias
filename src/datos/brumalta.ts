@@ -1,7 +1,7 @@
 /**
  * Datos puros de Brumalta (sin Phaser): mapa por tiles, NPCs, anomalías y
  * las claves del Protocolo. Contenido como datos, según docs/arquitectura.md,
- * para que los capítulos siguientes añadan pueblos sin tocar sistemas.
+ * para que las zonas siguientes añadan pueblos sin tocar sistemas.
  *
  * Leyenda del suelo:
  *  . hierba   , calle/plaza   ; tierra   = andén   E vías   ~ borde del bosque

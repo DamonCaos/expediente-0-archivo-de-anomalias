@@ -1,6 +1,6 @@
 /** Vocabulario de la historia. Solo tipos y listas: no importa nada del juego. */
 
-/** Por dónde va el capítulo, en orden. */
+/** Por dónde va la historia de Brumalta, en orden. */
 export const FASES = [
   /** En el tren, antes de bajar. */
   'llegada',

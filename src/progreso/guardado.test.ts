@@ -243,7 +243,7 @@ describe('leer una partida', () => {
     expect(f({ fase: 'cerrada' })).toBe('archivo');
     expect(f({ fase: 'archivo', desenlace: 'contencion' })).toBe('resuelta');
     expect(f({ fase: 'cerrada', desenlace: 'eliminacion' })).toBe('cerrada');
-    expect(f({ fase: 'capitulo-9' as Partida['fase'] })).toBe('investigacion');
+    expect(f({ fase: 'fase-9' as Partida['fase'] })).toBe('investigacion');
   });
 });
 
@@ -326,7 +326,7 @@ describe('título', () => {
     expect(opcionesTitulo(partidaNueva(), false, null).map((o) => o.texto)).toEqual(['Empezar']);
     const cerrada: Partida = { ...partidaNueva(), fase: 'cerrada', desenlace: 'contencion', segundos: 3900 };
     expect(opcionesTitulo(cerrada, true, null)[0].texto).toBe('Ver el desenlace');
-    expect(resumenPartida(cerrada, true, null)).toBe('Capítulo 1 terminado · 1 h 5 min');
+    expect(resumenPartida(cerrada, true, null)).toBe('Brumalta terminada · 1 h 5 min');
     expect(resumenPartida({ ...enBrumalta(), segundos: 125 }, true, null)).toBe('Brumalta · Nv 1/1/1 · 2 min');
   });
 });

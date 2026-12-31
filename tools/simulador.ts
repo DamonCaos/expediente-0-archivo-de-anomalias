@@ -1,5 +1,5 @@
 /**
- * Las cuentas de `npm run simular`: el capítulo jugado por bots, de partida
+ * Las cuentas de `npm run simular`: Brumalta jugada por bots, de partida
  * nueva al Relojero, con la bolsa, el dinero y el nivel que se lleven
  * puestos y durmiendo antes del jefe si hay monedas. Sin imprimir nada, para
  * poder probarlo.

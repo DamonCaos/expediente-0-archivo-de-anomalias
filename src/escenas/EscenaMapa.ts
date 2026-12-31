@@ -618,7 +618,7 @@ export class EscenaMapa extends Phaser.Scene {
   }
 
   private abrirSubida(): void {
-    this.menu.mostrar('¿Subir al tren?', 'Al irse se acaba el capítulo. Brumalta se queda como la habéis dejado.', [
+    this.menu.mostrar('¿Subir al tren?', 'No hay tren de vuelta: Brumalta se queda como la habéis dejado.', [
       { texto: 'Subir', detalle: 'Salir de Brumalta', activo: true, accion: () => { this.menu.cerrar(); this.contar(subirAlTren(this.partida)); } },
       { texto: 'Aún no', detalle: 'Dar una vuelta más', activo: true, cancela: true, accion: () => this.menu.cerrar() },
     ], { inicio: 'cancelar' });

@@ -1,6 +1,6 @@
 /**
  * Progresión clásica de Expediente 0: niveles, equipo y economía. Cómo se
- * guarda está en guardado.ts, y por dónde va el capítulo, en src/historia.
+ * guarda está en guardado.ts, y por dónde va la historia, en src/historia.
  * Lógica pura, sin Phaser, testeable con Vitest.
  *
  * Filosofía de balance de Javi (2026-12-30): currarse niveles debe
@@ -29,8 +29,8 @@ import { PERSONAJES, nombreDe, personajePorId } from '../datos/personajes';
 import type { Desenlace, Fase } from '../historia/tipos';
 import type { Casilla, IdMapa } from '../mapa/tipos';
 
-/** Nivel para el que está pensada la zona del capítulo 1 (Brumalta). */
-export const NIVEL_ZONA_CAP1 = 3;
+/** Nivel para el que está pensada Brumalta, la primera zona del acto I. */
+export const NIVEL_BRUMALTA = 3;
 /** A partir de aquí los enemigos empiezan a escalar con el grupo. */
 export const NIVEL_INICIO_ESCALADO = 10;
 export const PRECIO_POSADA = 30;
@@ -68,7 +68,7 @@ export interface Partida {
   /** Elementos ya probados o leídos de cada especie. */
   probados: Record<string, Elemento[]>;
 
-  /** Por dónde va el capítulo. */
+  /** Por dónde va la historia. */
   fase: Fase;
   mapa: IdMapa;
   /** Casilla libre donde se reaparece al continuar. */
@@ -80,11 +80,11 @@ export interface Partida {
   /** Lo demás que ya ha pasado: compuertas movidas, armarios vacíos… */
   marcas: string[];
   desenlace: Desenlace | null;
-  /** Tiempo jugado, para saber cuánto dura el capítulo de verdad. */
+  /** Tiempo jugado, para saber cuánto dura Brumalta de verdad. */
   segundos: number;
 }
 
-/** Dónde queda una partida de antes del capítulo: en el pueblo y con todo por averiguar. */
+/** Dónde queda una partida de la versión 1: en el pueblo y con todo por averiguar. */
 export const BRUMALTA_AL_LLEGAR: Pick<
   Partida, 'fase' | 'mapa' | 'posicion' | 'pistas' | 'resueltos' | 'marcas' | 'desenlace' | 'segundos'
 > = {
@@ -164,7 +164,7 @@ export const nivelMedioGrupo = (partida: Partida): number =>
  * al superarlo. Grindear muy por encima deja de ser rentable, sin prohibir
  * a nadie subir lo que quiera.
  */
-export function factorExperiencia(nivelGrupo: number, nivelZona: number = NIVEL_ZONA_CAP1): number {
+export function factorExperiencia(nivelGrupo: number, nivelZona: number = NIVEL_BRUMALTA): number {
   if (nivelGrupo <= nivelZona) return 1;
   return (nivelZona + 2) / (nivelGrupo + 2);
 }
@@ -209,7 +209,7 @@ export function enemigosEscalados(
 export function experienciaAjustada(
   experienciaBase: number,
   nivelGrupo: number,
-  nivelZona: number = NIVEL_ZONA_CAP1,
+  nivelZona: number = NIVEL_BRUMALTA,
 ): number {
   return Math.max(1, Math.round(experienciaBase * factorExperiencia(nivelGrupo, nivelZona)));
 }
@@ -320,7 +320,7 @@ const clonarPartida = (p: Partida): Partida => JSON.parse(JSON.stringify(p)) as 
 export function aplicarResultadoCombate(
   partidaPrevia: Partida,
   estado: EstadoMotor,
-  nivelZona: number = NIVEL_ZONA_CAP1,
+  nivelZona: number = NIVEL_BRUMALTA,
   rng: () => number = Math.random,
 ): ResultadoAplicado {
   const partida = clonarPartida(partidaPrevia);

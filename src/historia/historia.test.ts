@@ -1,7 +1,7 @@
 /** El capítulo 1 recorrido a pie, sin abrir el juego. */
 import { describe, expect, it } from 'vitest';
 import { RADIO_INTERACCION, TAM_TILE } from '../datos/brumalta';
-import { CAPITULO, PISTAS } from '../datos/caso';
+import { CIERRE, PISTAS } from '../datos/caso';
 import { CONVERSACION_TREN, FRASE_REVISOR } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
 import { nombreDe } from '../datos/personajes';
@@ -254,8 +254,8 @@ describe('Archivo inundado', () => {
       seguir(ganar(p, 'recepcion'), 'puerta-deposito'), pelear(conAguaBaja(p), 'deposito', 'huida'),
       seguir(ganar(p, 'recepcion'), 'puerta-deposito', 'salida'),
       jefe, seguir(jefe, 'salida'), seguir(jefe, 'rejilla-antesala'), seguir(jefe, 'rejilla-antesala', 'rejilla-recepcion'),
-      volverALaPosada(jefe).partida, pelear(jefe, CAPITULO.jefe, 'huida'), pelear(jefe, CAPITULO.jefe, 'derrota'),
-      pelear(jefe, CAPITULO.jefe, 'contenida'), subirAlTren(pelear(jefe, CAPITULO.jefe, 'eliminada')).partida,
+      volverALaPosada(jefe).partida, pelear(jefe, CIERRE.jefe, 'huida'), pelear(jefe, CIERRE.jefe, 'derrota'),
+      pelear(jefe, CIERRE.jefe, 'contenida'), subirAlTren(pelear(jefe, CIERRE.jefe, 'eliminada')).partida,
     ]) lejos(q);
   });
 
@@ -337,7 +337,7 @@ describe('antesala', () => {
 });
 
 describe('desenlaces', () => {
-  const resolver = (fin: Fin, ...pistas: string[]) => recargar(pelear(anteElJefe(enArchivo(...pistas)), CAPITULO.jefe, fin));
+  const resolver = (fin: Fin, ...pistas: string[]) => recargar(pelear(anteElJefe(enArchivo(...pistas)), CIERRE.jefe, fin));
 
   it.each([['contenida', 'contencion', ['reloj', 'panadera']], ['eliminada', 'eliminacion', ['nino', 'reloj']]] as const)(
     'el capítulo entero, %s, hasta el expediente', (fin, desenlace, pistas) => {
@@ -380,9 +380,9 @@ describe('desenlaces', () => {
 
   it('resuelto una vez, no hay forma de volver a cobrarlo', () => {
     const p = resolver('contenida', 'reloj', 'nino');
-    expect(p.resueltos).toContain(CAPITULO.jefe);
+    expect(p.resueltos).toContain(CIERRE.jefe);
     expect(seguir(p, 'archivo').mapa).toBe('brumalta');
-    expect(cosasDe(p).some((c) => c.encuentro === CAPITULO.jefe)).toBe(false);
+    expect(cosasDe(p).some((c) => c.encuentro === CIERRE.jefe)).toBe(false);
   });
 });
 
@@ -390,7 +390,7 @@ describe('objetivos y mapas', () => {
   it('siempre hay un siguiente paso, corto, y cambia al avanzar', () => {
     const p = enArchivo('reloj', 'panadera');
     const jefe = anteElJefe(p);
-    const fin = pelear(jefe, CAPITULO.jefe, 'contenida');
+    const fin = pelear(jefe, CIERRE.jefe, 'contenida');
     const pasos = [
       partidaNueva(), seguir(partidaNueva(), 'revisor'), seguir(partidaNueva(), 'revisor', 'revisor'), enBrumalta(),
       seguir(enBrumalta(), 'reloj'), seguir(enBrumalta(), 'reloj', 'panadera'), p, ganar(p, 'recepcion'),
@@ -405,7 +405,7 @@ describe('objetivos y mapas', () => {
     const p = enArchivo('reloj', 'panadera');
     const visitas = [
       partidaNueva(), enBrumalta(), ganar(p, 'recepcion'), ganar(conAguaBaja(p), 'deposito'), anteElJefe(p),
-      subirAlTren(pelear(anteElJefe(p), CAPITULO.jefe, 'contenida')).partida,
+      subirAlTren(pelear(anteElJefe(p), CIERRE.jefe, 'contenida')).partida,
     ];
     for (const v of visitas) {
       const cerca = alcanzables(v).map((c) => c.id);

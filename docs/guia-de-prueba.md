@@ -1,4 +1,4 @@
-# Guía de prueba — Capítulo 1
+# Guía de prueba — Brumalta
 
 Para jugar en local: `npm install`, `npm run dev` y abrir la dirección que
 salga. Con la compilación de verdad: `npm run build` y `npx vite preview`.
@@ -12,7 +12,7 @@ una pregunta:
 > ¿Qué descubriste en el pueblo, qué se rebobinó y por qué decidiste contener
 > o eliminar al Relojero?
 
-Si sabe contestar, el capítulo se entiende. Si no, lo que falte es lo primero
+Si sabe contestar, Brumalta se entiende. Si no, lo que falte es lo primero
 que hay que arreglar. Ningún bot puede responder a esto, ni medir si dura lo
 que debe (el objetivo son 30-45 minutos).
 

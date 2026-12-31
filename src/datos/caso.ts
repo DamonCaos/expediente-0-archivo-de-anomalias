@@ -56,5 +56,5 @@ export const pistaPorId = (id: string): Pista | undefined => PISTAS.find((p) => 
 /** Cuántos testimonios tienen que coincidir para que el Archivo abra. */
 export const TESTIMONIOS_NECESARIOS = 2;
 
-/** El capítulo 1: qué encuentro lo cierra. */
-export const CAPITULO = { jefe: 'relojero' };
+/** Qué encuentro cierra Brumalta. */
+export const CIERRE = { jefe: 'relojero' };

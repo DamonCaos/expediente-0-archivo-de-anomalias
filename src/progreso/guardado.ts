@@ -15,7 +15,7 @@ import { pistaPorId } from '../datos/caso';
 import { FASES, yaEn, type Fase } from '../historia/tipos';
 import { aguaBaja } from '../historia/agua';
 
-/** 2: el capítulo entero, con fase, mapa, pistas y desenlace. */
+/** 2: Brumalta entera, con fase, mapa, pistas y desenlace. */
 export const VERSION_GUARDADO = 2;
 export const CLAVE_GUARDADO = 'expediente-0-partida';
 /** Aquí se aparta lo que no se sabe leer, antes de escribir encima. */
@@ -45,7 +45,7 @@ const existeEn = (id: unknown, catalogo: object): boolean => typeof id === 'stri
 const textos = (lista: unknown): string[] =>
   (Array.isArray(lista) ? [...new Set(lista.filter((t): t is string => typeof t === 'string'))] : []);
 
-/** De la versión 1, la de antes del capítulo: ya se estaba en Brumalta. */
+/** De la versión 1, la de antes de la investigación: ya se estaba en Brumalta. */
 function migrar(datos: Partial<Partida>): Partial<Partida> {
   if (datos.version !== 1) return datos;
   return { ...datos, ...BRUMALTA_AL_LLEGAR };

@@ -47,7 +47,7 @@ const LISTA: Especie[] = [
     poderes: [{ expedientes: 3, personaje: 'fluxor', accion: 'precinto' }],
   },
   {
-    // Cose los días para que nadie envejezca ni salga. Jefe del capítulo 1.
+    // Cose los días para que nadie envejezca ni salga. Jefe de Brumalta.
     id: 'relojero',
     nombre: 'El Relojero',
     numero: '001',

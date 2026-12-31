@@ -1,11 +1,11 @@
 /**
- * El capítulo 1, paso a paso: qué ocurre al tocar cada cosa, al salir de un
+ * Brumalta, paso a paso: qué ocurre al tocar cada cosa, al salir de un
  * combate y al llegar a un sitio. Lógica pura: recibe una partida y
  * devuelve otra, con lo que hay que leer. La escena solo lo enseña, así que
- * el capítulo entero se recorre en los tests sin abrir el juego.
+ * la zona entera se recorre en los tests sin abrir el juego.
  */
 import { CLAVES, FRENTE_ARCHIVO, INICIO, NPCS, VUELTA_DERROTA } from '../datos/brumalta';
-import { CAPITULO, PISTAS, TESTIMONIOS_NECESARIOS } from '../datos/caso';
+import { CIERRE, PISTAS, TESTIMONIOS_NECESARIOS } from '../datos/caso';
 import { ENCUENTROS } from '../datos/encuentros';
 import {
   ANTESALA, ARCHIVO, CONVERSACION_TREN, CRAWLY_NI_CON_UN_PALO, DESPUES, FLUXOR_AL_FONDO, FRASE_REVISOR, PRISTEL_ADELANTE, PUEBLO,
@@ -267,7 +267,7 @@ export function trasCombate(partida: Partida, encuentro: string, estado: Pick<Es
   if (estado.resultado !== 'victoria' || !ENCUENTROS[encuentro].unico) return en(partida, mapa, casilla);
   const ganada: Partida = partida.resueltos.includes(encuentro) ? partida
     : { ...partida, resueltos: [...partida.resueltos, encuentro] };
-  if (encuentro !== CAPITULO.jefe) return en(ganada, mapa, casilla);
+  if (encuentro !== CIERRE.jefe) return en(ganada, mapa, casilla);
   return {
     ...en(ganada, 'brumalta', FRENTE_ARCHIVO), fase: 'resuelta',
     desenlace: estado.enemigos.every((e) => e.sellada) ? 'contencion' : 'eliminacion',
@@ -322,6 +322,6 @@ export function objetivo(partida: Partida): string {
       return resueltos.includes('deposito') ? 'La antesala, al norte del depósito' : 'Por el canal, hacia el norte';
     case 'resuelta': return 'El tren ya puede salir: el revisor espera';
     case 'salida': return 'Hay algo en vuestro asiento';
-    default: return 'Capítulo 1 terminado';
+    default: return 'Brumalta terminada';
   }
 }

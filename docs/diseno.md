@@ -75,8 +75,8 @@ Aclaración de Javi (2026-12-30): el combate debe parecerse también a los RPG c
 
 - **Menú por personaje**: Atacar / Habilidades / Magias / Objetos / Huir (y Defender si encaja). Atacar es el golpe básico con el arma equipada; Habilidades son técnicas propias de cada personaje; Magias consumen PM (o el recurso equivalente que se cierre: tinta, carga, cordura…) y cubren daño elemental, curación, estados y apoyo; Objetos usa el inventario compartido; Huir puede fallar según agilidad y tipo de encuentro.
 - **Estadísticas clásicas**: PV, PM (o equivalente), fuerza, defensa, agilidad, inteligencia, carisma y cordura. La agilidad decide el orden de turno; fuerza e inteligencia alimentan daño físico y mágico; defensa reduce daño; carisma afecta a diálogo, precios y ciertas habilidades de imposición/negociación; cordura es la estadística propia del Archivo (voces, miedo, protocolos).
-- **Encuentros**: enemigos visibles en mazmorra en el capítulo 1; el juego completo puede mezclar visibles y aleatorios según zona, siempre con aviso justo antes de jefes.
-- **Progresión clásica**: experiencia y subida de nivel tras los combates, estadísticas que crecen por personaje, habilidades y magias desbloqueadas por nivel/capítulo, equipo (arma, protección, accesorio/sello) comprable o encontrable, objetos consumibles y dinero.
+- **Encuentros**: enemigos visibles en Brumalta; el juego completo puede mezclar visibles y aleatorios según zona, siempre con aviso justo antes de jefes.
+- **Progresión clásica**: experiencia y subida de nivel tras los combates, estadísticas que crecen por personaje, habilidades y magias desbloqueadas por nivel, equipo (arma, protección, accesorio/sello) comprable o encontrable, objetos consumibles y dinero.
 - **Elementos** (2026-12-30): plomo, lacre, fuego, tinta y umbra. Cada anomalía teme unos (×1,5) y resiste otros (×0,5): el Archivero ahogado teme el lacre y, empapado, no arde; el Sello viviente es lacre y el fuego lo derrite. Se aprende probando o con Inspeccionar, y desde entonces el menú de objetivos dice el multiplicador y el Archivo lo recuerda.
 - **Estados** (2026-12-30), pocos y que cambien lo que haces. Duran unos turnos y se van al acabar el combate:
   - *Veneno*: quita un 8 % de vida al acabar cada turno, pero nunca remata: sirve para llevar a una anomalía hasta la marca.
@@ -112,7 +112,7 @@ En el juego ya: «Nunca repitas» (archivo municipal), «No mires directamente»
 
 ### Cómo se aprende el protocolo: híbrido
 
-- **En la vertical slice / capítulo 1**: las claves para conocer el protocolo están repartidas por el pueblo, la mazmorra y el laberinto; explorar tiene recompensa y se llega al Relojero, al final, sabiendo las reglas porque se han encontrado.
+- **En Brumalta**: las claves para conocer el protocolo están repartidas por el pueblo, la mazmorra y el laberinto; explorar tiene recompensa y se llega al Relojero, al final, sabiendo las reglas porque se han encontrado.
 - **En el juego completo**: mezcla de leer claves en el entorno y aprender rompiendo la regla. Norma de justicia: **la primera ruptura avisa, la segunda castiga**. La regla se aprende jugando, sin castigo injusto ni trampa.
 - Norma de diseño: reglas que cambian el orden, el objetivo o el ritmo; nunca reglas que apaguen menús enteros durante todo el combate.
 
@@ -145,7 +145,7 @@ acudir **una vez por combate**, cuando se llena su **barra de invocación**.
   extra pide una segunda tanda de órdenes y obliga a decidir qué es «repetir», quién
   abre la ronda y qué se deshace en el rebobinado.
 - **Persiste y viaja**: sale de los expedientes, que van en la partida con niveles,
-  equipo, bolsa, dinero y reglas. No depende del capítulo ni del mapa.
+  equipo, bolsa, dinero y reglas. No depende de la zona ni del mapa.
 - **Un jefe futuro es una entrada** en `src/datos/invocaciones.ts`, con su efecto,
   sus textos y a quién va. Con varios contenidos se elige a cuál llamar, y sigue
   siendo uno por combate.
@@ -156,14 +156,14 @@ acudir **una vez por combate**, cuando se llena su **barra de invocación**.
 
 Provisional, hasta que Javi lo valide: el nombre «Parar el reloj» y sus textos.
 
-## 5. Capítulo 1 — Brumalta (vertical slice, 30-45 min)
+## 5. Brumalta — primera zona del acto I (la demo, 30-45 min)
 
 El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro lo recuerda.
 
 1. **Llegada en tren.** Se abre con la conversación del grupo que presenta quiénes son y a qué van (texto de Javi, 2026-12-31, tal cual: una caja por intervención). El revisor la corta pidiendo el billete. Tutorial de movimiento y diálogo con el segundo billete. El revisor dice la misma frase dos veces, palabra por palabra.
 2. **Investigación en el pueblo.** NPCs con rutinas idénticas; tres pistas: el reloj de la plaza marca siempre las 6:66, la panadera hornea para un funeral que nunca llega, un niño dibuja al grupo antes de conocerlos.
 3. **El archivo municipal inundado.** Primera mazmorra: salas con agua, documentos flotando, enemigos menores (archiveros ahogados, sellos vivientes). Primeros combates con protocolo sencillo.
-4. **Jefe: Anomalía 001, el Relojero (Sin expediente).** Cose los días para que nadie envejezca… ni salga. Las claves de su protocolo están repartidas por Brumalta y el archivo inundado. Protocolo: «Nunca repitas» + cada tres turnos rebobina un turno del grupo. Contención o eliminación según lo que la historia pida, con finales de capítulo distintos.
+4. **Jefe: Anomalía 001, el Relojero (Sin expediente).** Cose los días para que nadie envejezca… ni salga. Las claves de su protocolo están repartidas por Brumalta y el archivo inundado. Protocolo: «Nunca repitas» + cada tres turnos rebobina un turno del grupo. Contención o eliminación según lo que la historia pida, con cierres distintos para Brumalta.
 5. **Gancho final.** De vuelta en el tren, el grupo encuentra en el archivo del pueblo un expediente ya redactado: el del propio grupo, fechado dentro de diez años, con la clase tachada.
 
 ### Anomalía 001, el Relojero: cómo se juega (propuesta provisional)
@@ -181,17 +181,17 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 - **Las pistas del caso y las notas de Protocolo son cosas distintas**: las primeras cuentan qué pasa en Brumalta (Grupo › El caso); las segundas, cómo se pelea (Grupo › Archivo).
 - **El depósito**: con poniente abierta entra el agua y con levante abierta sale. Baja cuando una se cierra y la otra se abre, y se puede deshacer. No hay forma de quedarse encerrado, y hay una prueba que lo comprueba en todas las situaciones posibles.
 - **La antesala** enseña la pauta sin decirla: adelante, adelante, atrás. El reloj de pie lleva la llave: acertar abre la puerta del Relojero, y fallar solo devuelve la aguja al principio. El tictac de la puerta la repite para quien no la pille.
-- **Contención**: la torre marca las 7:07, el Archivo queda precintado y el funeral, por fin, fue hoy. **Eliminación**: no hay agujas, ni sala detrás de la puerta, y nadie recuerda para quién era el pan. Las dos cierran el capítulo; ninguna es la mala.
+- **Contención**: la torre marca las 7:07, el Archivo queda precintado y el funeral, por fin, fue hoy. **Eliminación**: no hay agujas, ni sala detrás de la puerta, y nadie recuerda para quién era el pan. Las dos cierran Brumalta; ninguna es la mala.
 - **El expediente final** no lo firma nadie. Quién lo escribe y por qué queda para Javi.
 
 ## 6. Sistemas
 
-- **Exploración**: vista cenital, tilemaps, colisiones, interacción con NPCs y objetos, encuentros visibles en mazmorra (sin aleatorios en el capítulo 1).
+- **Exploración**: vista cenital, tilemaps, colisiones, interacción con NPCs y objetos, encuentros visibles en mazmorra (sin aleatorios en Brumalta).
 - **Diálogo**: caja clásica inferior, nombre del hablante, retratos placeholder generados por código hasta tener arte propio.
 - **Combate por turnos clásico**: orden por agilidad, menú Atacar / Habilidades / Magias / Objetos / Defender / Huir, barra de Contención como capa especial, registro de texto del combate. La mayoría de turnos son RPG clásico; el Protocolo modifica decisiones concretas, no sustituye el menú.
-- **Inventario y equipo**: objetos consumibles (tinta, vendas, baterías), equipo por personaje (arma, protección, accesorio/sello) con mejoras por capítulo y tiendas cuando el capítulo las pida.
+- **Inventario y equipo**: objetos consumibles (tinta, vendas, baterías), equipo por personaje (arma, protección, accesorio/sello) con mejoras por zona y tiendas cuando la zona las pida.
 - **Guardado**: automático en localStorage con versión, cada vez que pasa algo. El título ofrece Continuar en cuanto hay algo guardado (una sola nota ya cuenta); borrar pregunta, y por defecto conserva.
-- **Progresión**: experiencia y subida de nivel, estadísticas clásicas (PV, PM o equivalente, fuerza, defensa, agilidad, inteligencia, carisma, cordura), habilidades y magias desbloqueadas por nivel/capítulo.
+- **Progresión**: experiencia y subida de nivel, estadísticas clásicas (PV, PM o equivalente, fuerza, defensa, agilidad, inteligencia, carisma, cordura), habilidades y magias desbloqueadas por nivel.
 
 ## 7. Progresión y balance de niveles (filosofía de Javi, 2026-12-30)
 
@@ -248,7 +248,7 @@ los enemigos también serán más difíciles—. Implementado en
 ### Anti-rotura en dos capas
 
 1. **Experiencia decreciente.** Cada zona tiene un nivel recomendado
-   (capítulo 1: 3). Si el grupo lo supera, la experiencia de cada enemigo
+   (Brumalta: 3). Si el grupo lo supera, la experiencia de cada enemigo
    se multiplica por `(nivelZona + 2) / (nivelGrupo + 2)`: inversamente
    proporcional. Nunca llega a cero: subir lo que quieras sigue siendo
    posible, solo que cada vez menos rentable.
@@ -328,11 +328,11 @@ de aquí: eso hay que medirlo con gente.
 
 ## 8. Alcance y ambición
 
-La ambición es un juego algo grande, por capítulos: no el nuevo Final Fantasy, pero algo chulo. La vertical slice es el **capítulo 1** de ese juego, no un juego cerrado de 45 minutos, y la arquitectura debe aguantar crecer por capítulos sin rehacerla (ver `docs/arquitectura.md`).
+La ambición es un juego algo grande, por actos y zonas: no el nuevo Final Fantasy, pero algo chulo. La demo es **Brumalta, la primera zona del acto I** de ese juego, no un juego cerrado de 45 minutos, y la arquitectura debe aguantar crecer por zonas sin rehacerla (ver `docs/arquitectura.md`).
 
-Dentro de la slice: capítulo 1 completo, un pueblo, una mazmorra, un jefe, tres personajes, combate con protocolo, guardado.
+Dentro de la demo: Brumalta entera, un pueblo, una mazmorra, un jefe, tres personajes, combate con protocolo, guardado.
 
-Fuera de la slice (a propósito, no del juego): mapa del mundo, más capítulos, tiendas completas, minijuegos, voces, arte final, música original. Todo eso se decide después de jugar la slice, capítulo a capítulo.
+Fuera de la demo (a propósito, no del juego): mapa del mundo, más zonas, tiendas completas, minijuegos, voces, arte final, música original. Todo eso se decide después de jugar la demo, zona a zona.
 
 ## 9. Referencias
 

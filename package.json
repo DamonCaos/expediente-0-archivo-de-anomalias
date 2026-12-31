@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "EXPEDIENTE 0 · Archivo de anomalías — RPG por turnos de terror burocrático",
+  "description": "EXPEDIENTE 0 · Archivo de anomalías — RPG por turnos de terror cósmico y sátira",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

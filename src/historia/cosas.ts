@@ -6,7 +6,7 @@
 import {
   ANOMALIAS, CLAVES, NPCS, POSADA, PUERTA_ARCHIVO, RELOJ, TAM_TILE, TIENDA, RADIO_INTERACCION,
 } from '../datos/brumalta';
-import { CAPITULO, pistaPorId } from '../datos/caso';
+import { CIERRE, pistaPorId } from '../datos/caso';
 import { ENCUENTROS } from '../datos/encuentros';
 import { DESPUES } from '../datos/guion';
 import { MAPAS, buscarLetra, esSolidoEn } from '../datos/mapas';
@@ -52,7 +52,7 @@ export const VUELTAS: Record<string, { mapa: IdMapa; casilla: Casilla }> = {
   ...Object.fromEntries(ANOMALIAS.map((a) => [a.encuentro, { mapa: 'brumalta' as IdMapa, casilla: a.vuelta }])),
   recepcion: { mapa: 'recepcion', casilla: { tileX: 14, tileY: 5 } },
   deposito: { mapa: 'deposito', casilla: { tileX: 12, tileY: 6 } },
-  [CAPITULO.jefe]: { mapa: 'antesala', casilla: { tileX: 8, tileY: 4 } },
+  [CIERRE.jefe]: { mapa: 'antesala', casilla: { tileX: 8, tileY: 4 } },
 };
 
 const anomalia = (id: string, donde: [number, number]): Cosa =>

@@ -1,12 +1,12 @@
 # EXPEDIENTE 0 · Archivo de anomalías
 
-RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) de terror cósmico y sátira, en una Tierra distópica donde PEC se hizo cargo de lo inexplicable. Vista cenital, pixel art, grupo de tres exagentes, combate clásico con Atacar, Habilidades, Magias, Objetos, Defender y Huir, niveles y equipo, y encima de ese núcleo una capa especial: **el Protocolo** y contener/eliminar. Juego por capítulos: la vertical slice en curso es el capítulo 1, Brumalta. Las anomalías se clasifican por papeleo: **Archivable**, **Sellada** y **Sin expediente**.
+RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) de terror cósmico y sátira, en una Tierra distópica donde PEC se hizo cargo de lo inexplicable. Vista cenital, pixel art, grupo de tres exagentes, combate clásico con Atacar, Habilidades, Magias, Objetos, Defender y Huir, niveles y equipo, y encima de ese núcleo una capa especial: **el Protocolo** y contener/eliminar. El juego crece por actos y zonas: la demo es **Brumalta, la primera zona del acto I**. Las anomalías se clasifican por papeleo: **Archivable**, **Sellada** y **Sin expediente**.
 
 > «Lo que está archivado, no puede tocarte.» Es mentira.
 
 ## Estado honesto
 
-- ✅ Diseño completo del capítulo 1 y de los sistemas (`docs/diseno.md`).
+- ✅ Diseño completo de Brumalta y de los sistemas (`docs/diseno.md`).
 - ✅ Arquitectura y hoja de ruta por hitos probables (`docs/arquitectura.md`, `docs/hoja-de-ruta.md`).
 - ✅ Base de código: TypeScript + Vite + Phaser 3, escena de arranque con título y lógica de combate pura con tests.
 - ✅ **Hito 2: Brumalta caminable.** Pueblo por tiles generado por código (plaza con reloj 6:66, calles, casas, farolas de gas, estación y archivo municipal cerrado), grupo en fila (Fluxor, Pristel y Crawly), colisiones, cámara que sigue, teclado (flechas/WASD) y joystick táctil con botón de acción. Adelanto del hito 3: 3 NPCs con diálogo (panadera, revisor y niño) y la primera clave del Protocolo escondida junto al archivo.
@@ -19,11 +19,11 @@ RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) de terror cósmi
 - 🗂️ **La estrategia (2026-12-30):** el Protocolo empieza oculto y hay que descubrirlo; para contener, primero debilitar; romper la regla vacía la Contención y trae represalia. Contener da expedientes que enseñan poderes; eliminar, dinero y equipo. Tres anomalías en Brumalta, cada una con su regla y su nota. Detalle en `docs/diseno.md` §4.
 - 🧪 **La progresión (2026-12-30):** cada anomalía teme un elemento y resiste otro, hay estados (veneno, ceguera, mudez y en trámite), cada nivel del 2 al 7 enseña una técnica y el equipo obliga a elegir entre dos mejoras por ranura. Todo en Grupo › Agentes. Detalle en `docs/diseno.md` §4 y §7.
 - 🎨 **Brumalta con pixel art (2026-12-30):** el pueblo, los vecinos y el grupo usan una selección de *Starter Village*, de TheTogi (créditos y licencia en `public/assets/CREDITOS-ARTE.md`): casas y faroles nocturnos, niebla, marcha en cuatro direcciones. El reparto de siluetas es **provisional** y se cambia en `src/arte/reparto.ts`.
-- 🕰️ **El capítulo 1 se juega de tren a tren (2026-12-30):** llegada, investigación, Archivo inundado, el Relojero, dos desenlaces y cierre. Se ha recorrido entero en navegador, por las dos vías, con guiones que juegan solos. **Falta que lo juegue una persona**: ni la duración ni si se entiende están medidas.
+- 🕰️ **Brumalta se juega de tren a tren (2026-12-30):** llegada, investigación, Archivo inundado, el Relojero, dos desenlaces y cierre. Se ha recorrido entero en navegador, por las dos vías, con guiones que juegan solos. **Falta que lo juegue una persona**: ni la duración ni si se entiende están medidas.
 - 🚂 **Conversación en el tren (2026-12-31):** el grupo se presenta antes de llegar, con el texto de Javi.
 - ⏱️ **Invocar a un jefe contenido (2026-12-31):** contener al Relojero deja llamarlo una vez por combate para que ninguna anomalía actúe en una ronda; eliminarlo paga entero y deja un arma. La barra sube cumpliendo el Protocolo y recibiendo golpes. Detalle en `docs/diseno.md` §4. El nombre, los textos y la animación son provisionales.
-- 🧷 **Provisional, para validar por Javi:** los textos del capítulo, la forma de la mazmorra, los números del Relojero, lo que cambia en Brumalta con cada desenlace, las siluetas y los interiores, que van dibujados por código. Lista en `docs/hoja-de-ruta.md`, hito 5.
-- ❌ Aún sin sonido ni música, y sin capítulo 2.
+- 🧷 **Provisional, para validar por Javi:** los textos de Brumalta (menos la conversación del tren, que es suya), la forma de la mazmorra, los números del Relojero, lo que cambia en Brumalta con cada desenlace, las siluetas y los interiores, que van dibujados por código. Lista en `docs/hoja-de-ruta.md`, hito 5.
+- ❌ Aún sin sonido ni música, y sin más zonas que Brumalta.
 - 🌐 Demo pública en GitHub Pages con despliegue automático desde `main` (workflow incluido): https://damoncaos.github.io/expediente-0-archivo-de-anomalias/
 
 ## Cómo ejecutar en local
@@ -35,7 +35,7 @@ npm install
 npm run dev      # servidor de desarrollo (Vite)
 npm test         # tests de la lógica pura (Vitest)
 npm run build    # comprobación de tipos + build de producción
-npm run simular  # el capítulo jugado por bots, con semillas fijas (balance)
+npm run simular  # Brumalta jugada por bots, con semillas fijas (balance)
 npm run visual   # ¿se ve igual con y sin WebGL? (tras el build; pide Playwright)
 ```
 
@@ -46,7 +46,7 @@ docs/            diseño, arquitectura y hoja de ruta
 src/main.ts      configuración de Phaser y arranque
 src/escenas/     escenas de Phaser (arranque, mapa, combate, expediente final)
 src/datos/       contenido como datos puros (mapas, guion, pistas, acciones, anomalías, protocolos, encuentros)
-src/historia/    por dónde va el capítulo y qué pasa al tocar cada cosa (puro, con tests)
+src/historia/    por dónde va la historia y qué pasa al tocar cada cosa (puro, con tests)
 src/combate/     motor de combate puro, sin Phaser, testeable
 src/arte/        carga del pixel art, suelo, noche, reparto de siluetas y dibujos por código
 src/mapa/        fila del grupo por el mapa (puro, con tests)
@@ -68,7 +68,7 @@ index.html       página contenedora
 
 Detalle y criterio de «hecho» de cada hito en `docs/hoja-de-ruta.md`.
 
-Cómo probar el capítulo, con y sin ayuda: `docs/guia-de-prueba.md`.
+Cómo probar Brumalta, con y sin ayuda: `docs/guia-de-prueba.md`.
 
 ## Autor
 
