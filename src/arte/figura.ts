@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { CUADRO_COMBATE, ENCOGIDO, FIGURAS, claveCombate, type GestoCombate } from './figuras';
+import { CUADRO_COMBATE, ENCOGIDO, FIGURAS, claveCombate, type GestoCombate, type Lado } from './figuras';
 
 /**
  * Alguien de figuras.ts en combate. Reposa mientras no le pasa nada y, hecho
@@ -12,28 +12,30 @@ export class FiguraCombate {
   private marcha = 1;
 
   /** `suelo`: donde pisa, desde el centro de su puesto. `desfase`: para que no respiren todos a la vez. */
-  constructor(escena: Phaser.Scene, readonly quien: string, suelo: number, desfase = 0) {
+  constructor(escena: Phaser.Scene, readonly quien: string, private readonly lado: Lado, suelo: number, desfase = 0) {
     this.sombra = escena.add.ellipse(0, suelo - 2, FIGURAS[quien].medio * 1.8, 9, 0x000000, 0.35);
-    this.sprite = escena.add.sprite(0, suelo, claveCombate(quien, 'idle'))
+    this.sprite = escena.add.sprite(0, suelo, this.clave('idle'))
       .setOrigin(0.5, CUADRO_COMBATE.pies / CUADRO_COMBATE.lado)
-      .play({ key: claveCombate(quien, 'idle'), startFrame: desfase % CUADRO_COMBATE.fotogramas })
+      .play({ key: this.clave('idle'), startFrame: desfase % CUADRO_COMBATE.fotogramas })
       .on('animationcomplete', () => this.reposar());
   }
 
+  private clave(gesto: GestoCombate): string { return claveCombate(this.quien, gesto, this.lado); }
+
   get objetos(): Phaser.GameObjects.GameObject[] { return [this.sombra, this.sprite]; }
 
-  private get reposando(): boolean { return this.sprite.anims.getName() === claveCombate(this.quien, 'idle'); }
+  private get reposando(): boolean { return this.sprite.anims.getName() === this.clave('idle'); }
 
   /** Un gesto de los suyos. Quien ha caído o está contenido no se mueve. */
   hacer(gesto: GestoCombate): void {
     if (this.fuera || !FIGURAS[this.quien].gestos.includes(gesto)) return;
     this.sprite.anims.timeScale = 1;
-    this.sprite.play(claveCombate(this.quien, gesto));
+    this.sprite.play(this.clave(gesto));
   }
 
   private reposar(): void {
     if (this.fuera) return;
-    const clave = claveCombate(this.quien, 'idle');
+    const clave = this.clave('idle');
     this.sprite.anims.timeScale = Math.abs(this.marcha);
     if (this.marcha < 0) this.sprite.playReverse(clave);
     else this.sprite.play(clave);
@@ -50,7 +52,7 @@ export class FiguraCombate {
   caer(yaEstaba = false): void {
     if (this.fuera) return;
     const propia = FIGURAS[this.quien].gestos.includes('muerte');
-    const clave = claveCombate(this.quien, propia ? 'muerte' : 'dano');
+    const clave = this.clave(propia ? 'muerte' : 'dano');
     const ultimo = propia ? CUADRO_COMBATE.fotogramas - 1 : ENCOGIDO;
     if (yaEstaba) this.quedarse(clave, ultimo);
     else {
@@ -69,7 +71,7 @@ export class FiguraCombate {
   /** Contenida: de pie y quieta. */
   detener(): void {
     if (this.fuera) return;
-    this.quedarse(claveCombate(this.quien, 'idle'), 0);
+    this.quedarse(this.clave('idle'), 0);
     this.fuera = true;
   }
 

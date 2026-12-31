@@ -141,7 +141,7 @@ def main(carpeta):
                 if gesto == 'muerte':
                     caida = [sin_motas(f, 24) for f in fotogramas]
                 else:
-                    en_tira(fotogramas, LADO).save(destino / f'combate-{gesto}.png', optimize=True)
+                    en_tira(fotogramas, LADO).save(destino / f'frente-{gesto}.png', optimize=True)
             # El Relojero no sale en el mapa ni cae: espera detrás de su puerta.
             if quien != 'relojero':
                 grupo_en_combate(quien, pose, caida, destino)

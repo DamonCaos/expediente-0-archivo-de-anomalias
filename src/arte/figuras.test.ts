@@ -25,9 +25,9 @@ function medidas(ruta: string): [number, number] {
 describe('figuras de PixelLab', () => {
   it('están todas las tiras, con sus fotogramas, y no sobra ningún fichero', () => {
     expect([...FICHEROS].sort()).toEqual(TIRAS_FIGURAS.map((t) => `/public/${t.ruta}`).sort());
-    for (const { ruta, lado } of TIRAS_FIGURAS) {
-      const [columnas, filas] = lado === CUADRO_MAPA.lado ? [RUMBOS.length, CUADRO_MAPA.pasos] : [CUADRO_COMBATE.fotogramas, 1];
-      expect(medidas(ruta), ruta).toEqual([lado * columnas, lado * filas]);
+    for (const { ruta, cuadro, gesto } of TIRAS_FIGURAS) {
+      const [columnas, filas] = gesto ? [CUADRO_COMBATE.fotogramas, 1] : [RUMBOS.length, CUADRO_MAPA.pasos];
+      expect(medidas(ruta), ruta).toEqual([cuadro * columnas, cuadro * filas]);
     }
     expect(new Set(TIRAS_FIGURAS.map((t) => t.clave)).size).toBe(TIRAS_FIGURAS.length);
   });
@@ -37,6 +37,17 @@ describe('figuras de PixelLab', () => {
       expect(FIGURAS[id].gestos, id).toEqual(['idle', 'ataque', 'dano', 'muerte']);
       expect(FIGURAS[id].anda, id).toBe(true);
     }
+  });
+
+  it('en combate el grupo da la espalda o el perfil, con todos sus gestos; el Relojero da la cara', () => {
+    const cargadas = TIRAS_FIGURAS.map((t) => t.clave);
+    for (const { id } of PERSONAJES) {
+      expect(FIGURAS[id].lados, id).toEqual(['espaldas', 'perfil']);
+      for (const lado of FIGURAS[id].lados) for (const gesto of FIGURAS[id].gestos) expect(cargadas).toContain(claveCombate(id, gesto, lado));
+      // De frente, solo el reposo: es el que se enmarca en su ficha.
+      expect(cargadas.filter((c) => c.startsWith(`${id}-frente`))).toEqual([claveCombate(id, 'idle')]);
+    }
+    expect(FIGURAS.relojero.lados).toEqual(['frente']);
   });
 
   it('en el mapa las piernas van con lo andado: pisa con un pie, los junta y pisa con el otro', () => {
@@ -89,6 +100,5 @@ describe('figuras de PixelLab', () => {
     // Ni quien no tiene figura, ni quien huye.
     expect(haceGesto('archivero', 'golpe')).toBe(false);
     expect(haceGesto('fluxor', gestoDe({ tipo: 'huir', clave: 'huir' })?.trazo)).toBe(false);
-    expect(claveCombate('fluxor', 'dano')).toBe('fluxor-combate-dano');
   });
 });

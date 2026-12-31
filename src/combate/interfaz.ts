@@ -161,6 +161,7 @@ export const BARRA_ESTADO = { ancho: 52, paso: 58 };
  * Estado de un personaje: su nombre y tres cifras, cada una encima de su
  * barra. Con «PV» arriba y «PM» y «COR» debajo, la cifra de cordura caía
  * sobre la barra de PM: cordura 4/40 y, justo debajo, una barra llena.
+ * Quien ha caído no grita locura: no puede hacer nada con ella.
  */
 export function estadoPersonaje(p: Combatiente): { nombre: string; cifras: [string, string, string]; fuente: number } {
   const cifras: [string, string, string] = [
@@ -168,7 +169,7 @@ export function estadoPersonaje(p: Combatiente): { nombre: string; cifras: [stri
   ];
   // Con valores de tres cifras hace falta una letra algo menor.
   const caben = cifras.every((c) => anchoEstimado(c, 10) < BARRA_ESTADO.paso);
-  return { nombre: `${p.nombre}${p.locura ? ' ¡LOCURA!' : ''}`, cifras, fuente: caben ? 10 : 9 };
+  return { nombre: `${p.nombre}${p.locura && p.pv > 0 ? ' ¡LOCURA!' : ''}`, cifras, fuente: caben ? 10 : 9 };
 }
 
 /** Etiquetas de los estados de alguien, para pintarlas a su lado. */

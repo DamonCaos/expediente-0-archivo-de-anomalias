@@ -94,6 +94,12 @@ describe('interfaz de combate en cualquier pantalla', () => {
     }
   });
 
+  it('la locura se anuncia en quien sigue en pie, no en quien ha caído', () => {
+    const [p] = grupoInicial();
+    expect(estadoPersonaje({ ...p, locura: true }).nombre).toContain('¡LOCURA!');
+    expect(estadoPersonaje({ ...p, locura: true, pv: 0 }).nombre).toBe(p.nombre);
+  });
+
   it('al elegir objetivo se lee vida, punto débil y si está agotada, sin cortarse (22 letras)', () => {
     const [archivero] = crearAnomalias(['archivero']);
     expect(detalleAnomalia(archivero)).toBe('PV 125/125');

@@ -13,12 +13,21 @@ Fluxor, Pristel, Crawly y el Relojero están generados por Javi (DamonCaos) con
 - Son arte propio de este juego: no van con la licencia del código.
 
 No están los ZIP exportados, solo las tiras que usa el juego, preparadas con
-`tools/sprites.py`: `combate-<gesto>.png` (9 fotogramas mirando al sur) y
-`mapa-andar.png` (8 direcciones, 4 fotogramas por paso). Lo de caminar **no es de
-PixelLab**: `tools/gestos.py` lo saca de sus poses fijas moviendo piernas, brazos
-y faldones, mientras no haya una animación de verdad. El trío va a vez y media en combate y a tres
-cuartos en el mapa; el Relojero, al doble. Se conservan las proporciones y los
-colores originales.
+`tools/sprites.py`:
+
+- `frente-<gesto>.png`: 9 fotogramas de PixelLab, mirando al sur. Los cuatro
+  gestos del Relojero y el reposo del trío, que se enmarca en su ficha.
+- `espaldas-<gesto>.png` y `perfil-<gesto>.png`: el trío en combate, con la
+  pantalla de pie y apaisada. **Provisional, hecho aquí**: PixelLab no ha dado
+  animaciones hacia ahí, y `tools/gestos.py` las saca de sus poses fijas
+  moviendo tronco, brazos y lo que llevan en la mano. La caída sí es la suya,
+  desde que se vuelven hacia la cámara.
+- `mapa-andar.png`: 8 direcciones y 4 fotogramas por paso. Provisional, igual:
+  piernas, brazos y faldones de las mismas poses.
+
+El trío va a vez y media en combate y a tres cuartos en el mapa; el Relojero,
+al doble. Se conservan las proporciones y los colores originales. Cuando haya
+animaciones de verdad, se cambian las tiras y `tools/gestos.py` sobra.
 
 ## Starter Village (TheTogi) — `public/assets/brumalta/`
 
