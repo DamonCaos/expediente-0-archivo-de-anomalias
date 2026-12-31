@@ -14,7 +14,6 @@ export interface Papel {
 export const REPARTO: Record<string, Papel> = {
   fluxor: { carpeta: 'cazador' },
   pristel: { carpeta: 'sacerdotisa' },
-  // Siempre ha estado ahí (docs/diseno.md §3).
   crawly: { carpeta: 'anciano' },
   panadera: { carpeta: 'aldeana' },
   revisor: { carpeta: 'mercader', tinte: 0xb4c4ff },

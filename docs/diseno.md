@@ -22,46 +22,30 @@ Tono: horror con formularios. El miedo no viene solo de la anomalía, sino de qu
 
 ## 3. El grupo
 
-Los personajes los escribe Javi. Cada ficha se cierra con cinco líneas: función en combate, herida, voz (líneas de diálogo de ejemplo), secreto y relación con el grupo. Lo que Javi no haya escrito queda en blanco, pendiente de su pluma: no se inventa personalidad por él.
+Los personajes los escribe Javi. Aquí va solo lo que ya se ve jugando: qué hace cada uno en combate y cómo habla. No se inventa personalidad por él, y lo que aún no se ha contado en el juego no se escribe en este documento.
 
-### Fluxor — personaje de Javi (2026-12-29)
+### Fluxor
 
 - **Función en combate**: investigador de batalla, equilibrio entre fuerza, carisma, inteligencia, agilidad, defensa y cordura.
-- **Herida**: antes de entrar al cuerpo estuvo encerrado como si fuera una anomalía porque tardó en hablar 15 años.
 - **Voz** (líneas literales de Javi):
   - «Vamos, esto no va a quedar así, te aseguro que llegaré al fondo del asunto»
   - «Joder, eso ha dolido, no volverás a tocarme»
-  - «¿De dónde salen esas voces? Me niego a que se me vaya la quijotera»
-- **Secreto**: aún no definido por Javi.
-- **Relaciones con el grupo**: aún no definidas por Javi.
 
-> **Nota de diseño (idea a decidir por Javi, no decisión)**: Fluxor trae la **cordura** como estadística con peso propio y las **voces** que escucha. Podría convertirse en mecánica ligada a las anomalías —por ejemplo, que las voces avisen de un protocolo o lo falseen según su cordura—, pero queda como idea abierta hasta que Javi la cierre.
+### Pristel
 
-### Pristel — personaje de Javi (2026-12-30)
-
-- **Función en combate**: sanadora/ingeniera, capaz de curar heridas y licenciada en psiquiatría; útil para el estado locura o pérdida de cordura.
-- **Herida**: antes de toparse con este trabajo era psicóloga por cuenta ajena. Estuvo tratando a un paciente que se topó con una anomalía psicológica, y eso la hizo investigar.
+- **Función en combate**: sanadora. Cura, quita estados y devuelve cordura.
 - **Voz** (líneas literales de Javi):
   - «Sigamos adelante, mindfulness y paso firme»
   - «Yo te curo, pero debes aprender a hacértelo tú»
   - «No es mentalmente posible ser tan tonto»
-- **Secreto**: aún no definido por Javi.
-- **Relaciones con el grupo**: aún no definidas por Javi.
 
-> **Nota de diseño (idea a decidir por Javi, no decisión)**: Pristel como contrapeso de Fluxor en cordura: ella restaura cordura y trata la locura; él la arriesga por las voces. Sin inventar relación definitiva entre ellos, que queda pendiente de Javi.
+### Crawly
 
-### Crawly — personaje de Javi (2026-12-30)
-
-- **Función en combate**: alquimista/ocultista/nigromante; el «hechicero» del grupo.
-- **Herida / fondo**: siempre ha estado ahí; nadie recuerda una época en la que no esté él, y tampoco saben mucho de su vida personal.
+- **Función en combate**: el «hechicero» del grupo: elementos y estados, a costa de PM y a veces de cordura.
 - **Voz** (líneas literales de Javi):
   - «Por los malignos espíritus del otro lado, deja de hacer eso, vas a encabronarme»
   - «Que toda la oscuridad del mundo umbra caiga sobre ti, púdrete»
   - «¿Qué cojones? No toco eso ni con un palo por wifi»
-- **Secreto**: en las notas de Javi, fuera del repositorio.
-- **Relaciones con el grupo**: aún no definidas por Javi.
-
-> **Nota de diseño (idea a decidir por Javi, no decisión)**: con Crawly el grupo principal de Javi queda cerrado como trío clásico equilibrado —Fluxor en batalla/cordura, Pristel en sanación/psiquiatría y Crawly en magia oscura—.
 
 ### Provisionales retirados
 

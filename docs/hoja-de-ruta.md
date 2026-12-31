@@ -88,4 +88,4 @@ GitHub Pages con build automática (workflow `.github/workflows/pages.yml`), enl
 
 ## Después de Brumalta
 
-El juego crece por actos y zonas, sin rehacer la arquitectura: cada zona nueva añade pueblo/mazmorra, anomalías con su clase (Archivable / Sellada / Sin expediente) y reglas de protocolo nuevas. Los personajes definitivos los escribe Javi con la plantilla de cinco líneas del diseño.
+El juego crece por actos y zonas, sin rehacer la arquitectura: cada zona nueva añade pueblo/mazmorra, anomalías con su clase (Archivable / Sellada / Sin expediente) y reglas de protocolo nuevas. Los personajes los escribe Javi.
