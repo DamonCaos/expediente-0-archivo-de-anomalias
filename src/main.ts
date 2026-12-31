@@ -29,7 +29,9 @@ const config: Phaser.Types.Core.GameConfig = {
   input: { activePointers: 2 },
   physics: {
     default: 'arcade',
-    arcade: { debug: false },
+    // El pueblo la mueve en su update, con lo que haya durado cada fotograma:
+    // a 60 pasos fijos, en una pantalla de 120 Hz la mitad no avanzaban.
+    arcade: { debug: false, customUpdate: true, fixedStep: false },
   },
   scene: [EscenaArranque, EscenaMapa, EscenaCombate, EscenaExpediente],
 };

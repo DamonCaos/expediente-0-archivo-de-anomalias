@@ -26,7 +26,8 @@ import { MARGEN_DIALOGO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, cajaDialogo, unaLin
 import { alternarPantallaCompleta, esTactil, puedePantallaCompleta } from '../interfaz/pantalla';
 import { limitesCamara, zoomMapa, type Vista } from '../interfaz/vista';
 import { direccion8De, direccionDe, type Direccion, type Direccion8 } from '../mapa/direccion';
-import { Estela, SEPARACION_FILA, colaInicial } from '../mapa/estela';
+import { Estela, SEPARACION_FILA, colaInicial, type Punto } from '../mapa/estela';
+import { QUIETO, Seguimiento, alPixel, marchar, type Marcha } from '../mapa/marcha';
 import type { Casilla, Mapa } from '../mapa/tipos';
 import { alLlegarA, andar, type AlPaso, type Cuenta } from '../mapa/tumores';
 import { sesion } from '../progreso/guardado';
@@ -46,13 +47,14 @@ import { alCambiarTamano, puntoDiseno, vistaDeEscena } from './vistaEscena';
 
 const VELOCIDAD = 78;
 const VELOCIDAD_VECINO = 20;
+/** Lo más que avanza el mundo de una vez, en ms: tras un parón no se atraviesan paredes. */
+const FOTOGRAMA_MAX = 50;
 /** Lo que un vecino se queda en cada esquina de su ronda, y lo que dura su muletilla. */
 const PAUSA_VECINO = 1500;
 const DURA_MULETILLA = 2600;
 /** Cada cuánto se apunta dónde está el grupo, si se ha movido. */
 const CADA_APUNTE = 2500;
-const SEGUIDORES = ['pristel', 'crawly'];
-const GRUPO_MAPA = ['fluxor', ...SEGUIDORES];
+const GRUPO_MAPA = ['fluxor', 'pristel', 'crawly'];
 const FONDO: Record<Mapa['ambiente'], number> = { noche: COLOR_FONDO, tren: 0x1d1310, archivo: 0x171d27 };
 const centro = (tile: number): number => tile * TAM_TILE + TAM_TILE / 2;
 
@@ -76,8 +78,13 @@ interface Dialogo { nombre: string; lineas: Linea[]; indice: number; alCerrar: (
 
 export class EscenaMapa extends Phaser.Scene {
   private mapa!: Mapa;
-  private lider!: Phaser.Physics.Arcade.Sprite;
-  private seguidores: Phaser.GameObjects.Sprite[] = [];
+  /** Dónde está el grupo: los pies de Fluxor, que son lo que choca. No se ve. */
+  private lider!: Phaser.GameObjects.Zone & { body: Phaser.Physics.Arcade.Body };
+  /** Los tres dibujos, de quien lidera al último, siempre en un píxel entero de la pantalla. */
+  private grupo: Phaser.GameObjects.Sprite[] = [];
+  private seguimiento!: Seguimiento;
+  /** La cámara va con el grupo, salvo cuando enseña otra cosa. */
+  private siguiendo = true;
   /** Hacia dónde mira cada uno: el líder y los que le siguen. */
   private miradas: Direccion8[] = [];
   private estela!: Estela;
@@ -110,13 +117,15 @@ export class EscenaMapa extends Phaser.Scene {
   private ocupado = false;
   /** Lo andado desde que se abrió la escena, para saber si ya se sabe andar. */
   private andado = 0;
-  /** Lo que lleva andado cada uno, del líder al último, desde que se paró: mueve las piernas. */
-  private pasos = [0, 0, 0];
+  /** Cómo va el paso de cada uno, del líder al último: mueve las piernas. */
+  private marchas: Marcha[] = [QUIETO, QUIETO, QUIETO];
   private reloj = { apunte: 0, agua: 0, fotograma: 0 };
   /** Lo que falta para el próximo encuentro. Llega a la partida al guardar, no en cada fotograma. */
   private cuenta!: Cuenta;
   /** Dónde estaba el líder en el fotograma anterior, en casillas: lo andado de verdad es la diferencia. */
   private antes = { x: 0, y: 0 };
+  /** Dónde está cada uno del grupo, sin redondear. */
+  private sitios: Punto[] = [];
   private restoPaso = 0;
 
   constructor() {
@@ -127,13 +136,14 @@ export class EscenaMapa extends Phaser.Scene {
     this.dialogo = null;
     this.lamina = null;
     this.fichas = new Map();
-    this.seguidores = [];
+    this.grupo = [];
+    this.siguiendo = true;
     this.anclados = [];
     this.papeles = [];
     this.agua = null;
     this.ocupado = false;
     this.andado = 0;
-    this.pasos = [0, 0, 0];
+    this.marchas = [QUIETO, QUIETO, QUIETO];
     this.reloj = { apunte: 0, agua: 0, fotograma: 0 };
     this.joy = { activo: false, dx: 0, dy: 0, id: -1 };
   }
@@ -181,14 +191,23 @@ export class EscenaMapa extends Phaser.Scene {
     this.crearInterfaz();
     this.soloInterfaz(this.children.list.slice(mapaListo));
     this.colocar();
-    // Centrada ya de entrada: seguir al líder solo la acerca poco a poco.
-    this.cameras.main.centerOn(this.lider.x, this.lider.y);
-    this.cameras.main.startFollow(this.lider, true, 0.12, 0.12);
-    this.cameras.main.fadeIn(260, 11, 14, 20);
+    this.seguimiento = new Seguimiento(this.lider);
+    const camara = this.cameras.main;
+    // Todo se pinta en píxeles enteros de la pantalla. Lo que hace Phaser con
+    // `roundPixels` es redondear además la cámara y a cada cual en píxeles del
+    // mapa: con aumento, el pueblo avanzaba a saltos de dos.
+    camara.setRoundPixels(false);
+    camara.on('prerender', () => { (camara as { renderRoundPixels: boolean }).renderRoundPixels = true; });
+    camara.centerOn(this.lider.x, this.lider.y);
+    camara.fadeIn(260, 11, 14, 20);
     alCambiarTamano(this, () => this.colocar());
     const apuntar = () => this.apuntarSitio();
     this.game.events.on('hidden', apuntar);
-    this.events.once('shutdown', () => this.game.events.off('hidden', apuntar));
+    this.events.on('postupdate', this.moverGrupo, this);
+    this.events.once('shutdown', () => {
+      this.game.events.off('hidden', apuntar);
+      this.events.off('postupdate', this.moverGrupo, this);
+    });
 
     const llegada = alLlegar(this.partida);
     if (llegada) this.contar(llegada);
@@ -266,15 +285,13 @@ export class EscenaMapa extends Phaser.Scene {
   private crearGrupo(x: number, y: number): void {
     const mira: Direccion8 = this.mapa.ambiente === 'archivo' ? 'up' : this.mapa.id === 'tren' ? 'right' : 'down';
     this.miradas = [mira, mira, mira];
-    this.lider = this.physics.add.sprite(x, y, claveMapa('fluxor'));
-    vestirGrupo(this.lider, 'fluxor', mira);
+    this.lider = this.physics.add.existing(this.add.zone(x, y, 10, 8)) as typeof this.lider;
     // Solo chocan los pies: 10×8, desde medio píxel por encima de su (x, y).
     // Caben en la casilla: medio píxel de más, y al aparecer se enganchaba con
     // lo de abajo.
-    this.lider.setSize(10, 8).setOffset(this.lider.displayOriginX - 5, this.lider.displayOriginY - 0.5);
-    this.lider.setCollideWorldBounds(true);
+    this.lider.body.setOffset(0, 3.5).setCollideWorldBounds(true);
     this.physics.add.collider(this.lider, this.capa);
-    this.seguidores = SEGUIDORES.map((id) => {
+    this.grupo = GRUPO_MAPA.map((id) => {
       const sprite = this.add.sprite(x, y, claveMapa(id));
       vestirGrupo(sprite, id, mira);
       return sprite;
@@ -282,24 +299,24 @@ export class EscenaMapa extends Phaser.Scene {
     this.habla = this.add.text(0, 0, '…', {
       fontFamily: 'monospace', fontSize: '9px', color: '#14100c', backgroundColor: '#e8e3d3', padding: { x: 4, y: 1 },
     }).setOrigin(0.5).setDepth(PROFUNDIDAD_ROTULO).setVisible(false);
-    const largoFila = SEPARACION_FILA * this.seguidores.length;
+    const largoFila = SEPARACION_FILA * (this.grupo.length - 1);
     this.estela = new Estela({ x, y }, largoFila, colaInicial(
       { x, y }, largoFila, (cx, cy) => sePisa(this.partida, Math.floor(cx / TAM_TILE), Math.floor(cy / TAM_TILE)),
     ));
     // En su sitio ya: si se abre hablando, la fila no se mueve hasta que se calla.
-    this.seguidores.forEach((s, i) => {
-      const p = this.estela.aDistancia((i + 1) * SEPARACION_FILA);
+    this.sitios = this.grupo.map((s, i) => {
+      const p = i ? this.estela.aDistancia(i * SEPARACION_FILA) : { x, y };
       s.setPosition(p.x, p.y).setDepth(p.y);
+      return p;
     });
   }
 
-  update(_ahora: number, delta: number): void {
+  update(ahora: number, delta: number): void {
     this.contarTiempo(delta);
     this.moverAgua(delta);
     if (!this.libre) {
-      if (this.pasos.some((p) => p > 0)) [this.lider, ...this.seguidores].forEach((s, i) => this.pisar(s, i, 0));
       this.antes = this.enCasillas();
-      this.lider.setVelocity(0, 0);
+      this.lider.body.setVelocity(0, 0);
       for (const f of this.fichas.values()) if (f.vecino) this.quieto(f);
       return;
     }
@@ -316,11 +333,11 @@ export class EscenaMapa extends Phaser.Scene {
     }
     const magnitud = Math.hypot(dx, dy);
     if (magnitud > 0.15) {
-      this.lider.setVelocity((dx / magnitud) * VELOCIDAD, (dy / magnitud) * VELOCIDAD);
+      this.lider.body.setVelocity((dx / magnitud) * VELOCIDAD, (dy / magnitud) * VELOCIDAD);
       this.miradas[0] = direccion8De(dx, dy, this.miradas[0]);
       this.andado += (VELOCIDAD * delta) / 1000;
-    } else this.lider.setVelocity(0, 0);
-    this.moverFila();
+    } else this.lider.body.setVelocity(0, 0);
+    this.physics.world.update(ahora, Math.min(delta, FOTOGRAMA_MAX));
     const cercana = this.cosaCercana();
     for (const f of this.fichas.values()) if (f.vecino) this.moverVecino(f, delta, f === cercana);
     this.mostrarAviso(cercana);
@@ -347,36 +364,35 @@ export class EscenaMapa extends Phaser.Scene {
   /** Un tumor corta el paso. Lo que falta para el siguiente ya va guardado: recargar no trae otro. */
   private salirAlPaso({ encuentro, casilla }: AlPaso): void {
     this.apuntarSitio(casilla);
-    this.lider.setVelocity(0, 0);
+    this.lider.body.setVelocity(0, 0);
     this.aviso.setVisible(false);
     this.cameras.main.shake(180, 0.006);
     const datos: DatosCombate = { encuentro };
     this.cambiarDeSitio(() => this.scene.start('combate', datos), [58, 32, 78]);
   }
 
-  /** Seguidores: van por el camino del líder, a distancia fija. */
-  private moverFila(): void {
+  /**
+   * Con el líder ya en su sitio de este fotograma: la fila por su camino, a
+   * distancia fija, las piernas de cada uno, el farol y la cámara.
+   */
+  private moverGrupo(_ahora: number, delta: number): void {
+    const aumento = this.cameras.main.zoom;
     this.estela.avanzar(this.lider.x, this.lider.y);
-    const { x, y } = this.enCasillas();
-    this.pisar(this.lider, 0, Math.hypot(x - this.antes.x, y - this.antes.y) * TAM_TILE);
-    this.seguidores.forEach((s, i) => {
-      const p = this.estela.aDistancia((i + 1) * SEPARACION_FILA);
-      const [mx, my] = [p.x - s.x, p.y - s.y];
-      const avance = Math.hypot(mx, my);
-      if (avance > 0.1) this.miradas[i + 1] = direccion8De(mx, my, this.miradas[i + 1]);
-      this.pisar(s, i + 1, avance);
-      s.setPosition(p.x, p.y);
-      s.setDepth(p.y);
+    this.grupo.forEach((s, i) => {
+      const p = i ? this.estela.aDistancia(i * SEPARACION_FILA) : { x: this.lider.x, y: this.lider.y };
+      const [mx, my] = [p.x - this.sitios[i].x, p.y - this.sitios[i].y];
+      this.sitios[i] = p;
+      // El segundo de la fila echa a andar con el otro pie: no van a paso militar.
+      this.marchas[i] = this.libre ? marchar(this.marchas[i], Math.hypot(mx, my), delta, i % 2 ? CAMBIO_DE_PIE : 0) : QUIETO;
+      // El líder mira a donde se le manda, aunque choque; los demás, a donde van.
+      if (i && this.marchas[i].parado === 0) this.miradas[i] = direccion8De(mx, my, this.miradas[i]);
+      mirarA(s, this.miradas[i], this.marchas[i].andado);
+      s.setPosition(alPixel(p.x, aumento), alPixel(p.y, aumento)).setDepth(p.y);
     });
-    this.lider.setDepth(this.lider.y);
-    this.farol.setPosition(this.lider.x, this.lider.y - 6);
-  }
-
-  /** Mueve las piernas de uno según lo que acaba de avanzar. Quien se para junta los pies. */
-  private pisar(sprite: Phaser.GameObjects.Sprite, i: number, avance: number): void {
-    // El segundo de la fila echa a andar con el otro pie: no van a paso militar.
-    this.pasos[i] = avance > 0.1 ? (this.pasos[i] || (i % 2 ? CAMBIO_DE_PIE : 0)) + avance : 0;
-    mirarA(sprite, this.miradas[i], this.pasos[i]);
+    this.farol.setPosition(this.grupo[0].x, this.grupo[0].y - 6);
+    if (!this.siguiendo) return;
+    const { x, y } = this.seguimiento.seguir(this.lider, delta, aumento);
+    this.cameras.main.centerOn(x, y);
   }
 
   // ---------- Vecinos ----------
@@ -542,13 +558,13 @@ export class EscenaMapa extends Phaser.Scene {
     if (this.menu.abierto) { this.menu.confirmar(); return; }
     const cercana = this.cosaCercana();
     if (!cercana) return;
-    this.lider.setVelocity(0, 0);
+    this.lider.body.setVelocity(0, 0);
     const suceso = interactuar(this.partida, cercana.cosa.id, this.alguienEnElAgua());
     if (suceso) this.contar(suceso);
   }
 
   private alguienEnElAgua(): boolean {
-    return [this.lider, ...this.seguidores].some((s) =>
+    return this.sitios.some((s) =>
       this.mapa.filas[Math.floor(s.y / TAM_TILE)]?.[Math.floor(s.x / TAM_TILE)] === 'w');
   }
 
@@ -575,7 +591,7 @@ export class EscenaMapa extends Phaser.Scene {
     const frase = typeof linea === 'string' ? null : linea;
     this.textoNombre.setText(frase ? nombreDe(frase.quien) : nombre);
     this.textoDialogo.setText(frase ? frase.texto : linea as string);
-    const quien = [this.lider, ...this.seguidores][GRUPO_MAPA.indexOf(frase?.quien ?? '')];
+    const quien = this.grupo[GRUPO_MAPA.indexOf(frase?.quien ?? '')];
     this.habla.setVisible(Boolean(quien));
     if (quien) this.habla.setPosition(quien.x, quien.y - 30);
   }
@@ -847,7 +863,7 @@ export class EscenaMapa extends Phaser.Scene {
     const baja = aguaBaja(this.partida);
     this.ocupado = true;
     const camara = this.cameras.main;
-    camara.stopFollow();
+    this.siguiendo = false;
     const canal = { x: (this.mapa.filas[0].length * TAM_TILE) / 2, y: centro(9) };
     camara.pan(canal.x, canal.y, 550, 'Sine.easeInOut');
     this.agua.setVisible(true).setAlpha(baja ? ALFA_AGUA : 0).setY(baja ? 0 : 3);
@@ -859,7 +875,8 @@ export class EscenaMapa extends Phaser.Scene {
         this.ponerParedes();
         camara.pan(this.lider.x, this.lider.y, 450, 'Sine.easeInOut');
         this.time.delayedCall(470, () => {
-          camara.startFollow(this.lider, true, 0.12, 0.12);
+          this.seguimiento.centrar(this.lider);
+          this.siguiendo = true;
           this.ocupado = false;
         });
       },

@@ -68,6 +68,7 @@ y recargar.
 
 - En un móvil de verdad: joystick y botón a la vez, girar en mitad de un
   combate y que no vaya a tirones. Aquí solo se ha emulado.
+- Andar, mejor en uno de 90 o 120 Hz: piernas parejas y el grupo sin vibrar.
 - Recargar o cerrar en cualquier momento: se sigue donde se estaba. En mitad
   de un combate se vuelve al mapa, al sitio donde empezó.
 - Caer sin dinero: junto al fuego de la posada hay una silla gratis.
