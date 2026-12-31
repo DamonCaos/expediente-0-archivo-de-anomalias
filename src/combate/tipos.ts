@@ -108,11 +108,15 @@ export interface Accion {
   ruido?: true;
 }
 
+/** Dónde se puede gastar un objeto. Lo que es del caso (llaves, papeles) no se gasta ni se vende. */
+export type Uso = 'ambos' | 'mapa' | 'combate' | 'caso';
+
 export interface Objeto {
   id: string;
   nombre: string;
   precio: number;
   descripcion: string;
+  uso: Uso;
   efectos: Efecto[];
 }
 
@@ -152,6 +156,11 @@ export interface Orden {
 export interface Personaje {
   id: string;
   nombre: string;
+  /**
+   * Su retrato, si lo hay: ruta dentro de public/. Sin él se usa su dibujo
+   * del mapa. Para ponerlo basta con dejar el fichero y escribir aquí dónde.
+   */
+  retrato?: string;
   /** Estadísticas a nivel 1. */
   base: Estadisticas;
   /** Lo que sube por nivel. */

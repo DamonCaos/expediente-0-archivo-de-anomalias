@@ -18,6 +18,8 @@ export interface PiezaEquipo {
   afinidad?: Partial<Record<Elemento, number>>;
   /** Estados que no le hacen nada. */
   inmune?: Estado[];
+  /** La puede llevar cualquiera del grupo, no solo su dueño. Hay una: si pasa a otro, el anterior se queda sin ella. */
+  compartida?: true;
   descripcion: string;
 }
 
@@ -26,7 +28,10 @@ const pieza = (p: PiezaEquipo): PiezaEquipo => p;
 /**
  * Por ranura y personaje, la pieza inicial (precio 0, ya puesta) y dos
  * mejoras entre las que elegir: ninguna debe ser mejor que la otra en
- * todo (hay un test que lo vigila). Se cambian gratis en Grupo › Agentes.
+ * todo (hay un test que lo vigila). Se cambian gratis en Grupo › Equipo.
+ *
+ * Todas son de alguien menos el Sello de testigo, que pasa de mano en mano:
+ * es la prueba, provisional, de cómo se comparte una pieza.
  */
 export const CATALOGO_EQUIPO: PiezaEquipo[] = [
   pieza({ id: 'fluxor-arma-0', nombre: 'Pistola de servicio', personajeId: 'fluxor', ranura: 'arma', precio: 0, bonos: {}, elemento: 'plomo', descripcion: 'La reglamentaria. Huele a pólvora y a formulario.' }),
@@ -37,7 +42,7 @@ export const CATALOGO_EQUIPO: PiezaEquipo[] = [
   pieza({ id: 'fluxor-proteccion-2', nombre: 'Gabardina ligera', personajeId: 'fluxor', ranura: 'proteccion', precio: 120, bonos: { agilidad: 4, defensa: 1 }, descripcion: '+4 agilidad, +1 defensa.' }),
   pieza({ id: 'fluxor-sello-0', nombre: 'Sello de investigador', personajeId: 'fluxor', ranura: 'sello', precio: 0, bonos: {}, descripcion: 'Firma y rúbrica. A veces basta.' }),
   pieza({ id: 'fluxor-sello-1', nombre: 'Sello de investigador mayor', personajeId: 'fluxor', ranura: 'sello', precio: 110, bonos: { carisma: 6, corduraMax: 8 }, descripcion: '+6 carisma (regatea), +8 cordura.' }),
-  pieza({ id: 'fluxor-sello-2', nombre: 'Sello de testigo', personajeId: 'fluxor', ranura: 'sello', precio: 110, bonos: { fuerza: 1 }, inmune: ['ceguera'], descripcion: 'Nada le ciega. +1 fuerza.' }),
+  pieza({ id: 'fluxor-sello-2', nombre: 'Sello de testigo', personajeId: 'fluxor', ranura: 'sello', precio: 110, bonos: { fuerza: 1 }, inmune: ['ceguera'], compartida: true, descripcion: 'Nada ciega a quien lo lleva, sea quien sea. +1 fuerza.' }),
   pieza({ id: 'pristel-arma-0', nombre: 'Maletín médico', personajeId: 'pristel', ranura: 'arma', precio: 0, bonos: {}, descripcion: 'Vendas, tinta y paciencia.' }),
   pieza({ id: 'pristel-arma-1', nombre: 'Bisturí de campo', personajeId: 'pristel', ranura: 'arma', precio: 130, bonos: { fuerza: 2, inteligencia: 2 }, descripcion: '+2 fuerza, +2 inteligencia.' }),
   pieza({ id: 'pristel-arma-2', nombre: 'Maletín de guardia', personajeId: 'pristel', ranura: 'arma', precio: 130, bonos: { pmMax: 16 }, descripcion: '+16 PM.' }),
@@ -60,6 +65,16 @@ export const CATALOGO_EQUIPO: PiezaEquipo[] = [
 
 export const piezaPorId = (id: string): PiezaEquipo | undefined =>
   CATALOGO_EQUIPO.find((p) => p.id === id);
+
+/** ¿La puede llevar esa persona? La suya, o una de las que se comparten. */
+export const puedeLlevar = (piezaId: string, personajeId: string): boolean => {
+  const p = piezaPorId(piezaId);
+  return p !== undefined && (p.personajeId === personajeId || p.compartida === true);
+};
+
+/** Lo que cada cual llevaba el primer día: siempre es suyo y nunca se pierde. */
+export const piezaInicial = (personajeId: string, ranura: RanuraEquipo): string =>
+  CATALOGO_EQUIPO.find((p) => p.personajeId === personajeId && p.ranura === ranura && p.precio === 0)!.id;
 
 /** Lo que el equipo puesto cambia en combate, además de las estadísticas. */
 export function efectosDeEquipo(

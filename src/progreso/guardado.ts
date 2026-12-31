@@ -7,7 +7,7 @@
 import { BRUMALTA_AL_LLEGAR, estadisticasDe, partidaNueva, type Partida, type PersonajeGuardado } from './progreso';
 import { ESPECIES } from '../datos/anomalias';
 import { ELEMENTOS } from '../datos/elementos';
-import { RANURAS, piezaPorId, type RanuraEquipo } from '../datos/equipo';
+import { RANURAS, piezaInicial, piezaPorId, puedeLlevar, type RanuraEquipo } from '../datos/equipo';
 import { ENCUENTROS } from '../datos/encuentros';
 import { MAPAS, esSolidoEn } from '../datos/mapas';
 import { OBJETOS } from '../datos/objetos';
@@ -51,17 +51,20 @@ function migrar(datos: Partial<Partida>): Partial<Partida> {
   return { ...datos, ...BRUMALTA_AL_LLEGAR };
 }
 
-function leerPersonaje(guardado: PersonajeGuardado, conocido: PersonajeGuardado): PersonajeGuardado | null {
+/** `puestas` son las piezas que ya lleva alguien: de cada una hay una sola. */
+function leerPersonaje(guardado: PersonajeGuardado, puestas: Set<string>): PersonajeGuardado | null {
   const { id, nivel, experiencia, pv, pm, cordura } = guardado;
   if (![nivel, experiencia, pv, pm, cordura].every(esNumero)) return null;
-  // Con una pieza de otro o de otra ranura, vuelve a lo inicial.
-  const vale = (Object.keys(RANURAS) as RanuraEquipo[]).every((ranura) => {
-    const puesta = piezaPorId(guardado.equipo?.[ranura] ?? '');
-    return puesta?.ranura === ranura && puesta.personajeId === id;
-  });
+  // Cada ranura por su cuenta: si lo de una no vale (de otra ranura, de quien
+  // no puede llevarla o repetida), esa vuelve a lo inicial y las demás se quedan.
+  const equipo = Object.fromEntries((Object.keys(RANURAS) as RanuraEquipo[]).map((ranura) => {
+    const puesta = guardado.equipo?.[ranura] ?? '';
+    const vale = piezaPorId(puesta)?.ranura === ranura && puedeLlevar(puesta, id) && !puestas.has(puesta);
+    puestas.add(vale ? puesta : '');
+    return [ranura, vale ? puesta : piezaInicial(id, ranura)];
+  })) as Record<RanuraEquipo, string>;
   const leido: PersonajeGuardado = {
-    id, nivel: Math.max(1, entero(nivel)), experiencia: entero(experiencia), pv, pm, cordura,
-    equipo: { ...(vale ? guardado.equipo : conocido.equipo) },
+    id, nivel: Math.max(1, entero(nivel)), experiencia: entero(experiencia), pv, pm, cordura, equipo,
   };
   const s = estadisticasDe(leido);
   const entre = (n: number, max: number) => Math.min(entero(n), max);
@@ -97,9 +100,10 @@ export function leerPartida(texto: string): Lectura {
     const base = partidaNueva();
     // Exactamente un Fluxor, una Pristel y un Crawly, y en ese orden.
     if (!Array.isArray(datos.grupo) || datos.grupo.length !== base.grupo.length) return ilegible;
+    const puestas = new Set<string>();
     const grupo = base.grupo.map((conocido) => {
       const suyo = datos.grupo!.find((p) => p?.id === conocido.id);
-      return suyo ? leerPersonaje(suyo, conocido) : null;
+      return suyo ? leerPersonaje(suyo, puestas) : null;
     });
     if (grupo.some((p) => !p)) return ilegible;
 
@@ -115,9 +119,11 @@ export function leerPartida(texto: string): Lectura {
         grupo: grupo as PersonajeGuardado[],
         dinero: entero(datos.dinero, base.dinero),
         inventario: leerInventario(datos.inventario, base.inventario),
-        // Lo que se lleva puesto es del grupo, lo diga la lista o no: si no, al cambiarlo se perdía.
+        // Lo del primer día y lo que se lleva puesto es del grupo, lo diga la
+        // lista o no: si no, al cambiarlo se perdía.
         equipoPoseido: [...new Set([
-          ...(Array.isArray(datos.equipoPoseido) ? textos(datos.equipoPoseido).filter(piezaPorId) : base.equipoPoseido),
+          ...base.equipoPoseido,
+          ...textos(datos.equipoPoseido).filter(piezaPorId),
           ...grupo.flatMap((p) => Object.values(p!.equipo)),
         ])],
         claves: textos(datos.claves),

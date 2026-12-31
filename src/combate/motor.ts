@@ -12,7 +12,7 @@ import { ESPECIES } from '../datos/anomalias';
 import { describirAfinidad } from '../datos/elementos';
 import { ESTADOS, LISTA_ESTADOS } from '../datos/estados';
 import { invocacionPorId } from '../datos/invocaciones';
-import { objetoPorId } from '../datos/objetos';
+import { objetoPorId, sirveEn } from '../datos/objetos';
 import type {
   Accion, Combatiente, Efecto, Elemento, Especie, EstadoMotor, ObjetoInventario, Observacion, Orden, Protocolo,
 } from './tipos';
@@ -432,6 +432,7 @@ export function porQueNo(
     case 'objeto': {
       const enBolsa = estado.objetos.find((o) => o.id === orden.clave);
       if (!objetoPorId(orden.clave) || !enBolsa?.cantidad) return `No quedan ${enBolsa?.nombre ?? 'objetos'}.`;
+      if (!sirveEn(orden.clave, 'combate')) return `${enBolsa.nombre}: aquí no sirve de nada.`;
       return sinDestino('aliado') ? `${nombre} busca a quién dárselo. Nada ocurre.` : null;
     }
     default: {

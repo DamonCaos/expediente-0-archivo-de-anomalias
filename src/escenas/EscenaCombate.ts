@@ -17,6 +17,7 @@ import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
 import { INVOCACIONES, invocacionPorId } from '../datos/invocaciones';
 import { MAPAS } from '../datos/mapas';
+import { sirveEn } from '../datos/objetos';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { trasCombate } from '../historia/historia';
 import {
@@ -727,7 +728,7 @@ export class EscenaCombate extends Phaser.Scene {
     // Si lo que rompería el Protocolo está dentro de un menú, se dice ya aquí.
     const recuerda = (tipo: 'habilidad' | 'magia' | 'objeto') => {
       const claves = tipo === 'objeto'
-        ? this.estado.objetos.map((o) => o.id)
+        ? this.estado.objetos.map((o) => o.id).filter((id) => sirveEn(id, 'combate'))
         : this.accionesDe(actor, tipo).map((a) => a.clave);
       const malas = claves.filter((clave) => avisaRuptura(this.estado, { actorId, tipo, clave })).length;
       return malas ? `⚠ ${malas} de ${claves.length}` : undefined;
@@ -814,7 +815,7 @@ export class EscenaCombate extends Phaser.Scene {
   }
 
   private submenuObjetos(actor: Combatiente): void {
-    const items: ItemMenu[] = this.estado.objetos.map((o) => {
+    const items: ItemMenu[] = this.estado.objetos.filter((o) => sirveEn(o.id, 'combate')).map((o) => {
       const quedan = disponibles(this.estado, this.ordenes, o.id);
       const apartados = o.cantidad - quedan;
       return {

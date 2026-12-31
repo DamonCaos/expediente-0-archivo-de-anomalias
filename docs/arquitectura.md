@@ -30,8 +30,9 @@ index.html            contenedor
 | Para añadir… | Se toca |
 |---|---|
 | Una habilidad o magia | `acciones.ts` y, en `personajes.ts`, `acciones` (desde el principio) o `aprende` (al llegar a un nivel) de quien la use. Caben cinco por menú y personaje |
-| Un objeto consumible | `objetos.ts` (sale solo en la tienda) |
-| Una pieza de equipo | `equipo.ts`: bonos, elemento del arma, elementos que refuerza o resiste y estados que evita |
+| Un objeto consumible | `objetos.ts` (sale solo en la tienda): sus efectos y su `uso` (`ambos`, `mapa`, `combate`, o `caso` si es una llave o un papel, que ni se gasta ni se vende). Lo que un efecto hace andando está en `ANDANDO`, de `src/progreso/bolsa.ts` |
+| Una pieza de equipo | `equipo.ts`: bonos, elemento del arma, elementos que refuerza o resiste, estados que evita y `compartida` si la puede llevar cualquiera |
+| El retrato de alguien | el fichero en `public/` y su ruta en `retrato`, en `personajes.ts`. Sin él sale su dibujo del mapa (`src/arte/retrato.ts`) |
 | Una anomalía | su ficha en `anomalias.ts` (con qué teme y qué resiste, su botín y los poderes que enseñan sus expedientes) y su dibujo en `src/arte/anomalias.ts` |
 | Una anomalía que se salga de lo normal | en su ficha: `clase` y `numero`; `observaciones`, si no hay expediente que leer; `rebobina`, si deshace rondas y cada cuántas. El motor mira la ficha, nunca el nombre |
 | Un combate | `encuentros.ts`: qué anomalías (hasta 4, se pueden repetir), qué Protocolo, qué nivel de zona y `unico` si solo pasa una vez; y dónde está, en `ANOMALIAS` de `brumalta.ts` o en `src/historia/cosas.ts` |

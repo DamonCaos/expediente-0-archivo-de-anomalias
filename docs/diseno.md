@@ -226,7 +226,7 @@ los enemigos también serán más difíciles—. Implementado en
   | 7 | Crawly | Pacto de umbra | daño muy alto sin PM, a cambio de cordura |
 - **Equipo con elecciones** (2026-12-30): por ranura (arma, protección,
   sello) hay dos mejoras de precio parecido, y ninguna es mejor que la otra
-  en todo. Se cambian gratis en Grupo › Agentes; no caben las dos a la vez.
+  en todo. Se cambian gratis en Grupo › Equipo; no caben las dos a la vez.
 
   | | Arma | Protección | Sello |
   |---|---|---|---|
@@ -236,6 +236,17 @@ los enemigos también serán más difíciles—. Implementado en
 
   Lo que se encuentra se pone solo si aún se lleva lo inicial; si no, espera
   en la bolsa.
+- **Antes de cambiar se compara** (2026-12-31): cifras antes y después,
+  elemento, resistencias, inmunidades y, si se va a perder vida, PM o cordura
+  que ya se tenían, cuánto. Es el cambio de verdad hecho en una copia, así que
+  lo que se enseña es lo que pasa. Cambiar no cura ni levanta a nadie.
+- **Una pieza se comparte** (provisional, para probar cómo se siente): el
+  Sello de testigo lo puede llevar cualquiera de los tres. Hay una sola
+  unidad; al pasarlo cambian los dos a la vez, y quien se queda sin él vuelve
+  a su sello del primer día. Las demás piezas siguen siendo de cada cual.
+- **La bolsa se gasta también andando** (2026-12-31), en Grupo › Objetos, con
+  los mismos efectos que en combate. No levanta a quien ha caído (eso es de la
+  posada) y no se gasta si no serviría de nada.
 - **Carisma**: cada punto ganado entre los tres rebaja un 1 % la tienda,
   hasta un 25 %. Antes no hacía nada.
 - Los bonos del equipo se suman a las estadísticas derivadas; tienda y posada en Brumalta; dinero de los

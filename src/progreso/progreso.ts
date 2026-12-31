@@ -21,7 +21,7 @@ import type { Combatiente, Elemento, Estadisticas, EstadoMotor, Invocacion, Obje
 import { ESPECIES } from '../datos/anomalias';
 import { INICIO } from '../datos/brumalta';
 import {
-  RANURAS, efectosDeEquipo, piezaPorId, type PiezaEquipo, type RanuraEquipo,
+  RANURAS, efectosDeEquipo, piezaInicial, piezaPorId, puedeLlevar, type PiezaEquipo, type RanuraEquipo,
 } from '../datos/equipo';
 import { INVOCACIONES } from '../datos/invocaciones';
 import { OBJETOS, objetoPorId } from '../datos/objetos';
@@ -457,7 +457,7 @@ function soltarBotin(partida: Partida, especie: string, rng: () => number): stri
   const nuevas = botin.piezas.filter((id) => !partida.equipoPoseido.includes(id));
   if (nuevas.length && rng() < botin.probabilidadPieza) {
     const encontrada = piezaPorId(nuevas[Math.floor(rng() * nuevas.length)] ?? nuevas[0])!;
-    // Lo que ya se eligió no se cambia solo: espera en Grupo › Agentes.
+    // Lo que ya se eligió no se cambia solo: espera en Grupo › Equipo.
     if (llevaLoInicial(partida, encontrada)) estrenar(partida, encontrada);
     else partida.equipoPoseido.push(encontrada.id);
     return [`${encontrada.nombre} (${nombreDe(encontrada.personajeId)})`];
@@ -481,9 +481,9 @@ const llevaLoInicial = (partida: Partida, { personajeId, ranura }: PiezaEquipo):
   piezaPorId(partida.grupo.find((p) => p.id === personajeId)!.equipo[ranura])?.precio === 0;
 
 /** Pone una pieza recién conseguida, con lo que sube. Cambia la partida que recibe. */
-function estrenar(partida: Partida, piezaEquipo: PiezaEquipo): void {
+function estrenar(partida: Partida, piezaEquipo: PiezaEquipo, personajeId = piezaEquipo.personajeId): void {
   partida.equipoPoseido.push(piezaEquipo.id);
-  const personaje = partida.grupo.find((p) => p.id === piezaEquipo.personajeId)!;
+  const personaje = partida.grupo.find((p) => p.id === personajeId)!;
   const antes = estadisticasDe(personaje);
   personaje.equipo[piezaEquipo.ranura] = piezaEquipo.id;
   const despues = estadisticasDe(personaje);
@@ -497,24 +497,49 @@ function estrenar(partida: Partida, piezaEquipo: PiezaEquipo): void {
   );
 }
 
+/** Quién lleva puesta esa pieza, o nadie: de cada una hay una sola. */
+export const quienLleva = (partida: Pick<Partida, 'grupo'>, piezaId: string): string | null =>
+  partida.grupo.find((p) => Object.values(p.equipo).includes(piezaId))?.id ?? null;
+
 /**
  * Poner una pieza que ya es del grupo. Gratis, pero no cura: subir la
  * vida máxima no da vida, que si no bastaría con ponerse y quitarse el
  * abrigo.
+ *
+ * Si la llevaba otra persona, se la quita: a cambio se queda con la que
+ * sobra o, si no la puede llevar, con la suya del primer día, y la que sobra
+ * va a la bolsa. O pasa todo o no pasa nada.
  */
-export function ponerPieza(partidaPrevia: Partida, piezaId: string): { partida: Partida; mensaje: string } {
+export function ponerPieza(
+  partidaPrevia: Partida, piezaId: string, personajeId = piezaPorId(piezaId)?.personajeId ?? '',
+): { partida: Partida; mensaje: string } {
   const piezaEquipo = piezaPorId(piezaId);
   if (!piezaEquipo || !partidaPrevia.equipoPoseido.includes(piezaId)) {
     return { partida: partidaPrevia, mensaje: 'Esa pieza no es vuestra.' };
   }
+  const { nombre, ranura } = piezaEquipo;
+  if (!puedeLlevar(piezaId, personajeId)) {
+    return { partida: partidaPrevia, mensaje: `${nombre}: solo para ${nombreDe(piezaEquipo.personajeId)}.` };
+  }
+  const antes = quienLleva(partidaPrevia, piezaId);
+  if (antes === personajeId) return { partida: partidaPrevia, mensaje: `${nombreDe(personajeId)} ya lleva: ${nombre}.` };
   const partida = clonarPartida(partidaPrevia);
-  const personaje = partida.grupo.find((p) => p.id === piezaEquipo.personajeId)!;
-  personaje.equipo[piezaEquipo.ranura] = piezaId;
-  const stats = estadisticasDe(personaje);
-  personaje.pv = Math.min(personaje.pv, stats.pvMax);
-  personaje.pm = Math.min(personaje.pm, stats.pmMax);
-  personaje.cordura = Math.min(personaje.cordura, stats.corduraMax);
-  return { partida, mensaje: `${nombreDe(personaje.id)} lleva ahora: ${piezaEquipo.nombre}.` };
+  const deQuien = (id: string | null) => partida.grupo.find((p) => p.id === id);
+  const [recibe, cede] = [deQuien(personajeId)!, deQuien(antes)];
+  const sobra = recibe.equipo[ranura];
+  recibe.equipo[ranura] = piezaId;
+  if (cede) cede.equipo[ranura] = puedeLlevar(sobra, cede.id) ? sobra : piezaInicial(cede.id, ranura);
+  for (const p of cede ? [recibe, cede] : [recibe]) {
+    const stats = estadisticasDe(p);
+    p.pv = Math.min(p.pv, stats.pvMax);
+    p.pm = Math.min(p.pm, stats.pmMax);
+    p.cordura = Math.min(p.cordura, stats.corduraMax);
+  }
+  return {
+    partida,
+    mensaje: `${nombreDe(personajeId)} lleva ahora: ${nombre}.`
+      + (cede ? ` ${nombreDe(cede.id)}, ${piezaPorId(cede.equipo[ranura])!.nombre}.` : ''),
+  };
 }
 
 const CARISMA_INICIAL = PERSONAJES.reduce((s, p) => s + p.base.carisma, 0);
@@ -529,7 +554,7 @@ export const precioPara = (partida: Partida, precio: number): number => Math.rou
 /** Comprar un objeto consumible. Devuelve partida nueva o error legible. */
 export function comprarObjeto(partidaPrevia: Partida, objetoId: string): { partida: Partida; mensaje: string } {
   const articulo = objetoPorId(objetoId);
-  if (!articulo) return { partida: partidaPrevia, mensaje: 'Eso no está en el catálogo.' };
+  if (!articulo || articulo.uso === 'caso') return { partida: partidaPrevia, mensaje: 'Eso no está en el catálogo.' };
   const precio = precioPara(partidaPrevia, articulo.precio);
   if (partidaPrevia.dinero < precio) {
     return { partida: partidaPrevia, mensaje: `No alcanza: ${articulo.nombre} cuesta ${precio} y tenéis ${partidaPrevia.dinero}.` };
@@ -541,9 +566,14 @@ export function comprarObjeto(partidaPrevia: Partida, objetoId: string): { parti
 }
 
 /** Comprar y equipar al momento una mejora de equipo. */
-export function comprarEquipo(partidaPrevia: Partida, piezaId: string): { partida: Partida; mensaje: string } {
+export function comprarEquipo(
+  partidaPrevia: Partida, piezaId: string, personajeId = piezaPorId(piezaId)?.personajeId ?? '',
+): { partida: Partida; mensaje: string } {
   const piezaEquipo = piezaPorId(piezaId);
   if (!piezaEquipo) return { partida: partidaPrevia, mensaje: 'Esa pieza no existe en el expediente.' };
+  if (!puedeLlevar(piezaId, personajeId)) {
+    return { partida: partidaPrevia, mensaje: `${piezaEquipo.nombre}: solo para ${nombreDe(piezaEquipo.personajeId)}.` };
+  }
   if (partidaPrevia.equipoPoseido.includes(piezaId)) {
     return { partida: partidaPrevia, mensaje: `${piezaEquipo.nombre} ya es vuestra.` };
   }
@@ -553,8 +583,8 @@ export function comprarEquipo(partidaPrevia: Partida, piezaId: string): { partid
   }
   const partida = clonarPartida(partidaPrevia);
   partida.dinero -= precio;
-  estrenar(partida, piezaEquipo);
-  const nombre = nombreDe(piezaEquipo.personajeId);
+  estrenar(partida, piezaEquipo, personajeId);
+  const nombre = nombreDe(personajeId);
   return {
     partida,
     mensaje: `${nombre} se equipa ${piezaEquipo.nombre} (${piezaEquipo.descripcion}) por ${precio}. Quedan ${partida.dinero} monedas.`,
