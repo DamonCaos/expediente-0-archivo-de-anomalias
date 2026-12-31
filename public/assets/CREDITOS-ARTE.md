@@ -56,6 +56,10 @@ juego, recortados y a su tamaño con `tools/entornos.py`.
   lleva otras agujas y el agua, cuatro fotogramas hechos meciendo sus filas.
   Las losas, los asientos, las puertas y las compuertas siguen siendo nuestras,
   con esos colores.
+- `telones/` — cinco escenas enteras: el tren exterior (título), la tienda, la
+  posada, el vagón sellado (Grupo › Archivo) y el vagón de pasajeros (cierre). Al
+  título se le ha puesto la hora de la torre; al vagón sellado, noche alrededor
+  en vez de gris.
 
 ## Starter Village (TheTogi) — `public/assets/brumalta/`
 

@@ -133,6 +133,17 @@ export function posicionCeldaPueblo(indice: number): { x: number; y: number } {
   };
 }
 
+/**
+ * Con telón detrás, el panel mide lo que ocupa y se arrima abajo, para que se
+ * vea algo por encima. `baja`, lo que se corre todo respecto al de siempre.
+ */
+export function panelConTelon(celdas: number): { marco: Caja; baja: number } {
+  const ultima = posicionCeldaPueblo(Math.max(0, celdas - 1));
+  const alto = Math.min(PANEL.alto, ultima.y + MENU_PUEBLO.celdaAlto + 10 - PANEL.y);
+  const baja = PANEL.alto - alto;
+  return { marco: { ...PANEL, y: PANEL.y + baja, alto }, baja };
+}
+
 /** Celdas que caben en el panel sin tocar el borde. */
 export const CELDAS_PUEBLO = 6;
 

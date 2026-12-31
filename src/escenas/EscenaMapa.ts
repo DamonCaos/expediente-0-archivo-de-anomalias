@@ -263,6 +263,7 @@ export class EscenaMapa extends Phaser.Scene {
     this.camaraInterfaz.setSize(ancho, alto).setScroll(izq, arr);
     for (const { objeto, x, y } of this.anclados) objeto.setPosition(x(this.vista), y(this.vista));
     this.colocarCajaDialogo();
+    this.menu?.recolocar();
   }
 
   private crearBotonPantalla(): void {

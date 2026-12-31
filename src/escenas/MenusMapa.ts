@@ -64,7 +64,7 @@ export class MenusMapa {
       { texto: 'Objetos', detalle: 'Pociones y tónicos', activo: true, accion: () => this.tiendaObjetos() },
       { texto: 'Equipo', detalle: 'Armas, protecciones y sellos', activo: true, accion: () => this.abrirEquipo(true) },
       { texto: 'Salir', activo: true, cancela: true, accion: () => this.menu.cerrar() },
-    ], { nombre: 'tienda' });
+    ], { nombre: 'tienda', telon: 'tienda' });
   }
 
   private tiendaObjetos(mensaje = ''): void {
@@ -84,7 +84,7 @@ export class MenusMapa {
     });
     items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.tienda() });
     this.menu.mostrar(`Objetos · ${this.partida.dinero} monedas`, mensaje || 'Consumibles para el archivo inundado.', items,
-      { inicio: mensaje ? 'sigue' : 'primera' });
+      { inicio: mensaje ? 'sigue' : 'primera', telon: 'tienda' });
   }
 
   // ---------- Equipo ----------
@@ -233,7 +233,7 @@ export class MenusMapa {
         },
       }] : []),
       { texto: 'Salir', activo: true, cancela: true, accion: () => this.menu.cerrar() },
-    ], { inicio: mensaje ? 'sigue' : 'primera' });
+    ], { inicio: mensaje ? 'sigue' : 'primera', telon: 'posada' });
   }
 
   // ---------- Grupo ----------
@@ -336,7 +336,7 @@ export class MenusMapa {
       'Contener una anomalía deja su expediente, y con varios se aprende un poder. Un jefe, además, acude cuando se le invoca.', [
         ...fichasArchivo(this.partida).map((f) => ({ ...f, activo: false, info: true, accion: () => {} })),
         { texto: '← Volver', activo: true, cancela: true, accion: () => this.grupo() },
-      ]);
+      ], { telon: 'vagon-archivo' });
   }
 
   private abrirPartida(): void {

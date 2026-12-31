@@ -4,6 +4,7 @@ import { opcionesTitulo, resumenPartida, type OpcionTitulo } from '../interfaz/t
 import type { Vista } from '../interfaz/vista';
 import { TEXTO_BORRAR, sesion } from '../progreso/guardado';
 import { cargarArte, crearAnimaciones } from '../arte/cargar';
+import { TELON, claveTelon, medidasTelon } from '../arte/telones';
 import { porPulsacion } from '../entrada/teclado';
 import { MenuPanel } from './menu';
 import { alCambiarTamano, vistaDeEscena } from './vistaEscena';
@@ -41,7 +42,7 @@ export class EscenaArranque extends Phaser.Scene {
     rotulo(64, 'EXPEDIENTE 0', 36, '#e8e3d3');
     rotulo(96, 'Archivo de anomalías', 14, '#9aa5b5');
     rotulo(120, '«Lo que está archivado, no puede tocarte.»', 11, '#c9a86a');
-    rotulo(vista.aba - 11, 'Pueblo: TheTogi (Starter Village) · Protagonistas: PixelLab', 8, '#6e7686');
+    rotulo(vista.aba - 11, 'Personajes y entornos: PixelLab · Árboles y objetos: TheTogi (Starter Village)', 8, '#9aa5b5');
 
     this.opciones = opcionesTitulo(sesion.partida, sesion.hayPartida, sesion.problema);
     rotulo(146, resumenPartida(sesion.partida, sesion.hayPartida, sesion.problema), 10,
@@ -116,28 +117,31 @@ export class EscenaArranque extends Phaser.Scene {
     });
   }
 
-  /** Niebla de Brumalta con farolas de gas, dibujada por código. */
-  private pintarFondo({ izq, arr, aba, ancho, alto }: Vista): void {
-    const fondo = this.add.graphics();
+  /** El tren, parado en Brumalta. Más oscuro arriba, donde va el título. */
+  private pintarFondo(vista: Vista): void {
+    const { izq, arr, ancho, alto, aba } = vista;
+    // De pie sobra cielo: el tren, abajo, y por encima la misma noche.
+    const desde = Math.max(arr, Math.min(60, aba - TELON.alto * 2));
+    const { escala, x, y } = medidasTelon('titulo', vista, aba, desde);
+    this.add.rectangle(izq, arr, ancho, alto, CIELO).setOrigin(0);
+    this.add.image(x, y, claveTelon('titulo')).setOrigin(0).setScale(escala);
     // Por franjas: el degradado de Phaser solo existe en WebGL.
-    const [cielo, suelo] = [0x0b0e14, 0x1a2233].map((c) => Phaser.Display.Color.ValueToColor(c));
-    const franjas = 30;
+    const velo = this.add.graphics();
+    const franjas = 24;
+    const hasta = 176;
     for (let i = 0; i < franjas; i++) {
-      const { r, g, b } = Phaser.Display.Color.Interpolate.ColorWithColor(cielo, suelo, franjas - 1, i);
-      const desde = Math.round((alto * i) / franjas);
-      fondo.fillStyle(Phaser.Display.Color.GetColor(r, g, b), 1);
-      fondo.fillRect(izq, arr + desde, ancho, Math.round((alto * (i + 1)) / franjas) - desde);
+      const [a, b] = [i, i + 1].map((n) => Math.round(y + ((hasta - y) * n) / franjas));
+      velo.fillStyle(CIELO, (desde > arr ? 1 : 0.86) * (1 - i / franjas) ** 0.8);
+      velo.fillRect(izq, a, ancho, b - a);
     }
-    for (const f of [0.08, 0.2, 0.8, 0.92]) {
-      const x = izq + Math.round(f * ancho);
-      fondo.fillStyle(0x2a2f3a, 1);
-      fondo.fillRect(x, aba - 90, 3, 70);
-      fondo.fillStyle(0xffc46b, 0.9);
-      fondo.fillCircle(x + 1, aba - 95, 5);
-      fondo.fillStyle(0xffc46b, 0.15);
-      fondo.fillCircle(x + 1, aba - 95, 16);
-    }
-    fondo.fillStyle(0x11151f, 1);
-    fondo.fillRect(izq, aba - 22, ancho, 22);
+    velo.fillStyle(0x07080f, 0.25);
+    velo.fillRect(izq, arr, ancho, alto);
+    // Detrás de las letras, más oscuro y sin borde que se note: el humo y las ventanillas no dejaban leer el lema.
+    for (let i = 0; i < 7; i++) { velo.fillStyle(0x0c0d1c, 0.13); velo.fillRect(70 + i * 7, 34 + i * 4, 340 - i * 14, 132 - i * 4); }
+    velo.fillStyle(0x07080f, 0.6);
+    velo.fillRect(izq, aba - 21, ancho, 21);
   }
 }
+
+/** El de la propia escena. */
+const CIELO = 0x20213e;

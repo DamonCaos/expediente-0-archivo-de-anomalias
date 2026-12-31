@@ -375,6 +375,32 @@ def interiores(paquete):
     guardar(posada.crop((106, 143, 154, 172)), 'interiores/tarima')
 
 
+def telones(paquete):
+    """Escenas enteras, para verlas detrás de un menú o de un texto."""
+    titulo = abrir(paquete, 'night_train_exterior')
+    # Las dos esferas de la torre, a la hora del caso.
+    for cx, cy, claro in ((75, 18, titulo.getpixel((72, 16))), (92, 17, titulo.getpixel((90, 14)))):
+        for y in range(cy - 3, cy + 4):
+            for x in range(cx - 2, cx + 3):
+                titulo.putpixel((x, y), claro)
+        ImageDraw.Draw(titulo).line((cx - 1, cy + 2, cx + 1, cy - 2), fill=(26, 24, 44, 255))
+    guardar(titulo, 'telones/titulo')
+    guardar(abrir(paquete, 'general_shop_interior'), 'telones/tienda')
+    guardar(abrir(paquete, 'cozy_dark_inn'), 'telones/posada')
+    guardar(abrir(paquete, 'passenger_train'), 'telones/vagon')
+    # Este venía sobre gris claro: fuera, noche.
+    sellado = abrir(paquete, 'sealed_Archive')
+    noche = Image.new('RGBA', sellado.size, (10, 10, 20, 255))
+    fondo = Image.new('L', sellado.size, 255)
+    for y in range(sellado.height):
+        for x in range(sellado.width):
+            r, g, b, _ = sellado.getpixel((x, y))
+            if min(r, g, b) > 150 and max(r, g, b) - min(r, g, b) < 12:
+                fondo.putpixel((x, y), 0)
+    noche.paste(sellado, (0, 0), fondo)
+    guardar(noche, 'telones/vagon-archivo')
+
+
 def main():
     if len(sys.argv) != 2:
         raise SystemExit(__doc__)
@@ -382,6 +408,7 @@ def main():
         batallas(paquete)
         pueblo(paquete)
         interiores(paquete)
+        telones(paquete)
 
 
 if __name__ == '__main__':

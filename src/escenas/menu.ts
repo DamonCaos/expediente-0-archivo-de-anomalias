@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import {
   MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X, PROFUNDIDAD_PANEL, ajustarTexto,
-  paginaMenu, posicionCeldaPueblo, siguienteCelda, textoCeldaPueblo, unaLinea, type Caja,
+  paginaMenu, panelConTelon, posicionCeldaPueblo, siguienteCelda, textoCeldaPueblo, unaLinea, type Caja,
 } from '../interfaz/paneles';
 import type { Vista } from '../interfaz/vista';
+import { claveTelon, medidasTelon, type NombreTelon } from '../arte/telones';
 import { alTocarFuera } from '../entrada/toque';
 import { puntoDiseno } from './vistaEscena';
 
@@ -36,7 +37,11 @@ interface Opciones {
   inicio?: Inicio;
   /** Con nombre, el panel recuerda dónde se dejó el cursor: al volver a él sigue ahí. */
   nombre?: string;
+  /** Lo que se ve detrás. */
+  telon?: NombreTelon;
 }
+/** El panel, si no es el de siempre. */
+interface Montaje extends Opciones { marco?: Caja }
 
 /**
  * Lo que tarda un panel recién abierto en hacer caso. El segundo toque de un
@@ -64,6 +69,7 @@ export class MenuPanel {
   private nombre?: string;
   private recuerdo = new Map<string, { cursor: number; pagina: number }>();
   private abiertoEn = 0;
+  private colocarTelon?: () => void;
 
   /**
    * `alPintar` recibe lo que se crea, para que la cámara del mapa no lo
@@ -86,20 +92,23 @@ export class MenuPanel {
       ...visibles,
       {
         texto: 'Más →', detalle: `Página ${pagina + 1} de ${paginas}`, activo: true,
-        accion: () => this.mostrar(titulo, subtitulo, todos, { nombre: opciones.nombre, pagina: (pagina + 1) % paginas }),
+        accion: () => this.mostrar(titulo, subtitulo, todos, { ...opciones, inicio: undefined, pagina: (pagina + 1) % paginas }),
       },
       todos[todos.length - 1],
     ];
     const D = PROFUNDIDAD_PANEL;
+    const { marco, baja } = opciones.telon ? panelConTelon(items.length) : { marco: PANEL, baja: 0 };
     this.montar(() => [
-      this.escena.add.text(PANEL_CONTENIDO_X, PANEL.y + 12, unaLinea(titulo, PANEL_CONTENIDO_ANCHO, 14), {
+      this.escena.add.text(PANEL_CONTENIDO_X, marco.y + 12, unaLinea(titulo, PANEL_CONTENIDO_ANCHO, 14), {
         fontFamily: 'monospace', fontSize: '14px', color: '#c9a86a',
       }).setDepth(D + 2),
-      this.escena.add.text(PANEL_CONTENIDO_X, PANEL.y + 34, ajustarTexto(subtitulo, PANEL_CONTENIDO_ANCHO, 10, 3), {
+      this.escena.add.text(PANEL_CONTENIDO_X, marco.y + 34, ajustarTexto(subtitulo, PANEL_CONTENIDO_ANCHO, 10, 3), {
         fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 1,
       }).setDepth(D + 2),
-    ], items, items.map((_, i) => ({ ...posicionCeldaPueblo(i), ancho: MENU_PUEBLO.celdaAncho, alto: MENU_PUEBLO.celdaAlto })),
-    { ...opciones, pagina });
+    ], items, items.map((_, i) => {
+      const { x, y } = posicionCeldaPueblo(i);
+      return { x, y: y + baja, ancho: MENU_PUEBLO.celdaAncho, alto: MENU_PUEBLO.celdaAlto };
+    }), { ...opciones, pagina, marco });
   }
 
   private recordado(nombre?: string): { cursor: number; pagina: number } | undefined {
@@ -113,7 +122,7 @@ export class MenuPanel {
   /** Panel con contenido propio: `pintar` lo crea y `cajas` dice dónde van los botones. */
   montar(
     pintar: () => Phaser.GameObjects.GameObject[], items: ItemPanel[], cajas: Caja[],
-    { inicio = 'primera', nombre, pagina = 0 }: Opciones = {},
+    { inicio = 'primera', nombre, pagina = 0, telon, marco = PANEL }: Montaje = {},
   ): void {
     const antes = this.recordado(nombre);
     this.cerrar();
@@ -131,8 +140,9 @@ export class MenuPanel {
     const { add } = this.escena;
     const D = PROFUNDIDAD_PANEL;
     const hijos: Phaser.GameObjects.GameObject[] = [
-      this.crearBloqueador(),
-      add.rectangle(PANEL.x + PANEL.ancho / 2, PANEL.y + PANEL.alto / 2, PANEL.ancho, PANEL.alto, 0x0b0e14, 1)
+      this.crearBloqueador(marco),
+      ...(telon ? this.crearTelon(telon, marco) : []),
+      add.rectangle(marco.x + marco.ancho / 2, marco.y + marco.alto / 2, marco.ancho, marco.alto, 0x0b0e14, 1)
         .setStrokeStyle(2, 0xc9a86a).setDepth(D + 1),
       ...pintar(),
     ];
@@ -170,10 +180,10 @@ export class MenuPanel {
    * Fondo a pantalla completa: traga toques para que no lleguen al joystick
    * ni al botón E de debajo, y cierra el menú si se toca fuera del panel.
    */
-  private crearBloqueador(): Phaser.GameObjects.Rectangle {
+  private crearBloqueador(marco: Caja): Phaser.GameObjects.Rectangle {
     const bloqueador = this.escena.add.rectangle(240, 135, 3000, 3000, 0x000000, 0.55)
       .setDepth(PROFUNDIDAD_PANEL).setInteractive();
-    const toque = alTocarFuera(PANEL, () => this.cerrar());
+    const toque = alTocarFuera(marco, () => this.cerrar());
     for (const [evento, avisar] of [['pointerdown', toque.pulsar], ['pointerup', toque.soltar]] as const) {
       bloqueador.on(evento, (p: Phaser.Input.Pointer) => {
         const { x, y } = puntoDiseno(p, this.vista());
@@ -182,6 +192,23 @@ export class MenuPanel {
     }
     return bloqueador;
   }
+
+  /** La escena de detrás. No recoge toques: eso es cosa del bloqueador. */
+  private crearTelon(nombre: NombreTelon, marco: Caja): Phaser.GameObjects.GameObject[] {
+    const { add } = this.escena;
+    const tapa = add.rectangle(240, 135, 3000, 3000, 0x07080f, 1).setDepth(PROFUNDIDAD_PANEL + 0.2);
+    const imagen = add.image(0, 0, claveTelon(nombre)).setOrigin(0).setDepth(PROFUNDIDAD_PANEL + 0.4);
+    this.colocarTelon = () => {
+      // De arriba al borde del panel; si es apaisada, asoma también por los lados.
+      const { escala, x, y } = medidasTelon(nombre, this.vista(), marco.y + 8);
+      imagen.setPosition(x, y).setScale(escala);
+    };
+    this.colocarTelon();
+    return [tapa, imagen];
+  }
+
+  /** Al girar la pantalla, el panel se queda en su sitio, pero el telón ha de volver a cubrirla. */
+  recolocar(): void { this.colocarTelon?.(); }
 
   private pintar(presionada = false): void {
     this.celdas.forEach((celda, i) => {
@@ -225,6 +252,7 @@ export class MenuPanel {
     this.nombre = undefined;
     for (const objeto of this.objetos) objeto.destroy();
     this.objetos = [];
+    this.colocarTelon = undefined;
     this.items = [];
     this.celdas = [];
     this.abierto = false;

@@ -6,6 +6,7 @@ import { HOJA_FINAL, cajaDialogo } from '../interfaz/paneles';
 import { tiempoJugado } from '../interfaz/titulo';
 import type { Vista } from '../interfaz/vista';
 import { sesion } from '../progreso/guardado';
+import { claveTelon, medidasTelon } from '../arte/telones';
 import { alCambiarTamano, vistaDeEscena } from './vistaEscena';
 
 /**
@@ -63,13 +64,12 @@ export class EscenaExpediente extends Phaser.Scene {
     return this.add.text(x, y, contenido, { fontFamily: 'monospace', fontSize: `${tamano}px`, color, ...estilo });
   }
 
-  /** El asiento del vagón, a oscuras. */
-  private pintarVagon({ izq, arr, ancho, alto }: Vista): void {
-    const g = this.add.graphics();
-    g.fillStyle(0x1d1310); g.fillRect(izq, arr, ancho, alto);
-    g.fillStyle(0x3a1a22); g.fillRect(izq, 60, ancho, alto);
-    g.fillStyle(0x4a2029);
-    for (let x = Math.floor(izq / 60) * 60; x < izq + ancho; x += 60) g.fillRect(x + 3, 66, 54, alto);
+  /** El vagón, a oscuras. */
+  private pintarVagon(vista: Vista): void {
+    const { izq, arr, ancho, alto } = vista;
+    const { escala, x, y } = medidasTelon('vagon', vista);
+    this.add.image(x, y, claveTelon('vagon')).setOrigin(0).setScale(escala);
+    this.add.rectangle(izq, arr, ancho, alto, 0x07080f, 0.45).setOrigin(0);
   }
 
   private pintarCarpeta(): void {
@@ -127,6 +127,7 @@ export class EscenaExpediente extends Phaser.Scene {
 
   private pintarBoton(): void {
     const { desenlace, segundos } = sesion.partida;
+    this.add.rectangle(8, 220, 288, 47, 0x07080f, 0.72).setOrigin(0);
     this.texto(16, 226, 'Fin de la demo · Brumalta, acto I', 11, '#c9a86a');
     this.texto(16, 242, `${desenlace === 'eliminacion' ? 'Relojero eliminado' : 'Relojero contenido'} · ${tiempoJugado(segundos)}`, 10, '#e8e3d3');
     this.texto(16, 255, sesion.soloEnSesion ? 'Solo en esta sesión: no se ha podido guardar.' : 'Queda guardado: se relee desde el título.', 9, '#9aa5b5');

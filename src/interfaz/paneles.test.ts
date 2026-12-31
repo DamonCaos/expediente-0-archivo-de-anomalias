@@ -3,7 +3,7 @@ import {
   CAMBIO_LAYOUT, CASO_LAYOUT, CELDAS_PUEBLO, FICHA_LAYOUT, GRUPO_LAYOUT, MARGEN_DIALOGO, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO,
   PANEL_CONTENIDO_X, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, RESULTADOS_LAYOUT, ajustarTexto, anchoCambio, anchoEstimado, botonesAbajo,
   cajaDialogo, caracteresQueCaben, celdasEquipo, fraccionExperiencia, grupoSinSolapes, lineasResumenResultados, lineasSubidaStats,
-  menuPuebloCabe, paginaMenu, partirEnLineas, resultadosSinSolapes, siguienteCelda, textoBotin, textoCeldaPueblo,
+  menuPuebloCabe, paginaMenu, partirEnLineas, resultadosSinSolapes, siguienteCelda, textoBotin, textoCeldaPueblo, panelConTelon, posicionCeldaPueblo,
 } from './paneles';
 import { fichasBolsa, fichasDestino, lineaEstadisticas, lineaNivel, lineaRecursos, lineasPrueba } from './bolsa';
 import { compararPieza, ranurasDe } from './equipo';
@@ -324,5 +324,20 @@ describe('botín de los resultados', () => {
   it('lo repetido se cuenta en vez de repetirse, y sin nada no dice nada', () => {
     expect(textoBotin(['Poción', 'Tónico de cordura', 'Poción'])).toBe('Botín: Poción ×2 · Tónico de cordura');
     expect(textoBotin([])).toBe('');
+  });
+});
+
+describe('panel con telón', () => {
+  it('se arrima abajo sin salirse del de siempre, y dentro caben su texto y sus celdas', () => {
+    for (let celdas = 1; celdas <= CELDAS_PUEBLO; celdas++) {
+      const { marco, baja } = panelConTelon(celdas);
+      expect(marco.y + marco.alto).toBe(PANEL.y + PANEL.alto);
+      expect(marco.y).toBeGreaterThanOrEqual(PANEL.y);
+      // La cabecera ocupa lo mismo que en el panel corriente.
+      expect(posicionCeldaPueblo(0).y + baja - marco.y).toBe(MENU_PUEBLO.y - PANEL.y);
+      expect(posicionCeldaPueblo(celdas - 1).y + baja + MENU_PUEBLO.celdaAlto).toBeLessThanOrEqual(marco.y + marco.alto - 8);
+    }
+    // Con lo que ofrece la posada, queda a la vista un buen trozo de escena.
+    expect(panelConTelon(2).marco.y).toBeGreaterThan(100);
   });
 });

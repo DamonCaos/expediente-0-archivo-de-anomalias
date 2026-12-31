@@ -6,6 +6,7 @@ import type { Direccion8 } from '../mapa/direccion';
 import { LAMINAS_BATALLA } from './fondos';
 import { PIEZAS_INTERIOR, claveInterior, type PiezaInterior } from './interiores';
 import { CUADRO_MAPA, RITMO, TIRAS_FIGURAS, claveMapa, fotogramaMapa } from './figuras';
+import { TELONES, claveTelon, type NombreTelon } from './telones';
 import { FOTOGRAMA, REPARTO, claveRetrato, claveVecino, rutaVecino } from './reparto';
 
 /** Las láminas del paquete vienen al doble: a la mitad, cada píxel suyo es uno nuestro. */
@@ -31,6 +32,9 @@ export function cargarArte(escena: Phaser.Scene): void {
   }
   for (const pieza of Object.keys(PIEZAS_INTERIOR) as PiezaInterior[]) {
     if (falta(claveInterior(pieza))) escena.load.image(claveInterior(pieza), `assets/entornos/interiores/${pieza}.png`);
+  }
+  for (const telon of Object.keys(TELONES) as NombreTelon[]) {
+    if (falta(claveTelon(telon))) escena.load.image(claveTelon(telon), `assets/entornos/telones/${telon}.png`);
   }
   for (const { clave, ruta } of LAMINAS_BATALLA) if (falta(clave)) escena.load.image(clave, ruta);
   // Solo los que alguien haya puesto: lo que no está, no se pide.
