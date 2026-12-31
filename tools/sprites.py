@@ -57,6 +57,7 @@ SENAS = {
 # pone la ropa del mapa y del retrato, que además se distingue de noche: qué colores se tocan
 # y, según lo claros que sean, a cuál pasan. Entre dos, se mezclan.
 def de_tela(c): return max(c) - min(c) < 14
+def de_pelo(c): return c[0] >= c[1] + 7 and luz(c) < 62
 def de_oliva(c): return c[1] >= c[0] > c[2] or (c[1] > c[0] and c[1] > c[2])
 ROPA = {
     'crawly': [(lambda c: True, [
@@ -75,8 +76,14 @@ def luz(color):
 
 
 def con_su_ropa(imagen, quien):
-    salida, hechos = imagen.copy(), {}
-    pixeles = salida.load()
+    salida = imagen.copy()
+    pixeles, original = salida.load(), imagen.load()
+
+    def entre_pelo(x, y):
+        """Las sombras del pelo son del gris de los pantalones: si alrededor manda el castaño, no es ropa."""
+        cerca = [original[i, j][:3] for j in range(max(0, y - 2), min(imagen.height, y + 3))
+                 for i in range(max(0, x - 2), min(imagen.width, x + 3)) if original[i, j][3] and luz(original[i, j]) > 14]
+        return sum(map(de_pelo, cerca)) * 3 > len(cerca)
 
     def cambiado(color):
         for toca, rampa in ROPA.get(quien, []):
@@ -89,9 +96,8 @@ def con_su_ropa(imagen, quien):
     for y in range(imagen.height):
         for x in range(imagen.width):
             *color, alfa = pixeles[x, y]
-            if alfa:
-                color = tuple(color)
-                pixeles[x, y] = (*hechos.setdefault(color, cambiado(color)), alfa)
+            if alfa and not (quien == 'fluxor' and entre_pelo(x, y)):
+                pixeles[x, y] = (*cambiado(tuple(color)), alfa)
     return salida
 
 
