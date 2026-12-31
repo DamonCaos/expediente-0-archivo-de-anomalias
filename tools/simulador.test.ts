@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import { finDe, jugar } from '../src/combate/bots';
 import type { EstadoMotor } from '../src/combate/tipos';
+import { partidaNueva } from '../src/progreso/progreso';
 import { conBot, semillaDe, simularSuelto, simularVuelta, type Pelea } from './simulador';
 
 const RUTA = ['recepcion', 'deposito', 'relojero'];
@@ -54,6 +55,22 @@ describe('una vuelta entera', () => {
     const una = () => simularVuelta(RUTA, conBot('contener', false), semillaDe(7));
     expect(una()).toEqual(una());
     expect(una()).not.toEqual(simularVuelta(RUTA, conBot('contener', false), semillaDe(8)));
+  });
+});
+
+// Sin monedas, sin objetos y arrastrándose: queda la silla de la posada, que
+// es gratis. Con cinco intentos por combate y sin ir a subir de nivel.
+describe('quien llega al Archivo sin nada', () => {
+  it.each(['eliminar', 'contener'] as const)('puede acabar igual (%s)', (estilo) => {
+    let acaban = 0;
+    for (let i = 0; i < 100; i++) {
+      const p = partidaNueva();
+      p.dinero = 0;
+      for (const o of p.inventario) o.cantidad = 0;
+      for (const c of p.grupo) Object.assign(c, { pv: 1, pm: 0, cordura: 1 });
+      acaban += Number(simularVuelta(RUTA, conBot(estilo, false), semillaDe(i), p).acaba === 'completa');
+    }
+    expect(acaban).toBeGreaterThan(90);
   });
 });
 

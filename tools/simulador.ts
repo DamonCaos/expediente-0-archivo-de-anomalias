@@ -49,13 +49,15 @@ export interface Vuelta {
 const vidaDe = ({ grupo }: EstadoMotor): number =>
   grupo.reduce((s, c) => s + c.pv, 0) / grupo.reduce((s, c) => s + c.pvMax, 0);
 
+/** Lo que se lleva quien vacía los armarios y la caja del Archivo. */
+const conLoDelCamino = (): Partida => recoger(partidaNueva(), ['pocion', 'botiquin', 'tonico-cordura'], 15);
+
 /** Una vuelta entera. La misma semilla da siempre la misma. */
-export function simularVuelta(encuentros: string[], pelear: Pelea, semilla: number): Vuelta {
+export function simularVuelta(encuentros: string[], pelear: Pelea, semilla: number, inicial = conLoDelCamino()): Vuelta {
   const rng = azar(semilla);
   const v: Vuelta = {
     acaba: 'completa', noches: 0, finales: { victoria: 0, derrota: 0, huida: 0, limite: 0 },
-    // Lo que hay en los armarios y la caja del Archivo.
-    partida: recoger(partidaNueva(), ['pocion', 'botiquin', 'tonico-cordura'], 15),
+    partida: inicial,
   };
   const descansar = () => {
     if (v.partida.dinero < PRECIO_POSADA) { v.partida = reposarEnSilla(v.partida).partida; return; }
