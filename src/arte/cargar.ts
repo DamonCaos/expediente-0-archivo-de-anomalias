@@ -2,14 +2,16 @@
 import Phaser from 'phaser';
 import { DECORADO, DIBUJOS } from '../datos/decorado';
 import { PERSONAJES } from '../datos/personajes';
-import type { Direccion } from '../mapa/direccion';
-import { FIGURAS, RITMO, TIRAS_FIGURAS, claveCombate } from './figuras';
+import type { Direccion, Direccion8 } from '../mapa/direccion';
+import { CUADRO_MAPA, FIGURAS, RITMO, RUMBOS, TIRAS_FIGURAS, claveCombate, claveMapa } from './figuras';
 import { FOTOGRAMA, PASOS, REPARTO, claveRetrato, claveTira, rutaTira, tirasNecesarias, type Gesto } from './reparto';
 
 /** Las láminas vienen al doble: a la mitad, cada píxel suyo es uno nuestro. */
 export const ESCALA_ARTE = 0.5;
 /** Con este anclaje, la (x, y) del personaje queda a media pierna, como antes. */
 export const ANCLA_PIES = 22 / 32;
+/** Lo mismo, en píxeles del mapa: lo que hay de la (x, y) a donde pisa. */
+const HASTA_LOS_PIES = 9;
 
 export const DIBUJOS_USADOS = [...new Set(DECORADO.map(([dibujo]) => dibujo))];
 const ANCHO_TIRA: Record<string, number> = { street_lantern: 32, lamp_post: 24 };
@@ -95,13 +97,26 @@ export function crearAnimaciones(escena: Phaser.Scene): void {
   }
 }
 
-/** Pone a un personaje a hacer algo; si ya lo hacía, no lo reinicia. */
+/** Pone a un vecino a hacer algo; si ya lo hacía, no lo reinicia. */
 export function animar(sprite: Phaser.GameObjects.Sprite, quien: string, gesto: Gesto, direccion: Direccion): void {
   sprite.play(claveTira(quien, gesto, direccion), true);
 }
 
-/** Vestido y en reposo, listo para colocarlo. */
+/** Un vecino vestido y en reposo, listo para colocarlo. */
 export function vestir(sprite: Phaser.GameObjects.Sprite, quien: string, direccion: Direccion): void {
   sprite.setScale(ESCALA_ARTE).setOrigin(0.5, ANCLA_PIES);
   animar(sprite, quien, 'idle', direccion);
+}
+
+/**
+ * Alguien del grupo en el mapa: su reposo hacia cada una de las ocho
+ * direcciones. Todavía no hay animación de caminar: al andar se desliza.
+ */
+export function vestirGrupo(sprite: Phaser.GameObjects.Sprite, quien: string, direccion: Direccion8): void {
+  sprite.setTexture(claveMapa(quien)).setDisplayOrigin(CUADRO_MAPA.lado / 2, CUADRO_MAPA.pies - HASTA_LOS_PIES);
+  mirarA(sprite, direccion);
+}
+
+export function mirarA(sprite: Phaser.GameObjects.Sprite, direccion: Direccion8): void {
+  sprite.setFrame(RUMBOS.indexOf(direccion), false, false);
 }

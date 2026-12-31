@@ -1,7 +1,7 @@
 /**
- * Reparto: qué dibujo lleva cada cual. Es provisional y se cambia aquí, en
- * una línea: la imagen definitiva de los protagonistas la decide Javi.
- * Las carpetas están en public/assets/brumalta/personajes.
+ * Reparto de los vecinos: qué dibujo lleva cada cual. Se cambia aquí, en una
+ * línea. Las carpetas están en public/assets/brumalta/personajes. El grupo y
+ * el Relojero tienen dibujo propio, en figuras.ts.
  */
 import type { Direccion } from '../mapa/direccion';
 
@@ -12,9 +12,6 @@ export interface Papel {
 }
 
 export const REPARTO: Record<string, Papel> = {
-  fluxor: { carpeta: 'cazador' },
-  pristel: { carpeta: 'sacerdotisa' },
-  crawly: { carpeta: 'anciano' },
   panadera: { carpeta: 'aldeana' },
   revisor: { carpeta: 'mercader', tinte: 0xb4c4ff },
   nino: { carpeta: 'nino' },
@@ -22,8 +19,8 @@ export const REPARTO: Record<string, Papel> = {
   posada: { carpeta: 'posadero' },
 };
 
-/** Quienes andan por el mapa: cargan también las tiras de marcha. */
-export const ANDAN = ['fluxor', 'pristel', 'crawly', 'panadera', 'revisor', 'nino'];
+/** Los vecinos que andan: cargan también las tiras de marcha. */
+export const ANDAN = ['panadera', 'revisor', 'nino'];
 
 export const DIRECCIONES: Direccion[] = ['down', 'left', 'right', 'up'];
 export type Gesto = 'idle' | 'walk';

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CLAVES, MAPA_BRUMALTA, NPCS, POSADA, TIENDA } from './brumalta';
 import { DECORADO, DIBUJOS, casillasDe } from './decorado';
+import { PERSONAJES } from './personajes';
 import { ANDAN, REPARTO, rutaTira, tirasNecesarias } from '../arte/reparto';
 
 /** Láminas que hay de verdad en la carpeta pública. */
@@ -45,14 +46,15 @@ describe('decorado de Brumalta', () => {
 });
 
 describe('reparto', () => {
-  it('cada vecino y cada agente tiene dibujo, y sus tiras existen', () => {
+  it('cada vecino tiene dibujo, y sus tiras existen; los del grupo llevan el suyo aparte', () => {
     for (const id of [...ANDAN, ...NPCS.map((n) => n.id), 'tienda', 'posada']) expect(REPARTO, id).toHaveProperty(id);
     for (const { quien, gesto, direccion } of tirasNecesarias()) {
       expect(LAMINAS).toContain(`/public/${rutaTira(quien, gesto, direccion)}`);
     }
+    for (const { id } of PERSONAJES) expect(REPARTO, id).not.toHaveProperty(id);
   });
 
-  it('los tres del grupo se distinguen: ninguno repite dibujo', () => {
+  it('los que andan se distinguen: ninguno repite dibujo', () => {
     expect(new Set(ANDAN.map((id) => REPARTO[id].carpeta)).size).toBe(ANDAN.length);
   });
 });

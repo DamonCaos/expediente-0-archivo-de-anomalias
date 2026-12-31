@@ -41,7 +41,7 @@ export class EscenaArranque extends Phaser.Scene {
     rotulo(64, 'EXPEDIENTE 0', 36, '#e8e3d3');
     rotulo(96, 'Archivo de anomalías', 14, '#9aa5b5');
     rotulo(120, '«Lo que está archivado, no puede tocarte.»', 11, '#c9a86a');
-    rotulo(vista.aba - 11, 'Arte del pueblo: TheTogi (Starter Village)', 8, '#6e7686');
+    rotulo(vista.aba - 11, 'Pueblo: TheTogi (Starter Village) · Protagonistas: PixelLab', 8, '#6e7686');
 
     this.opciones = opcionesTitulo(sesion.partida, sesion.hayPartida, sesion.problema);
     rotulo(146, resumenPartida(sesion.partida, sesion.hayPartida, sesion.problema), 10,
