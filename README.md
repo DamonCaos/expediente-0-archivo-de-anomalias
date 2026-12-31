@@ -18,12 +18,13 @@ RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) de terror cósmi
 - 📺 **Pantalla completa y adaptable (2026-12-30):** el juego ocupa toda la pantalla en móvil, tableta y PC, también al girar en mitad de un combate. Pide pantalla completa al empezar en el móvil; en PC, tecla F.
 - 🗂️ **La estrategia (2026-12-30):** el Protocolo empieza oculto y hay que descubrirlo; para contener, primero debilitar; romper la regla vacía la Contención y trae represalia. Contener da expedientes que enseñan poderes; eliminar, dinero y equipo. Tres reglas en Brumalta, cada una en su sitio y con su nota. Detalle en `docs/diseno.md` §4.
 - 🧪 **La progresión (2026-12-30):** cada anomalía teme un elemento y resiste otro, hay estados (veneno, ceguera, mudez y en trámite), cada nivel del 2 al 7 enseña una técnica y el equipo obliga a elegir entre dos mejoras por ranura. Todo en Grupo › Agentes. Detalle en `docs/diseno.md` §4 y §7.
-- 🎨 **Brumalta con pixel art (2026-12-30):** el pueblo, los vecinos y el grupo usan una selección de *Starter Village*, de TheTogi (créditos y licencia en `public/assets/CREDITOS-ARTE.md`): casas y faroles nocturnos, niebla, marcha en cuatro direcciones. El reparto de siluetas es **provisional** y se cambia en `src/arte/reparto.ts`.
+- 🎨 **Brumalta con pixel art (2026-12-30):** el pueblo y los vecinos usan una selección de *Starter Village*, de TheTogi (créditos y licencia en `public/assets/CREDITOS-ARTE.md`): casas y faroles nocturnos, niebla, marcha en cuatro direcciones. El reparto de siluetas es **provisional** y se cambia en `src/arte/reparto.ts`.
 - 🕰️ **Brumalta se juega de tren a tren (2026-12-30):** llegada, investigación, Archivo inundado, el Relojero, dos desenlaces y cierre. Se ha recorrido entero en navegador, por las dos vías, con guiones que juegan solos. **Falta que lo juegue una persona**: ni la duración ni si se entiende están medidas.
 - 🚂 **Conversación en el tren (2026-12-31):** el grupo se presenta antes de llegar, con el texto de Javi.
 - ⏱️ **Invocar a un jefe contenido (2026-12-31):** contener al Relojero deja llamarlo una vez por combate para que ninguna anomalía actúe en una ronda; eliminarlo paga entero y deja un arma. La barra sube cumpliendo el Protocolo y recibiendo golpes. Detalle en `docs/diseno.md` §4. El nombre, los textos y la animación son provisionales.
 - 🔧 **Estabilización de Brumalta (2026-12-31):** se ve igual con WebGL y sin él, las simulaciones distinguen perder de no acabar, dos pestañas no se pisan la partida y el combate se lee mejor. Detalle en `docs/hoja-de-ruta.md`, hito 5.
 - 🎒 **Equipo, objetos y encuentros (2026-12-31):** Grupo abre con Equipo y Objetos: se compara antes de cambiar, un sello se puede pasar de uno a otro y la bolsa se usa también andando. Por el pueblo ya no hay anomalías esperando con cartel: salen tumores al andar, por distancia, con dos criaturas nuevas, y del Archivo al tren se vuelve sin peleas. Detalle en `docs/diseno.md` §4 y §7.
+- 🕴️ **Sprites definitivos (2026-12-31):** Fluxor, Pristel, Crawly y el Relojero, hechos por Javi con PixelLab. En combate reposan, atacan, encajan golpes y caen; el Relojero, además, rebobina. **Falta** la muerte del Relojero (se encoge y se desvanece) y la animación de caminar: por el mapa miran a ocho lados y se deslizan.
 - 🧷 **Provisional, para validar por Javi:** los textos de Brumalta (menos la conversación del tren, que es suya), la forma de la mazmorra, los números del Relojero, lo que cambia en Brumalta con cada desenlace, las siluetas y los interiores, que van dibujados por código. Lista en `docs/hoja-de-ruta.md`, hito 5.
 - ❌ Aún sin sonido ni música, y sin más zonas que Brumalta.
 - 🌐 Demo pública en GitHub Pages con despliegue automático desde `main` (workflow incluido): https://damoncaos.github.io/expediente-0-archivo-de-anomalias/
@@ -50,7 +51,7 @@ src/escenas/     escenas de Phaser (arranque, mapa, combate, expediente final)
 src/datos/       contenido como datos puros (mapas, guion, pistas, acciones, anomalías, protocolos, encuentros, qué sale en cada zona)
 src/historia/    por dónde va la historia y qué pasa al tocar cada cosa (puro, con tests)
 src/combate/     motor de combate puro, sin Phaser, testeable
-src/arte/        carga del pixel art, suelo, noche, reparto de siluetas y dibujos por código
+src/arte/        carga del pixel art, figuras animadas, suelo, noche, reparto de vecinos y dibujos por código
 src/mapa/        fila del grupo por el mapa y encuentros al azar (puro, con tests)
 src/entrada/     teclado: una pulsación, una acción (puro, con tests)
 src/progreso/    niveles, equipo, economía y guardado (puro, con tests)
@@ -78,8 +79,10 @@ Proyecto personal de Javi (DamonCaos), desarrollado en abierto, commit a commit.
 
 ## Arte
 
-El pueblo y los personajes usan una selección de *Starter Village*, de
-**TheTogi** (https://thetogi.itch.io/starter-village-top-down-rpg-pack). El
-arte **no** está cubierto por la licencia del código y no puede sacarse de
-aquí para compartirse suelto; condiciones y detalle en
-`public/assets/CREDITOS-ARTE.md`. No subir packs enteros al repo.
+El pueblo y los vecinos usan una selección de *Starter Village*, de
+**TheTogi** (https://thetogi.itch.io/starter-village-top-down-rpg-pack).
+Fluxor, Pristel, Crawly y el Relojero son de Javi, generados con **PixelLab**
+(https://www.pixellab.ai), que permite el uso comercial. Ningún arte está
+cubierto por la licencia del código y el del pueblo no puede sacarse de aquí
+para compartirse suelto; condiciones y detalle en
+`public/assets/CREDITOS-ARTE.md`. No subir packs ni ZIP enteros al repo.

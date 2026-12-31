@@ -177,7 +177,7 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 ## 6. Sistemas
 
 - **Exploración**: vista cenital, tilemaps, colisiones, interacción con NPCs y objetos, encuentros a la vista en el Archivo y al azar por el pueblo.
-- **Diálogo**: caja clásica inferior, nombre del hablante, retratos placeholder generados por código hasta tener arte propio.
+- **Diálogo**: caja clásica inferior, nombre del hablante, y, en Grupo, el busto de la figura de cada uno hasta tener retratos propios.
 - **Combate por turnos clásico**: orden por agilidad, menú Atacar / Habilidades / Magias / Objetos / Defender / Huir, barra de Contención como capa especial, registro de texto del combate. La mayoría de turnos son RPG clásico; el Protocolo modifica decisiones concretas, no sustituye el menú.
 - **Inventario y equipo**: objetos consumibles (tinta, vendas, baterías), equipo por personaje (arma, protección, accesorio/sello) con mejoras por zona y tiendas cuando la zona las pida.
 - **Guardado**: automático en localStorage con versión, cada vez que pasa algo. El título ofrece Continuar en cuanto hay algo guardado (una sola nota ya cuenta); borrar pregunta, y por defecto conserva.

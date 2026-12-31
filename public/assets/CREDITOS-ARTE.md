@@ -53,9 +53,10 @@ Phaser se cargan con rutas tipo `assets/brumalta/pueblo/house_night_red.png`.
   no trae monstruos como tal; el espantapájaros y el cementerio están en
   `pueblo/`.
 
-Reparto actual, provisional (`src/arte/reparto.ts`): Fluxor ← cazador,
-Pristel ← sacerdotisa, Crawly ← anciano; panadera ← aldeana, revisor ←
-mercader con tinte azul, niño ← niño, tienda ← mercader, posada ← posadero.
+Reparto actual de los vecinos, provisional (`src/arte/reparto.ts`): panadera ←
+aldeana, revisor ← mercader con tinte azul, niño ← niño, tienda ← mercader,
+posada ← posadero. Cazador, sacerdotisa y anciano hicieron del grupo hasta que
+llegaron sus sprites, y ya no se usan.
 La capilla hace de torre del reloj y el mausoleo, de Archivo municipal.
 
 ## Fuera del repo por licencia

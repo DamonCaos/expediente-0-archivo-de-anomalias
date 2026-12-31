@@ -74,9 +74,11 @@ Hecho el 2026-12-30, de tren a tren:
 
 **Provisional de esta entrega, por validar jugando:** que un sello se comparta y cuál; los nombres, los dibujos, los textos y los números de las dos criaturas; cada cuánto y dónde salen; y que no enseñen poderes.
 
-**Pendiente de validar por Javi:** todos los textos nuevos (`src/datos/guion.ts`), las fechas 14·11·87 y 14·11·97, la forma de las tres salas, los números del Relojero, qué cambia con cada desenlace, los interiores y la silueta del jefe (por código, sustituibles), el nombre «Parar el reloj», sus textos, sus números y su animación (por código).
+**Pendiente de validar por Javi:** todos los textos nuevos (`src/datos/guion.ts`), las fechas 14·11·87 y 14·11·97, la forma de las tres salas, los números del Relojero, qué cambia con cada desenlace, los interiores (por código, sustituibles), el nombre «Parar el reloj», sus textos y sus números.
 
-**Arte provisional:** reparto de siluetas (quien lleva la tienda y el revisor comparten dibujo, con otro color), anomalías, jefe, interiores, láminas y animación de la invocación, todo por código. Hay arte del paquete en el repositorio que el juego todavía no usa (76 ficheros; entre ellos, los dos enemigos).
+**Sprites definitivos (2026-12-31):** Fluxor, Pristel, Crawly y el Relojero, de PixelLab. *Hecho:* reposo, ataque, daño y muerte del grupo (Pristel cura con la de ataque); reposo, ataque, daño y rebobinado del Relojero; y el grupo por el mapa en ocho direcciones. *De momento:* la muerte del Relojero, que se encoge con su gesto de daño y se desvanece; su invocación, que usa el de rebobinar; y los retratos, que son el busto de la figura. *Falta:* la muerte del Relojero, caminar en ocho direcciones y los retratos.
+
+**Arte provisional:** siluetas de los vecinos (quien lleva la tienda y el revisor comparten dibujo, con otro color) y, por código, las demás anomalías, los interiores y las láminas. Hay arte del paquete en el repositorio que el juego todavía no usa (76 ficheros; entre ellos, los dos enemigos).
 
 **Lo que no se sabe hasta que lo juegue alguien sin indicaciones:** cuánto dura, si se entiende sin ayuda y si el aviso del rebobinado se ve a tiempo. La prueba: ¿puede explicar qué descubrió en el pueblo, qué se rebobinó y por qué decidió contener o eliminar al Relojero?
 **Hecho cuando:** Javi termina Brumalta entera, de tren a tren, en 30-45 minutos.
