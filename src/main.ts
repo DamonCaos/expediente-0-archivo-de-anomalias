@@ -5,6 +5,7 @@ import { EscenaMapa } from './escenas/EscenaMapa';
 import { EscenaCombate } from './escenas/EscenaCombate';
 import { prepararAvisoGirar } from './interfaz/pantalla';
 import { ALTO_LIENZO, ANCHO_LIENZO } from './interfaz/vista';
+import { CLAVE_GUARDADO, sesion } from './progreso/guardado';
 
 /**
  * Configuración base: 480×270 como mínimo y el resto de la pantalla como
@@ -35,6 +36,20 @@ const config: Phaser.Types.Core.GameConfig = {
 
 prepararAvisoGirar();
 const juego = new Phaser.Game(config);
+
+/**
+ * Con el juego en dos pestañas manda la última en la que se ha jugado. La
+ * otra deja de guardar y, al volver a ella, empieza desde lo guardado: si
+ * no, apuntar por dónde andaba el grupo pisaba todo lo jugado después.
+ */
+const releer = (): void => { if (sesion.cedida && document.hasFocus()) window.location.reload(); };
+window.addEventListener('storage', ({ key }) => {
+  if (key !== CLAVE_GUARDADO && key !== null) return;
+  sesion.ceder();
+  releer();
+});
+window.addEventListener('focus', releer);
+document.addEventListener('visibilitychange', releer);
 
 /**
  * Al girar el móvil, Phaser 3.90 recalcula con el tamaño viejo, apunta el

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { azar } from '../combate/bots';
 import { crearAnomalias } from '../combate/combatientes';
 import { crearCombate } from '../combate/motor';
 import { PROTOCOLOS } from '../datos/protocolos';
+import { cosasDe, sePisa } from '../historia/cosas';
+import { alLlegar, interactuar, objetivo } from '../historia/historia';
 import { opcionesTitulo, resumenPartida } from '../interfaz/titulo';
 import {
   CLAVE_APARTADA, CLAVE_GUARDADO, Sesion, VERSION_GUARDADO, leerPartida, serializarPartida, type Almacen,
@@ -241,6 +244,80 @@ describe('leer una partida', () => {
     expect(f({ fase: 'archivo', desenlace: 'contencion' })).toBe('resuelta');
     expect(f({ fase: 'cerrada', desenlace: 'eliminacion' })).toBe('cerrada');
     expect(f({ fase: 'capitulo-9' as Partida['fase'] })).toBe('investigacion');
+  });
+});
+
+describe('dos pestañas a la vez', () => {
+  it('la que cede deja de escribir, y lo jugado en la otra queda', () => {
+    const { datos, abrir } = almacen(serializarPartida(enBrumalta()));
+    const [vieja, nueva] = [new Sesion(abrir), new Sesion(abrir)];
+    expect(vieja.partida.dinero).toBe(60);
+    nueva.guardar({ ...nueva.partida, dinero: 500 });
+    vieja.ceder();
+    // El autoguardado de por dónde anda el grupo, al esconderse o cada poco.
+    vieja.guardar({ ...vieja.partida, posicion: { tileX: 17, tileY: 22 } });
+    expect(vieja.cedida).toBe(true);
+    expect(leida(datos.get(CLAVE_GUARDADO)!).dinero).toBe(500);
+    // Al volver a ella se recarga la página, y entonces ya parte de lo último.
+    expect(new Sesion(abrir).partida.dinero).toBe(500);
+  });
+});
+
+describe('datos corruptos', () => {
+  it('la bolsa vacía sigue vacía: recargar no regala los objetos del principio', () => {
+    const { inventario } = leida(JSON.stringify({ ...enBrumalta(), inventario: [] }));
+    expect(inventario.every((o) => o.cantidad === 0)).toBe(true);
+    expect(leida(JSON.stringify({ ...enBrumalta(), inventario: 'x' })).inventario).toEqual(partidaNueva().inventario);
+  });
+
+  it('lo que se lleva puesto es del grupo, aunque la lista no lo diga', () => {
+    const p = enBrumalta();
+    p.grupo[0].equipo.arma = 'fluxor-arma-1';
+    expect(leida(serializarPartida(p)).equipoPoseido).toContain('fluxor-arma-1');
+  });
+
+  /**
+   * Partidas de todas las fases con hasta tres cosas cambiadas por basura: o
+   * se dice que no se puede leer, o lo que sale se puede jugar.
+   */
+  it('con basura en cualquier sitio, o se rechaza o se puede jugar', () => {
+    const rng = azar(20261231);
+    const una = <T>(lista: T[]): T => lista[Math.floor(rng() * lista.length)];
+    const basura = (): unknown => una([null, -1, 0, 1.5, 1e300, '', 'x', [], {}, true, [null], { a: 1 }, 'constructor', '__proto__', ['constructor']]);
+    const rutas = (o: object, base: string[] = []): string[][] => Object.entries(o)
+      .flatMap(([k, v]) => [[...base, k], ...(v && typeof v === 'object' ? rutas(v, [...base, k]) : [])]);
+    let leidas = 0;
+    for (let n = 0; n < 4000; n++) {
+      const p = JSON.parse(JSON.stringify({
+        ...partidaNueva(), fase: una(['llegada', 'investigacion', 'archivo', 'resuelta', 'salida', 'cerrada']),
+        mapa: una(['tren', 'brumalta', 'recepcion', 'deposito', 'antesala']), desenlace: una([null, 'contencion', 'eliminacion']),
+        pistas: ['reloj', 'pauta'], marcas: ['billete-1', 'rejilla'], resueltos: ['recepcion'],
+        expedientes: { archivero: 2 }, probados: { archivero: ['fuego'] },
+      }));
+      const tocadas: string[] = [];
+      for (let k = una([1, 2, 3]); k > 0; k--) {
+        const ruta = una(rutas(p));
+        const dentro = ruta.slice(0, -1).reduce((o, clave) => o[clave], p);
+        dentro[ruta[ruta.length - 1]] = basura();
+        tocadas.push(ruta.join('.'));
+      }
+      const lectura = leerPartida(JSON.stringify(p));
+      if ('problema' in lectura) continue;
+      leidas++;
+      const q = lectura.partida;
+      const que = tocadas.join(', ');
+      expect(sePisa(q, q.posicion.tileX, q.posicion.tileY), que).toBe(true);
+      expect(leida(serializarPartida(q)), que).toEqual(q);
+      const numeros = [q.dinero, q.combatesGanados, ...q.inventario.map((o) => o.cantidad),
+        ...q.grupo.flatMap((c) => [c.nivel, c.experiencia, c.pv, c.pm, c.cordura])];
+      expect(numeros.every((x) => Number.isInteger(x) && x >= 0), que).toBe(true);
+      for (const c of cosasDe(q)) expect(interactuar(q, c.id), que).not.toBeNull();
+      alLlegar(q);
+      expect(objetivo(q), que).toBeTruthy();
+      const estado = crearCombate(combatientesDesdePartida(q), crearAnomalias(['archivero']), q.inventario, PROTOCOLOS.silencio);
+      aplicarResultadoCombate(q, { ...estado, resultado: 'victoria', experienciaGanada: 40 }, 1, rng);
+    }
+    expect(leidas).toBeGreaterThan(1500);
   });
 });
 

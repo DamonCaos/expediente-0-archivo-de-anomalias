@@ -10,7 +10,7 @@ import { ELEMENTOS } from '../datos/elementos';
 import { RANURAS, piezaPorId, type RanuraEquipo } from '../datos/equipo';
 import { ENCUENTROS } from '../datos/encuentros';
 import { MAPAS, esSolidoEn } from '../datos/mapas';
-import { objetoPorId } from '../datos/objetos';
+import { OBJETOS } from '../datos/objetos';
 import { pistaPorId } from '../datos/caso';
 import { FASES, yaEn, type Fase } from '../historia/tipos';
 import { aguaBaja } from '../historia/agua';
@@ -36,6 +36,12 @@ type Lectura = { partida: Partida } | { problema: Problema };
 export const serializarPartida = (partida: Partida): string => JSON.stringify(partida);
 
 const esNumero = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
+/** Más no hay en ninguna partida de verdad, y con un número absurdo la cuenta del nivel no acababa. */
+const TOPE = 999_999;
+/** Un entero entre cero y el tope; lo que no sea un número, `si`. */
+const entero = (n: unknown, si = 0): number => (esNumero(n) ? Math.min(TOPE, Math.max(0, Math.floor(n))) : si);
+/** Con `in` colaban «constructor» y compañía, que tienen todos los objetos. */
+const existeEn = (id: unknown, catalogo: object): boolean => typeof id === 'string' && Object.keys(catalogo).includes(id);
 const textos = (lista: unknown): string[] =>
   (Array.isArray(lista) ? [...new Set(lista.filter((t): t is string => typeof t === 'string'))] : []);
 
@@ -54,24 +60,30 @@ function leerPersonaje(guardado: PersonajeGuardado, conocido: PersonajeGuardado)
     return puesta?.ranura === ranura && puesta.personajeId === id;
   });
   const leido: PersonajeGuardado = {
-    id, nivel: Math.max(1, Math.floor(nivel)), experiencia: Math.max(0, experiencia), pv, pm, cordura,
+    id, nivel: Math.max(1, entero(nivel)), experiencia: entero(experiencia), pv, pm, cordura,
     equipo: { ...(vale ? guardado.equipo : conocido.equipo) },
   };
   const s = estadisticasDe(leido);
-  const entre = (n: number, max: number) => Math.min(Math.max(0, n), max);
+  const entre = (n: number, max: number) => Math.min(entero(n), max);
   return { ...leido, pv: entre(pv, s.pvMax), pm: entre(pm, s.pmMax), cordura: entre(cordura, s.corduraMax) };
 }
 
 /** Dónde estaba el grupo; si ahí ya no se puede estar, en la entrada del mapa. */
 function leerLugar(datos: Partial<Partida>, fase: Fase, marcas: string[]): Pick<Partida, 'mapa' | 'posicion'> {
   const enTren = fase === 'llegada' || fase === 'salida' || fase === 'cerrada';
-  const cabe = datos.mapa && datos.mapa in MAPAS && (datos.mapa === 'tren') === enTren
-    && (fase === 'archivo' || !['recepcion', 'deposito', 'antesala'].includes(datos.mapa));
+  const cabe = existeEn(datos.mapa, MAPAS) && (datos.mapa === 'tren') === enTren
+    && (fase === 'archivo' || !['recepcion', 'deposito', 'antesala'].includes(datos.mapa!));
   const mapa = cabe ? datos.mapa! : enTren ? 'tren' : 'brumalta';
   const p = datos.posicion;
   const pisable = cabe && p && Number.isInteger(p.tileX) && Number.isInteger(p.tileY)
     && !esSolidoEn(MAPAS[mapa], p.tileX, p.tileY, aguaBaja({ marcas }));
   return { mapa, posicion: pisable ? { tileX: p.tileX, tileY: p.tileY } : { ...MAPAS[mapa].entrada } };
+}
+
+/** La bolsa, objeto a objeto: los de siempre, cada uno una vez y con lo que quede de él. */
+function leerInventario(guardado: unknown, base: Partida['inventario']): Partida['inventario'] {
+  if (!Array.isArray(guardado)) return base;
+  return OBJETOS.map(({ id, nombre }) => ({ id, nombre, cantidad: entero(guardado.find((o) => o?.id === id)?.cantidad) }));
 }
 
 /** Lee una partida guardada, la pone al día y descarta lo que no exista. */
@@ -101,19 +113,21 @@ export function leerPartida(texto: string): Lectura {
       partida: {
         version: VERSION_GUARDADO,
         grupo: grupo as PersonajeGuardado[],
-        dinero: esNumero(datos.dinero) ? Math.max(0, Math.floor(datos.dinero)) : base.dinero,
-        inventario: Array.isArray(datos.inventario) && datos.inventario.length
-          ? datos.inventario.filter((o) => objetoPorId(o?.id) && esNumero(o.cantidad) && o.cantidad >= 0)
-          : base.inventario,
-        equipoPoseido: Array.isArray(datos.equipoPoseido) ? textos(datos.equipoPoseido).filter(piezaPorId) : base.equipoPoseido,
+        dinero: entero(datos.dinero, base.dinero),
+        inventario: leerInventario(datos.inventario, base.inventario),
+        // Lo que se lleva puesto es del grupo, lo diga la lista o no: si no, al cambiarlo se perdía.
+        equipoPoseido: [...new Set([
+          ...(Array.isArray(datos.equipoPoseido) ? textos(datos.equipoPoseido).filter(piezaPorId) : base.equipoPoseido),
+          ...grupo.flatMap((p) => Object.values(p!.equipo)),
+        ])],
         claves: textos(datos.claves),
-        combatesGanados: esNumero(datos.combatesGanados) ? datos.combatesGanados : 0,
+        combatesGanados: entero(datos.combatesGanados),
         // Las partidas de antes de los expedientes y de los elementos no los traen.
         expedientes: Object.fromEntries(Object.entries(datos.expedientes ?? {})
-          .filter(([id, n]) => id in ESPECIES && Number.isInteger(n) && n > 0)),
+          .filter(([id, n]) => existeEn(id, ESPECIES) && Number.isInteger(n) && n > 0)),
         probados: Object.fromEntries(Object.entries(datos.probados ?? {})
-          .filter(([id, lista]) => id in ESPECIES && Array.isArray(lista))
-          .map(([id, lista]) => [id, lista.filter((e) => e in ELEMENTOS)])),
+          .filter(([id, lista]) => existeEn(id, ESPECIES) && Array.isArray(lista))
+          .map(([id, lista]) => [id, lista.filter((e) => existeEn(e, ELEMENTOS))])),
         fase,
         ...leerLugar(datos, fase, marcas),
         pistas: textos(datos.pistas).filter(pistaPorId),
@@ -143,6 +157,8 @@ export class Sesion {
   private aCiegas = false;
   /** Milisegundos jugados que aún no hacen un segundo. */
   private suelto = 0;
+  /** Otra pestaña ha guardado después: aquí ya no se escribe. */
+  private cedidaA = false;
 
   /** `abrir` da el almacén del navegador; puede fallar si está bloqueado. */
   constructor(private abrir: () => Almacen) {}
@@ -188,6 +204,13 @@ export class Sesion {
     return !this.escrita || this.pegas !== null;
   }
 
+  /**
+   * Otra pestaña del mismo navegador acaba de guardar, y lo último es lo suyo.
+   * Esta deja de escribir para no pisarlo; al volver a ella hay que releer.
+   */
+  ceder(): void { this.cedidaA = true; }
+  get cedida(): boolean { return this.cedidaA; }
+
   /** Suma tiempo jugado. Va en la partida, y llega a disco con el siguiente guardado. */
   sumarTiempo(milisegundos: number): void {
     this.suelto += milisegundos;
@@ -201,7 +224,7 @@ export class Sesion {
     this.leer();
     this.actual = partida;
     this.existe = true;
-    if (this.pegas) return;
+    if (this.pegas || this.cedidaA) return;
     this.escrita = this.intentar((almacen) => {
       if (this.aCiegas) apartar(almacen);
       this.aCiegas = false;
