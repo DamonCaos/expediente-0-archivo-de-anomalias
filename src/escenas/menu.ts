@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import {
   MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X, PROFUNDIDAD_PANEL, ajustarTexto,
-  paginaMenu, posicionCeldaPueblo, textoCeldaPueblo, unaLinea,
+  paginaMenu, posicionCeldaPueblo, siguienteCelda, textoCeldaPueblo, unaLinea, type Caja,
 } from '../interfaz/paneles';
 import type { Vista } from '../interfaz/vista';
 import { alTocarFuera } from '../entrada/toque';
@@ -18,8 +18,6 @@ export interface ItemPanel {
   accion: () => void;
 }
 
-export interface Caja { x: number; y: number; ancho: number; alto: number }
-
 interface Celda {
   fondo: Phaser.GameObjects.Rectangle;
   texto: Phaser.GameObjects.Text;
@@ -33,7 +31,18 @@ interface Celda {
  * E otra vez no puede comprar ni ponerse otra.
  */
 type Inicio = 'primera' | 'cancelar' | 'sigue';
-interface Opciones { pagina?: number; inicio?: Inicio }
+interface Opciones {
+  pagina?: number;
+  inicio?: Inicio;
+  /** Con nombre, el panel recuerda dónde se dejó el cursor: al volver a él sigue ahí. */
+  nombre?: string;
+}
+
+/**
+ * Lo que tarda un panel recién abierto en hacer caso. El segundo toque de un
+ * doble toque caía en lo que acababa de aparecer debajo del dedo.
+ */
+const RESPIRO = 180;
 
 /**
  * Panel de menú del juego: tienda, posada, Grupo, confirmaciones y título.
@@ -52,6 +61,9 @@ export class MenuPanel {
   private cajas: Caja[] = [];
   private cursor = 0;
   private pagina = 0;
+  private nombre?: string;
+  private recuerdo = new Map<string, { cursor: number; pagina: number }>();
+  private abiertoEn = 0;
 
   /**
    * `alPintar` recibe lo que se crea, para que la cámara del mapa no lo
@@ -65,14 +77,16 @@ export class MenuPanel {
 
   /** Menú corriente: título, un par de líneas y celdas en dos columnas. */
   mostrar(titulo: string, subtitulo: string, todos: ItemPanel[], opciones: Opciones = {}): void {
-    const pagina = opciones.pagina ?? (opciones.inicio === 'sigue' ? this.pagina : 0);
-    this.pagina = pagina;
+    const antes = opciones.pagina === undefined ? this.recordado(opciones.nombre) : undefined;
+    const pedida = opciones.pagina ?? (opciones.inicio === 'sigue' ? this.pagina : antes?.pagina ?? 0);
+    // La lista puede haberse acortado desde entonces.
+    const pagina = Math.min(pedida, paginaMenu(todos, 0).paginas - 1);
     const { visibles, paginas } = paginaMenu(todos, pagina);
     const items = paginas === 1 ? visibles : [
       ...visibles,
       {
         texto: 'Más →', detalle: `Página ${pagina + 1} de ${paginas}`, activo: true,
-        accion: () => this.mostrar(titulo, subtitulo, todos, { pagina: (pagina + 1) % paginas }),
+        accion: () => this.mostrar(titulo, subtitulo, todos, { nombre: opciones.nombre, pagina: (pagina + 1) % paginas }),
       },
       todos[todos.length - 1],
     ];
@@ -85,19 +99,34 @@ export class MenuPanel {
         fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 1,
       }).setDepth(D + 2),
     ], items, items.map((_, i) => ({ ...posicionCeldaPueblo(i), ancho: MENU_PUEBLO.celdaAncho, alto: MENU_PUEBLO.celdaAlto })),
-    opciones.inicio);
+    { ...opciones, pagina });
   }
+
+  private recordado(nombre?: string): { cursor: number; pagina: number } | undefined {
+    if (nombre && nombre === this.nombre && this.abierto) return { cursor: this.cursor, pagina: this.pagina };
+    return nombre ? this.recuerdo.get(nombre) : undefined;
+  }
+
+  /** Olvida dónde estaba cada cursor: lo que se abre desde el mapa empieza de nuevo. */
+  olvidar(): void { this.recuerdo.clear(); }
 
   /** Panel con contenido propio: `pintar` lo crea y `cajas` dice dónde van los botones. */
   montar(
-    pintar: () => Phaser.GameObjects.GameObject[], items: ItemPanel[], cajas: Caja[], inicio: Inicio = 'primera',
+    pintar: () => Phaser.GameObjects.GameObject[], items: ItemPanel[], cajas: Caja[],
+    { inicio = 'primera', nombre, pagina = 0 }: Opciones = {},
   ): void {
+    const antes = this.recordado(nombre);
     this.cerrar();
     this.abierto = true;
+    this.abiertoEn = this.escena.time.now;
     this.items = items;
     this.cajas = cajas;
-    if (inicio !== 'sigue' || !items[this.cursor]?.activo) {
-      this.cursor = Math.max(0, items.findIndex((i) => (inicio === 'primera' ? i.activo : i.cancela)));
+    const vuelve = antes?.pagina === pagina;
+    if (vuelve) this.cursor = antes.cursor;
+    Object.assign(this, { nombre, pagina });
+    if (!(vuelve || inicio === 'sigue') || !items[this.cursor]?.activo) {
+      const primera = inicio === 'primera' && !vuelve;
+      this.cursor = Math.max(0, items.findIndex((i) => (primera ? i.activo : i.cancela)));
     }
     const { add } = this.escena;
     const D = PROFUNDIDAD_PANEL;
@@ -119,7 +148,7 @@ export class MenuPanel {
       }).setDepth(D + 3);
       let tocada = false;
       fondo.on('pointerdown', () => {
-        if (!item.activo) return;
+        if (!item.activo || this.reciente) return;
         tocada = true;
         this.cursor = i;
         this.pintar(true);
@@ -173,18 +202,18 @@ export class MenuPanel {
     });
   }
 
+  /** ±1, a los lados; ±2, arriba o abajo. */
   mover(delta: number): void {
     if (!this.abierto || !this.items.length) return;
-    for (let n = 0; n < this.items.length; n++) {
-      this.cursor = (this.cursor + delta + this.items.length) % this.items.length;
-      if (this.items[this.cursor].activo) break;
-    }
+    this.cursor = siguienteCelda(this.cajas, this.items.map((i) => i.activo), this.cursor, delta);
     this.pintar();
   }
 
+  private get reciente(): boolean { return this.escena.time.now - this.abiertoEn < RESPIRO; }
+
   confirmar(): void {
     const item = this.items[this.cursor];
-    if (this.abierto && item?.activo) item.accion();
+    if (this.abierto && !this.reciente && item?.activo) item.accion();
   }
 
   cancelar(): void {
@@ -192,6 +221,8 @@ export class MenuPanel {
   }
 
   cerrar(): void {
+    if (this.abierto && this.nombre) this.recuerdo.set(this.nombre, { cursor: this.cursor, pagina: this.pagina });
+    this.nombre = undefined;
     for (const objeto of this.objetos) objeto.destroy();
     this.objetos = [];
     this.items = [];

@@ -1,22 +1,35 @@
 import Phaser from 'phaser';
+import { pintarRetrato } from '../arte/retrato';
 import { RANURAS, piezaPorId, type RanuraEquipo } from '../datos/equipo';
 import { PUEBLO } from '../datos/guion';
-import { OBJETOS } from '../datos/objetos';
+import { OBJETOS, objetoPorId } from '../datos/objetos';
 import { nombreDe } from '../datos/personajes';
 import { fichasArchivo, fichasCaso, fichasTecnicas, proximaTecnica } from '../interfaz/archivo';
-import { fichasPiezas } from '../interfaz/equipo';
+import { fichasBolsa, fichasDestino, lineaEstadisticas, lineaNivel, lineaRecursos, lineasPrueba } from '../interfaz/bolsa';
+import { compararPieza, fichasPiezas, ranurasDe, type FichaPieza } from '../interfaz/equipo';
 import {
-  CASO_LAYOUT, GRUPO_LAYOUT, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X, PROFUNDIDAD_PANEL, ajustarTexto, unaLinea,
+  CAMBIO_LAYOUT, CASO_LAYOUT, FICHA_LAYOUT, GRUPO_LAYOUT, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X, PROFUNDIDAD_PANEL,
+  ajustarTexto, anchoCambio, botonesAbajo, celdasEquipo, unaLinea,
 } from '../interfaz/paneles';
+import { usarObjeto } from '../progreso/bolsa';
 import { TEXTO_BORRAR, sesion } from '../progreso/guardado';
 import {
-  PRECIO_POSADA, cansados, comprarEquipo, comprarObjeto, descansarEnPosada, estadisticasDe, experienciaParaNivel,
-  ponerPieza, precioPara, regateo, reposarEnSilla, type Partida,
+  PRECIO_POSADA, cansados, comprarObjeto, descansarEnPosada, estadisticasDe, precioPara, regateo, reposarEnSilla,
+  type Partida, type PersonajeGuardado,
 } from '../progreso/progreso';
 import { objetivo } from '../historia/historia';
-import type { Caja, ItemPanel, MenuPanel } from './menu';
+import type { ItemPanel, MenuPanel } from './menu';
 
-/** Los menús que se abren andando: Grupo, tienda y posada. */
+const [CLARO, GRIS, ORO, AVISO] = ['#e8e3d3', '#9aa5b5', '#c9a86a', '#ffc46b'];
+const TONOS = { sube: '#9fd08a', baja: '#e08a7a' };
+
+/**
+ * Los menús que se abren andando: Grupo, tienda y posada.
+ *
+ * Los que llevan `nombre` recuerdan dónde se dejó el cursor: volver atrás
+ * deja en la misma persona, la misma pieza y la misma página. Lo que cambia
+ * algo que no se deshace solo (una pieza, un objeto) se enseña antes.
+ */
 export class MenusMapa {
   /** ¿Lo que hay abierto es la pantalla de Grupo o algo de dentro? */
   enGrupo = false;
@@ -29,26 +42,33 @@ export class MenusMapa {
   ) {}
 
   private get partida(): Partida { return sesion.partida; }
+  private persona(id: string): PersonajeGuardado { return this.partida.grupo.find((p) => p.id === id)!; }
 
+  private texto(x: number, y: number, contenido: string, tamano: number, color: string, separacion = 1): Phaser.GameObjects.Text {
+    return this.escena.add.text(x, y, contenido, {
+      fontFamily: 'monospace', fontSize: `${tamano}px`, color, lineSpacing: separacion,
+    }).setDepth(PROFUNDIDAD_PANEL + 2);
+  }
+
+  /** Desde el mapa: se empieza por el principio. */
   abrirTienda(): void {
+    this.menu.olvidar();
+    this.tienda();
+  }
+
+  private tienda(): void {
     const descuento = Math.round(regateo(this.partida) * 100);
     const mensaje = '«Todo con sello y factura, agentes.»'
       + (descuento ? ` Vuestro carisma rebaja un ${descuento} % los precios.` : '');
-    const items: ItemPanel[] = [
+    this.menu.mostrar(`Tienda de Brumalta · ${this.partida.dinero} monedas`, mensaje, [
       { texto: 'Objetos', detalle: 'Pociones y tónicos', activo: true, accion: () => this.tiendaObjetos() },
-      ...this.partida.grupo.map((p) => ({
-        texto: `Equipo: ${nombreDe(p.id)}`,
-        detalle: 'Arma, protección y sello',
-        activo: true,
-        accion: () => this.abrirRanuras(p.id, true),
-      })),
+      { texto: 'Equipo', detalle: 'Armas, protecciones y sellos', activo: true, accion: () => this.abrirEquipo(true) },
       { texto: 'Salir', activo: true, cancela: true, accion: () => this.menu.cerrar() },
-    ];
-    this.menu.mostrar(`Tienda de Brumalta · ${this.partida.dinero} monedas`, mensaje, items);
+    ], { nombre: 'tienda' });
   }
 
   private tiendaObjetos(mensaje = ''): void {
-    const items: ItemPanel[] = OBJETOS.map((articulo) => {
+    const items: ItemPanel[] = OBJETOS.filter((o) => o.uso !== 'caso').map((articulo) => {
       const cantidad = this.partida.inventario.find((o) => o.id === articulo.id)?.cantidad ?? 0;
       const precio = precioPara(this.partida, articulo.precio);
       return {
@@ -62,48 +82,125 @@ export class MenusMapa {
         },
       };
     });
-    items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirTienda() });
+    items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.tienda() });
     this.menu.mostrar(`Objetos · ${this.partida.dinero} monedas`, mensaje || 'Consumibles para el archivo inundado.', items,
       { inicio: mensaje ? 'sigue' : 'primera' });
   }
 
-  /** Arma, protección o sello de un agente. En la tienda además se compra. */
-  private abrirRanuras(personajeId: string, enTienda: boolean): void {
-    const personaje = this.partida.grupo.find((p) => p.id === personajeId)!;
-    const items: ItemPanel[] = (Object.keys(RANURAS) as RanuraEquipo[]).map((ranura) => ({
-      texto: RANURAS[ranura],
-      detalle: piezaPorId(personaje.equipo[ranura])?.nombre,
-      activo: true,
-      accion: () => this.elegirPieza(personajeId, ranura, enTienda),
+  // ---------- Equipo ----------
+
+  /** A quién y qué ranura, en la misma pantalla. En la tienda además se compra. */
+  private abrirEquipo(enTienda: boolean, personajeId = this.partida.grupo[0].id): void {
+    const { grupo } = this.partida;
+    const personas: ItemPanel[] = grupo.map((p) => ({
+      texto: `${p.id === personajeId ? '▸ ' : ''}${nombreDe(p.id)}`, detalle: `Nv ${p.nivel} · PV ${p.pv}/${estadisticasDe(p).pvMax}`, activo: true,
+      accion: () => this.abrirEquipo(enTienda, p.id),
     }));
-    if (!enTienda) {
-      items.push({ texto: 'Técnicas', detalle: proximaTecnica(personaje), activo: true, accion: () => this.abrirTecnicas(personajeId) });
-    }
-    items.push({
-      texto: '← Volver', activo: true, cancela: true,
-      accion: () => (enTienda ? this.abrirTienda() : this.abrirAgentes()),
-    });
-    this.menu.mostrar(enTienda ? `Equipo de ${nombreDe(personajeId)} · ${this.partida.dinero} monedas` : nombreDe(personajeId),
-      enTienda ? '¿Qué le cambiamos?' : 'Su equipo y lo que sabe hacer. Cambiar de pieza es gratis.', items);
+    const ranuras: ItemPanel[] = ranurasDe(this.persona(personajeId)).map((r) => ({
+      texto: r.texto, detalle: r.detalle, activo: true, accion: () => this.elegirPieza(personajeId, r.ranura, enTienda),
+    }));
+    this.menu.montar(() => [
+      this.texto(PANEL_CONTENIDO_X, GRUPO_LAYOUT.tituloY, `Equipo de ${nombreDe(personajeId)}${enTienda ? ` · ${this.partida.dinero} monedas` : ''}`, 14, ORO),
+      this.texto(PANEL_CONTENIDO_X, GRUPO_LAYOUT.tituloY + 20, unaLinea(lineaEstadisticas(this.persona(personajeId)), PANEL_CONTENIDO_ANCHO, 10), 10, CLARO),
+      this.texto(PANEL_CONTENIDO_X, GRUPO_LAYOUT.tituloY + 34,
+        enTienda ? 'A la izquierda, a quién. A la derecha, qué se le cambia.' : 'Cambiar es gratis: lo que sobra va a la bolsa.', 9, GRIS),
+    ], [
+      ...personas.flatMap((p, i) => [p, ranuras[i]]),
+      { texto: '← Volver', activo: true, cancela: true, accion: () => (enTienda ? this.tienda() : this.grupo()) },
+    ], celdasEquipo(personas.length, ranuras.length), { nombre: `equipo-${enTienda}` });
   }
 
   private elegirPieza(personajeId: string, ranura: RanuraEquipo, enTienda: boolean, mensaje = ''): void {
     const items: ItemPanel[] = fichasPiezas(this.partida, personajeId, ranura, enTienda).map((f) => ({
-      texto: f.texto,
-      detalle: f.detalle,
-      activo: f.gesto !== null,
-      info: f.detalle.startsWith('Puesta'),
-      accion: () => {
-        const r = f.gesto === 'comprar' ? comprarEquipo(this.partida, f.id) : ponerPieza(this.partida, f.id);
-        this.guardar(r.partida);
-        this.elegirPieza(personajeId, ranura, enTienda, r.mensaje);
-      },
+      texto: f.texto, detalle: f.detalle, activo: f.gesto !== null, info: f.detalle.startsWith('Puesta'),
+      accion: () => this.confirmarPieza(f, personajeId, ranura, enTienda),
     }));
-    items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirRanuras(personajeId, enTienda) });
+    items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirEquipo(enTienda, personajeId) });
     this.menu.mostrar(`${RANURAS[ranura]} de ${nombreDe(personajeId)}${enTienda ? ` · ${this.partida.dinero} monedas` : ''}`,
-      mensaje || (enTienda ? 'Se pone al comprarla. Las demás se guardan: se cambian cuando queráis.'
-        : 'Una de cada. Ninguna es la mejor para todo.'), items, { inicio: mensaje ? 'sigue' : 'primera' });
+      mensaje || (enTienda ? 'Antes de pagar se ve qué cambia. Las demás se guardan.'
+        : 'Una de cada. Ninguna es la mejor para todo.'), items, { nombre: `piezas-${enTienda}-${personajeId}-${ranura}` });
   }
+
+  /** Antes y después, de verdad: lo que se enseña es lo que se guarda al confirmar. */
+  private confirmarPieza(ficha: FichaPieza, personajeId: string, ranura: RanuraEquipo, enTienda: boolean): void {
+    const cambio = compararPieza(this.partida, ficha.id, personajeId, ficha.gesto!);
+    const volver = (mensaje = '') => this.elegirPieza(personajeId, ranura, enTienda, mensaje);
+    if (!cambio) { volver(); return; }
+    const L = CAMBIO_LAYOUT;
+    const ancho = anchoCambio(cambio.agentes.length);
+    const precio = precioPara(this.partida, piezaPorId(ficha.id)!.precio);
+    const queHace = {
+      comprar: `Cuesta ${precio} y tenéis ${this.partida.dinero}. Se pone al comprarla.`,
+      poner: 'Es vuestra: cambiar es gratis.',
+      pasar: 'Hay una sola unidad: cambian los dos a la vez.',
+    }[ficha.gesto!];
+    this.menu.montar(() => [
+      this.texto(PANEL_CONTENIDO_X, L.tituloY, ficha.texto, 14, ORO),
+      this.texto(PANEL_CONTENIDO_X, L.avisoY, unaLinea(queHace, PANEL_CONTENIDO_ANCHO, 10), 10, CLARO),
+      ...cambio.agentes.flatMap((a, i) => {
+        const x = PANEL_CONTENIDO_X + i * (ancho + L.hueco);
+        let y = L.columnaY;
+        const pon = (contenido: string, color: string, tamano = 10) => {
+          const t = this.texto(x, y, ajustarTexto(contenido, ancho, tamano), tamano, color);
+          y += L.linea * t.text.split('\n').length;
+          return t;
+        };
+        return [
+          pon(a.nombre, ORO, 11), pon(`Deja: ${a.sale}`, GRIS), pon(`Lleva: ${a.entra}`, CLARO),
+          ...(a.renglones.length ? a.renglones.map((r) => pon(r.texto, TONOS[r.tono])) : [pon('Sus cifras no cambian.', GRIS)]),
+          ...a.avisos.map((t) => pon(t, AVISO, 9)),
+        ];
+      }),
+    ], [
+      {
+        texto: ficha.gesto === 'comprar' ? `Comprar y poner · ${precio}` : ficha.gesto === 'pasar' ? `Pasar a ${nombreDe(personajeId)}` : 'Poner',
+        activo: true, accion: () => { this.guardar(cambio.partida); volver(cambio.mensaje); },
+      },
+      { texto: '← Cancelar', detalle: 'No cambia nada', activo: true, cancela: true, accion: () => volver() },
+    ], botonesAbajo(2, 2));
+  }
+
+  // ---------- Objetos ----------
+
+  /** La bolsa, desde cualquier sitio: qué, a quién, qué haría y usar. */
+  private abrirObjetos(): void {
+    const fichas = fichasBolsa(this.partida);
+    this.menu.mostrar('Objetos · La bolsa', fichas.some((f) => f.activo) ? 'Es de los tres. ¿Qué se usa?'
+      : 'No queda nada. En la tienda hay, y en los armarios a veces.', [
+      ...fichas.map((f) => ({ ...f, accion: () => this.elegirDestino(f.id) })),
+      { texto: '← Volver', activo: true, cancela: true, accion: () => this.grupo() },
+    ], { nombre: 'objetos' });
+  }
+
+  private elegirDestino(objetoId: string, mensaje = ''): void {
+    const { nombre, descripcion } = objetoPorId(objetoId)!;
+    const cantidad = this.partida.inventario.find((o) => o.id === objetoId)!.cantidad;
+    this.menu.mostrar(`${nombre} ×${cantidad}`, mensaje || `${descripcion} ¿A quién?`, [
+      ...fichasDestino(this.partida, objetoId).map((f) => ({ ...f, info: true, accion: () => this.confirmarObjeto(objetoId, f.id) })),
+      { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirObjetos() },
+    ], { nombre: `destino-${objetoId}` });
+  }
+
+  private confirmarObjeto(objetoId: string, personajeId: string): void {
+    const { nombre } = objetoPorId(objetoId)!;
+    const cantidad = this.partida.inventario.find((o) => o.id === objetoId)!.cantidad;
+    this.menu.mostrar(`${nombre} para ${nombreDe(personajeId)}`, [
+      ...lineasPrueba(this.partida, objetoId, personajeId), `Hay ${cantidad}: ${cantidad > 1 ? `quedarían ${cantidad - 1}` : 'es la última unidad'}.`,
+    ].join(' · '), [
+      {
+        texto: 'Usar', detalle: 'Gasta una unidad', activo: true,
+        accion: () => {
+          // Se comprueba otra vez al gastar: lo que valga es lo de ahora.
+          const r = usarObjeto(this.partida, objetoId, personajeId);
+          if (r.usado) this.guardar(r.partida);
+          this.elegirDestino(objetoId, r.mensaje + (sesion.soloEnSesion ? ' Solo en esta sesión.' : ''));
+        },
+      },
+      { texto: '← Cancelar', detalle: 'No gasta nada', activo: true, cancela: true, accion: () => this.elegirDestino(objetoId) },
+    ]);
+  }
+
+  // ---------- Posada ----------
 
   abrirPosada(mensaje = ''): void {
     const saludo = this.partida.dinero < PRECIO_POSADA && cansados(this.partida) ? `«${PUEBLO.silla}»`
@@ -139,65 +236,74 @@ export class MenusMapa {
     ], { inicio: mensaje ? 'sigue' : 'primera' });
   }
 
+  // ---------- Grupo ----------
+
+  /** Desde el mapa: se empieza por el principio. */
   abrirGrupo(): void {
-    const D = PROFUNDIDAD_PANEL;
-    const texto = (y: number, contenido: string, tamano: number, color: string) =>
-      this.escena.add.text(PANEL_CONTENIDO_X, y, contenido, {
-        fontFamily: 'monospace', fontSize: `${tamano}px`, color, lineSpacing: 3,
-      }).setDepth(D + 2);
-    // Tres bloques compactos de 3 líneas; los botones van en su zona al
-    // final y no tapan a nadie (antes tapaban a Crawly).
-    const pintar = () => [
-      texto(GRUPO_LAYOUT.tituloY, 'Grupo · Expediente 0', 14, '#c9a86a'),
-      ...this.partida.grupo.flatMap((p, indice) => {
-        const s = estadisticasDe(p);
-        const falta = experienciaParaNivel(p.nivel + 1) - p.experiencia;
-        const equipo = (Object.keys(RANURAS) as RanuraEquipo[])
-          .map((r) => piezaPorId(p.equipo[r])?.nombre ?? '—').join(' · ');
-        const y = GRUPO_LAYOUT.bloqueY + indice * GRUPO_LAYOUT.bloqueAlto;
-        const linea1 = `${nombreDe(p.id)}  Nv ${p.nivel}  EXP ${p.experiencia} (faltan ${falta})`
-          + `   PV ${p.pv}/${s.pvMax}  PM ${p.pm}/${s.pmMax}  COR ${p.cordura}/${s.corduraMax}`;
+    this.menu.olvidar();
+    this.grupo();
+  }
+
+  private grupo(): void {
+    const L = GRUPO_LAYOUT;
+    const { grupo, dinero, combatesGanados, inventario } = this.partida;
+    const items: ItemPanel[] = [
+      { texto: 'Equipo', detalle: 'Ver y cambiar', activo: true, accion: () => this.abrirEquipo(false) },
+      { texto: 'Objetos', detalle: `${inventario.reduce((s, o) => s + o.cantidad, 0)} en la bolsa`, activo: true, accion: () => this.abrirObjetos() },
+      { texto: 'Agentes', detalle: 'Ficha, técnicas', activo: true, accion: () => this.abrirFicha() },
+      { texto: 'El caso', detalle: 'Pistas', activo: true, accion: () => this.abrirCaso() },
+      { texto: 'Archivo', detalle: 'Expedientes', activo: true, accion: () => this.abrirArchivo() },
+      { texto: 'Partida', detalle: 'Título, borrar', activo: true, accion: () => this.abrirPartida() },
+      { texto: 'Cerrar', activo: true, cancela: true, accion: () => this.menu.cerrar() },
+    ];
+    this.menu.montar(() => [
+      this.texto(PANEL_CONTENIDO_X, L.tituloY, 'Grupo · Expediente 0', 14, ORO),
+      ...grupo.flatMap((p, i) => {
+        const y = L.filaY + i * L.filaAlto;
         return [
-          texto(y, unaLinea(linea1, PANEL_CONTENIDO_ANCHO, 10), 10, '#e8e3d3'),
-          texto(y + GRUPO_LAYOUT.bloqueLinea2,
-            `FUE ${s.fuerza}  DEF ${s.defensa}  AGI ${s.agilidad}  INT ${s.inteligencia}  CAR ${s.carisma}`, 10, '#9aa5b5'),
-          texto(y + GRUPO_LAYOUT.bloqueLinea3, unaLinea(equipo, PANEL_CONTENIDO_ANCHO, 9), 9, '#c9a86a'),
+          ...pintarRetrato(this.escena, p.id, { x: PANEL_CONTENIDO_X, y, ancho: L.retrato, alto: L.retrato }, PROFUNDIDAD_PANEL + 2),
+          this.texto(L.textoX, y + 2, `${nombreDe(p.id)} · ${lineaNivel(p)}`, 11, CLARO),
+          this.texto(L.textoX, y + 2 + L.linea2, p.pv > 0 ? lineaRecursos(p) : `${lineaRecursos(p)} · Fuera de combate`, 11, p.pv > 0 ? GRIS : AVISO),
         ];
       }),
-      texto(GRUPO_LAYOUT.pieY, ajustarTexto(
-        `${this.partida.dinero} monedas · ${this.partida.inventario.map((o) => `${o.nombre} ×${o.cantidad}`).join(' · ')}`
-        + ` · Combates ganados: ${this.partida.combatesGanados}`, PANEL_CONTENIDO_ANCHO, 10, 2), 10, '#e8e3d3'),
+      this.texto(PANEL_CONTENIDO_X, L.pieY, `${dinero} monedas · Combates ganados: ${combatesGanados}`, 10, CLARO),
       sesion.soloEnSesion
-        ? texto(GRUPO_LAYOUT.guardadaY, 'Solo en esta sesión: el navegador no deja guardar. Al cerrar, se pierde.', 9, '#ffc46b')
-        : texto(GRUPO_LAYOUT.guardadaY, 'Partida guardada automáticamente en este dispositivo.', 9, '#9aa5b5'),
-    ];
-    this.menu.montar(pintar, [
-      { texto: 'Cerrar', activo: true, cancela: true, accion: () => this.menu.cerrar() },
-      { texto: 'El caso', detalle: 'Pistas', activo: true, accion: () => this.abrirCaso() },
-      { texto: 'Agentes', detalle: 'Equipo', activo: true, accion: () => this.abrirAgentes() },
-      { texto: 'Archivo', detalle: 'Expedientes', activo: true, accion: () => this.abrirArchivo() },
-      { texto: 'Partida', detalle: 'Título', activo: true, accion: () => this.abrirPartida() },
-    ], this.botonesAbajo(5));
+        ? this.texto(PANEL_CONTENIDO_X, L.guardadaY, 'Solo en esta sesión: el navegador no deja guardar. Al cerrar, se pierde.', 9, AVISO)
+        : this.texto(PANEL_CONTENIDO_X, L.guardadaY, 'Partida guardada automáticamente en este dispositivo.', 9, GRIS),
+    ], items, botonesAbajo(items.length), { nombre: 'grupo' });
     this.enGrupo = true;
   }
 
-  private botonesAbajo(cuantos: number): Caja[] {
-    return Array.from({ length: cuantos }, (_, i) => ({
-      x: PANEL_CONTENIDO_X + i * (GRUPO_LAYOUT.botonAncho + GRUPO_LAYOUT.botonSeparacion),
-      y: GRUPO_LAYOUT.botonesY - GRUPO_LAYOUT.botonAlto / 2, ancho: GRUPO_LAYOUT.botonAncho, alto: GRUPO_LAYOUT.botonAlto,
-    }));
+  /** Todo lo de una persona: cifras, lo que lleva puesto y lo que sabe. */
+  private abrirFicha(personajeId = this.partida.grupo[0].id): void {
+    const L = FICHA_LAYOUT;
+    const { grupo } = this.partida;
+    const p = this.persona(personajeId);
+    const siguiente = grupo[(grupo.indexOf(p) + 1) % grupo.length].id;
+    this.menu.montar(() => [
+      this.texto(PANEL_CONTENIDO_X, L.tituloY, nombreDe(p.id), 14, ORO),
+      ...pintarRetrato(this.escena, p.id, L.retrato, PROFUNDIDAD_PANEL + 2),
+      ...[lineaNivel(p), lineaRecursos(p), lineaEstadisticas(p), proximaTecnica(p)]
+        .map((linea, i) => this.texto(L.textoX, L.textoY + i * L.linea, linea, i ? 10 : 11, i < 3 ? CLARO : GRIS)),
+      ...ranurasDe(p).flatMap((r, i) => [
+        this.texto(PANEL_CONTENIDO_X, L.piezasY + i * L.piezaAlto, r.texto, 11, ORO),
+        this.texto(PANEL_CONTENIDO_X, L.piezasY + i * L.piezaAlto + 14, r.detalle, 9, GRIS),
+      ]),
+    ], [
+      { texto: 'Equipo', detalle: 'Cambiar piezas', activo: true, accion: () => this.abrirEquipo(false, p.id) },
+      { texto: 'Técnicas', detalle: 'Qué sabe hacer', activo: true, accion: () => this.abrirTecnicas(p.id) },
+      { texto: `${nombreDe(siguiente)} →`, detalle: 'Su ficha', activo: true, accion: () => this.abrirFicha(siguiente) },
+      { texto: '← Volver', activo: true, cancela: true, accion: () => this.grupo() },
+    ], botonesAbajo(4), { nombre: 'ficha' });
   }
 
   /** Lo averiguado en Brumalta y lo que falta. Las reglas de cada anomalía van aparte, en Archivo. */
   private abrirCaso(pagina = 0): void {
-    const D = PROFUNDIDAD_PANEL;
     const { bloqueY, bloqueAlto, porPagina } = CASO_LAYOUT;
     const fichas = fichasCaso(this.partida);
     const paginas = Math.ceil(fichas.length / porPagina);
     const texto = (y: number, contenido: string, tamano: number, color: string) =>
-      this.escena.add.text(PANEL_CONTENIDO_X, y, contenido, {
-        fontFamily: 'monospace', fontSize: `${tamano}px`, color, lineSpacing: 1,
-      }).setDepth(D + 2);
+      this.texto(PANEL_CONTENIDO_X, y, contenido, tamano, color);
     this.menu.montar(() => [
       texto(CASO_LAYOUT.tituloY, 'El caso de Brumalta', 14, '#c9a86a'),
       texto(CASO_LAYOUT.objetivoY, unaLinea(`Ahora: ${objetivo(this.partida)}`, PANEL_CONTENIDO_ANCHO, 10), 10, '#ffd98a'),
@@ -209,27 +315,18 @@ export class MenusMapa {
         ];
       }),
     ], [
-      { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirGrupo() },
+      { texto: '← Volver', activo: true, cancela: true, accion: () => this.grupo() },
       ...(paginas > 1 ? [{
         texto: 'Más →', detalle: `${pagina + 1} de ${paginas}`, activo: true, accion: () => this.abrirCaso((pagina + 1) % paginas),
       }] : []),
-    ], this.botonesAbajo(paginas > 1 ? 2 : 1));
-  }
-
-  private abrirAgentes(): void {
-    this.menu.mostrar('Agentes', 'Equipo de cada cual, qué sabe hacer y qué aprenderá.', [
-      ...this.partida.grupo.map((p) => ({
-        texto: nombreDe(p.id), detalle: proximaTecnica(p), activo: true, accion: () => this.abrirRanuras(p.id, false),
-      })),
-      { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirGrupo() },
-    ]);
+    ], botonesAbajo(paginas > 1 ? 2 : 1), { nombre: 'caso', pagina });
   }
 
   private abrirTecnicas(personajeId: string): void {
     this.menu.mostrar(`Técnicas de ${nombreDe(personajeId)}`, 'Se aprenden al subir de nivel y con los expedientes.', [
       ...fichasTecnicas(this.partida, personajeId)
         .map((f) => ({ ...f, activo: false, info: !f.pendiente, accion: () => {} })),
-      { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirRanuras(personajeId, false) },
+      { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirFicha(personajeId) },
     ]);
   }
 
@@ -238,7 +335,7 @@ export class MenusMapa {
     this.menu.mostrar('Archivo · Expedientes y Protocolos',
       'Contener una anomalía deja su expediente, y con varios se aprende un poder. Un jefe, además, acude cuando se le invoca.', [
         ...fichasArchivo(this.partida).map((f) => ({ ...f, activo: false, info: true, accion: () => {} })),
-        { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirGrupo() },
+        { texto: '← Volver', activo: true, cancela: true, accion: () => this.grupo() },
       ]);
   }
 
@@ -248,7 +345,7 @@ export class MenusMapa {
       : 'Se guarda sola, cada vez que pasa algo.', [
       { texto: 'Volver al título', detalle: 'Se sigue luego desde aquí', activo: true, accion: () => { this.salir('arranque'); } },
       { texto: 'Borrar la partida', detalle: 'Empezar de cero', activo: true, accion: () => this.confirmarBorrar() },
-      { texto: '← Volver', activo: true, cancela: true, accion: () => this.abrirGrupo() },
+      { texto: '← Volver', activo: true, cancela: true, accion: () => this.grupo() },
     ]);
   }
 

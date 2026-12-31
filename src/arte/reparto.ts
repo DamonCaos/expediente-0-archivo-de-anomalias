@@ -40,6 +40,8 @@ export const PASOS: Record<Gesto, { fotogramas: number; ritmo: number }> = {
 export const claveTira = (quien: string, gesto: Gesto, direccion: Direccion): string =>
   `${REPARTO[quien].tinte === undefined ? REPARTO[quien].carpeta : quien}-${gesto}-${direccion}`;
 
+export const claveRetrato = (id: string): string => `retrato-${id}`;
+
 export const rutaTira = (quien: string, gesto: Gesto, direccion: Direccion): string =>
   `assets/brumalta/personajes/${REPARTO[quien].carpeta}/${gesto}_${direccion}.png`;
 

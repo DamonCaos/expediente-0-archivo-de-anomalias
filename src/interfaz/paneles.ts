@@ -150,6 +150,33 @@ export function paginaMenu<T>(items: T[], pagina: number): { visibles: T[]; pagi
   };
 }
 
+/**
+ * A qué celda va el cursor. ±1: la siguiente o la anterior que se pueda
+ * elegir. ±2: la más cercana de la fila de abajo o de arriba, mirando dónde
+ * está cada una, que no todas las pantallas tienen dos columnas; si no hay
+ * más filas, da la vuelta.
+ */
+export function siguienteCelda(cajas: Caja[], activas: boolean[], cursor: number, delta: number): number {
+  const total = cajas.length;
+  if (Math.abs(delta) === 1) {
+    for (let n = 1; n <= total; n++) {
+      const i = (cursor + delta * n + total * n) % total;
+      if (activas[i]) return i;
+    }
+    return cursor;
+  }
+  const centro = (c: Caja) => c.x + c.ancho / 2;
+  const sentido = Math.sign(delta);
+  const desde = cajas[cursor];
+  const lejos = (i: number) => {
+    const dy = (cajas[i].y - desde.y) * sentido;
+    // Las del otro lado, detrás de todas: solo si no queda ninguna delante.
+    return (dy > 0 ? dy : dy + 10000) * 1000 + Math.abs(centro(cajas[i]) - centro(desde));
+  };
+  const otras = cajas.map((_, i) => i).filter((i) => activas[i] && cajas[i].y !== desde.y);
+  return otras.reduce((mejor, i) => (mejor === cursor || lejos(i) < lejos(mejor) ? i : mejor), cursor);
+}
+
 /** ¿Cabe un menú de `total` opciones dentro del panel, sin tocar el borde? */
 export function menuPuebloCabe(total: number): boolean {
   if (total <= 0) return true;
@@ -173,30 +200,69 @@ export function textoCeldaPueblo(
 
 // ---------- Pantalla de Grupo ----------
 
+export interface Caja { x: number; y: number; ancho: number; alto: number }
+
 /**
- * Layout de la pantalla de Grupo: tres bloques compactos, pie con
- * dinero/inventario, línea de guardado y botones en su propia zona al
- * final, con márgenes entre zonas. Playtest 2026-12-30 (segunda captura
- * de Javi): la línea «Partida guardada automáticamente…» quedaba bajo
- * los botones Cerrar/Borrar. Ahora cada zona termina antes de que
- * empiece la siguiente y todo se lee completo sin scroll: bloques
- * 40..160, pie 164..188, guardado 193..203, botones 220..256.
+ * Pantalla de Grupo: una fila por persona, con su retrato; el dinero, si se
+ * guarda, y dos filas de botones. Cada zona acaba antes de que empiece la
+ * siguiente: filas 38..149, pie 154..176, botones 184..218 y 222..256.
+ *
+ * Hasta 2026-12-31 había una fila de cinco botones y cambiar de arma estaba
+ * a tres pantallas; Equipo y Objetos van ahora los primeros (encargo de Javi).
  */
 export const GRUPO_LAYOUT = {
   tituloY: PANEL.y + 8,
-  bloqueY: PANEL.y + 32,
-  bloqueAlto: 40,
-  bloqueLinea2: 13,
-  bloqueLinea3: 25,
-  pieY: PANEL.y + 32 + 3 * 40 + 4,
-  pieLineaAlto: 12,
-  guardadaY: PANEL.y + 32 + 3 * 40 + 33,
-  botonesY: PANEL.y + PANEL.alto - 24, // centro de los botones
-  botonAlto: 36,
-  /** Cinco botones: Cerrar, El caso, Agentes, Archivo y Partida. */
-  botonAncho: 80,
-  botonSeparacion: 8,
+  filaY: PANEL.y + 30,
+  filaAlto: 38,
+  retrato: 34,
+  textoX: PANEL_CONTENIDO_X + 44,
+  linea2: 16,
+  pieY: PANEL.y + 146,
+  guardadaY: PANEL.y + 160,
+  botonAlto: 34,
+  separacion: 4,
 };
+
+/** Botones abajo, en filas de `porFila`, a todo el ancho; los de la última fila, pegados al borde. */
+export function botonesAbajo(cuantos: number, porFila = 4): Caja[] {
+  const { botonAlto: alto, separacion } = GRUPO_LAYOUT;
+  const ancho = Math.floor((PANEL_CONTENIDO_ANCHO - separacion * (porFila - 1)) / porFila);
+  const filas = Math.ceil(cuantos / porFila);
+  const y0 = PANEL.y + PANEL.alto - 6 - filas * alto - (filas - 1) * separacion;
+  return Array.from({ length: cuantos }, (_, i) => ({
+    x: PANEL_CONTENIDO_X + (i % porFila) * (ancho + separacion),
+    y: y0 + Math.floor(i / porFila) * (alto + separacion), ancho, alto,
+  }));
+}
+
+/**
+ * Equipo: a la izquierda, a quién; a la derecha, sus tres ranuras, y debajo
+ * «Volver». Todo a la vista: se cambia de persona sin salir de la pantalla.
+ */
+export function celdasEquipo(personas: number, ranuras: number): Caja[] {
+  const [anchoQuien, hueco, alto, y0] = [128, 8, 46, PANEL.y + 58];
+  return [
+    ...Array.from({ length: Math.max(personas, ranuras) }, (_, i) => [
+      { x: PANEL_CONTENIDO_X, y: y0 + i * (alto + 4), ancho: anchoQuien, alto },
+      { x: PANEL_CONTENIDO_X + anchoQuien + hueco, y: y0 + i * (alto + 4), ancho: PANEL_CONTENIDO_ANCHO - anchoQuien - hueco, alto },
+    ]).flat(),
+    ...botonesAbajo(1, 2),
+  ];
+}
+
+/** Ficha de una persona: retrato y cifras arriba, sus tres piezas debajo y los botones al final. */
+export const FICHA_LAYOUT = {
+  tituloY: PANEL.y + 8, retrato: { x: PANEL_CONTENIDO_X, y: PANEL.y + 32, ancho: 60, alto: 68 },
+  textoX: PANEL_CONTENIDO_X + 74, textoY: PANEL.y + 34, linea: 16,
+  piezasY: PANEL.y + 112, piezaAlto: 30,
+};
+
+/** Comparar una pieza: una columna por persona afectada, y Confirmar y Cancelar abajo. */
+export const CAMBIO_LAYOUT = { tituloY: PANEL.y + 8, avisoY: PANEL.y + 27, columnaY: PANEL.y + 46, linea: 13, hueco: 12, fin: PANEL.y + 206 };
+
+/** Ancho de cada columna de la comparación. */
+export const anchoCambio = (columnas: number): number =>
+  Math.floor((PANEL_CONTENIDO_ANCHO - CAMBIO_LAYOUT.hueco * (columnas - 1)) / columnas);
 
 /** «El caso»: título, objetivo y cuatro pistas por página, encima de los mismos botones. */
 export const CASO_LAYOUT = {
@@ -206,19 +272,15 @@ export const CASO_LAYOUT = {
 /** La hoja del expediente final: acaba antes de la caja de diálogo y del botón. */
 export const HOJA_FINAL = { x: 28, y: 8, ancho: 424, alto: 186, margen: 14, fuente: 10 };
 
-/** ¿El contenido de Grupo termina antes de que empiecen los botones? */
-export function grupoSinSolapes(lineasPie: number): boolean {
-  const finBloques = GRUPO_LAYOUT.bloqueY + 3 * GRUPO_LAYOUT.bloqueAlto;
-  const finPie = GRUPO_LAYOUT.pieY + lineasPie * GRUPO_LAYOUT.pieLineaAlto;
-  const finGuardada = GRUPO_LAYOUT.guardadaY + 10;
-  const inicioBotones = GRUPO_LAYOUT.botonesY - GRUPO_LAYOUT.botonAlto / 2;
-  const finBotones = GRUPO_LAYOUT.botonesY + GRUPO_LAYOUT.botonAlto / 2;
-  return (
-    finBloques + 4 <= GRUPO_LAYOUT.pieY &&
-    finPie + 4 <= GRUPO_LAYOUT.guardadaY &&
-    finGuardada + 8 <= inicioBotones &&
-    finBotones <= PANEL.y + PANEL.alto - 6
-  );
+/** ¿Las zonas de Grupo se suceden sin solaparse ni salir del panel? */
+export function grupoSinSolapes(botones: number): boolean {
+  const L = GRUPO_LAYOUT;
+  const cajas = botonesAbajo(botones);
+  return L.tituloY + 18 <= L.filaY
+    && L.filaY + 3 * L.filaAlto + 2 <= L.pieY
+    && L.pieY + 12 <= L.guardadaY
+    && L.guardadaY + 11 <= cajas[0].y
+    && cajas.every((c) => c.x + c.ancho <= PANEL.x + PANEL.ancho - 8 && c.y + c.alto <= PANEL.y + PANEL.alto - 6);
 }
 
 // ---------- Pantalla de resultados tras combate ----------

@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CASO_LAYOUT, CELDAS_PUEBLO, GRUPO_LAYOUT, MARGEN_DIALOGO, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL,
-  RESULTADOS_LAYOUT, ajustarTexto, anchoEstimado, cajaDialogo, caracteresQueCaben,
-  fraccionExperiencia, grupoSinSolapes, lineasResumenResultados, lineasSubidaStats,
-  menuPuebloCabe, paginaMenu, partirEnLineas, resultadosSinSolapes,
-  textoBotin, textoCeldaPueblo, unaLinea,
+  CAMBIO_LAYOUT, CASO_LAYOUT, CELDAS_PUEBLO, FICHA_LAYOUT, GRUPO_LAYOUT, MARGEN_DIALOGO, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO,
+  PANEL_CONTENIDO_X, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, RESULTADOS_LAYOUT, ajustarTexto, anchoCambio, anchoEstimado, botonesAbajo,
+  cajaDialogo, caracteresQueCaben, celdasEquipo, fraccionExperiencia, grupoSinSolapes, lineasResumenResultados, lineasSubidaStats,
+  menuPuebloCabe, paginaMenu, partirEnLineas, resultadosSinSolapes, siguienteCelda, textoBotin, textoCeldaPueblo,
 } from './paneles';
+import { fichasBolsa, fichasDestino, lineaEstadisticas, lineaNivel, lineaRecursos, lineasPrueba } from './bolsa';
+import { compararPieza, ranurasDe } from './equipo';
 import { vistaDe } from './vista';
-import { estadisticasDe, partidaNueva } from '../progreso/progreso';
+import { estadisticasDe, partidaNueva, ponerPieza, type Partida } from '../progreso/progreso';
 import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
-import { CATALOGO_EQUIPO, piezaPorId } from '../datos/equipo';
+import { CATALOGO_EQUIPO, piezaPorId, puedeLlevar } from '../datos/equipo';
 import { OBJETOS, objetoPorId } from '../datos/objetos';
 import { nombreDe } from '../datos/personajes';
 import { CLAVES, MAPA_BRUMALTA, NPCS, TAM_TILE } from '../datos/brumalta';
@@ -72,12 +73,33 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
     }
   });
 
-  it('los cinco botones de Grupo caben a lo ancho', () => {
-    const { botonAncho, botonSeparacion } = GRUPO_LAYOUT;
-    expect(5 * botonAncho + 4 * botonSeparacion).toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
-    for (const detalle of ['Pistas', 'Equipo', 'Expedientes', 'Título']) {
-      expect(anchoEstimado(detalle, 9)).toBeLessThanOrEqual(botonAncho - 12);
+  it('los botones de Grupo caben a lo ancho, con dedo y sin cortar su texto', () => {
+    const cajas = botonesAbajo(7);
+    for (const c of cajas) {
+      expect(c.x + c.ancho).toBeLessThanOrEqual(PANEL_CONTENIDO_X + PANEL_CONTENIDO_ANCHO);
+      expect(c.alto).toBeGreaterThanOrEqual(34);
     }
+    for (const [titulo, detalle] of [['Equipo', 'Ver y cambiar'], ['Objetos', '999 en la bolsa'], ['Agentes', 'Ficha, técnicas'],
+      ['Archivo', 'Expedientes'], ['Partida', 'Título, borrar'], ['← Cancelar', 'No cambia nada'], ['Técnicas', 'Qué sabe hacer']]) {
+      const celda = textoCeldaPueblo(titulo, detalle, cajas[0]);
+      expect([celda.titulo, celda.detalle]).toEqual([titulo, detalle]);
+    }
+  });
+
+  it('con las flechas se llega a todas las celdas, y arriba y abajo cambian de fila', () => {
+    for (const cajas of [botonesAbajo(7), celdasEquipo(3, 3), botonesAbajo(2, 2)]) {
+      const activas = cajas.map(() => true);
+      const vistas = new Set([0]);
+      for (const i of vistas) for (const d of [-1, 1, -2, 2]) vistas.add(siguienteCelda(cajas, activas, i, d));
+      expect(vistas.size).toBe(cajas.length);
+    }
+    const grupo = botonesAbajo(7);
+    const todas = grupo.map(() => true);
+    expect([siguienteCelda(grupo, todas, 1, 2), siguienteCelda(grupo, todas, 5, -2), siguienteCelda(grupo, todas, 5, 2)]).toEqual([5, 1, 1]);
+    // Lo apagado se salta, y con una sola opción no se mueve de ella.
+    expect(siguienteCelda(grupo, todas.map((_, i) => i !== 5), 1, 2)).toBe(4);
+    expect(siguienteCelda(grupo, todas.map((_, i) => i === 3), 3, 1)).toBe(3);
+    expect(siguienteCelda(grupo, todas.map((_, i) => i === 3), 3, -2)).toBe(3);
   });
 
   it('en «El caso» cada pista se lee entera, y la página acaba antes de los botones', () => {
@@ -87,29 +109,24 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
       }
     }
     expect(CASO_LAYOUT.bloqueY + CASO_LAYOUT.porPagina * CASO_LAYOUT.bloqueAlto)
-      .toBeLessThanOrEqual(GRUPO_LAYOUT.botonesY - GRUPO_LAYOUT.botonAlto / 2 + 2);
+      .toBeLessThanOrEqual(botonesAbajo(2)[0].y + 2);
   });
 
-  it('la pantalla de Grupo no solapa contenido y botones', () => {
-    expect(grupoSinSolapes(2)).toBe(true);
-    const inicioBotones = GRUPO_LAYOUT.botonesY - GRUPO_LAYOUT.botonAlto / 2;
-    const finUltimoBloque = GRUPO_LAYOUT.bloqueY + 3 * GRUPO_LAYOUT.bloqueAlto;
-    expect(finUltimoBloque).toBeLessThan(inicioBotones);
-    expect(GRUPO_LAYOUT.botonesY + GRUPO_LAYOUT.botonAlto / 2)
-      .toBeLessThanOrEqual(PANEL.y + PANEL.alto - 6);
+  it('en Grupo nada se solapa y la línea de guardado queda entera sobre los botones (capturas de Javi)', () => {
+    expect(grupoSinSolapes(7)).toBe(true);
+    for (const guardada of ['Partida guardada automáticamente en este dispositivo.',
+      'Solo en esta sesión: el navegador no deja guardar. Al cerrar, se pierde.']) {
+      expect(anchoEstimado(guardada, 9)).toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
+    }
   });
 
-  it('Grupo: la línea de guardado queda entera sobre los botones (captura de Javi)', () => {
-    // Antes guardadaY caía dentro de la zona de botones y quedaba tapada.
-    const inicioBotones = GRUPO_LAYOUT.botonesY - GRUPO_LAYOUT.botonAlto / 2;
-    expect(GRUPO_LAYOUT.guardadaY + 10).toBeLessThanOrEqual(inicioBotones - 8);
-    const finPie = GRUPO_LAYOUT.pieY + 2 * GRUPO_LAYOUT.pieLineaAlto;
-    expect(finPie + 4).toBeLessThanOrEqual(GRUPO_LAYOUT.guardadaY);
-    // La línea de guardado cabe en el ancho de contenido sin recorte.
-    const guardada = 'Partida guardada automáticamente en este dispositivo.';
-    expect(anchoEstimado(guardada, 9)).toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
-    // Cada bloque: sus 3 líneas terminan antes del bloque siguiente.
-    expect(GRUPO_LAYOUT.bloqueLinea3 + 10).toBeLessThanOrEqual(GRUPO_LAYOUT.bloqueAlto);
+  it('en Equipo se ve todo a la vez: personas, ranuras y «Volver», sin pisarse', () => {
+    const cajas = celdasEquipo(3, 3);
+    expect(cajas).toHaveLength(7);
+    cajas.forEach((a, i) => cajas.slice(i + 1).forEach((b) => {
+      expect(a.x + a.ancho <= b.x || b.x + b.ancho <= a.x || a.y + a.alto <= b.y || b.y + b.alto <= a.y).toBe(true);
+    }));
+    expect(cajas.every((c) => c.y + c.alto <= PANEL.y + PANEL.alto - 6)).toBe(true);
   });
 
   it('todo lo que se lee en la caja de diálogo cabe en 2 líneas sin pisar el indicador', () => {
@@ -125,10 +142,73 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
     }
   });
 
-  it('la línea larga de personaje de Grupo cabe en el ancho de contenido', () => {
-    const linea = 'Pristel  Nv 25  EXP 12345 (faltan 678)   PV 234/234  PM 123/123  COR 123/123';
-    expect(anchoEstimado(unaLinea(linea, PANEL_CONTENIDO_ANCHO, 10), 10))
-      .toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
+  it('las cifras de cada persona caben, con el nivel más alto y todo el equipo', () => {
+    const partida = partidaNueva();
+    for (const p of partida.grupo) Object.assign(p, { nivel: 45, experiencia: 123456, pv: 0 });
+    for (const p of partida.grupo) {
+      const ancho = PANEL.x + PANEL.ancho - 8 - GRUPO_LAYOUT.textoX;
+      expect(anchoEstimado(`${nombreDe(p.id)} · ${lineaNivel(p)}`, 11)).toBeLessThanOrEqual(ancho);
+      expect(anchoEstimado(`${lineaRecursos(p)} · Fuera de combate`, 11)).toBeLessThanOrEqual(ancho);
+      expect(anchoEstimado(lineaEstadisticas(p), 10)).toBeLessThanOrEqual(PANEL.x + PANEL.ancho - 8 - FICHA_LAYOUT.textoX);
+      for (const pieza of CATALOGO_EQUIPO.filter((x) => puedeLlevar(x.id, p.id))) {
+        p.equipo[pieza.ranura] = pieza.id;
+        for (const r of ranurasDe(p)) {
+          const celda = textoCeldaPueblo(r.texto, r.detalle, celdasEquipo(3, 3)[1]);
+          expect(celda.titulo + celda.detalle, pieza.id).not.toContain('…');
+          expect(anchoEstimado(r.detalle, 9), pieza.id).toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
+        }
+      }
+    }
+    expect(FICHA_LAYOUT.piezasY + 3 * FICHA_LAYOUT.piezaAlto).toBeLessThanOrEqual(botonesAbajo(4)[0].y);
+  });
+
+  it('comparar cualquier pieza con cualquier otra cabe entero encima de los botones', () => {
+    const { columnaY, linea, fin } = CAMBIO_LAYOUT;
+    let peor = 0;
+    for (const persona of partidaNueva().grupo) {
+      const suyas = CATALOGO_EQUIPO.filter((x) => puedeLlevar(x.id, persona.id));
+      for (const de of suyas) for (const a of suyas.filter((x) => x.ranura === de.ranura && x.id !== de.id)) {
+        let partida: Partida = { ...partidaNueva(), equipoPoseido: CATALOGO_EQUIPO.map((x) => x.id) };
+        partida = ponerPieza(partida, de.id, persona.id).partida;
+        // El peor caso del sello compartido: que lo tenga otro.
+        for (const otro of [null, ...partida.grupo.filter((g) => a.compartida && g.id !== persona.id)]) {
+          const antes = otro ? ponerPieza(partida, a.id, otro.id).partida : partida;
+          const cambio = compararPieza(antes, a.id, persona.id, 'poner')!;
+          const ancho = anchoCambio(cambio.agentes.length);
+          expect(cambio.agentes.length).toBeLessThanOrEqual(2);
+          for (const c of cambio.agentes) {
+            const alto = [c.nombre, `Deja: ${c.sale}`, `Lleva: ${c.entra}`, ...c.renglones.map((r) => r.texto), ...c.avisos]
+              .reduce((s, t) => s + ajustarTexto(t, ancho, 10).split('\n').length, 0) * linea;
+            expect(ajustarTexto(`Lleva: ${c.entra}`, ancho, 10)).not.toContain('…');
+            peor = Math.max(peor, columnaY + alto);
+          }
+        }
+      }
+    }
+    expect(peor).toBeLessThanOrEqual(fin);
+    expect(fin).toBeLessThanOrEqual(botonesAbajo(2, 2)[0].y);
+  });
+
+  it('la bolsa se lee entera, con cada motivo por el que no se puede gastar', () => {
+    const sana = partidaNueva();
+    const herida = partidaNueva();
+    for (const p of herida.grupo) Object.assign(p, { pv: 1, cordura: 0 });
+    const caida = partidaNueva();
+    for (const p of caida.grupo) p.pv = 0;
+    const vacia = { ...herida, inventario: herida.inventario.map((o) => ({ ...o, cantidad: 0 })) };
+    for (const partida of [sana, herida, caida, vacia]) {
+      for (const f of [...fichasBolsa(partida), ...OBJETOS.flatMap((o) => fichasDestino(partida, o.id))]) {
+        const celda = textoCeldaPueblo(f.texto, f.detalle);
+        expect(celda.titulo + celda.detalle, f.detalle).not.toContain('…');
+      }
+      for (const o of OBJETOS) for (const p of partida.grupo) {
+        const lineas = [...lineasPrueba(partida, o.id, p.id), 'Hay 99: quedarían 98.'].join(' · ');
+        expect(ajustarTexto(lineas, PANEL_CONTENIDO_ANCHO, 10, 2)).not.toContain('…');
+      }
+    }
+    expect(fichasBolsa(vacia).every((f) => !f.activo)).toBe(true);
+    expect(fichasDestino(caida, 'pocion').every((f) => !f.activo)).toBe(true);
+    expect(fichasDestino(herida, 'pocion').every((f) => f.activo)).toBe(true);
   });
 
   it('ajustarTexto parte por palabras y nunca desborda el ancho', () => {

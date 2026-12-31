@@ -1,8 +1,9 @@
 /** Carga del arte del pueblo y sus animaciones (Starter Village, de TheTogi). */
 import Phaser from 'phaser';
 import { DECORADO, DIBUJOS } from '../datos/decorado';
+import { PERSONAJES } from '../datos/personajes';
 import type { Direccion } from '../mapa/direccion';
-import { FOTOGRAMA, PASOS, REPARTO, claveTira, rutaTira, tirasNecesarias, type Gesto } from './reparto';
+import { FOTOGRAMA, PASOS, REPARTO, claveRetrato, claveTira, rutaTira, tirasNecesarias, type Gesto } from './reparto';
 
 /** Las láminas vienen al doble: a la mitad, cada píxel suyo es uno nuestro. */
 export const ESCALA_ARTE = 0.5;
@@ -24,6 +25,10 @@ export function cargarArte(escena: Phaser.Scene): void {
         frameWidth: ANCHO_TIRA[dibujo], frameHeight: ALTO_TIRA[dibujo],
       });
     } else escena.load.image(dibujo, `${pueblo}${dibujo}.png`);
+  }
+  // Solo los que alguien haya puesto: lo que no está, no se pide.
+  for (const { id, retrato } of PERSONAJES) {
+    if (retrato && falta(claveRetrato(id))) escena.load.image(claveRetrato(id), retrato);
   }
   const pedidas = new Set<string>();
   for (const { quien, gesto, direccion } of tirasNecesarias()) {

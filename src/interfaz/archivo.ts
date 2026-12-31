@@ -58,7 +58,7 @@ export function fichasTecnicas(partida: Pick<Partida, 'expedientes' | 'grupo'>, 
 /** «Nv 3 · al 5, Poner en trámite», para saber qué se está ganando. */
 export function proximaTecnica(personaje: Partida['grupo'][0]): string {
   const proxima = personajePorId(personaje.id)!.aprende.find((a) => a.nivel > personaje.nivel);
-  return `Nv ${personaje.nivel} · ${proxima ? `al ${proxima.nivel}, ${ACCIONES[proxima.accion].nombre}` : 'sabe todo lo que hay'}`;
+  return proxima ? `Próxima técnica, al nivel ${proxima.nivel}: ${ACCIONES[proxima.accion].nombre}` : 'Sabe todas sus técnicas';
 }
 
 /**

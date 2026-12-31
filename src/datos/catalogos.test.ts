@@ -87,8 +87,8 @@ describe('los catálogos de combate encajan entre sí', () => {
         expect(fichas.filter((f) => f.pendiente)).toHaveLength(partida.grupo[0].nivel === 1 ? 2 : 0);
       }
     }
-    expect(proximaTecnica(partidaNueva().grupo[0])).toBe('Nv 1 · al 2, Bengala');
-    expect(proximaTecnica(maestra().grupo[0])).toBe('Nv 40 · sabe todo lo que hay');
+    expect(proximaTecnica(partidaNueva().grupo[0])).toBe('Próxima técnica, al nivel 2: Bengala');
+    expect(proximaTecnica(maestra().grupo[0])).toBe('Sabe todas sus técnicas');
   });
 
   it('el Archivo no corta nada, al principio y con todo aprendido', () => {
