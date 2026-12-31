@@ -29,13 +29,13 @@ const LUZ = [255, 176, 92];
 
 /** Una luz suelta: el farol del grupo, el brillo de una anomalía o de una nota. */
 export function ponerLuz(
-  escena: Phaser.Scene, x: number, y: number, radio: number, alfa: number, tinte = 0xffffff,
+  escena: Phaser.Scene, x: number, y: number, radio: number, alfa: number, tinte = 0xffffff, profundidad = PROFUNDIDAD_NOCHE + 1,
 ): Phaser.GameObjects.Image {
   // El color va en la mancha y no como tinte: Canvas 2D no tiñe.
   const clave = `luz-${tinte.toString(16)}`;
   mancha(escena, clave, 128, 128, LUZ.map((c, i) => Math.round((c * ((tinte >> (16 - i * 8)) & 255)) / 255)).join(), 0.75);
   return escena.add.image(x, y, clave).setDisplaySize(radio * 2, radio * 2).setAlpha(alfa)
-    .setBlendMode(Phaser.BlendModes.ADD).setDepth(PROFUNDIDAD_NOCHE + 1);
+    .setBlendMode(Phaser.BlendModes.ADD).setDepth(profundidad);
 }
 
 const prepararNiebla = (escena: Phaser.Scene): void => mancha(escena, 'niebla', 256, 96, '150,168,205', 0.5);

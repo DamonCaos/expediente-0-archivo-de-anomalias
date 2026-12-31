@@ -180,7 +180,8 @@ export class EscenaMapa extends Phaser.Scene {
     this.cameras.main.setBackgroundColor(FONDO[ambiente]);
     if (ambiente === 'noche') pintarNoche(this, ancho, alto, TAM_TILE);
     else pintarPenumbra(this, this.mapa, TAM_TILE);
-    this.farol = ponerLuz(this, this.lider.x, this.lider.y, ambiente === 'archivo' ? 58 : 46, 0.38);
+    // La suya alumbra el suelo que pisan: por encima, blanqueaba los dibujos.
+    this.farol = ponerLuz(this, this.lider.x, this.lider.y, ambiente === 'archivo' ? 58 : 46, 0.8, 0xffffff, 0);
 
     this.camaraInterfaz = this.cameras.add(0, 0, this.scale.width, this.scale.height);
     this.camaraInterfaz.ignore(this.children.list);
