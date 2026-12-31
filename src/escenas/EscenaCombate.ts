@@ -489,7 +489,7 @@ export class EscenaCombate extends Phaser.Scene {
     for (const vieja of this.etiquetas.get(c.id) ?? []) vieja.destroy();
     if (!sprite) return;
     this.etiquetas.set(c.id, (enPie(c) ? etiquetasEstado(c) : []).map(({ sigla, color }, i) => {
-      const texto = this.add.text(c.esAnomalia ? 24 : 21, -22 + i * 12, sigla, {
+      const texto = this.add.text(c.esAnomalia ? 24 : 19, -22 + i * 12, sigla, {
         ...FUENTE, fontSize: '8px', backgroundColor: `#${color.toString(16).padStart(6, '0')}`, padding: { x: 2, y: 1 },
       });
       sprite.add(texto);
