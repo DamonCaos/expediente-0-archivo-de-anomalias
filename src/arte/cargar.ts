@@ -36,11 +36,36 @@ export function cargarArte(escena: Phaser.Scene): void {
   }
 }
 
+/**
+ * El tinte va en la lámina. `setTint` solo existe en WebGL: en Canvas 2D el
+ * revisor del tren salía idéntico a quien lleva la tienda.
+ */
+function tenir(escena: Phaser.Scene, clave: string, tinte: number): void {
+  const original = escena.textures.get(clave).getSourceImage() as HTMLImageElement;
+  const { width, height } = original;
+  const lienzo = document.createElement('canvas');
+  Object.assign(lienzo, { width, height });
+  const ctx = lienzo.getContext('2d')!;
+  ctx.drawImage(original, 0, 0);
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = `#${tinte.toString(16).padStart(6, '0')}`;
+  ctx.fillRect(0, 0, width, height);
+  // Lo transparente se queda transparente.
+  ctx.globalCompositeOperation = 'destination-in';
+  ctx.drawImage(original, 0, 0);
+  escena.textures.remove(clave);
+  escena.textures.addSpriteSheet(clave, lienzo as unknown as HTMLImageElement, {
+    frameWidth: FOTOGRAMA.ancho, frameHeight: FOTOGRAMA.alto,
+  });
+}
+
 /** Las animaciones son del juego entero: basta crearlas una vez. */
 export function crearAnimaciones(escena: Phaser.Scene): void {
   for (const { quien, gesto, direccion } of tirasNecesarias()) {
     const key = claveTira(quien, gesto, direccion);
     if (escena.anims.exists(key) || !escena.textures.exists(key)) continue;
+    const { tinte } = REPARTO[quien];
+    if (tinte !== undefined) tenir(escena, key, tinte);
     escena.anims.create({
       key, frames: escena.anims.generateFrameNumbers(key, {}), frameRate: PASOS[gesto].ritmo, repeat: -1,
     });
@@ -61,7 +86,5 @@ export function animar(sprite: Phaser.GameObjects.Sprite, quien: string, gesto: 
 /** Vestido y en reposo, listo para colocarlo. */
 export function vestir(sprite: Phaser.GameObjects.Sprite, quien: string, direccion: Direccion): void {
   sprite.setScale(ESCALA_ARTE).setOrigin(0.5, ANCLA_PIES);
-  const { tinte } = REPARTO[quien];
-  if (tinte) sprite.setTint(tinte);
   animar(sprite, quien, 'idle', direccion);
 }

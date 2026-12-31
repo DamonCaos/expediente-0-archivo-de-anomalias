@@ -154,17 +154,21 @@ export function puestosCombate(g: GeometriaCombate, anomalias: number): PuestosC
   };
 }
 
+/** Las tres barras de cada personaje: cuánto miden y cada cuánto empieza una. */
+export const BARRA_ESTADO = { ancho: 52, paso: 58 };
+
 /**
- * Estado de un personaje en dos líneas cortas, para que PV, PM y cordura
- * quepan siempre en la caja derecha (186 px). Antes iba todo en una línea
- * de ~205 px y la cordura se cortaba en pantalla.
- * Con fuente monospace de 10 px cada carácter mide ≈6 px: la línea más
- * larga posible (con locura) son 25 caracteres ≈150 px < 174 útiles.
+ * Estado de un personaje: su nombre y tres cifras, cada una encima de su
+ * barra. Con «PV» arriba y «PM» y «COR» debajo, la cifra de cordura caía
+ * sobre la barra de PM: cordura 4/40 y, justo debajo, una barra llena.
  */
-export function lineasEstado(p: Combatiente): [string, string] {
-  const linea1 = `${p.nombre}  PV ${p.pv}/${p.pvMax}${p.locura ? ' ¡LOCURA!' : ''}`;
-  const linea2 = `PM ${p.pm}/${p.pmMax}  COR ${p.cordura}/${p.corduraMax}`;
-  return [linea1, linea2];
+export function estadoPersonaje(p: Combatiente): { nombre: string; cifras: [string, string, string]; fuente: number } {
+  const cifras: [string, string, string] = [
+    `PV ${p.pv}/${p.pvMax}`, `PM ${p.pm}/${p.pmMax}`, `COR ${p.cordura}/${p.corduraMax}`,
+  ];
+  // Con valores de tres cifras hace falta una letra algo menor.
+  const caben = cifras.every((c) => anchoEstimado(c, 10) < BARRA_ESTADO.paso);
+  return { nombre: `${p.nombre}${p.locura ? ' ¡LOCURA!' : ''}`, cifras, fuente: caben ? 10 : 9 };
 }
 
 /** Etiquetas de los estados de alguien, para pintarlas a su lado. */

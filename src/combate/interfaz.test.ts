@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { vistaDe } from '../interfaz/vista';
 import {
-  ALTO_CABEZA, ANCHO_TEXTO_ESTADO, MAX_ANOMALIAS, MEDIO_CUERPO, anchoEstimado, cajaInvocacion, celdaContener, celdaInvocar, celdasMenu, geometriaCombate,
-  detalleAnomalia, etiquetasEstado, jefeDe, lineasEstado, paginarMensajes, puestosCombate, siguienteCelda, textoInvocacion,
+  ALTO_CABEZA, ANCHO_TEXTO_ESTADO, BARRA_ESTADO, MAX_ANOMALIAS, MEDIO_CUERPO, anchoEstimado, cajaInvocacion, celdaContener, celdaInvocar, celdasMenu, geometriaCombate,
+  detalleAnomalia, etiquetasEstado, estadoPersonaje, jefeDe, paginarMensajes, puestosCombate, siguienteCelda, textoInvocacion,
   tiempoLecturaMensaje,
 } from './interfaz';
 import { caracteresQueCaben, partirEnLineas } from '../interfaz/paneles';
@@ -72,17 +72,25 @@ describe('interfaz de combate en cualquier pantalla', () => {
   });
 
   it('PV, PM y cordura caben en la caja de estado sin cortarse', () => {
+    const { paso, ancho } = BARRA_ESTADO;
+    expect(paso).toBeGreaterThan(ancho);
     for (const p of grupoInicial()) {
-      for (const linea of lineasEstado(p)) {
-        expect(anchoEstimado(linea, 10)).toBeLessThanOrEqual(ANCHO_TEXTO_ESTADO);
-      }
-      // Incluso en locura y con valores de tres cifras la línea cabe.
+      // Incluso en locura y con valores de tres cifras.
       const peor = { ...p, pv: 999, pvMax: 999, pm: 999, pmMax: 999, cordura: 999, corduraMax: 999, locura: true };
-      for (const linea of lineasEstado(peor)) {
-        expect(anchoEstimado(linea, 10)).toBeLessThanOrEqual(ANCHO_TEXTO_ESTADO);
+      for (const uno of [p, peor]) {
+        const { nombre, cifras, fuente } = estadoPersonaje(uno);
+        expect(anchoEstimado(nombre, 10)).toBeLessThanOrEqual(ANCHO_TEXTO_ESTADO);
+        expect(fuente).toBeGreaterThanOrEqual(9);
+        // Cada cifra empieza en su barra y no llega a la siguiente ni al borde.
+        cifras.forEach((c, i) => {
+          if (i < 2) expect(anchoEstimado(c, fuente)).toBeLessThan(paso);
+          else expect(i * paso + anchoEstimado(c, fuente)).toBeLessThan(ANCHO_TEXTO_ESTADO + 3);
+        });
       }
-      // La cordura aparece siempre, con su etiqueta.
-      expect(lineasEstado(p)[1]).toContain(`COR ${p.cordura}/${p.corduraMax}`);
+      // En el orden de las barras, y la cordura siempre con su etiqueta.
+      expect(estadoPersonaje(p).cifras).toEqual([
+        `PV ${p.pv}/${p.pvMax}`, `PM ${p.pm}/${p.pmMax}`, `COR ${p.cordura}/${p.corduraMax}`,
+      ]);
     }
   });
 

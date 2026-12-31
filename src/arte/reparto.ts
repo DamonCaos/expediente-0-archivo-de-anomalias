@@ -7,7 +7,7 @@ import type { Direccion } from '../mapa/direccion';
 
 export interface Papel {
   carpeta: string;
-  /** Tinte encima del dibujo, para no repetir a dos vecinos iguales. */
+  /** Color que se mezcla con el dibujo al cargarlo, para no repetir a dos vecinos iguales. */
   tinte?: number;
 }
 
@@ -36,8 +36,9 @@ export const PASOS: Record<Gesto, { fotogramas: number; ritmo: number }> = {
   walk: { fotogramas: 6, ritmo: 10 },
 };
 
+/** Quien va teñido lleva lámina propia: la de su carpeta puede ser también de otro. */
 export const claveTira = (quien: string, gesto: Gesto, direccion: Direccion): string =>
-  `${REPARTO[quien].carpeta}-${gesto}-${direccion}`;
+  `${REPARTO[quien].tinte === undefined ? REPARTO[quien].carpeta : quien}-${gesto}-${direccion}`;
 
 export const rutaTira = (quien: string, gesto: Gesto, direccion: Direccion): string =>
   `assets/brumalta/personajes/${REPARTO[quien].carpeta}/${gesto}_${direccion}.png`;

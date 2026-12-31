@@ -84,6 +84,8 @@ export class EscenaMapa extends Phaser.Scene {
   private papeles: Phaser.GameObjects.Image[] = [];
   private fichas = new Map<string, Ficha>();
   private teclas!: Record<string, Phaser.Input.Keyboard.Key>;
+  /** Joystick y botón E. */
+  private mandos: (Phaser.GameObjects.Arc | Phaser.GameObjects.Text)[] = [];
   private joy = { activo: false, dx: 0, dy: 0, id: -1 };
   private dialogo: Dialogo | null = null;
   private lamina: Phaser.GameObjects.Container | null = null;
@@ -183,7 +185,7 @@ export class EscenaMapa extends Phaser.Scene {
     this.crearCajaDialogo();
     this.hud = this.add
       .text(0, 0, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3', lineSpacing: 2,
-        backgroundColor: '#0b0e14cc', padding: { x: 6, y: 3 } })
+        backgroundColor: '#0b0e14f4', padding: { x: 6, y: 3 } })
       .setDepth(PROFUNDIDAD_HUD);
     this.anclar(this.hud, (v) => v.izq + 8, (v) => v.arr + 8);
     const botonGrupo = this.add.rectangle(0, 0, 76, 26, 0x0b0e14, 0.88)
@@ -196,7 +198,7 @@ export class EscenaMapa extends Phaser.Scene {
     this.refrescarHud();
     this.aviso = this.add
       .text(240, 0, '', { fontFamily: 'monospace', fontSize: '10px', color: '#e8e3d3',
-        backgroundColor: '#0b0e14cc', padding: { x: 6, y: 3 } })
+        backgroundColor: '#0b0e14f4', padding: { x: 6, y: 3 } })
       .setOrigin(0.5).setDepth(PROFUNDIDAD_HUD);
     this.anclar(this.aviso, () => 240, (v) => v.aba - 14);
     if (puedePantallaCompleta()) this.crearBotonPantalla();
@@ -656,6 +658,7 @@ export class EscenaMapa extends Phaser.Scene {
     const letra = this.add.text(0, 0, 'E', { fontFamily: 'monospace', fontSize: '16px', color: '#0b0e14' })
       .setOrigin(0.5).setDepth(PROFUNDIDAD_HUD + 1);
     const reposo = (v: Vista) => ({ x: v.izq + 52, y: v.aba - 52 });
+    this.mandos = [base, pomo, boton, letra];
     for (const o of [base, pomo]) this.anclar(o, (v) => reposo(v).x, (v) => reposo(v).y);
     for (const o of [boton, letra]) this.anclar(o, (v) => v.der - 52, (v) => v.aba - 52);
 
@@ -736,6 +739,9 @@ export class EscenaMapa extends Phaser.Scene {
 
   private mostrarCajaDialogo(visible: boolean): void {
     for (const objeto of this.cajaObjetos) objeto.setVisible(visible);
+    // Asomaban por encima de la caja, y con ella abierta no hacen falta:
+    // sigue cualquier toque.
+    for (const mando of this.mandos) mando.setVisible(!visible);
   }
 
   // ---------- Guardar ----------

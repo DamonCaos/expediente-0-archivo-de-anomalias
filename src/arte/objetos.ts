@@ -21,6 +21,8 @@ export const OBJETOS_MAPA: Record<string, Dibujo> = {
   nota: { ancho: 14, alto: 15, pintar: (g) => { r(g, 0xe8e3d3, 2, 1, 10, 13); r(g, 0xc9a86a, 4, 4, 6, 1); r(g, 0xc9a86a, 4, 7, 6, 1); r(g, 0xc9a86a, 4, 10, 4, 1); } },
   /** Papel que flota: sin más. */
   papel: { ancho: 8, alto: 6, pintar: (g) => { r(g, 0x8f8a78, 1, 1, 7, 5); r(g, 0xe0d9c4, 0, 0, 7, 5); r(g, 0xa9a48f, 1, 1, 4, 1); r(g, 0xa9a48f, 1, 3, 5, 1); } },
+  // El mismo, a media luz, para los que van a la deriva detrás del combate.
+  'papel-sombra': { ancho: 8, alto: 6, pintar: (g) => { r(g, 0x565955, 1, 1, 7, 5); r(g, 0x878c8b, 0, 0, 7, 5); r(g, 0x666a65, 1, 1, 4, 1); r(g, 0x666a65, 1, 3, 5, 1); } },
   libro: { ancho: 18, alto: 14, pintar: (g) => { r(g, 0x5a2430, 0, 2, 18, 12); r(g, 0xe8e3d3, 1, 1, 8, 11); r(g, 0xdcd5bf, 9, 1, 8, 11); r(g, 0x8f8a78, 9, 1, 1, 11); for (const y of [3, 5, 7, 9]) { r(g, 0x77819a, 2, y, 6, 1); r(g, 0x77819a, 11, y, 5, 1); } } },
   expediente: { ancho: 18, alto: 15, pintar: (g) => { r(g, 0x9a7a45, 0, 2, 18, 13); r(g, 0xc9a86a, 0, 3, 18, 11); r(g, 0xc9a86a, 1, 1, 7, 3); r(g, 0xe8e3d3, 4, 6, 10, 4); r(g, 0xc0504a, 5, 8, 8, 1); r(g, 0x6b2b36, 8, 3, 1, 11); } },
   caja: { ancho: 18, alto: 17, pintar: (g) => { r(g, 0x5c4230, 0, 3, 18, 14); r(g, 0x8a6a48, 1, 4, 16, 12); r(g, 0x5c4230, 1, 9, 16, 1); r(g, 0xe0d9c4, 3, 0, 5, 5); r(g, 0xc9a86a, 9, 1, 5, 4); r(g, 0xe8e3d3, 6, 11, 6, 3); } },

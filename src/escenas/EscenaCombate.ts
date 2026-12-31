@@ -20,8 +20,8 @@ import { MAPAS } from '../datos/mapas';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { trasCombate } from '../historia/historia';
 import {
-  FUENTE_MENSAJE, LINEAS_MENSAJE, cajaInvocacion, cajaParte, celdaContener, celdaInvocar, celdasMenu, detalleAnomalia, etiquetasEstado,
-  geometriaCombate, jefeDe, lineasEstado, paginarMensajes, puestosCombate, siguienteCelda, textoInvocacion, tiempoLecturaMensaje,
+  BARRA_ESTADO, FUENTE_MENSAJE, LINEAS_MENSAJE, cajaInvocacion, cajaParte, celdaContener, celdaInvocar, celdasMenu, detalleAnomalia, etiquetasEstado,
+  estadoPersonaje, geometriaCombate, jefeDe, paginarMensajes, puestosCombate, siguienteCelda, textoInvocacion, tiempoLecturaMensaje,
   tiempoRutina,
   type Caja, type GeometriaCombate, type PuestosCombate,
 } from '../combate/interfaz';
@@ -80,6 +80,8 @@ const AVISO_REBOBINADO = {
 };
 
 const FUENTE = { fontFamily: 'monospace', color: '#e8e3d3' };
+/** Con fondo: detrás puede haber una ventana encendida. */
+const FUENTE_NOMBRE = { ...FUENTE, fontSize: '9px', backgroundColor: '#0b0e14e0', padding: { x: 2, y: 0 } };
 
 export class EscenaCombate extends Phaser.Scene {
   private encuentro!: Encuentro;
@@ -94,7 +96,8 @@ export class EscenaCombate extends Phaser.Scene {
   private nombresEnemigo = new Map<string, Phaser.GameObjects.Text>();
   /** Etiquetas de estados alterados, junto a cada cual. */
   private etiquetas = new Map<string, Phaser.GameObjects.Text[]>();
-  private textosEstado = new Map<string, [Phaser.GameObjects.Text, Phaser.GameObjects.Text]>();
+  /** Nombre y las tres cifras. */
+  private textosEstado = new Map<string, Phaser.GameObjects.Text[]>();
   private barrasEstado = new Map<string, {
     pv: Phaser.GameObjects.Rectangle; pm: Phaser.GameObjects.Rectangle; cor: Phaser.GameObjects.Rectangle;
   }>();
@@ -310,8 +313,8 @@ export class EscenaCombate extends Phaser.Scene {
     }
     // Papeles en el aire, o sobre el agua: van a la deriva en update().
     this.papeles = Array.from({ length: 9 }, (_, i) => this.add
-      .image(vista.izq + ((i * 173) % vista.ancho), campo.arr + 16 + ((i * 61) % Math.max(40, campo.aba - campo.arr - 24)), 'papel')
-      .setAngle(i * 40).setAlpha(0.55).setTint(0x9aa5b5));
+      .image(vista.izq + ((i * 173) % vista.ancho), campo.arr + 16 + ((i * 61) % Math.max(40, campo.aba - campo.arr - 24)), 'papel-sombra')
+      .setAngle(i * 40).setAlpha(0.55));
   }
 
   /** Agujas y papeles: despacio cuando se acerca el rebobinado, al revés cuando llega. */
@@ -338,7 +341,7 @@ export class EscenaCombate extends Phaser.Scene {
       const c = this.add.container(x, y).setScale(escala);
       const g = this.add.graphics();
       DIBUJOS_ANOMALIA[ESPECIES[e.especie].dibujo](g);
-      const nombre = this.add.text(0, 38, e.nombre, { ...FUENTE, fontSize: '9px' }).setOrigin(0.5);
+      const nombre = this.add.text(0, 38, e.nombre, FUENTE_NOMBRE).setOrigin(0.5);
       const fondo = this.add.rectangle(0, 48, 56, 5, 0x0b0e14).setStrokeStyle(1, 0x9aa5b5);
       const barra = this.add.rectangle(-27, 48, 54, 3, 0xc94f4f).setOrigin(0, 0.5);
       // Por debajo de la marca, se puede sellar.
@@ -364,7 +367,7 @@ export class EscenaCombate extends Phaser.Scene {
       // De cara a las anomalías: enfrente si es apaisado, arriba si es de pie.
       const sprite = this.add.sprite(0, -8, claveTira(p.id, 'idle', this.puestos.mira))
         .play(claveTira(p.id, 'idle', this.puestos.mira));
-      const nombre = this.add.text(0, 30, p.nombre, { ...FUENTE, fontSize: '9px' }).setOrigin(0.5);
+      const nombre = this.add.text(0, 30, p.nombre, FUENTE_NOMBRE).setOrigin(0.5);
       c.add([sombra, sprite, nombre]);
       this.sprites.set(p.id, c);
     });
@@ -417,22 +420,21 @@ export class EscenaCombate extends Phaser.Scene {
       wordWrap: this.invocacion ? { width: cajaInvocacion(this.geo).x - vista.izq - 20 } : undefined,
     }).setVisible(false);
 
-    // Estado por personaje en dos líneas cortas + tres barras (PV/PM/COR,
-    // en ese orden, como las etiquetas de las líneas). Nada se corta:
+    // Nombre, y PV, PM y cordura cada uno encima de su barra. Nada se corta:
     // el ancho está calculado y testeado en interfaz.ts.
     this.estado.grupo.forEach((p, i) => {
       const y = estado.y + 6 + i * Math.floor((estado.alto - 4) / 3);
       const x = estado.x + 6;
-      const linea1 = this.add.text(x, y, '', { ...FUENTE, fontSize: '10px' });
-      const linea2 = this.add.text(x, y + 12, '', { ...FUENTE, fontSize: '10px' });
-      const anchoBarra = 54;
+      const nombre = this.add.text(x, y, '', { ...FUENTE, fontSize: '10px' });
+      const { ancho, paso } = BARRA_ESTADO;
+      const cifras = [0, 1, 2].map((j) => this.add.text(x + j * paso, y + 18, '', { ...FUENTE, fontSize: '10px' }).setOrigin(0, 0.5));
       const barras = (['pv', 'pm', 'cor'] as const).map((clave, j) => {
-        const bx = x + j * (anchoBarra + 6);
-        this.add.rectangle(bx, y + 28, anchoBarra, 5, 0x232838).setOrigin(0, 0.5);
+        const bx = x + j * paso;
+        this.add.rectangle(bx, y + 27, ancho, 4, 0x232838).setOrigin(0, 0.5);
         const color = clave === 'pv' ? 0x6fbf73 : clave === 'pm' ? 0xb58ad9 : 0x7fa6d9;
-        return this.add.rectangle(bx, y + 28, anchoBarra, 4, color).setOrigin(0, 0.5);
+        return this.add.rectangle(bx, y + 27, ancho, 4, color).setOrigin(0, 0.5);
       });
-      this.textosEstado.set(p.id, [linea1, linea2]);
+      this.textosEstado.set(p.id, [nombre, ...cifras]);
       this.barrasEstado.set(p.id, { pv: barras[0], pm: barras[1], cor: barras[2] });
     });
     this.refrescar();
@@ -454,17 +456,16 @@ export class EscenaCombate extends Phaser.Scene {
     this.giro = aviso === 'ahora' ? -0.55 : aviso === 'proxima' ? 0.06 : 0.2;
     this.avisoReloj.setVisible(aviso !== null).setText(AVISO_REBOBINADO[aviso ?? 'ahora']);
     for (const p of this.estado.grupo) {
-      const [linea1, linea2] = this.textosEstado.get(p.id)!;
-      const [texto1, texto2] = lineasEstado(p);
-      linea1.setText(texto1);
-      linea2.setText(texto2);
+      const { nombre, cifras, fuente } = estadoPersonaje(p);
       const color = p.pv <= 0 ? '#6e7686' : p.locura ? '#d98ab5' : '#e8e3d3';
-      linea1.setColor(color);
-      linea2.setColor(color);
+      this.textosEstado.get(p.id)!.forEach((t, i) => {
+        t.setText(i === 0 ? nombre : cifras[i - 1]).setColor(color);
+        if (i > 0) t.setFontSize(fuente);
+      });
       const barras = this.barrasEstado.get(p.id)!;
-      barras.pv.width = 54 * Math.max(0, p.pv / p.pvMax);
-      barras.pm.width = 54 * Math.max(0, p.pm / p.pmMax);
-      barras.cor.width = 54 * Math.max(0, p.cordura / p.corduraMax);
+      barras.pv.width = BARRA_ESTADO.ancho * Math.max(0, p.pv / p.pvMax);
+      barras.pm.width = BARRA_ESTADO.ancho * Math.max(0, p.pm / p.pmMax);
+      barras.cor.width = BARRA_ESTADO.ancho * Math.max(0, p.cordura / p.corduraMax);
       this.sprites.get(p.id)?.setAlpha(p.pv <= 0 ? 0.35 : 1);
     }
     for (const e of this.estado.enemigos) {
@@ -1112,8 +1113,8 @@ export class EscenaCombate extends Phaser.Scene {
       if (diferencia === 0) continue;
       const sprite = this.sprites.get(c.id);
       if (!sprite) continue;
-      const texto = this.add.text(sprite.x, Math.max(this.geo.campo.arr + 30, sprite.y - 44), diferencia > 0 ? `-${diferencia}` : `+${-diferencia}`, {
-        ...FUENTE, fontSize: '14px', color: diferencia > 0 ? '#ff8a7a' : '#8ad98a',
+      const texto = this.add.text(sprite.x, Math.max(this.geo.campo.arr + 48, sprite.y - 44), diferencia > 0 ? `-${diferencia}` : `+${-diferencia}`, {
+        ...FUENTE, fontSize: '14px', color: diferencia > 0 ? '#ff8a7a' : '#8ad98a', stroke: '#0b0e14', strokeThickness: 4,
       }).setOrigin(0.5);
       this.tweens.add({ targets: texto, y: texto.y - 22, alpha: 0, duration: 900, onComplete: () => texto.destroy() });
       if (diferencia > 0) this.tweens.add({ targets: sprite, x: sprite.x + 4, duration: 50, yoyo: true, repeat: 3 });
