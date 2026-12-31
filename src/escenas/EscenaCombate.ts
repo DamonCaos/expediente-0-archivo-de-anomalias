@@ -101,6 +101,8 @@ export class EscenaCombate extends Phaser.Scene {
   private barrasEstado = new Map<string, {
     pv: Phaser.GameObjects.Rectangle; pm: Phaser.GameObjects.Rectangle; cor: Phaser.GameObjects.Rectangle;
   }>();
+  /** La última cifra de daño o cura de cada cual. */
+  private cifras = new Map<string, Phaser.GameObjects.Text>();
   private cajaMensaje!: Phaser.GameObjects.Text;
   private indicadorAvance!: Phaser.GameObjects.Text;
   /** Resuelve la espera del mensaje en pantalla cuando el jugador toca/pulsa. */
@@ -229,6 +231,7 @@ export class EscenaCombate extends Phaser.Scene {
     this.etiquetas.clear();
     this.textosEstado.clear();
     this.barrasEstado.clear();
+    this.cifras.clear();
     this.agujas = [];
     this.papeles = [];
     this.vaivenes.clear();
@@ -1113,9 +1116,12 @@ export class EscenaCombate extends Phaser.Scene {
       if (diferencia === 0) continue;
       const sprite = this.sprites.get(c.id);
       if (!sprite) continue;
+      // Quien pasa los mensajes deprisa no amontona una cifra sobre otra.
+      this.cifras.get(c.id)?.destroy();
       const texto = this.add.text(sprite.x, Math.max(this.geo.campo.arr + 48, sprite.y - 44), diferencia > 0 ? `-${diferencia}` : `+${-diferencia}`, {
         ...FUENTE, fontSize: '14px', color: diferencia > 0 ? '#ff8a7a' : '#8ad98a', stroke: '#0b0e14', strokeThickness: 4,
       }).setOrigin(0.5);
+      this.cifras.set(c.id, texto);
       this.tweens.add({ targets: texto, y: texto.y - 22, alpha: 0, duration: 900, onComplete: () => texto.destroy() });
       if (diferencia > 0) this.tweens.add({ targets: sprite, x: sprite.x + 4, duration: 50, yoyo: true, repeat: 3 });
     }

@@ -15,6 +15,72 @@ const curar = (actorId: string): Orden => ({ actorId, tipo: 'objeto', clave: 'bo
 const claves = (ordenes: Orden[]) => [...new Set(ordenes.map((o) => o.clave))];
 const sinAzar = () => 0;
 
+/** Todo lo que tiene que cumplirse siempre, juegue quien juegue y como juegue. */
+function descuadres(e: EstadoMotor): string[] {
+  const mal: string[] = [];
+  const entre = (n: number, max: number, que: string) => {
+    if (!Number.isInteger(n) || n < 0 || n > max) mal.push(`${que}: ${n} de ${max}`);
+  };
+  for (const c of [...e.grupo, ...e.enemigos]) {
+    entre(c.pv, c.pvMax, `PV de ${c.id}`);
+    entre(c.pm, c.pmMax, `PM de ${c.id}`);
+    entre(c.cordura, c.corduraMax, `cordura de ${c.id}`);
+  }
+  for (const o of e.objetos) entre(o.cantidad, 99, o.id);
+  entre(e.contencion, 100, 'Contención');
+  entre(e.invocacion, 100, 'invocación');
+  if (e.invocada && e.invocacion > 0) mal.push('la barra vuelve a subir después de invocar');
+  if (e.grupo.every((c) => c.pv <= 0) !== (e.resultado === 'derrota')) mal.push(`grupo caído y ${e.resultado}`);
+  if (!e.enemigos.some((c) => c.pv > 0 && !c.sellada) !== (e.resultado === 'victoria')) mal.push(`nadie enfrente y ${e.resultado}`);
+  return mal;
+}
+
+describe('a lo que salga', () => {
+  const acaban = new Set<string>();
+  let llamadas = 0;
+  it.each(Object.keys(ENCUENTROS))('%s: con órdenes al azar, nada se sale de su sitio y nada se regala', (encuentro) => {
+    const { anomalias, protocolo } = ENCUENTROS[encuentro];
+    for (let semilla = 1; semilla <= 60; semilla++) {
+      const rng = azar(semilla);
+      let e = crearCombate(
+        grupoInicial(), crearAnomalias(anomalias), [{ id: 'botiquin', nombre: 'Botiquín', cantidad: 3 }],
+        PROTOCOLOS[protocolo], semilla % 2 === 0, {}, ['parar-el-reloj'],
+      );
+      let suyas = 0;
+      while (e.resultado === 'en-curso' && e.ronda <= 80) {
+        const ordenes: Orden[] = [];
+        for (const c of e.grupo.filter((g) => g.pv > 0)) {
+          const legales = ordenesLegales(e, ordenes, c.id);
+          // Huir, pocas veces: si no, no se ve lo demás.
+          const elige = legales.filter((o) => o.tipo !== 'huir' || rng() < 0.05);
+          ordenes.push(elige[Math.floor(rng() * elige.length)]);
+        }
+        for (const orden of planificarRonda(e, ordenes, rng)) {
+          const antes = e;
+          ({ estado: e } = ejecutarOrden(e, orden, rng));
+          if (!antes.invocada && e.invocada) suyas++;
+          expect(descuadres(e), `${encuentro}, semilla ${semilla}, ronda ${e.ronda}, ${orden.actorId} ${orden.clave}`).toEqual([]);
+          // La bolsa solo baja, y de uno en uno.
+          const gastado = antes.objetos[0].cantidad - e.objetos[0].cantidad;
+          expect(gastado === 0 || (gastado === 1 && orden.tipo === 'objeto')).toBe(true);
+          // Quien acaba, acaba: ni experiencia dos veces ni golpes de más.
+          if (antes.resultado !== 'en-curso') expect(e).toEqual(antes);
+        }
+        ({ estado: e } = cerrarRonda(e));
+        expect(descuadres(e), `${encuentro}, semilla ${semilla}, al cerrar la ronda ${e.ronda - 1}`).toEqual([]);
+      }
+      expect(suyas).toBeLessThanOrEqual(1);
+      llamadas += suyas;
+      acaban.add(e.resultado);
+    }
+  });
+
+  it('y entre todos se ha visto ganar, perder, huir e invocar', () => {
+    expect([...acaban].sort()).toEqual(['derrota', 'huida', 'victoria']);
+    expect(llamadas).toBeGreaterThan(10);
+  });
+});
+
 describe('objetos reservados', () => {
   it('con un botiquín para tres, ordenarlo lo aparta; deshacer la orden lo devuelve', () => {
     const estado = combate(1);
