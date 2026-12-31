@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 import { finDe, jugar } from '../src/combate/bots';
 import type { EstadoMotor } from '../src/combate/tipos';
 import { partidaNueva } from '../src/progreso/progreso';
+import { PLANES, percentil, recorrer } from './recorridos';
 import { conBot, semillaDe, simularSuelto, simularVuelta, type Pelea } from './simulador';
 
 const RUTA = ['recepcion', 'deposito', 'relojero'];
@@ -94,5 +95,43 @@ describe('los bots no dan vueltas para siempre', () => {
     for (const estilo of ['eliminar', 'contener'] as const) for (const sabe of [false, true]) {
       for (let i = 0; i < 200; i++) expect(finDe(simularSuelto('calle-sur', 1, conBot(estilo, sabe), semillaDe(i))), `${estilo}, ${i}`).not.toBe('limite');
     }
+  });
+});
+
+describe('andando de tren a tren', () => {
+  const andar = (plan: keyof typeof PLANES, n = 60) =>
+    Array.from({ length: n }, (_, i) => recorrer(PLANES[plan], conBot('contener', false), semillaDe(i)));
+  const media = (n: number[]) => n.reduce((a, b) => a + b, 0) / n.length;
+
+  it('la misma semilla da el mismo recorrido, y otra no', () => {
+    const una = () => recorrer(PLANES.rodeos, conBot('eliminar', false), semillaDe(3));
+    expect(una()).toEqual(una());
+    expect(una()).not.toEqual(recorrer(PLANES.rodeos, conBot('eliminar', false), semillaDe(4)));
+  });
+
+  // El objetivo del encargo (2026-12-31): una o dos peleas al azar en una
+  // investigación normal, y ninguna obligatoria para llegar hasta el final.
+  it('investigar con normalidad trae una o dos peleas, con rodeos o sin ellos', () => {
+    for (const plan of ['normal', 'rodeos'] as const) {
+      const rs = andar(plan);
+      const cuantos = rs.map((r) => r.salen.length);
+      expect(rs.every((r) => r.acaba === 'completo'), plan).toBe(true);
+      expect(media(cuantos), plan).toBeGreaterThan(0.9);
+      expect(media(cuantos), plan).toBeLessThan(2.2);
+      expect(percentil(cuantos, 0.95), plan).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('sin entrenar se acaba igual, y del Archivo al tren no sale nada', () => {
+    const rs = andar('corto');
+    expect(rs.filter((r) => r.acaba === 'completo').length).toBeGreaterThan(55);
+    for (const r of [...rs, ...andar('entero', 20)]) {
+      expect(r.salen.filter((s) => s.cuando === 'despues')).toEqual([]);
+      if (r.acaba === 'completo') expect([r.partida.mapa, r.partida.fase]).toEqual(['tren', 'salida']);
+    }
+  });
+
+  it('quien va a la calle sur a subir de nivel, sube', () => {
+    for (const r of andar('entrenar', 20)) expect(r.nivelJefe).toBeGreaterThanOrEqual(3);
   });
 });

@@ -55,7 +55,7 @@ describe('cuándo sale algo', () => {
     const inicial = { semilla: 1, falta: 1000 };
     const recto = recorrer([[20, 20], [30, 20]], 60, inicial);
     const diagonal = recorrer([[20, 19], [27.07, 23.9]], 60, inicial);
-    for (const r of [recto, diagonal]) expect(Math.abs(1000 - r.cuenta.falta - r.total * 2)).toBeLessThan(0.13);
+    for (const r of [recto, diagonal]) expect(Math.abs(1000 - r.cuenta.falta - r.total * 1.5)).toBeLessThan(0.13);
   });
 
   it('quieto no pasa nada, por mucho que se espere', () => {
@@ -77,7 +77,7 @@ describe('cuándo sale algo', () => {
     for (let i = 0; i < 4000; i++) {
       const r = andar(ZONA, cuenta, 0, ...dentroDe(SUR, 0.25), 3);
       cuenta = r.cuenta;
-      andado += 0.25 * 2;
+      andado += 0.25 * 1.5;
       if (r.sale) { tramos.push(andado); andado = 0; }
     }
     expect(tramos.length).toBeGreaterThan(50);

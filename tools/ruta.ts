@@ -2,10 +2,15 @@
  * Simula la demo con bots y semillas fijas: npm run simular
  *
  * Saca las tablas de docs/diseno.md §7. Mide bots, no personas: no dice
- * cuánto dura la demo ni si se entiende. Las cuentas, en simulador.ts.
+ * cuánto dura la demo ni si se entiende. Las cuentas, en simulador.ts; lo que
+ * sale al paso andando de tren a tren, en recorridos.ts.
  */
 import { finDe, type Estilo } from '../src/combate/bots';
 import type { EstadoMotor } from '../src/combate/tipos';
+import { ESPECIES } from '../src/datos/anomalias';
+import { ENCUENTROS } from '../src/datos/encuentros';
+import { TUMORES } from '../src/datos/tumores';
+import { PLANES, percentil, recorrer, type Recorrido } from './recorridos';
 import { conBot, semillaDe, simularSuelto, simularVuelta } from './simulador';
 
 const VUELTAS = 200;
@@ -50,32 +55,69 @@ const SUELTO = ['Gana', 'Victorias', 'Derrotas', 'Huidas', 'Al límite', 'Sellad
 
 const cabecera = (titulos: string[]): void => { fila(titulos); console.log(`|${'---|'.repeat(titulos.length)}`); };
 const ESTILOS: Estilo[] = ['eliminar', 'contener'];
+const saber = (sabe: boolean) => (sabe ? 'sabe la regla' : 'sin saberla');
 console.log(`${VUELTAS} vueltas por fila. «Al límite»: sin acabar en 60 rondas; no cuentan como derrota ni entran en las medias.\n`);
 cabecera([
-  'Ruta', 'Llega al final', 'Al límite', 'Nivel ante el jefe', 'Gana al jefe a la primera', 'Sellado', 'Rondas', 'Vida al acabar',
+  'Solo lo que está a la vista', 'Llega al final', 'Al límite', 'Nivel ante el jefe', 'Gana al jefe a la primera', 'Sellado', 'Rondas', 'Vida al acabar',
   'Derrotas (total)', 'Noches', 'Dinero', 'Expedientes',
 ]);
 for (const estilo of ESTILOS) for (const sabe of [false, true]) ruta('Directa', [], estilo, sabe);
-for (const estilo of ESTILOS) ruta('Con los combates del pueblo', ['archivo-exterior', 'callejon-oeste'], estilo, false);
 ruta('Directa', [], 'a-lo-bruto', false);
-const saber = (sabe: boolean) => (sabe ? 'sabe la regla' : 'sin saberla');
+
+// ---------- Andando de tren a tren ----------
+
+const andados = Object.values(PLANES).flatMap((plan) => ESTILOS.map((estilo) => {
+  const todos = semillas.map((s) => recorrer(plan, conBot(estilo, false), s));
+  return { nombre: `${plan.nombre}. ${estilo}`, todos, validos: todos.filter((r) => r.acaba !== 'cortado') };
+}));
 console.log('');
-cabecera(['Calle sur, con la bolsa inicial', ...SUELTO]);
+cabecera([
+  'De tren a tren, andando', 'Llega al final', 'Al límite', 'Atascados', 'Casillas por el pueblo', 'Que cuentan', 'Encuentros: media', 'Mediana', 'p95',
+  'Máximo', 'Sin ninguno', 'Antes del Archivo', 'Entre medias', 'Tras el jefe', 'Derrotas al azar (total)', 'Derrotas a la vista (total)',
+  'Nivel ante el jefe', 'Gana al jefe a la primera',
+]);
+for (const { nombre, todos, validos } of andados) {
+  const cuantos = validos.map((r) => r.salen.length);
+  const en = (cuando: Recorrido['salen'][number]['cuando']) => media(validos.map((r) => r.salen.filter((s) => s.cuando === cuando).length), 2);
+  const caidas = validos.flatMap((r) => r.derrotas);
+  const alAzar = caidas.filter((d) => !ENCUENTROS[d.encuentro].unico).length;
+  fila([
+    nombre, parte(validos.map((r) => Number(r.acaba === 'completo'))), todos.length - validos.length, validos.filter((r) => r.acaba === 'atascado').length,
+    media(validos.map((r) => r.pueblo), 0), media(validos.map((r) => r.elegible), 0),
+    media(cuantos, 2), percentil(cuantos, 0.5), percentil(cuantos, 0.95), Math.max(...cuantos), parte(cuantos.map((n) => Number(n === 0))),
+    en('antes'), en('durante'), en('despues'), alAzar, caidas.length - alAzar,
+    media(validos.flatMap((r) => r.nivelJefe ?? [])), parte(validos.map((r) => Number(r.intentosJefe === 1 && r.acaba === 'completo'))),
+  ]);
+}
+console.log('');
+const formaciones = TUMORES.brumalta!.sectores.flatMap((s) => s.formaciones);
+cabecera(['Qué sale (las dos formas de jugar juntas)', ...Object.values(PLANES).map((p) => p.nombre.split(':')[0]), 'Derrotas']);
+for (const { encuentro } of formaciones) {
+  const veces = (r: Recorrido[]) => suma(r.map((x) => x.salen.filter((s) => s.encuentro === encuentro).length));
+  fila([
+    `${encuentro} (${ENCUENTROS[encuentro].anomalias.map((a) => ESPECIES[a].nombre).join(' + ')})`,
+    ...Object.values(PLANES).map((p) => veces(andados.filter((a) => a.nombre.startsWith(`${p.nombre}.`)).flatMap((a) => a.validos))),
+    suma(andados.flatMap((a) => a.validos).map((r) => r.derrotas.filter((d) => d.encuentro === encuentro).length)),
+  ]);
+}
+
+// ---------- Cada combate, suelto ----------
+
+console.log('');
+cabecera(['Lo que sale andando, al nivel más bajo en que sale y sin objetos', ...SUELTO]);
+for (const { encuentro, desde: nivel = 1 } of formaciones) for (const estilo of ['a-lo-bruto', ...ESTILOS] as const) {
+  suelto(`${encuentro} a nivel ${nivel}, ${estilo}`,
+    semillas.map((s) => simularSuelto(encuentro, nivel, conBot(estilo, estilo !== 'a-lo-bruto'), s, false)));
+}
+console.log('');
+// Por qué el trío no sale hasta el nivel 3.
+cabecera(['El trío de la calle sur, con la bolsa inicial', ...SUELTO]);
 for (const nivel of [1, 2, 3]) for (const estilo of ESTILOS) for (const sabe of [false, true]) {
   suelto(`Nivel ${nivel}, ${estilo}, ${saber(sabe)}`, semillas.map((s) => simularSuelto('calle-sur', nivel, conBot(estilo, sabe), s)));
 }
 console.log('');
-cabecera(['El pueblo sin objetos', ...SUELTO]);
-for (const [id, nivel] of [['archivo-exterior', 1], ['callejon-oeste', 1], ['calle-sur', 1], ['calle-sur', 3]] as const) {
-  for (const estilo of ['a-lo-bruto', ...ESTILOS] as const) {
-    suelto(`${id} a nivel ${nivel}, ${estilo}`, semillas.map((s) => simularSuelto(id, nivel, conBot(estilo, estilo !== 'a-lo-bruto'), s, false)));
-  }
-}
-console.log('');
-cabecera(['Con El Relojero contenido, a nivel 2 y sin objetos', ...SUELTO]);
-for (const id of ['archivo-exterior', 'callejon-oeste', 'calle-sur']) for (const estilo of ['a-lo-bruto', ...ESTILOS] as const) {
-  for (const jefes of [[], ['parar-el-reloj']]) {
-    suelto(`${id}, ${estilo}, ${jefes.length ? 'con' : 'sin'} invocación`,
-      semillas.map((s) => simularSuelto(id, 2, conBot(estilo, true, jefes), s, false)));
-  }
+cabecera(['Con El Relojero contenido, a nivel 3 y sin objetos', ...SUELTO]);
+for (const { encuentro } of formaciones) for (const jefes of [[], ['parar-el-reloj']]) {
+  suelto(`${encuentro}, contener, ${jefes.length ? 'con' : 'sin'} invocación`,
+    semillas.map((s) => simularSuelto(encuentro, 3, conBot('contener', true, jefes), s, false)));
 }

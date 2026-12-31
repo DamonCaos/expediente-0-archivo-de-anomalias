@@ -156,10 +156,9 @@ acudir **una vez por combate**, cuando se llena su **barra de invocación**.
 - **Un jefe futuro es una entrada** en `src/datos/invocaciones.ts`, con su efecto,
   sus textos y a quién va. Con varios contenidos se elige a cuál llamar, y sigue
   siendo uno por combate.
-- Medido con bots, regla sabida, a nivel 2: acude en más del 85 % de los combates
-  del pueblo a quien cumple, hacia la ronda 4, y en menos del 15 % a quien solo
-  pega (salvo en la calle sur, donde se reciben muchos golpes). En la calle sur
-  sube las victorias del 90 al 97 %.
+- Medido con bots que cumplen la regla, a nivel 3: acude en más del 90 % de los
+  combates contra dos o más. Contra una criatura sola casi nunca da tiempo (20 %
+  el Esqueleto, 0 % el Muerto), así que para verla lo mejor es la calle sur.
 
 Provisional, hasta que Javi lo valide: el nombre «Parar el reloj» y sus textos.
 
@@ -303,38 +302,68 @@ que llegaban a 60 rondas sin acabar (20 de las 55 «derrotas» de la ruta direct
 eliminando), y les cobraban la posada. Eran los bots, no el juego: con Crawly en el
 suelo, los otros dos se cubrían por turnos sin atacar. Ahora se cansan de esperar, y
 un combate al límite se cuenta aparte, no mueve la partida ni entra en las medias:
-no queda ninguno. La dificultad no se ha tocado.
+no queda ninguno. La dificultad de lo que ya había no se ha tocado.
 
 Sin objetos ni equipo, con la regla sabida (salvo «ignorándola»):
 
 | Combate | Ignorando la regla | Cumpliéndola y eliminando | Conteniendo |
 |---|---|---|---|
-| Archivo municipal, nivel 1 | gana 90 %, sale con 44 % de vida | 100 %, 71 % de vida, 5 rondas | 100 %, 75 %, 6 rondas |
-| Callejón oeste, nivel 1 | gana 100 %, pero con 43 % de cordura | 100 %, 82 % de cordura, 5 rondas | 100 %, 77 %, 7 rondas |
-| Calle sur, nivel 1 | 6 % | 56 % | 62 % |
-| Calle sur, nivel 3 | 90 % | 100 % | 100 % |
+| Esqueleto del campanario solo, nivel 1 | gana 100 %, 2 rondas | 100 %, 80 % de vida, 2 rondas | 100 %, 77 %, 3 rondas |
+| Muerto de ayer solo, nivel 1 | gana 100 %, 2 rondas | 100 %, 82 % de vida, 3 rondas | 100 %, 82 %, 3 rondas |
+| Los dos juntos, nivel 2 | gana 96 %, sale con 47 % de vida | 100 %, 71 % de vida, 5 rondas | 100 %, 74 %, 6 rondas |
+| Archivero y Sello, nivel 2 | gana 99 %, sale con 62 % de vida | 100 %, 79 % de vida, 4 rondas | 100 %, 84 %, 6 rondas |
+| Callejón oeste, dos Archiveros, nivel 1 | gana 100 %, pero con 43 % de cordura | 100 %, 82 % de cordura, 5 rondas | 100 %, 77 %, 7 rondas |
+| Callejón oeste, Archivero y Muerto, nivel 1 | gana 96 %, con 46 % de cordura | 100 %, 88 % de cordura, 5 rondas | 100 %, 91 %, 7 rondas |
+| Calle sur, Esqueleto y Sello, nivel 1 | 84 % | 100 % | 100 % |
+| Calle sur, Muerto y Sello, nivel 1 | 69 % | 94 % | 99 % |
+| Calle sur, los tres, nivel 3 | 90 % | 100 % | 100 % |
+
+Uno solo se gana de cualquier manera, y a propósito: es para el primer día. La regla
+empieza a pesar cuando vienen dos.
 
 ### Balance de Brumalta, de partida nueva al Relojero
 
 Arrastrando vida, dinero, bolsa y nivel, y durmiendo antes del jefe. Bots que solo
-saben lo que sabe quien juega.
+saben lo que sabe quien juega. Aquí, sin nada de lo que sale al paso: solo recepción,
+depósito y jefe.
 
 | Ruta | Nivel ante el jefe | Gana al jefe a la primera | Sellado | Rondas | Vida al acabar | Derrotas en 200 partidas | Noches | Dinero | Expedientes |
 |---|---|---|---|---|---|---|---|---|---|
 | Directa, eliminando | 1,9 | 99 % | — | 8,6 | 55 % | 24 | 1,1 | 203 | 0 |
 | Directa, conteniendo | 1,9 | 99 % | 100 % | 6,8 | 64 % | 21 | 1,2 | 104 | 4 |
-| Con dos combates del pueblo, eliminando | 3,0 | 100 % | — | 7,1 | 72 % | 0 | 1,7 | 258 | 0 |
-| Con dos combates del pueblo, conteniendo | 3,0 | 100 % | 100 % | 5,1 | 66 % | 0 | 1,9 | 111 | 8 |
 | A golpes y sin escuchar | — | 0 % | — | — | — | 1018 | 2,0 | 0 | 0 |
 
-Saber la regla de antemano apenas cambia la ruta directa (del 99 al 100 % en las
-dos): quien inspecciona la descubre a tiempo.
+Saber la regla de antemano apenas cambia la ruta directa (del 99 al 100 % conteniendo):
+quien inspecciona la descubre a tiempo.
 
-| Calle sur, con la bolsa inicial | Eliminando, sin saber / sabiendo | Conteniendo | Sellados |
+### Lo que sale al paso, de tren a tren
+
+Los mismos bots, andando de verdad por el mapa con las funciones del juego
+(`tools/recorridos.ts`): 200 semillas por recorrido y manera de jugar, 400 por fila.
+Ningún combate se quedó sin acabar.
+
+| Recorrido | Casillas por el pueblo | Que cuentan | Encuentros: media | Mediana | p95 | Máximo | Derrotas al azar | Nivel ante el jefe | Gana al jefe a la primera |
+|---|---|---|---|---|---|---|---|---|---|
+| Corto: dos testimonios y al Archivo | 67 | 36 | 0,5 | 0-1 | 1 | 1 | 0 | 2,1 | 98 % |
+| Normal: tres testimonios, una nota, tienda y posada | 98 | 55 | 1,1 | 1 | 2 | 2 | 0 | 2,1 | 99 % |
+| Normal, dando rodeos | 128 | 76 | 1,8 | 2 | 3 | 4 | 0 | 2,6 | 99 % |
+| Todo el pueblo, con el callejón y la calle sur | 183 | 117 | 3,8 | 4 | 5 | 6 | 36 | 3,5 | 100 % |
+| Entrenar en la calle sur hasta nivel 3 | 145 | 105 | 3,8 | 4 | 6 | 9 | 71 | 3,7 | 100 % |
+
+- El objetivo es una o dos peleas en una investigación normal, y es lo que sale. Los
+  rodeos son una suposición: los bots van por el camino más corto, y una persona anda más.
+- Del Archivo al tren no sale nada en ninguna de las 2.000 vueltas. En la ruta corta, 2
+  de 400 se atascan, y no por lo que sale: caen cinco veces seguidas a nivel 1 ante lo que
+  guarda el Archivo.
+- Todas las derrotas al azar son en la calle sur, a nivel 1 o 2: es opcional y es la
+  más dura. El trío de siempre no sale hasta el nivel 3, por esto:
+
+| Calle sur, el trío, con la bolsa inicial | Eliminando, sin saber / sabiendo | Conteniendo | Sellados |
 |---|---|---|---|
 | Nivel 1 | 41 / 50 % | 60 / 61 % | 72 / 76 % |
 | Nivel 2 | 89 / 95 % | 94 / 98 % | 93 / 97 % |
 | Nivel 3 | 100 / 100 % | 100 / 100 % | 97 / 91 % |
+
 
 Lectura: contener es viable y cuesta dinero, no victorias. Por eso el umbral del
 35 %, la paga del 40 % y la progresión siguen como estaban.

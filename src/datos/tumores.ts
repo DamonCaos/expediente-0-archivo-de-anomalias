@@ -55,7 +55,7 @@ export const TUMORES: Partial<Record<IdMapa, ZonaTumores>> = {
     sectores: [
       {
         // «Dos sujetos. No mires directamente»: aquí siempre vienen de dos en dos.
-        nombre: 'Callejón oeste', tramo: { x: [1, 7], y: [8, 15] }, actividad: 1.5,
+        nombre: 'Callejón oeste', tramo: { x: [1, 7], y: [8, 15] }, actividad: 1.2,
         formaciones: [
           { encuentro: 'callejon-oeste', peso: 3 },
           { encuentro: 'callejon-entierro', peso: 2 },
@@ -65,7 +65,7 @@ export const TUMORES: Partial<Record<IdMapa, ZonaTumores>> = {
       {
         // «Norma vigente también en la calle sur»: silencio. No hace falta venir;
         // es donde más salen, para quien quiera subir de nivel.
-        nombre: 'Calle sur', tramo: { x: [19, 38], y: [18, 24] }, actividad: 2,
+        nombre: 'Calle sur', tramo: { x: [19, 38], y: [18, 24] }, actividad: 1.5,
         formaciones: [
           { encuentro: 'sur-campanario', peso: 3 },
           { encuentro: 'sur-entierro', peso: 2 },
@@ -73,7 +73,7 @@ export const TUMORES: Partial<Record<IdMapa, ZonaTumores>> = {
         ],
       },
       {
-        nombre: 'La plaza y las calles de arriba', tramo: { x: [1, 38], y: [1, 17] }, actividad: 1,
+        nombre: 'La plaza y las calles de arriba', tramo: { x: [1, 38], y: [1, 17] }, actividad: 0.8,
         formaciones: [
           { encuentro: 'campanario', peso: 3 },
           { encuentro: 'entierro', peso: 3 },

@@ -44,9 +44,9 @@ se deshace para el grupo, no para él: es la buena para gastar lo caro y la mala
 para curarse. Paga las 120 monedas enteras y deja un arma. La torre se queda sin
 agujas.
 
-**Invocarlo (solo si se contuvo).** Antes de subir al tren, andar por la plaza o,
-más deprisa, por la calle sur (abajo a la derecha) hasta que salga algo. Quien no
-quiera pelear vuelve del Archivo a la estación sin que salga nada. En combate hay una barra azul y un botón «Invocar»:
+**Invocarlo (solo si se contuvo).** Antes de subir al tren, andar por la calle sur (abajo a
+la derecha) hasta que salga algo: allí vienen de dos en dos. Contra una criatura
+sola el combate acaba antes de que la barra se llene. Quien no quiera pelear vuelve del Archivo a la estación sin que salga nada. En combate hay una barra azul y un botón «Invocar»:
 sube al cumplir el Protocolo y al recibir golpes, no al darlos. Llena, El Relojero
 acude y ninguna anomalía actúa en esa ronda. No vuelve hasta el combate siguiente,
 donde la barra empieza a cero. Recargar no la quita.
