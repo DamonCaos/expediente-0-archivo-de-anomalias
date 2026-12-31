@@ -2,17 +2,21 @@
 
 ## 1. Concepto
 
-RPG por turnos estilo FF6/Wild Arms: vista cenital, pixel art, pueblos, mazmorras, grupo de tres y combate clásico con Atacar, Habilidades, Magias, Objetos y Huir, niveles, equipo y encuentros. Encima de ese núcleo va la capa especial del Archivo: el Protocolo y contener/eliminar. El tono es terror burocrático tipo SCP trasladado a fantasía oscura: cada monstruo tiene número, clase y un procedimiento oficial que hay que cumplir.
+RPG por turnos estilo FF6/Wild Arms: vista cenital, pixel art, pueblos, mazmorras, grupo de tres y combate clásico con Atacar, Habilidades, Magias, Objetos y Huir, niveles, equipo y encuentros. Encima de ese núcleo va una capa especial: el Protocolo y contener/eliminar. El tono es terror cósmico con sátira para adultos: cada monstruo tiene número, clase y un procedimiento oficial que hay que cumplir.
 
 ## 2. El mundo
 
-**Vesperia**: reino de farolas de gas, trenes, niebla y oficinas que nunca duermen. La **Fundación del Archivo** cataloga todo lo que no debería existir. Cada anomalía recibe número, clase y protocolo de contención. Las clases son propias del Archivo y se definen por el papeleo que exigen, no solo por el peligro:
+Una **Tierra distópica** en la que **PEC** se hizo cargo de lo inexplicable. Fluxor, Pristel y Crawly trabajaban allí y desertaron: son exagentes. Marco fijado por Javi el 2026-12-31; sustituye al anterior. Brumalta conserva su tren, sus farolas de gas, su niebla y su Archivo municipal.
+
+Lo que aún no se ha contado en el juego no se escribe aquí: este documento es público.
+
+Cada anomalía recibe número, clase y protocolo de contención. Las clases se definen por el papeleo que exigen, no solo por el peligro:
 
 - **Archivable**: procedimiento estándar. El expediente basta para contenerla.
 - **Sellada**: el procedimiento existe, pero nadie debe leerlo entero; se aplica por partes, con sellos.
 - **Sin expediente**: oficialmente no existe. No hay procedimiento: improvisar o morir.
 
-La clase dice cómo se juega contra la anomalía, no solo cuánto peligro hay. El lema grabado en la puerta del Archivo Central: «Lo que está archivado, no puede tocarte». Es mentira, y todo el mundo dentro lo sabe.
+La clase dice cómo se juega contra la anomalía, no solo cuánto peligro hay. El lema: «Lo que está archivado, no puede tocarte». Es mentira.
 
 Tono: horror con formularios. El miedo no viene solo de la anomalía, sino de que el procedimiento oficial a veces es absurdo, insuficiente o directamente falso.
 
@@ -23,7 +27,7 @@ Los personajes los escribe Javi. Cada ficha se cierra con cinco líneas: funció
 ### Fluxor — personaje de Javi (2026-12-29)
 
 - **Función en combate**: investigador de batalla, equilibrio entre fuerza, carisma, inteligencia, agilidad, defensa y cordura.
-- **Herida**: antes de entrar al cuerpo estuvo encerrado como si fuera un SCP porque tardó en hablar 15 años.
+- **Herida**: antes de entrar al cuerpo estuvo encerrado como si fuera una anomalía porque tardó en hablar 15 años.
 - **Voz** (líneas literales de Javi):
   - «Vamos, esto no va a quedar así, te aseguro que llegaré al fondo del asunto»
   - «Joder, eso ha dolido, no volverás a tocarme»
@@ -36,7 +40,7 @@ Los personajes los escribe Javi. Cada ficha se cierra con cinco líneas: funció
 ### Pristel — personaje de Javi (2026-12-30)
 
 - **Función en combate**: sanadora/ingeniera, capaz de curar heridas y licenciada en psiquiatría; útil para el estado locura o pérdida de cordura.
-- **Herida**: antes de toparse con este trabajo era psicóloga por cuenta ajena. Estuvo tratando a un paciente que se topó con una anomalía psicológica —referencia SCP-1471, la app MalO que instala una figura que acosa al usuario en fotos y en la periferia de la visión— y eso la hizo investigar. En el juego será una anomalía propia del Archivo inspirada en ese tipo, sin copiar texto SCP.
+- **Herida**: antes de toparse con este trabajo era psicóloga por cuenta ajena. Estuvo tratando a un paciente que se topó con una anomalía psicológica, y eso la hizo investigar.
 - **Voz** (líneas literales de Javi):
   - «Sigamos adelante, mindfulness y paso firme»
   - «Yo te curo, pero debes aprender a hacértelo tú»
@@ -49,15 +53,15 @@ Los personajes los escribe Javi. Cada ficha se cierra con cinco líneas: funció
 ### Crawly — personaje de Javi (2026-12-30)
 
 - **Función en combate**: alquimista/ocultista/nigromante; el «hechicero» del grupo.
-- **Herida / fondo**: siempre ha estado ahí, lleva en el meollo más años que los propios SCP; nadie recuerda una época en la que no esté él, y tampoco saben mucho de su vida personal. Más adelante se sabrá que tenía una relación romántica con alguien, y de ahí que siga trabajando aquí.
+- **Herida / fondo**: siempre ha estado ahí; nadie recuerda una época en la que no esté él, y tampoco saben mucho de su vida personal.
 - **Voz** (líneas literales de Javi):
   - «Por los malignos espíritus del otro lado, deja de hacer eso, vas a encabronarme»
   - «Que toda la oscuridad del mundo umbra caiga sobre ti, púdrete»
   - «¿Qué cojones? No toco eso ni con un palo por wifi»
-- **Secreto**: sabe cuál es el origen y el objetivo real de la epopeya que les lleva por este camino, pero no puede decirlo.
+- **Secreto**: en las notas de Javi, fuera del repositorio.
 - **Relaciones con el grupo**: aún no definidas por Javi.
 
-> **Nota de diseño (idea a decidir por Javi, no decisión)**: con Crawly el grupo principal de Javi queda cerrado como trío clásico equilibrado —Fluxor en batalla/cordura, Pristel en sanación/psiquiatría y Crawly en magia oscura— y Crawly funciona como mentor que sabe demasiado: guía al grupo sin poder contarles la verdad entera.
+> **Nota de diseño (idea a decidir por Javi, no decisión)**: con Crawly el grupo principal de Javi queda cerrado como trío clásico equilibrado —Fluxor en batalla/cordura, Pristel en sanación/psiquiatría y Crawly en magia oscura—.
 
 ### Provisionales retirados
 
@@ -72,7 +76,7 @@ Aclaración de Javi (2026-12-30): el combate debe parecerse también a los RPG c
 - **Menú por personaje**: Atacar / Habilidades / Magias / Objetos / Huir (y Defender si encaja). Atacar es el golpe básico con el arma equipada; Habilidades son técnicas propias de cada personaje; Magias consumen PM (o el recurso equivalente que se cierre: tinta, carga, cordura…) y cubren daño elemental, curación, estados y apoyo; Objetos usa el inventario compartido; Huir puede fallar según agilidad y tipo de encuentro.
 - **Estadísticas clásicas**: PV, PM (o equivalente), fuerza, defensa, agilidad, inteligencia, carisma y cordura. La agilidad decide el orden de turno; fuerza e inteligencia alimentan daño físico y mágico; defensa reduce daño; carisma afecta a diálogo, precios y ciertas habilidades de imposición/negociación; cordura es la estadística propia del Archivo (voces, miedo, protocolos).
 - **Encuentros**: enemigos visibles en mazmorra en el capítulo 1; el juego completo puede mezclar visibles y aleatorios según zona, siempre con aviso justo antes de jefes.
-- **Progresión clásica**: experiencia y subida de nivel tras los combates, estadísticas que crecen por personaje, habilidades y magias desbloqueadas por nivel/capítulo, equipo (arma, protección, accesorio/sello) comprable o encontrable, objetos consumibles y dinero/recursos del Archivo.
+- **Progresión clásica**: experiencia y subida de nivel tras los combates, estadísticas que crecen por personaje, habilidades y magias desbloqueadas por nivel/capítulo, equipo (arma, protección, accesorio/sello) comprable o encontrable, objetos consumibles y dinero.
 - **Elementos** (2026-12-30): plomo, lacre, fuego, tinta y umbra. Cada anomalía teme unos (×1,5) y resiste otros (×0,5): el Archivero ahogado teme el lacre y, empapado, no arde; el Sello viviente es lacre y el fuego lo derrite. Se aprende probando o con Inspeccionar, y desde entonces el menú de objetivos dice el multiplicador y el Archivo lo recuerda.
 - **Estados** (2026-12-30), pocos y que cambien lo que haces. Duran unos turnos y se van al acabar el combate:
   - *Veneno*: quita un 8 % de vida al acabar cada turno, pero nunca remata: sirve para llevar a una anomalía hasta la marca.
@@ -117,7 +121,7 @@ En el juego ya: «Nunca repitas» (archivo municipal), «No mires directamente»
 - **Enemigos comunes**: merece la pena elegir, anomalía por anomalía, en el mismo combate. La experiencia es la misma.
   - **Contener** deja su expediente y paga el 40 %. Reunir expedientes de una especie enseña poderes: 3 de Archivero, *Marea de tinta* (Crawly, daño a todas); 8, *Respirar juntos* (Pristel, cura a todo el grupo); 3 de Sello viviente, *Precinto* (Fluxor, golpe fuerte que nunca remata). Se consultan en Grupo › Archivo.
   - **Eliminar** paga entero, es más rápido y puede soltar equipo (se equipa solo) u objetos.
-  - Pendiente: historia y aprobación o sanción del Archivo.
+  - Pendiente: historia.
 - **Un jefe duele en los dos sentidos** (2026-12-31): contenido, paga el 40 % y acude en combate (ver abajo); eliminado, paga entero —El Relojero, 120 monedas frente a 48— y deja **un arma segura**, de las que nadie más suelta (130-150 en la tienda).
 - **Jefes / bosses**: la elección depende de la historia. Algunos serán realmente decidibles, con consecuencias distintas y válidas.
 - Algún jefe tendrá una salida incorrecta: contener o matar mal acaba el juego y hay que repetir. Será un game over con sentido narrativo, avisado con justicia mediante claves previas, nunca una trampa sin información.

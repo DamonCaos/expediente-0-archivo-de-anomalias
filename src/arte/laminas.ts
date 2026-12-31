@@ -18,7 +18,7 @@ function billete(escena: Phaser.Scene, agujeros: number): Objetos {
   const texto = (x: number, y: number, t: string, tamano: number, color = '#4a2f26') =>
     escena.add.text(x, y, t, { fontFamily: 'monospace', fontSize: `${tamano}px`, color, fontStyle: tamano > 12 ? 'bold' : '' });
   const objetos: Objetos = [
-    g, texto(-108, -34, 'COMPAÑÍA DE VESPERIA', 9), texto(-108, -20, 'BRUMALTA', 17), texto(-108, 2, 'Solo ida · Sale 6:66', 10),
+    g, texto(-108, -34, 'TREN NOCTURNO', 9), texto(-108, -20, 'BRUMALTA', 17), texto(-108, 2, 'Solo ida · Sale 6:66', 10),
     texto(-108, 18, `Fecha ${FECHA_BILLETE}`, 10), texto(66, 18, 'Nº 0', 11),
   ];
   const agujero = escena.add.graphics();

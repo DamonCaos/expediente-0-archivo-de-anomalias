@@ -116,7 +116,7 @@ export class EscenaArranque extends Phaser.Scene {
     });
   }
 
-  /** Niebla de Vesperia con farolas de gas, dibujada por código. */
+  /** Niebla de Brumalta con farolas de gas, dibujada por código. */
   private pintarFondo({ izq, arr, aba, ancho, alto }: Vista): void {
     const fondo = this.add.graphics();
     fondo.fillGradientStyle(0x0b0e14, 0x0b0e14, 0x1a2233, 0x1a2233, 1);

@@ -1,8 +1,8 @@
 # EXPEDIENTE 0 · Archivo de anomalías
 
-RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) con terror burocrático en fantasía oscura. Vista cenital, pixel art, grupo de tres agentes, combate clásico con Atacar, Habilidades, Magias, Objetos, Defender y Huir, niveles y equipo, y encima de ese núcleo una capa especial: **el Protocolo** y contener/eliminar. Juego por capítulos: la vertical slice en curso es el capítulo 1, Brumalta. Las anomalías se clasifican por papeleo: **Archivable**, **Sellada** y **Sin expediente**.
+RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) de terror cósmico y sátira, en una Tierra distópica donde PEC se hizo cargo de lo inexplicable. Vista cenital, pixel art, grupo de tres exagentes, combate clásico con Atacar, Habilidades, Magias, Objetos, Defender y Huir, niveles y equipo, y encima de ese núcleo una capa especial: **el Protocolo** y contener/eliminar. Juego por capítulos: la vertical slice en curso es el capítulo 1, Brumalta. Las anomalías se clasifican por papeleo: **Archivable**, **Sellada** y **Sin expediente**.
 
-> «Lo que está archivado, no puede tocarte.» — Lema de la Fundación del Archivo. Es mentira.
+> «Lo que está archivado, no puede tocarte.» Es mentira.
 
 ## Estado honesto
 
@@ -20,6 +20,8 @@ RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) con terror buroc
 - 🧪 **La progresión (2026-12-30):** cada anomalía teme un elemento y resiste otro, hay estados (veneno, ceguera, mudez y en trámite), cada nivel del 2 al 7 enseña una técnica y el equipo obliga a elegir entre dos mejoras por ranura. Todo en Grupo › Agentes. Detalle en `docs/diseno.md` §4 y §7.
 - 🎨 **Brumalta con pixel art (2026-12-30):** el pueblo, los vecinos y el grupo usan una selección de *Starter Village*, de TheTogi (créditos y licencia en `public/assets/CREDITOS-ARTE.md`): casas y faroles nocturnos, niebla, marcha en cuatro direcciones. El reparto de siluetas es **provisional** y se cambia en `src/arte/reparto.ts`.
 - 🕰️ **El capítulo 1 se juega de tren a tren (2026-12-30):** llegada, investigación, Archivo inundado, el Relojero, dos desenlaces y cierre. Se ha recorrido entero en navegador, por las dos vías, con guiones que juegan solos. **Falta que lo juegue una persona**: ni la duración ni si se entiende están medidas.
+- 🚂 **Conversación en el tren (2026-12-31):** el grupo se presenta antes de llegar, con el texto de Javi.
+- ⏱️ **Invocar a un jefe contenido (2026-12-31):** contener al Relojero deja llamarlo una vez por combate para que ninguna anomalía actúe en una ronda; eliminarlo paga entero y deja un arma. La barra sube cumpliendo el Protocolo y recibiendo golpes. Detalle en `docs/diseno.md` §4. El nombre, los textos y la animación son provisionales.
 - 🧷 **Provisional, para validar por Javi:** los textos del capítulo, la forma de la mazmorra, los números del Relojero, lo que cambia en Brumalta con cada desenlace, las siluetas y los interiores, que van dibujados por código. Lista en `docs/hoja-de-ruta.md`, hito 5.
 - ❌ Aún sin sonido ni música, y sin capítulo 2.
 - 🌐 Demo pública en GitHub Pages con despliegue automático desde `main` (workflow incluido): https://damoncaos.github.io/expediente-0-archivo-de-anomalias/

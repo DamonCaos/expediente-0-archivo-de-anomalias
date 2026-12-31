@@ -381,7 +381,7 @@ export function aplicarResultadoCombate(
         ? ' (ajustada: el grupo supera el nivel de la zona).'
         : '.'),
     );
-    mensajes.push(`Dinero del Archivo: +${dineroRecibido} monedas. Total: ${partida.dinero}.`);
+    mensajes.push(`Dinero: +${dineroRecibido} monedas. Total: ${partida.dinero}.`);
 
     for (const guardado of partida.grupo) {
       if (guardado.pv <= 0) continue; // quien cae no aprende esta vez

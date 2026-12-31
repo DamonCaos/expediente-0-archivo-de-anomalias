@@ -968,7 +968,7 @@ export class EscenaCombate extends Phaser.Scene {
     const aprendido = textoAprendido(aplicado.aprendido) || textoInvocable(aplicado.invocaciones);
     const subtitulo = {
       victoria: aprendido ||
-        ( contenidas ? 'Expediente cerrado con sello y firma.' : 'Papel mojado y una sanción del Archivo.'),
+        ( contenidas ? 'Expediente cerrado con sello y firma.' : 'No queda nada que archivar.'),
       huida: 'La anomalía sigue donde estaba.',
       derrota: 'Despertáis en la posada de Brumalta, a media recuperación.',
       'en-curso': '',

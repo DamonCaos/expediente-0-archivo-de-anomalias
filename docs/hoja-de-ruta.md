@@ -54,9 +54,10 @@ Hecho el 2026-12-30, de tren a tren:
 - **Tren de llegada:** se aprende a andar y a hablar jugando, con teclado o con el dedo. El revisor repite su frase palabra por palabra y el billete acaba con dos agujeros.
 - **Archivo inundado:** recepción, depósito con dos compuertas que mueven el agua a la vista, y antesala con un reloj de pie que enseña la pauta. Dos combates visibles, armarios, y un desagüe que hace de atajo. Huir deja volver a intentarlo; caer lleva a la posada sin perder lo hecho, y sin monedas hay una silla junto al fuego.
 - **El Relojero:** deshace la ronda cada tres, avisando antes. Contenerlo o eliminarlo cambia Brumalta y se explica en la puerta, antes de lo irreversible.
+- **Invocar al Relojero** (2026-12-31): contenido, acude una vez por combate y ninguna anomalía actúa en esa ronda; eliminado, paga entero y deja un arma. Se usa en los combates que quedan en el pueblo e irá con el grupo a la zona siguiente. Otro jefe contenido se añade con una entrada de datos.
 - **Cierre:** tren de vuelta, el expediente del propio grupo y fin de la demo. Se relee desde el título; empezar otra pregunta antes.
 
-**Pendiente de validar por Javi:** todos los textos nuevos (`src/datos/guion.ts`), las fechas 14·11·87 y 14·11·97, la forma de las tres salas, los números del Relojero, qué cambia con cada desenlace, los interiores y la silueta del jefe (por código, sustituibles), y quién escribe el expediente final y por qué, que se deja sin contestar a propósito.
+**Pendiente de validar por Javi:** todos los textos nuevos (`src/datos/guion.ts`), las fechas 14·11·87 y 14·11·97, la forma de las tres salas, los números del Relojero, qué cambia con cada desenlace, los interiores y la silueta del jefe (por código, sustituibles), el nombre «Parar el reloj», sus textos, sus números y su animación (por código), y quién escribe el expediente final y por qué, que se deja sin contestar a propósito.
 
 **Lo que no se sabe hasta que lo juegue alguien sin indicaciones:** cuánto dura, si se entiende sin ayuda y si el aviso del rebobinado se ve a tiempo. La prueba: ¿puede explicar qué descubrió en el pueblo, qué se rebobinó y por qué decidió contener o eliminar al Relojero?
 **Hecho cuando:** Javi termina el capítulo 1 entero, de tren a tren, en 30-45 minutos.
