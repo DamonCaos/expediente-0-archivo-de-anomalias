@@ -21,7 +21,7 @@ src/mapa/             fila del grupo por el mapa y cuenta de los encuentros al a
 src/entrada/          una pulsación, una acción; tocar fuera cierra el panel (puro, con tests)
 src/interfaz/         geometría de paneles y del título (puro, con tests), pantalla adaptable y pantalla completa
 src/historia/         por dónde va la historia (puro, con tests)
-tools/                simulador de balance, regresión visual y conversión de sprites (no van en el juego)
+tools/                simulador de balance, regresión visual y conversión de sprites y entornos (no van en el juego)
 index.html            contenedor
 ```
 
@@ -65,11 +65,18 @@ El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa): `npm r
 | Algo que tocar | su `cosa(...)` en `cosas.ts` y qué pasa en `historia.ts`; lo que se lee, en `guion.ts` |
 | Una pista del caso | `PISTAS` en `caso.ts`; sale sola en Grupo › El caso |
 | Una pantalla de menú del mapa | `MenusMapa.ts` |
+| Una zona | su entrada en `ZONAS` (`zonas.ts`): vagón, calle, lo que se pisa antes y después de abrir el sitio del jefe, dónde se despierta, quién cobra, tienda y descanso; su hoja final en `hojas.ts`, sus pistas en `caso.ts` y su historia en un fichero propio de `src/historia/`, como `clasificadora.ts`. El orden de las zonas es `ORDEN_ZONAS` |
+
+**Cada zona decide lo suyo y comparte lo demás.** `historia.ts` reparte según `partida.zona`; los pasos que valen para todas (leer, apuntar una pista, viajar, pelear una vez) están en `pasos.ts`. Un suceso puede acabar además en una pregunta (`pregunta`, con sus opciones), un `paron` del tren o un `silencio` antes de lo siguiente. `paseo.ts` recorre las zonas en los tests como lo haría quien juega.
+
+**El azar del laberinto** sale de la semilla de la partida, la misma que cuenta los encuentros, y se gasta antes de leer nada: recargar tras una puerta equivocada no cambia el castigo. Las puertas, sus rótulos y cuál es la buena son datos (`ENIGMAS`, en `guion-clasificadora.ts`).
+
+**La megafonía** es un Protocolo con `anuncia`: `anunciar()` (`src/combate/llamada.ts`) elige a quién nombra y qué le pide entre las órdenes que de verdad puede dar, y el motor solo compara. La etiqueta de cada agente va en el estado del combate y no se guarda en la partida; quién firmó en consigna, sí (`responsable`).
 
 ## La partida y cómo se guarda
 
 - **Una partida por sesión** (`sesion`, en `src/progreso/guardado.ts`). Las escenas leen `sesion.partida` y escriben con `sesion.guardar()`; ninguna toca `localStorage`. Manda la de memoria: si el navegador no deja escribir, no se pierde nada mientras la página siga abierta, se dice («Solo en esta sesión») y se vuelve a intentar en cada cambio.
-- **Versión 2**: a lo de siempre (grupo, dinero, bolsa, equipo, claves, expedientes, afinidades) añade fase, mapa, casilla, pistas, encuentros resueltos, marcas (compuertas, armarios), desenlace y lo que falta para el próximo encuentro (`encuentros`; a una de antes se le sortea al leerla). Una de la versión 1 se migra entera y queda en Brumalta con el caso por investigar. Al subir la versión, el paso va en `migrar()` y su prueba en `guardado.test.ts`.
+- **Versión 3** (2027-01-01), en tres partes: `compartido`, lo que viaja con el grupo (niveles, dinero, bolsa, equipo, claves, expedientes, afinidades); `zona`, la que se está jugando (fase, mapa, casilla, pistas, encuentros resueltos, marcas, desenlace, responsable y lo que falta para el próximo encuentro); y `casos`, cómo quedó cada zona cerrada. Por dentro sigue siendo una sola `Partida` plana: la separación está en `serializarPartida()` y `leerPartida()`. `empezarZona()` archiva la zona cerrada y abre la siguiente sin tocar lo compartido. Las de la versión 2 se migran a esa forma, también con Brumalta terminada, y su final se sigue pudiendo releer; las de la 1, pasan antes por la 2. Al subir la versión, el paso va en `migrar()` y su prueba en `guardado.test.ts`.
 - **`leerPartida()` no se fía**: exactamente un Fluxor, una Pristel y un Crawly, una casilla que se pueda pisar y una fase que cuadre con el desenlace. Lo que no se entiende o viene de una versión más nueva no se pisa: solo al empezar de cero se aparta una copia (`expediente-0-partida-apartada`) y se escribe encima.
 
 ## El mapa y su arte
@@ -78,6 +85,7 @@ El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa): `npm r
 - **El suelo** es el texto de `MAPA_BRUMALTA` (`brumalta.ts`) y se pinta una vez en un lienzo (`suelo.ts`), con los bordes de cada camino sacados de sus esquinas. **Lo que se levanta del suelo** está en `decorado.ts`: qué dibujo, en qué casilla y cuánto ocupa. De ahí salen a la vez el choque y el orden de pintado, así que no se pueden desajustar; un test comprueba que nada tapa a un vecino, una nota o una anomalía.
 - **Los entornos** salen del ZIP de PixelLab con `python3 tools/entornos.py <zip>`, que recorta, limpia nieblas y halos, endereza lo que viene en isométrico y separa lo que cambia con la historia (la hora de la torre). Cada carpeta de `public/assets/entornos/` tiene su tabla, y un test que avisa si falta o sobra un fichero:
   - `pueblo/`, en `DIBUJOS` (`decorado.ts`). Con `eje`, el dibujo es de PixelLab y puede ser más ancho o más alto que su huella: el choque sigue saliendo solo de la huella. Los demás se oscurecen al cargarlos, porque los nuevos ya son de noche.
+  - `clasificadora/`, las salas enteras en `DE_MAPA` (`salas.ts`) y las piezas del puesto en `decorado.ts`. Sale de su ZIP con `python3 tools/clasificadora.py <zip>`.
   - `interiores/`, en `PIEZAS_INTERIOR` (`interiores.ts`). Lo que asoma por encima de la primera fila va en `SOBRE_EL_MAPA`, y la cámara lo tiene en cuenta.
   - `batalla/`, en `FONDOS` (`fondos.ts`): uno por sitio y postura. El centro se ensancha repitiendo tejas, sin estirar; la hora de la torre va en una pieza aparte.
   - `telones/`, en `TELONES` (`telones.ts`): escenas enteras detrás de un menú o de un texto, a tamaño entero y con un punto que nunca se recorta.
@@ -87,7 +95,7 @@ El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa): `npm r
 - **En el mapa**, una lámina por persona (`mapa.png`): ocho direcciones por columnas, cuatro filas de reposo y, en el grupo, seis de paso. El reposo va con el reloj y el paso, con lo andado: empujar una pared no mueve las piernas. Los vecinos no tienen animación de caminar, así que no se mueven del sitio: miran a un lado y a otro, y a quien se les acerca. Quien espera dentro del Archivo (`AL_ACECHO`) lleva ahí su reposo de combate, de frente.
 - **Andar parejo en cualquier pantalla** (`src/mapa/marcha.ts`). Nada del movimiento cuenta fotogramas: la física avanza lo que dure cada uno (`customUpdate` en `main.ts`), las piernas aguantan un fotograma en blanco sin pararse y la cámara la lleva `Seguimiento`, no `startFollow`. El líder es solo el cuerpo que choca; los tres dibujos (`grupo`) van aparte y siempre en un píxel entero de la pantalla. Lo que se toque aquí se prueba a 30, 60, 90, 120 y 144 Hz: los navegadores de prueba van despacio y no enseñan estos fallos.
 - **La noche** (`noche.ts`) es un velo por encima de todo, con las luces sumadas encima y los rótulos por encima de las luces. La del farol del grupo y la de quien espera en el Archivo son la excepción: alumbran el suelo, porque encima blanqueaban los dibujos. El vagón y el Archivo llevan su propio velo, y sus luces están donde hay una llama dibujada (`llamas()`, en `interiores.ts`). Con WebGL el velo multiplica; en Canvas 2D Phaser 3.90 no lo hace nunca (lo decide antes de saber si puede) y va uno translúcido que da casi la misma luz (`velo.ts`).
-- **Todo se tiene que ver igual sin WebGL.** Ahí no hay tintes ni degradados de Phaser: el color de una luz va en su mancha y el cielo del título va por franjas. `npm run visual` compara los dos en Chromium y falla si no se parecen.
+- **Todo se tiene que ver igual sin WebGL.** Ahí no hay tintes ni degradados de Phaser: el color de una luz va en su mancha y el cielo del título va por franjas. `npm run visual` compara los dos en Chromium, en catorce sitios de las dos zonas, y falla si no se parecen o si dos sitios salen iguales.
 - **Los interiores** (`interiores.ts`) se pintan una vez por mapa en lienzos: suelo y paredes, una tira por fila de muebles (para que se ordenen con quien anda) y cuatro fotogramas de agua sacados de `water_tileset_animated.png`. Al mover una compuerta, el agua se funde y se ve el canal que ya estaba debajo.
 
 ## Resolución interna

@@ -1,4 +1,6 @@
-# Guía de prueba — Brumalta
+# Guía de prueba
+
+Brumalta en los apartados 1 y 2; La Clasificadora, en el 3.
 
 Para jugar en local: `npm install`, `npm run dev` y abrir la dirección que
 salga. Con la compilación de verdad: `npm run build` y `npx vite preview`.
@@ -64,11 +66,34 @@ consola del navegador `copy(localStorage.getItem('expediente-0-partida'))`; al
 acabar, volver a ponerlo con `localStorage.setItem('expediente-0-partida', '…')`
 y recargar.
 
-## 3. Lo que solo se puede comprobar con aparatos y personas
+## 3. La Clasificadora, con destripes
+
+Hace falta una partida con Brumalta cerrada, también de las de antes: en el título,
+«Continuar el viaje». Lo conseguido se conserva y el final de Brumalta se puede releer.
+
+1. Vagón: leer la conversación, que cambia con el final de Brumalta. En la megafonía,
+   tocar mientras sube el precio lo completa. Recargar después no la repite. En el
+   cajón del Relojero se relee el expediente; la maleta de la puerta es un combate.
+2. Puesto: cruzar el control, hablar con el jefe de estación y con su hija (en el café),
+   golpear las tazas y mirar las tarjetas y los carteles. La sala de maletas se visita.
+3. Consigna: la maleta buena es la que no lleva nombre, y es una persona. Probar antes a
+   fallar: se paga con cordura o peleando. Quien firme será el primer nombrado abajo.
+4. Escaleras: primer combate con megafonía. Arriba sale a quién nombra y qué le pide; ⚠ marca
+   lo que sería contestar. Contestar una vez a propósito (sale la etiqueta), callar a la siguiente (se cae)
+   y contestar dos seguidas (falta una ronda entera).
+5. Laberinto: las respuestas no van aquí, a propósito. Lo que interesa es cuánto cuesta, cuándo
+   deja de tener gracia y qué puerta pareció injusta. Si todos oyen voces, café o tónico.
+6. Jefe: contenerlo y eliminarlo dan puestos distintos. Después, volver al andén por el
+   torno, leer la etiqueta de la maleta de las tres iniciales y subir al tren.
+
+Para probar los dos finales sin repetir la zona, copiar la partida en el último pasillo, como en el
+apartado 2. Las cuatro combinaciones con los finales de Brumalta cambian la charla, el torno y el parte de salida.
+
+## 4. Lo que solo se puede comprobar con aparatos y personas
 
 - En un móvil de verdad: joystick y botón a la vez, girar en mitad de un
   combate y que no vaya a tirones. Aquí solo se ha emulado.
 - Andar, mejor en uno de 90 o 120 Hz: piernas parejas y el grupo sin vibrar.
 - Recargar o cerrar en cualquier momento: se sigue donde se estaba. En mitad
   de un combate se vuelve al mapa, al sitio donde empezó.
-- Caer sin dinero: junto al fuego de la posada hay una silla gratis.
+- Caer sin dinero: junto al fuego de la posada hay una silla gratis; en el puesto, un rincón en la cola.

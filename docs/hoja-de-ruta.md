@@ -59,7 +59,7 @@ Hecho el 2026-12-30, de tren a tren:
 
 **Estabilización (2026-12-31), tras una auditoría independiente:**
 
-- **Sin WebGL también se ve.** En Canvas 2D la noche tapaba el mapa entero. Se comprueba con `npm run visual`, que compara los dos renderizadores en ocho sitios.
+- **Sin WebGL también se ve.** En Canvas 2D la noche tapaba el mapa entero. Se comprueba con `npm run visual`, que compara los dos renderizadores en ocho sitios (catorce desde la segunda zona).
 - **Simulaciones fiables.** Un combate que llega al límite de rondas ya no cuenta como derrota, y los bots ya no se quedan cubriéndose para siempre: ninguna de las 43 filas llega al límite. La dificultad no se ha tocado. Cifras en `docs/diseno.md` §4 y §7.
 - **Partidas.** Dos pestañas abiertas no se pisan, y un guardado con datos rotos o se rechaza o se puede jugar.
 - **Controles.** Una E de más tras comprar o cambiar equipo no hace otra cosa; el botón marcado se queda donde estaba.
@@ -96,6 +96,22 @@ Hecho el 2026-12-30, de tren a tren:
 
 GitHub Pages con build automática (workflow `.github/workflows/pages.yml`), enlace jugable en móvil y PC desde el hito 2 para que Javi pruebe cada entrega.
 **Hecho cuando:** el enlace abre y se juega sin instalar nada.
+
+## Hito 7 — La Clasificadora, segunda zona (jugable, pendiente de Javi)
+
+Hecho el 2027-01-01 por comisión de Javi, del tren a la lista sellada. Cómo se juega, en `diseno.md` §5 bis.
+
+- **Vagón Archivo.** Se llega con cualquiera de los dos finales de Brumalta, que cambian la charla del tren y se releen desde su cajón. Conversación y megafonía, literales de Javi; el precio sube solo, se completa con un toque y se guarda como texto.
+- **El puesto.** Control de paso que cuenta a los viajeros, campamento, sala de maletas, consigna, jefe de estación y su hija, café para descansar y objetos perdidos como tienda. Declarar una maleta como persona abre las escaleras y deja a un responsable, al que nombran el primero.
+- **El laberinto.** Seis bifurcaciones con enigma. Cada puerta equivocada acaba, por sorteo del código, en la entrada, en un combate o con la cordura a cero. Recargar no cambia la tirada.
+- **Combate.** Tres criaturas comunes, un jefe, el Protocolo «No contestes cuando te nombren», con etiqueta por agente, y una segunda invocación que comparte el límite de una por combate.
+- **Dos desenlaces**, y una lista con el siguiente destino sellado.
+- **Partidas.** El guardado separa lo compartido, la zona en curso y cada caso cerrado. Las de la versión 2 se migran solas.
+
+**De momento:** los rótulos de las puertas, la narración que no es de Javi ni de Muse, los números de las criaturas y del jefe, los precios, la cordura que cuesta equivocarse en consigna (12) y cada cuánto sale algo. Los dos lados del jefe y de las tres criaturas vienen dibujados; el jefe de estación y su hija, como los demás vecinos, no andan. El torno, la reja, la mesa de las tazas y las notas van por código.
+
+**Falta:** jugarlo en un móvil de verdad y con personas; decidir si el laberinto frustra lo justo; sonido, también el de la megafonía, que se lee; y el siguiente destino, así que la invocación nueva solo se estrena cuando haya otra zona.
+**Hecho cuando:** Javi la termina por los dos caminos y da por buena la dificultad del laberinto.
 
 ## Después de Brumalta
 

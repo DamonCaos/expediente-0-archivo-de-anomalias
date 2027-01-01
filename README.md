@@ -1,6 +1,6 @@
 # EXPEDIENTE 0 · Archivo de anomalías
 
-RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) de terror cósmico y sátira, en una Tierra distópica donde PEC se hizo cargo de lo inexplicable. Vista cenital, pixel art, grupo de tres exagentes, combate clásico con Atacar, Habilidades, Magias, Objetos, Defender y Huir, niveles y equipo, y encima de ese núcleo una capa especial: **el Protocolo** y contener/eliminar. El juego crece por actos y zonas: la demo es **Brumalta, la primera zona del acto I**. Las anomalías se clasifican por papeleo: **Archivable**, **Sellada** y **Sin expediente**.
+RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) de terror cósmico y sátira, en una Tierra distópica donde PEC se hizo cargo de lo inexplicable. Vista cenital, pixel art, grupo de tres exagentes, combate clásico con Atacar, Habilidades, Magias, Objetos, Defender y Huir, niveles y equipo, y encima de ese núcleo una capa especial: **el Protocolo** y contener/eliminar. El juego crece por actos y zonas: la demo es **Brumalta, la primera zona del acto I**, y la segunda es **La Clasificadora**. Las anomalías se clasifican por papeleo: **Archivable**, **Sellada** y **Sin expediente**.
 
 > «Lo que está archivado, no puede tocarte.» Es mentira.
 
@@ -29,7 +29,8 @@ RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) de terror cósmi
 - 🧂 **Sales de amoníaco (2026-12-31):** levantan a quien ha caído, en combate o andando, con un tercio de sus PV. Se compran en la tienda y una partida nueva trae unas. Precio y cifra, provisionales.
 - 🏁 **Demo cerrada (2027-01-01):** Brumalta entera, de tren a tren, con entornos propios, un solo dibujo del grupo para el mapa, los retratos y el combate, y dos poderes que se aprenden conteniendo: *Marea de tinta*, del Archivero, y *Precinto*, de los dos Sellos.
 - 🧷 **Provisional, para validar por Javi:** los textos de Brumalta (menos la conversación del tren, que es suya), la forma de la mazmorra, los números del Relojero y lo que cambia en Brumalta con cada desenlace. Lista en `docs/hoja-de-ruta.md`, hito 5.
-- ❌ Aún sin sonido ni música, y sin más zonas que Brumalta.
+- 🧳 **La Clasificadora, segunda zona (2027-01-01), pendiente de que Javi la juegue:** al cerrar Brumalta, el título ofrece «Continuar el viaje» con el mismo grupo, equipo y dinero. Vagón Archivo, puesto fronterizo con su tienda y su café, sala de maletas, un laberinto de enigmas, tres criaturas comunes, un jefe, dos desenlaces y un Protocolo nuevo, «No contestes cuando te nombren». Las partidas de antes siguen valiendo. Qué es provisional: `docs/hoja-de-ruta.md`, hito 7.
+- ❌ Aún sin sonido ni música.
 - 🌐 Demo pública en GitHub Pages con despliegue automático desde `main` (workflow incluido): https://damoncaos.github.io/expediente-0-archivo-de-anomalias/
 
 ## Cómo ejecutar en local
@@ -41,7 +42,7 @@ npm install
 npm run dev      # servidor de desarrollo (Vite)
 npm test         # tests de la lógica pura (Vitest)
 npm run build    # comprobación de tipos + build de producción
-npm run simular  # Brumalta jugada por bots, con semillas fijas (balance)
+npm run simular  # las dos zonas peleadas por bots, con semillas fijas (balance)
 npm run visual   # ¿se ve igual con y sin WebGL? (tras el build; pide Playwright)
 ```
 
@@ -71,10 +72,11 @@ index.html       página contenedora
 4. ✅ Combate clásico por turnos con Protocolo encima
 5. Archivo inundado y jefe, el Relojero: hecho y estabilizado, a falta de la prueba de Javi
 6. Demo pública en GitHub Pages
+7. La Clasificadora, segunda zona: jugable, a falta de la prueba de Javi
 
 Detalle y criterio de «hecho» de cada hito en `docs/hoja-de-ruta.md`.
 
-Cómo probar Brumalta, con y sin ayuda: `docs/guia-de-prueba.md`.
+Cómo probar las dos zonas, con y sin ayuda: `docs/guia-de-prueba.md`.
 
 ## Autor
 

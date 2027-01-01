@@ -196,6 +196,45 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 - **Contención**: la torre marca las 7:07, el Archivo queda precintado y el funeral, por fin, fue hoy. **Eliminación**: no hay agujas, ni sala detrás de la puerta, y nadie recuerda para quién era el pan. Las dos cierran Brumalta; ninguna es la mala.
 - **El expediente final** no lo firma nadie.
 
+## 5 bis. La Clasificadora — segunda zona del acto I
+
+Un puesto industrial en la frontera que clasifica a quien llega: viajero o bulto. Comisión de Javi del 2027-01-01. Son suyas, literales, la conversación del tren y la megafonía de llegada; lo provisional está en `hoja-de-ruta.md`, hito 7.
+
+1. **Vagón Archivo.** Conversación según cómo acabó Brumalta, parón y megafonía. El permiso premium cuesta 38 y sigue subiendo, con las cifras de tres en tres; un toque lo completa. Una maleta que no es de nadie tapa la puerta: es el primer combate, y empieza con la barra de invocación llena para quien tenga a quién llamar.
+2. **El puesto.** El torno cuenta «VIAJEROS: 4» o «BULTOS: 3» según el final de Brumalta. Hay que oír a las dos partes, el jefe de estación y su hija, y conseguir la llave de las escaleras en la consigna.
+3. **La consigna.** Tres maletas y un impreso: cuál es y si es un objeto o una persona. Solo una contesta al golpear la taza. Equivocarse no cierra nada: se paga con 12 de cordura cada uno o discutiendo en ventanilla, que es un combate. Acertar cuesta un **responsable**: uno de los tres firma, y la megafonía le nombra el primero en el siguiente combate en que la haya.
+4. **El laberinto.** Seis pasillos con un enigma y dos o tres puertas. Las respuestas están en el puesto. Una puerta equivocada tiene tres finales igual de probables: volver al primer pasillo, pelear con quien hace cola o quedarse los tres sin cordura, oyendo voces hasta curarse en el café o con un tónico. Se puede salir andando por donde se vino.
+5. **El Burocrático máximo.** Contener o eliminar, con lo que cuesta cada cosa dicho antes de entrar: contenido, el jefe de estación puede irse y los de las maletas se quedan; eliminado, salen todos y queda un hueco en el registro.
+6. **Salida.** Una lista con tres destinos: dos tachados y uno sellado. En el asiento del tren espera el parte de salida.
+
+### «No contestes cuando te nombren»
+
+La megafonía nombra a uno del grupo antes de cada ronda y le pide algo concreto: esa acción contra ese objetivo. Hacer justo eso es contestar.
+
+- **Lo que sería contestar va marcado con ⚠** en los tres pasos del menú, en cuanto se sabe la regla. Cualquier otra cosa vale.
+- **La primera vez**, a quien contesta le sale una **etiqueta** y la Contención se vacía. Se ve en su figura, en su recuadro y arriba.
+- **Con la etiqueta puesta**, contestar otra vez lo deja archivado: no está en toda la ronda siguiente.
+- **Callar** la siguiente vez que le nombren se la quita. A quien la lleva le nombran más.
+- Es por agente: cada cual lleva la suya. *Parar el reloj* deja la llamada a medias y esa ronda no cuenta.
+- La mitad de las veces pide atacar, que es lo que se hace sin pensar. Nunca pide algo imposible.
+
+### Las criaturas del puesto
+
+Números provisionales, con dibujos de Javi.
+
+| | PV | Fuerza | Defensa | Agilidad | Teme | Resiste | Qué hace |
+|---|---|---|---|---|---|---|---|
+| Maleta mímico | 150 | 19 | 9 | 9 | fuego | plomo | muerde fuerte a uno y lame, que baja la defensa |
+| Ticket perdido (vienen tres o cuatro) | 68 | 12 | 5 | 17 | fuego | plomo | recorta y deja ciego; flojos, rápidos y muchos |
+| Burocrático fentanilo | 165 | 17 | 8 | 14 | lacre | umbra | da número, que deja en trámite, y se cuela |
+| Burocrático máximo | 760 | 27 | 11 | 12 | lacre | tinta | pega a uno o a todos, manda callar y se hincha |
+
+Salen andando entre 10 y 18 casillas efectivas, por las tiendas, los almacenes y el patio; no en el andén, ni en el café, ni al pie de las escaleras.
+
+### Devolver al remitente
+
+Quien contiene al jefe puede llamar a La Clasificadora: el siguiente golpe a uno solo del grupo le vuelve a quien lo da. Comparte barra y límite con *Parar el reloj*: con los dos contenidos se elige a cuál llamar, una vez por combate.
+
 ## 6. Sistemas
 
 - **Exploración**: vista cenital, tilemaps, colisiones, interacción con NPCs y objetos, encuentros a la vista en el Archivo y al azar por el pueblo.
@@ -416,6 +455,27 @@ Lo que cambió respecto a cuando salían la mitad, con las mismas semillas y tod
 
 Con las sales, a nivel 2 el trío ya casi no gana nunca. Se deja en el 3 de todos modos:
 los bots no se equivocan, y unas sales gastadas ahí no están para el jefe.
+
+
+### La Clasificadora
+
+Bots, 200 combates por fila, sin objetos (`npm run simular -- clasificadora`). Ninguno se quedó sin acabar.
+
+| A nivel 4, sabiendo la regla | Eliminando | Conteniendo |
+|---|---|---|
+| Maleta mímico | 100 %, 90 % de vida, 3 rondas | 100 %, 88 %, 3 rondas |
+| Tres tickets | 100 %, 81 % de vida, 3 rondas | 100 %, 83 %, 9 rondas |
+| Burocrático fentanilo | 100 %, 87 % de vida, 4 rondas | 100 %, 88 %, 4 rondas |
+| Burocrático fentanilo y dos tickets | 100 %, 79 % de vida, 6 rondas | 100 %, 77 %, 9 rondas |
+| El de las escaleras, con megafonía | 100 %, 88 % de vida, 3 rondas | 100 %, 90 %, 4 rondas |
+
+| Burocrático máximo | Ignorando la regla | Eliminando | Conteniendo |
+|---|---|---|---|
+| Nivel 4 | 90 %, 53 % de vida, 13 rondas | 99 %, 64 %, 9 rondas | 100 %, 66 %, 6 rondas |
+| Nivel 4, con el Relojero contenido | 82 %, 48 % de vida, 13 rondas | 100 %, 66 %, 10 rondas | 100 %, 71 %, 6 rondas |
+| Nivel 5 | 98 %, 70 % de vida, 11 rondas | 100 %, 75 %, 8 rondas | 100 %, 71 %, 5 rondas |
+
+Los bots llegan enteros al jefe y no se equivocan. El laberinto no está medido: cuánto desespera solo lo dice jugarlo.
 
 
 Lectura: contener es viable y cuesta dinero, no victorias. Por eso el umbral del
