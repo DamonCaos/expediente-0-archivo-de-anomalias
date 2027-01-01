@@ -140,8 +140,13 @@ describe('el vagón Archivo', () => {
       'Así podrá pasar por cualquier puesto y/o frontera libremente, porque abogamos por la libertad, obviamente.', 'IVA no incluido.',
     ]);
     expect(MEGAFONIA_LLEGADA.filter((f) => f.cifras).map((f) => f.texto)).toEqual([PRECIO_PREMIUM]);
-    // A medias se repite entera; leída, ya no.
-    expect(alLlegar(charla.partida)).not.toBeNull();
+    // A medias de la charla, se repite; con el tren ya parado, solo la megafonía; leída, nada.
+    expect(alLlegar(recargar(charla.partida))!.lineas).toBe(CONVERSACION_VAGON.contencion);
+    const parado = charla.despues?.tipo === 'paron' ? charla.despues.sigue : null;
+    expect(alLlegar(recargar(parado!.partida))!.lineas).toEqual(MEGAFONIA_LLEGADA);
+    // La maleta que tapa la puerta no está hasta que se va la luz.
+    const hayMaleta = (q: Partida) => cosasDe(q).some((c) => c.id === 'maleta-ajena');
+    expect([charla.partida, parado!.partida].map(hayMaleta)).toEqual([false, true]);
     expect(alLlegar(recargar(partida))).toBeNull();
   });
 
@@ -209,7 +214,7 @@ describe('el puesto y la consigna', () => {
   });
 
   it('equivocarse se corrige: o cordura, o discutirlo; y recargar no lo perdona', () => {
-    for (const [maleta, que] of [['Maleta parda', 'Un objeto'], ['Maleta roja', 'Una persona'], ['Maleta azul', 'Un objeto']]) {
+    for (const [maleta, que] of [['Maleta parda', 'Un objeto'], ['Maleta roja', 'Una persona'], ['Maleta verde', 'Un objeto']]) {
       const p = trasElTorno();
       const mal = elegir(tocar(p, 'consigna'), maleta, que);
       expect(mal.partida.marcas).not.toContain('llave');
@@ -262,8 +267,7 @@ describe('el puesto y la consigna', () => {
     const p = trasElTorno();
     expect(JSON.stringify(tocar(p, 'hija').lineas)).toMatch(/micrófono.*altavoces de todo el puesto/);
     expect(JSON.stringify(tocar(p, 'tazas').lineas)).toMatch(/Solo contesta la gente viva/);
-    const { despues } = tocar(anteElJefe(), 'jefe-zona');
-    expect(despues?.tipo === 'pregunta' && despues.texto).toMatch(/Contener:.*Eliminar:/);
+    expect(tocar(anteElJefe(), 'jefe-zona').lineas.join(' ')).toMatch(/Contener:.*Eliminar:/);
   });
 });
 

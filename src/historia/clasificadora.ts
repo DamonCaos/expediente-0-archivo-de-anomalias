@@ -177,10 +177,11 @@ const escaleras: Hacer = (c) => {
   return viajar(TRAMOS[0], MAPAS[TRAMOS[0]].entrada)({ ...c, partida: { ...partida, fase: 'archivo' } });
 };
 
+/** Lo que cuesta cada final se lee entero, caja a caja: en el menú no cabía. */
 const umbral: Hacer = ({ partida }) => ({
-  partida, lineas: [],
+  partida, lineas: [BAJADA.umbral, BAJADA.contener, BAJADA.eliminar],
   despues: {
-    tipo: 'pregunta', titulo: 'Burocrático máximo · Sin expediente', texto: `${BAJADA.umbral} ${BAJADA.contener} ${BAJADA.eliminar}`,
+    tipo: 'pregunta', titulo: 'Burocrático máximo · Sin expediente', texto: BAJADA.elegir,
     opciones: [
       { texto: 'Acercarse', detalle: 'Está hablando de sí mismo', hacer: () => ({ partida, nombre: '', lineas: [], despues: { tipo: 'combate', encuentro: JEFE_ZONA2 } }) },
       {
@@ -228,6 +229,7 @@ export const HACER_CLASIFICADORA: Record<MapaZona2, Record<string, Hacer>> = {
   puesto: {
     torno, consigna, escaleras, tren,
     jefe: segun(leer('reclamar', [...PUESTO.jefe, PUESTO.jefeMaleta]), () => [DESPUES_PUESTO.jefe]),
+    'maleta-jefe': decir(PUESTO.maletaJefe),
     hija: segun(leer('tazas', [...PUESTO.hija, ...PUESTO.hijaAltavoz]), () => [DESPUES_PUESTO.hija, DESPUES_PUESTO.altavoces]),
     tazas: segun(decir(PUESTO.tazas), () => ['En la barra hay marcas redondas de dos tazas. Ya no están las tazas.']),
     varela: segun(decir(PUESTO.maletaVarela), (fin) => DESPUES_PUESTO[fin].varela),
@@ -258,7 +260,9 @@ export const HACER_CLASIFICADORA: Record<MapaZona2, Record<string, Hacer>> = {
 export function alLlegarClasificadora(partida: Partida): Suceso | null {
   const { mapa, fase, marcas, desenlace } = partida;
   if (mapa === 'vagon' && fase === 'llegada' && !marcas.includes('megafonia')) {
-    const sigue: Suceso = { partida, nombre: MEGAFONIA, lineas: MEGAFONIA_LLEGADA, alLeer: conPista(conMarca(partida, 'megafonia'), 'premium') };
+    const parada = conMarca(partida, 'parada');
+    const sigue: Suceso = { partida: parada, nombre: MEGAFONIA, lineas: MEGAFONIA_LLEGADA, alLeer: conPista(conMarca(parada, 'megafonia'), 'premium') };
+    if (marcas.includes('parada')) return sigue;
     return { partida, nombre: 'Vagón Archivo', lineas: CONVERSACION_VAGON[partida.casos.brumalta!.desenlace], despues: { tipo: 'paron', sigue } };
   }
   if (mapa === 'puesto' && !desenlace && !marcas.includes('informe')) {

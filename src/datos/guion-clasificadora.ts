@@ -116,6 +116,7 @@ export const PUESTO = {
     jefe('Si me reclaman, me voy. Si no me reclaman, me quedo. PEC llama a eso estabilidad laboral.'),
     jefe('No toquéis la megafonía. La última vez que alguien contestó a su nombre, tardamos tres años en encontrar la maleta. Respiraba, eso sí.'),
   ],
+  maletaJefe: ['PENDIENTE DE RECLAMAR. Donde va el sello, el cartón está gastado de mirarlo.'],
   jefeMaleta: 'A su lado, una maleta azul. Etiqueta: PENDIENTE DE RECLAMAR. Le falta el sello. Le falta desde hace cuarenta años.',
   hija: [
     hija('Golpeo una taza y la otra contesta desde dentro de una maleta. Es el único servicio de atención al cliente que funciona en PEC.'),
@@ -175,7 +176,7 @@ export const MALETAS = {
 
 // ---------- La consigna ----------
 
-export type IdMaleta = 'roja' | 'azul' | 'parda';
+export type IdMaleta = 'roja' | 'verde' | 'parda';
 export const CONSIGNA = {
   cerrada: [
     'CONSIGNA. La persiana está bajada. Detrás cuelga la llave de las escaleras.',
@@ -184,7 +185,7 @@ export const CONSIGNA = {
   pregunta: 'El impreso pide una maleta y qué es. Lo que declaréis, el sistema se lo cree.',
   maletas: {
     roja: { texto: 'Maleta roja', detalle: '«R. Salas. Contiene: abrigos»' },
-    azul: { texto: 'Maleta azul', detalle: '«Viuda de Ortega. Contiene: loza»' },
+    verde: { texto: 'Maleta verde', detalle: '«Viuda de Ortega. Contiene: loza»' },
     parda: { texto: 'Maleta parda', detalle: 'Sin nombre. No pone qué contiene' },
   } satisfies Record<IdMaleta, { texto: string; detalle: string }>,
   queEs: (maleta: string) => `${maleta}. ¿Qué declaráis que es?`,
@@ -194,7 +195,7 @@ export const CONSIGNA = {
     lista: 'Gratis, una vez: contesta quien esté vivo',
   },
   golpe: [
-    'Golpeáis la taza contra el mostrador. La roja, nada. La azul, nada.',
+    'Golpeáis la taza contra el mostrador. La roja, nada. La verde, nada.',
     'La parda contesta: tres golpes, con los nudillos. No lleva nombre, pero lleva a alguien.',
   ],
   error: {
@@ -234,6 +235,7 @@ export const BAJADA = {
   umbral: 'Al pie de la máquina, con un micrófono delante, hay alguien enorme que no para de hablar.',
   contener: 'Contener: el jefe de estación podrá irse, y los de las maletas se quedan dentro.',
   eliminar: 'Eliminar: saldrán todos, pero nadie sabe decir qué se pierde si esto se apaga.',
+  elegir: 'Cómo acabe se decide peleando.',
 };
 
 /** Una bifurcación: lo que pone en el letrero y lo que pone en cada puerta, de izquierda a derecha. */

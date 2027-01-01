@@ -681,7 +681,10 @@ export class EscenaMapa extends Phaser.Scene {
   private frenar(sigue: Suceso): void {
     this.ocupado = true;
     for (const t of this.pasando) t.stop();
-    this.rarezas.frenazo(() => { this.ocupado = false; this.contar(sigue); });
+    this.rarezas.frenazo(
+      () => this.guardar({ ...sigue.partida, segundos: this.partida.segundos }),
+      () => { this.ocupado = false; this.contar({ ...sigue, partida: this.partida }); },
+    );
   }
 
   /** Nadie habla. La cámara, mientras, mira a donde nadie habla. */
@@ -1049,7 +1052,7 @@ export class EscenaMapa extends Phaser.Scene {
 const ALFA_AGUA = 0.88;
 
 /** El de la segunda zona se para a mitad de camino, y ya no arranca hasta que se sale de ella. */
-const trenParado = (p: Partida): boolean => p.mapa === 'vagon' && p.fase === 'llegada' && p.marcas.includes('megafonia');
+const trenParado = (p: Partida): boolean => p.mapa === 'vagon' && p.fase === 'llegada' && p.marcas.includes('parada');
 
 /** Lo que obliga a volver a pintar una cosa: sitio, dibujo, rótulo y rutina. */
 const firma = ({ tileX, tileY, tipo, dibujo, rotulo, muletilla, miradas }: Cosa): string =>

@@ -153,7 +153,7 @@ export class EscenaExpediente extends Phaser.Scene {
     this.add.rectangle(8, 220, 288, 47, 0x07080f, 0.72).setOrigin(0);
     this.texto(16, 226, volver ? `Releído · ${this.hoja.cierre}` : `Zona terminada · ${this.hoja.cierre}`, 11, '#c9a86a');
     this.texto(16, 242, `${this.hoja.resultado} · ${tiempoJugado(segundos)}`, 10, '#e8e3d3');
-    this.texto(16, 255, sesion.soloEnSesion ? 'Solo en esta sesión: no se ha podido guardar.' : volver ? 'Se queda en el cajón, donde estaba.' : 'Queda guardado: se relee desde el título.', 9, '#9aa5b5');
+    this.texto(16, 254, sesion.soloEnSesion ? 'Solo en esta sesión: no se ha podido guardar.' : volver ? 'Se queda en el cajón, donde estaba.' : 'Queda guardado: se relee desde el título.', 10, '#9aa5b5');
     const fondo = this.add.rectangle(388, 245, 156, 36, 0xc9a86a).setStrokeStyle(2, 0xffc46b).setInteractive({ useHandCursor: true });
     this.texto(388, 245, volver ? 'Cerrar el cajón' : 'Volver al título', 13, '#14100c').setOrigin(0.5);
     let tocado = false;

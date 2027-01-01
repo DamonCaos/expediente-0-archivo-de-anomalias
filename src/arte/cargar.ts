@@ -19,6 +19,8 @@ const HASTA_LOS_PIES = 9;
 /** Los del decorado de todos los mapas, menos los que van con las figuras. */
 export const DIBUJOS_USADOS = [...new Set(Object.values(MAPAS).flatMap((m) => m.decorado.map(([dibujo]) => dibujo)))]
   .filter((dibujo) => !DIBUJOS[dibujo].tira);
+/** Piezas de PixelLab que no son decorado: están donde las pone la historia (cosas-clasificadora.ts). */
+export const SUELTOS = ['maleta-azul', 'maleta-parda', 'maleta-abierta', 'pantalla'];
 /** Lo que se oscurece el arte de día del paquete para que case con el de PixelLab, que ya es de noche. */
 const ANOCHECER = '#8290bc';
 /** Con qué textura se pinta cada cosa del pueblo. */
@@ -34,6 +36,7 @@ export function cargarArte(escena: Phaser.Scene): void {
   if (falta('suelo-piezas')) escena.load.image('suelo-piezas', `${nuevo}suelo.png`);
   if (falta(TORRE_SIN_AGUJAS)) escena.load.image(TORRE_SIN_AGUJAS, `${nuevo}${TORRE_SIN_AGUJAS}.png`);
   for (const dibujo of DIBUJOS_USADOS.filter(falta)) escena.load.image(dibujo, ficheroDe(dibujo));
+  for (const pieza of SUELTOS.filter(falta)) escena.load.image(pieza, `assets/entornos/clasificadora/${pieza}.png`);
   for (const { clave, ruta } of LAMINAS_SALA) if (falta(clave)) escena.load.image(clave, ruta);
   for (const pieza of Object.keys(PIEZAS_INTERIOR) as PiezaInterior[]) {
     if (falta(claveInterior(pieza))) escena.load.image(claveInterior(pieza), `assets/entornos/interiores/${pieza}.png`);

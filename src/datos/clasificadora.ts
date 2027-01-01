@@ -56,7 +56,7 @@ export const DECORADO_PUESTO: Puesto[] = [
   // Las familias que esperan turno.
   ['tienda-campana', 2, 15], ['familia-derecha', 8, 14], ['tienda-campana', 11, 17], ['familia-frente', 4, 18],
   ['tienda-campana', 30, 16], ['familia-izquierda', 25, 15],
-  ['barrel', 7, 17], ['crate', 9, 17], ['bench', 20, 15], ['maleta-azul', 17, 14],
+  ['barrel', 7, 17], ['crate', 9, 17], ['bench', 20, 15],
   ['maleta-alta', 34, 17], ['maleta-sellos', 32, 18], ['maleta-roja', 28, 17], ['woodpile', 35, 13],
   ['farola', 1, 17], ['farola', 16, 17], ['farola', 24, 17],
 
@@ -83,7 +83,7 @@ export const TORNO: Casilla = { tileX: 18, tileY: 19 };
 export const DESPERTAR_PUESTO: Casilla = { tileX: 27, tileY: 13 };
 /** Al pie de la máquina, por donde se baja, y donde se queda el grupo al salir. */
 export const ESCALERAS: Casilla = { tileX: 18, tileY: 6 };
-export const FRENTE_ESCALERAS: Casilla = { tileX: 19, tileY: 8 };
+export const FRENTE_ESCALERAS: Casilla = { tileX: 21, tileY: 8 };
 export const PUERTA_MALETAS: Casilla = { tileX: 24, tileY: 12 };
 export const FRENTE_MALETAS: Casilla = { tileX: 24, tileY: 14 };
 

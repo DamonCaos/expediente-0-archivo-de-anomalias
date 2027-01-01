@@ -75,7 +75,7 @@ export const DIBUJOS: Record<string, Dibujo> = {
   'ventanilla-vacia': delPuesto(44, [3, 1], { luces: [{ x: 0, y: -24, radio: 26 }] }),
   papeles: delPuesto(20, [1, 1]),
   'tienda-campana': delPuesto(72, [4, 2], { luces: [{ x: -18, y: -14, radio: 30, tiembla: true }] }),
-  'maleta-roja': delPuesto(28, [1, 1]), 'maleta-azul': delPuesto(27, [1, 1]),
+  'maleta-roja': delPuesto(28, [1, 1]),
   'maleta-alta': delPuesto(41, [2, 1]), 'maleta-sellos': delPuesto(41, [2, 1]),
   'familia-frente': familia, 'familia-derecha': familia, 'familia-izquierda': familia,
 };

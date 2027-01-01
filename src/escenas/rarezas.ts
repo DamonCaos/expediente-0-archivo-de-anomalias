@@ -1,6 +1,7 @@
 /** Lo que enrarece un sitio: la luz de aviso de un tren parado y lo que oye y ve quien ha perdido la cordura. */
 import Phaser from 'phaser';
 import { mirarA, vestir } from '../arte/cargar';
+import { SOBRE_EL_MAPA } from '../arte/interiores';
 import { PROFUNDIDAD_NOCHE, PROFUNDIDAD_ROTULO } from '../arte/noche';
 import { LABERINTO } from '../datos/guion-clasificadora';
 import type { Punto } from '../mapa/estela';
@@ -19,9 +20,12 @@ export class Rarezas {
   /** `enElMapa`: que la cámara de la interfaz no pinte esto otra vez. */
   constructor(private escena: Phaser.Scene, private enElMapa: (objetos: Phaser.GameObjects.GameObject[]) => void) {}
 
+  /** Sobre el vagón y lo que asoma por encima: fuera sigue siendo de noche. */
   private velo(color: number, alfa: number): Phaser.GameObjects.Rectangle {
     const { width, height } = this.escena.physics.world.bounds;
-    const velo = this.escena.add.rectangle(width / 2, height / 2, width * 4, height * 8, color, alfa).setDepth(PROFUNDIDAD_NOCHE + 2);
+    const alto = SOBRE_EL_MAPA.vagon!;
+    // La chapa del vagón empieza a unos píxeles del borde del mapa.
+    const velo = this.escena.add.rectangle(13, -alto, width - 26, height + alto - 12, color, alfa).setOrigin(0).setDepth(PROFUNDIDAD_NOCHE + 2);
     this.enElMapa([velo]);
     return velo;
   }
@@ -32,12 +36,13 @@ export class Rarezas {
     this.escena.tweens.add({ targets: velo, alpha: 0.6, duration: 1400, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
   }
 
-  /** El parón: la sacudida, las luces que titubean y la roja que se queda. */
-  frenazo(listo: () => void): void {
+  /** El parón: la sacudida, las luces que titubean y la roja que se queda. `aOscuras`, lo que cambia mientras no se ve. */
+  frenazo(aOscuras: () => void, listo: () => void): void {
     this.escena.cameras.main.shake(460, 0.012);
     const apagon = this.velo(0x05060c, 0.72).setVisible(false);
     [120, 210, 420, 500, 760].forEach((cuando, i) =>
       this.escena.time.delayedCall(cuando, () => apagon.setVisible(i % 2 === 0)));
+    this.escena.time.delayedCall(900, aOscuras);
     this.escena.time.delayedCall(1150, () => { apagon.destroy(); this.luzRoja(); });
     this.escena.time.delayedCall(1700, listo);
   }

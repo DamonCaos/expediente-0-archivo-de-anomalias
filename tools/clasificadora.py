@@ -14,6 +14,7 @@ import zipfile
 from PIL import Image
 
 from entornos import abrir, en_fila, guardar, silueta, tenir
+from sprites import encoger
 
 # Dos casillas y media de más en los costados: las salas miden 21 de ancho, y las láminas, 21 y media.
 MARGEN, ANCHO_SALA, ALTO_SALA = 4, 336, 192
@@ -102,7 +103,9 @@ def piezas(puesto, laberinto, vista, maletas):
     """Lo suelto que se reparte por la calle y por las salas."""
     de = {'puesto': vista, 'maletas': maletas}
     for nombre, (lamina, puntos) in MALETAS.items():
-        guardar(asentada(silueta(de[lamina], puntos)), f'clasificadora/{nombre}')
+        pieza = asentada(silueta(de[lamina], puntos))
+        # La de Varela se abre donde estaba la parda: tiene que ser la misma maleta.
+        guardar(asentada(encoger(pieza, 0.68)) if nombre == 'maleta-abierta' else pieza, f'clasificadora/{nombre}')
     guardar(silueta(vista, TIENDA), 'clasificadora/tienda-campana')
     guardar(con_techo(puesto.crop(MAQUINA), 20), 'clasificadora/maquina')
     guardar(puesto.crop(CINTA), 'clasificadora/cinta')

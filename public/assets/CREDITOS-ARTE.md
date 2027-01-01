@@ -66,7 +66,8 @@ juego, recortados y a su tamaño con `tools/entornos.py`.
   puesto: cintas, máquina, ventanillas, maletas y tienda de campaña. Dos retoques:
   el rótulo del laberinto traía letras inventadas y en su sitio sigue la tubería,
   y a los fondos de batalla del puesto y del laberinto, que eran más bajos que la
-  pantalla, se les ha dado más pared repitiendo la suya.
+  pantalla, se les ha dado más pared repitiendo la suya. La maleta abierta va más
+  pequeña, para que sea la misma que estaba cerrada.
 - `interiores/` — paredes, archivadores, mostrador, faroles, agua y tarima del
   vagón y del Archivo. Lo que venía en isométrico está enderezado, sin estirar:
   cada columna baja medio píxel más que la anterior. El reloj de la antesala

@@ -157,6 +157,17 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
     expect(22 + 3 * 15).toBeLessThanOrEqual(alta.alto);
   });
 
+  it('las preguntas del puesto caben en dos líneas: la tercera quedaba debajo de los botones', () => {
+    const { BAJADA, CONSIGNA, VAGON } = ZONA2;
+    const preguntas = [BAJADA.elegir, CONSIGNA.pregunta, CONSIGNA.quienFirma, CONSIGNA.rectificar, VAGON.releer,
+      ...Object.values(CONSIGNA.maletas).map((m) => CONSIGNA.queEs(m.texto))];
+    for (const texto of preguntas) {
+      const puesto = ajustarTexto(texto, PANEL_CONTENIDO_ANCHO, 10, 3);
+      expect(puesto.split('\n').length, texto).toBeLessThanOrEqual(2);
+      expect(puesto.replace(/\n/g, ' ')).toBe(texto);
+    }
+  });
+
   it('las cifras de cada persona caben, con el nivel más alto y todo el equipo', () => {
     const partida = partidaNueva();
     for (const p of partida.grupo) Object.assign(p, { nivel: 45, experiencia: 123456, pv: 0 });

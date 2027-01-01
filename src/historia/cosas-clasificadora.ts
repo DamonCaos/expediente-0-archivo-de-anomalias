@@ -42,7 +42,9 @@ const vagon = (p: Partida): Cosa[] => {
       cosa('expediente', 'nota', 'Parte de salida en vuestro asiento', 'Leer', [7, 5], { dibujo: 'expediente', pendiente: true }),
     ];
   }
-  return [puerta, cajon, ...(p.resueltos.includes('maleta-ajena') ? [] : [anomalia('maleta-ajena', [24, 3])])];
+  // Nadie la ha visto subir: está ahí cuando vuelve la luz.
+  const hay = p.marcas.includes('parada') && !p.resueltos.includes('maleta-ajena');
+  return [puerta, cajon, ...(hay ? [anomalia('maleta-ajena', [24, 3])] : [])];
 };
 
 const puesto = (p: Partida): Cosa[] => {
@@ -58,6 +60,8 @@ const puesto = (p: Partida): Cosa[] => {
     ] : [
       cosa('jefe', 'vecino', 'Jefe de estación', 'Hablar', [19, 14],
         { dibujo: 'jefe-de-estacion', miradas: ['down', 'left', 'down', 'right'], pendiente: falta('reclamar') }),
+      // Cuando él se va, se va con él.
+      cosa('maleta-jefe', 'mueble', 'Maleta del jefe', 'Mirar', [17, 14], { dibujo: 'maleta-azul', bloquea: true }),
       cosa('hija', 'vecino', 'La hija del jefe', 'Hablar', [32, 13],
         { dibujo: 'hija-del-jefe', miradas: ['down', 'left'], pendiente: falta('tazas') }),
     ];
@@ -67,7 +71,7 @@ const puesto = (p: Partida): Cosa[] => {
     ...gente,
     ...(marca('torno') ? [cosa('varela', 'mueble', 'Maleta del señor Varela', 'Mirar', [22, 17], { dibujo: fin === 'eliminacion' ? 'maleta-abierta' : 'maleta-parda' })] : []),
     cosa('cafe', 'puerta', 'Café del puesto', 'Entrar', [30, 12], { rotulo: 'CAFÉ' }),
-    cosa('tazas', 'mueble', 'Dos tazas', 'Golpear', [34, 13], { dibujo: 'mesa-tazas' }),
+    cosa('tazas', 'mueble', 'Dos tazas', 'Golpear', [34, 13], { dibujo: fin ? 'mesa-sin-tazas' : 'mesa-tazas' }),
     cosa('objetos', 'puerta', 'Objetos perdidos', 'Entrar', [15, 11]),
     cosa('consigna', 'puerta', 'Consigna', 'Mirar', [8, 11], { pendiente: !fin && !marca('llave') }),
     cosa('cartel', 'nota', 'Cartel de la oficina PEC', 'Leer', [18, 11], { dibujo: 'nota', pendiente: falta('cartel') }),
@@ -109,5 +113,5 @@ export const rotulosClasificadora = (p: Partida): { texto: string; x: number; y:
   { texto: 'MALETAS', x: 24.5, y: 8 },
   { texto: 'CLASIFICACIÓN', x: 19.3, y: 1.8 },
   { texto: p.desenlace === 'contencion' ? 'SIN CLASIFICAR' : p.desenlace ? 'PASO ABIERTO'
-    : p.casos.brumalta!.desenlace === 'contencion' ? 'VIAJEROS: 4' : 'BULTOS: 3', x: 18.5, y: 17.9 },
+    : p.casos.brumalta!.desenlace === 'contencion' ? 'VIAJEROS: 4' : 'BULTOS: 3', x: 18.5, y: 17.1 },
 ];

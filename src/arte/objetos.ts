@@ -17,6 +17,15 @@ const compuerta = (abierta: boolean) => (g: Lapiz) => {
   r(g, 0xa7a397, 9, 5, 2, 2);
 };
 
+/** Una mesa baja, con las dos tazas de la hija del jefe o con sus marcas. */
+const mesa = (tazas: boolean) => (g: Lapiz) => {
+  r(g, 0x241912, 1, 8, 22, 4); r(g, 0x634c33, 2, 7, 20, 3); r(g, 0x422f22, 3, 12, 2, 9); r(g, 0x422f22, 19, 12, 2, 9); r(g, 0x3a2a20, 3, 11, 18, 2);
+  for (const x of [5, 14]) {
+    if (!tazas) { r(g, 0x3a2a20, x, 8, 4, 1); continue; }
+    r(g, 0x8f8a78, x, 2, 5, 6); r(g, 0xe8e3d3, x, 2, 4, 5); r(g, 0x3a2014, x + 1, 2, 3, 1); r(g, 0xe8e3d3, x + 5, 3, 1, 3);
+  }
+};
+
 /** El torno del control: dos postes y una barra, echada o levantada. */
 const torno = (abierto: boolean) => (g: Lapiz) => {
   for (const x of [0, 17]) { r(g, 0x14262c, x, 4, 5, 20); r(g, 0x2f5a58, x + 1, 5, 3, 18); r(g, 0x4f8f80, x, 2, 5, 3); }
@@ -55,13 +64,8 @@ export const OBJETOS_MAPA: Record<string, Dibujo> = {
       r(g, 0x1b343a, 7, 20, 10, 11); r(g, 0xc9a86a, 16, 18, 2, 3); r(g, 0x90784c, 16, 20, 2, 1);
     },
   },
-  /** Una mesa baja con las dos tazas de la hija del jefe. */
-  'mesa-tazas': {
-    ancho: 24, alto: 21, pintar: (g) => {
-      r(g, 0x241912, 1, 8, 22, 4); r(g, 0x634c33, 2, 7, 20, 3); r(g, 0x422f22, 3, 12, 2, 9); r(g, 0x422f22, 19, 12, 2, 9); r(g, 0x3a2a20, 3, 11, 18, 2);
-      for (const x of [5, 14]) { r(g, 0x8f8a78, x, 2, 5, 6); r(g, 0xe8e3d3, x, 2, 4, 5); r(g, 0x3a2014, x + 1, 2, 3, 1); r(g, 0xe8e3d3, x + 5, 3, 1, 3); }
-    },
-  },
+  'mesa-tazas': { ancho: 24, alto: 21, pintar: mesa(true) },
+  'mesa-sin-tazas': { ancho: 24, alto: 21, pintar: mesa(false) },
   /** Aquí queda algo por averiguar. */
   marca: { ancho: 9, alto: 11, pintar: (g) => { g.fillStyle(0x14100c); g.fillTriangle(0, 4, 4, 0, 8, 4); g.fillTriangle(0, 5, 4, 10, 8, 5); g.fillStyle(0xffd98a); g.fillTriangle(1, 4, 4, 1, 7, 4); g.fillTriangle(1, 5, 4, 9, 7, 5); } },
 };
