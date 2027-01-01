@@ -1,6 +1,6 @@
 # Expediente 0 · Archivo de anomalías — Lore y reglas de trabajo
 
-**Revisión 002 · 2027-01-01 · Demo de Brumalta cerrada**
+**Revisión 003 · 2027-01-01 · Demo cerrada, La Clasificadora aprobada por Javi**
 
 > **LECTURA OBLIGATORIA.** Claude: lee este archivo completo antes de tocar
 > código, datos, diálogos o documentación de este proyecto, en cada sesión
@@ -269,47 +269,187 @@ PNG necesarios en el repo, nunca los ZIP. Starter Village de TheTogi en
 selección curada como parte del juego jugable, no redistribuir suelto.
 Packs sin licencia confirmada no entran en el repo público.
 
-## Siguiente zona — propuesta pendiente de Javi, no implementar sin autorización
+## Segunda zona — La Clasificadora, ciudad limítrofe de Brumalta (Europa)
 
-**A1-Z02 · La Clasificadora v0.3**: estación de clasificación de PEC donde
-las maletas perdidas llevan el nombre del dueño y la fecha en que lo
+Aprobada por Javi el 2027-01-01. No es «más de lo mismo»: no es llegar,
+leer el informe, hacer cuatro batallas y obtener o no la invocación. Es el
+capítulo donde la historia avanza: PEC deja de ser un nombre y se convierte
+en aduana, registro y megafonía; primera pista de que la ruta del grupo
+está preparada por alguien o algo; primer documento que cambia solo.
+
+### Conversación en el tren — palabras de Javi, literales
+
+Si el Relojero es contenido:
+
+- Crawly: «el informe del relojero y su archivo lo con tendremos aquí, en el
+  vagón. Será más seguro.»
+- Fluxor: «Mejor, esto pesa una barbaridad... Además no para de hacer ese
+  ruidito molesto.»
+- Crawly: «Es curioso como nos hemos acostumbrado a este trabajo y esas....
+  Cosas»
+- Pristel: «Al menos hemos podido aprender un poco el sistema temporal que
+  usaba el...»
+- Fluxor: «Tengo jet-lag, podemos dormir un poco?»
+- Pristel: «si, hasta que lleguemos a destino tenemos aún unas horas, nos
+  vendrá bien.»
+- Crawly: «Habéis recibido la comunicación del siguiente archivo?»
+
+Si el Relojero es eliminado:
+
+- Fluxor: «pues si que le hemos dado cuerda a hostias, pero parece ser que
+  era de AliExpress.»
+- Crawly: «deberíamos haberlo contenido, pero al menos nos hemos quitado uno
+  de encima.»
+- Pristel: «si, pero mira tú billete, sigue estando como raro, en plan,
+  literal. Bro»
+- Crawly: «Que? Lo que sea, parece que para ti el tiempo ha pasado más
+  rápido.»
+
+En ese momento, parón del tren en seco, las luces tintinean y cambia a luz
+roja de aviso. Voz por megafonía:
+
+- Megafonía: «Bienvenidos al Puesto Clasificador Electrónico»
+- Fluxor interrumpe: «Todo es PEC?»
+- Megafonía: «Estan a punto de dejar brumalta, si todo está en orden, claro.
+  Recuerden que serán clasificados debidamente para continuar su viaje, si
+  todo está en orden, claro. Recuerden que si todo está bien quiere decir
+  que estará sujeto a las premisas estrictas de PEC. También pueden pagar el
+  permiso premium por el módico precio de
+  38148264294719471947294666281937253726382462648264628476615552939293626392836263
+  monedas. Así podrá pasar por cualquier puesto y/o frontera libremente,
+  porque abogamos por la libertad, obviamente.»
+
+Al bajar del tren, Crawly saca el informe y precisamente es la
+Clasificadora:
+
+- Fluxor y Pristel: «Pero tú lo sabías?»
+- Crawly: «en el momento que lo iba a sacar el tren se paró, que veis de
+  raro?»
+- Fluxor: «iba a decir que yo no, pero no había leído nada, ni siquiera lo
+  miré.»
+- Pristel: «...»
+
+Ahí entra el tema de las maletas que respiran y el tono se oscurece con
+las anomalías.
+
+### El puesto — espacio jugable
+
+Ciudad limítrofe de Brumalta, todavía Europa. Estación de tren estándar con
+puesto burocrático que da acceso a la parte más burocrática, con varios
+edificios. Aspecto parecido a Brumalta pero más industrial. Puesto de
+descanso con la misma mecánica que la posada, tienda y tiendas de campaña
+como si hubiera familias que llevan años esperando a ser clasificadas: nadie
+explica PEC, se ve a la gente viviendo en la cola. Sala de maletas con
+montañas de maletas enormes al fondo, que parece que se mueven, en plan
+anecdótico. Maletas perdidas con el nombre del dueño y la fecha en que lo
 olvidará; una lleva el nombre de Fluxor y fecha de mañana, y dentro alguien
-practica decir su nombre. Regla única: la estación archiva a quien obedece
-una orden de megafonía dirigida a su nombre, porque obedecer prueba la
-identidad. Protocolo: «No contestes cuando te nombren». Solo hay infracción
-si el agente nombrado ejecuta la acción anunciada contra el objetivo
-anunciado; primera obediencia marca, reincidir en la siguiente llamada
-válida archiva un turno completo, desobedecer limpia la marca, «Parar el
-reloj» congela llamada y marcas esa ronda. El jefe de estación lleva 40
-años sin salir; su hija investiga y localiza archivados con dos tazas que
-se responden, con objetivo y decisión propios. Contener: padre e hija se
-van juntos y los demás quedan atrapados, localizables con las tazas.
-Eliminar: los desaparecidos vuelven y la hija presta voluntariamente su
-voz a la megafonía para guiarlos fuera; su «papá» solo se oye por los
-altavoces. Invocación propuesta: «Devolver al remitente». Decisiones de
-Javi pendientes: coste de la hija como voz, coste de declarar una maleta
-persona, invocación. Llegada distinta según Brumalta: si contuvo, la
-estación cuenta cuatro viajeros al detectar la carpeta del vagón; si
+practica decir su nombre. Llegada según Brumalta: si contuvo al Relojero, la
+estación cuenta cuatro viajeros al detectar la carpeta del vagón; si lo
 eliminó, registra cero viajeros y tres bultos sin reclamar.
 
-**Bestiario y fotografía — propuesta pendiente**: tumores como tejido del
-lugar obedeciendo la regla del jefe sin entenderla, con resto reconocible
-de persona, animal u objeto. Encuentro excepcional «El combate que ya
-ocurrió»: transición normal, enemigos ya muertos, trío herido sin haber
-dado órdenes, victoria con 0 experiencia y 0 monedas, objeto Una fotografía
-del trío celebrando fechada mañana, al volver al mapa un agente tiene un
-nivel más y nadie explica nada. Revisión de Luci: 3 % por encuentro
-elegible, una vez por partida, heridas solo visuales sin tocar PV, nivel
-conservando la fracción de progreso, fechas de billete y foto coherentes.
-Pendiente de aprobación de Javi.
+### Jefe de estación e hija — idea de Muse aprobada por Javi
+
+El jefe de estación lleva 40 años sin salir: su maleta está clasificada
+como «pendiente de reclamar» y un empleado pendiente no puede abandonar su
+puesto hasta que alguien lo reclame. Quiere que lo reclamen y salir, aunque
+fuera ya no quede nadie que lo recuerde. Su hija no espera: trabaja en el
+puesto, sirve café y usa dos tazas que se responden para localizar a la
+gente archivada dentro de las maletas —golpea una y la otra suena desde
+dentro de una maleta concreta—. Su objetivo es sacar a los archivados antes
+de que PEC se los lleve clasificados a otro sitio. Chocan: él quiere salir
+él; ella quiere sacar a todos y sabe que si la Clasificadora desaparece sin
+más, los de dentro pueden perderse. El jugador escucha a los dos antes de
+bajar, así que contener y eliminar son dos precios distintos, no bueno y
+malo. Voces de ambos: las escribe Javi.
+
+Contener: la Clasificadora va a su carpeta en el vagón Archivo; padre e
+hija se van juntos; los archivados se quedan dentro de las maletas,
+localizables con las tazas; la ciudad queda sin quien clasifique y el paso
+se complica. Eliminar: los desaparecidos vuelven y salen de las maletas; el
+padre corre a abrazar a su hija, dice «papá» y su voz suena por todos los
+altavoces del puesto porque la megafonía necesita una voz y ella se la
+presta voluntariamente para guiar a los que salen; nadie en el café la oye
+en persona; el paso queda abierto pero PEC registra el hueco.
+
+### Regla y Protocolo
+
+Regla única: la estación archiva a quien obedece una orden de megafonía
+dirigida a su nombre, porque obedecer prueba la identidad. Protocolo:
+**«No contestes cuando te nombren»**. Solo hay infracción si el agente
+nombrado ejecuta la acción anunciada contra el objetivo anunciado; primera
+obediencia marca, reincidir en la siguiente llamada válida archiva un turno
+completo, desobedecer limpia la marca, «Parar el reloj» congela llamada y
+marcas esa ronda. Nombre, acción y objetivo visibles mientras se eligen
+órdenes. Enseñanza: incidente en el andén con el señor Varela, que levanta
+la mano al oír su nombre, le brota una etiqueta de la muñeca y la hija
+intenta que baje el brazo antes de la segunda orden de cortesía. Puzle de
+consigna: etiquetas deducibles leyendo, declarar la maleta sin nombre como
+persona para que aparezca quien lleva la llave, solución correcta gratis,
+error corregible eligiendo perder cordura o combatir, un uso gratuito de
+las tazas. Humor negro integrado: oficina PEC de objetos perdidos que
+reduce desapariciones un 100 % contando personas como equipaje, y ese cartel
+es también pista jugable.
+
+### Laberinto
+
+Escaleras que bajan a la Clasificadora. Abajo, laberinto de nivel
+intermedio con varios acertijos para descubrir el camino correcto:
+bifurcaciones con un letrero con un enigma para elegir camino. Los enigmas
+se deducen leyendo el puesto —etiquetas, megafonía, familias en tiendas—,
+no son adivinanzas sueltas. Camino incorrecto: castigo aleatorio por
+código, nunca elegido por el jugador, entre tres opciones: te devuelve a la
+entrada del laberinto y vuelves a empezar; batalla aleatoria con cierta
+dificultad; o locura para todos, empiezas a ver cosas raras y voces hasta
+que te cures, con salida clara curándose en el puesto de descanso o con
+tónico. Al conseguir llegar, batalla contra la Clasificadora.
+
+### Enemigos de la zona — definidos por Javi
+
+Comunes, encuentros aleatorios tipo tumor:
+
+- **Maleta tipo mímico**: dientes y lengua enorme.
+- **Enjambre de tickets**: varios enemigos pequeños que son tickets perdidos.
+- **Burocrático fentanilo**: humano con traje, salaryman pero en plan
+  cocainómano, un criptbro del averno.
+
+Jefe:
+
+- **Burocrático máximo**: criptbro de manual, musculoso absurdo, y sus
+  ataques son consejos incel de machito con un podcast.
+
+Invocación propuesta, pendiente de Javi: «Devolver al remitente», devuelve
+al atacante el siguiente golpe directo a un solo aliado, excluye área y
+efectos de Protocolo, comparte el límite de una invocación por combate con
+«Parar el reloj».
+
+### Enlace con el siguiente destino
+
+Entre las maletas hay una con la etiqueta de tres iniciales: dentro, una
+lista de destinos clasificados donde el siguiente destino del grupo ya está
+sellado antes de que decidan ir. Alguien o algo les está preparando la ruta.
+Al salir de la ciudad, una línea del expediente del tren ya no dice lo mismo
+que al entrar; no se explica, solo se puede leer y comparar: primera prueba
+jugable de que los documentos derivados de PEC se pueden alterar, sin contar
+quién ni cómo. Duración estimada: unos 38 minutos obligatorios más
+opcionales.
+
+**Bestiario y fotografía — propuesta pendiente**: encuentro excepcional «El
+combate que ya ocurrió»: transición normal, enemigos ya muertos, trío
+herido sin haber dado órdenes, victoria con 0 experiencia y 0 monedas,
+objeto Una fotografía del trío celebrando fechada mañana, al volver al mapa
+un agente tiene un nivel más y nadie explica nada. Revisión de Luci: 3 % por
+encuentro elegible, una vez por partida, heridas solo visuales, nivel
+conservando la fracción de progreso. Pendiente de aprobación de Javi.
 
 ## Decisiones abiertas de Javi
 
 - Qué designa el cero de Expediente 0 y quién redactó el expediente del tren.
 - Cuánto sabe Crawly y qué le impide hablar. No bloquea el avance.
 - Secretos de Fluxor y Pristel, relaciones del grupo, voces restantes.
-- Clasificadora: coste de la hija como voz, declarar maleta persona,
-  invocación «Devolver al remitente», y autorización para producir la zona.
+- Clasificadora: coste de declarar maleta persona, invocación «Devolver al
+  remitente», voces del jefe y la hija, relación entre la Clasificadora
+  anomalía y el Burocrático máximo jefe, y autorización para producir la
+  zona.
 - Fotografía excepcional: aprobar o no, y su probabilidad.
 - Textos provisionales y números del Relojero: validación jugando.
 
@@ -333,3 +473,9 @@ tests verdes y números de bot.
   Demo de Brumalta cerrada y fusionada a main, arte PixelLab y entornos
   integrados, seis tumores jugables. Solo Muse actualiza este archivo con
   las premisas de Javi.
+- **003 · 2027-01-01**: La Clasificadora aprobada como segunda zona, ciudad
+  limítrofe de Brumalta en Europa, con conversación en el tren y megafonía
+  de Javi literales, puesto industrial con tiendas de campaña, sala de
+  maletas que respiran, jefe e hija de las tazas, laberinto de enigmas con
+  castigo aleatorio y enemigos definidos por Javi: Maleta mímico, Enjambre
+  de tickets, Burocrático fentanilo y jefe Burocrático máximo.
