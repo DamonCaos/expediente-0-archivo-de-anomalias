@@ -3,8 +3,8 @@ Prepara los sprites de PixelLab: de los ZIP exportados a las tiras del juego.
 
     python3 tools/sprites.py <carpeta con un ZIP por figura: fluxor.zip, masa-madre.zip, nino.zip...> [quién...]
 
-El grupo trae dos: con el suyo anda por el mapa, y de `fluxor-oeste-norte.zip`
-salen sus gestos de combate.
+El grupo sale entero de `fluxor-oeste-norte.zip` y sus parecidos. De `fluxor.zip`
+solo se usa la animación de caminar, que los otros no traen (gestos.py).
 
 Cada ZIP se llama como quien sale dibujado dentro. Los de PixelLab no siempre:
 en la segunda tanda, el de Fluxor traía a Crawly y al revés (ver `SENAS`).
@@ -22,7 +22,9 @@ from pathlib import Path
 
 from PIL import Image
 
-from gestos import combatir_encarada, con_agujas, encarar, respirando, rumbo_encarado, sin_motas
+from gestos import (
+    ANDARES, agachada, combatir_encarada, con_agujas, encarar, respirando, rumbo_encarado, sin_motas, sin_piernas, solo_piernas,
+)
 
 DESTINO = Path(__file__).resolve().parent.parent / 'public/assets/personajes'
 # Cada fotograma de combate, y la fila donde pisan todos.
@@ -53,9 +55,8 @@ SENAS = {
     'sello-viviente': 'wax seal', 'tendera': 'shopkeeper', 'posadero': 'innkeeper',
 }
 
-# Los gestos hacia el oeste y el norte son de otro dibujo de los mismos tres, más oscuro. Se les
-# pone la ropa del mapa y del retrato, que además se distingue de noche: qué colores se tocan
-# y, según lo claros que sean, a cuál pasan. Entre dos, se mezclan.
+# El dibujo del grupo es muy oscuro para un pueblo de noche, y a Fluxor y a Crawly se les aclara la
+# ropa: qué colores se tocan y, según lo claros que sean, a cuál pasan. Entre dos, se mezclan.
 def de_tela(c): return max(c) - min(c) < 14
 def de_pelo(c): return c[0] >= c[1] + 7 and luz(c) < 62
 def de_oliva(c): return c[1] >= c[0] > c[2] or (c[1] > c[0] and c[1] > c[2])
@@ -129,19 +130,21 @@ def para_combate(imagen, quien):
     return al_triple(imagen).resize((imagen.width * 3 // 2, imagen.height * 3 // 2), Image.NEAREST)
 
 
-def encoger(imagen, talla):
+def encoger(imagen, talla, ancho=1):
     """
     Cada píxel se queda con uno de los colores que tapa (el más parecido a la
     media, con ventaja para el que más ocupa): ni borrones ni contornos a medias.
     """
-    lado, paso = round(imagen.width * talla), 1 / talla
-    origen, salida = imagen.load(), Image.new('RGBA', (lado, lado))
-    for y in range(lado):
-        for x in range(lado):
+    # Con `ancho` menor que 1 sale, además, más estrecho.
+    paso, pasox = 1 / talla, 1 / (talla * ancho)
+    lados = round(imagen.width * talla * ancho / 2) * 2 if ancho != 1 else round(imagen.width * talla), round(imagen.height * talla)
+    origen, salida = imagen.load(), Image.new('RGBA', lados)
+    for y in range(lados[1]):
+        for x in range(lados[0]):
             tapa, vacio = {}, 0.0
             for j in range(int(y * paso), min(imagen.height, int((y + 1) * paso + 0.999))):
-                for i in range(int(x * paso), min(imagen.width, int((x + 1) * paso + 0.999))):
-                    parte = (min((y + 1) * paso, j + 1) - max(y * paso, j)) * (min((x + 1) * paso, i + 1) - max(x * paso, i))
+                for i in range(int(x * pasox), min(imagen.width, int((x + 1) * pasox + 0.999))):
+                    parte = (min((y + 1) * paso, j + 1) - max(y * paso, j)) * (min((x + 1) * pasox, i + 1) - max(x * pasox, i))
                     color = origen[i, j]
                     if color[3]:
                         tapa[color] = tapa.get(color, 0) + parte
@@ -225,12 +228,13 @@ def mirando(paquete, quien, gestos, rumbo, retoque=lambda imagen: imagen):
     return tiras
 
 
-def grupo_en_combate(paquete, hacia_alli, quien):
+def grupo_en_combate(paquete, quien):
     """De espaldas y de perfil. De frente, solo el retrato."""
-    lados = {'frente': mirando(paquete, quien, {'idle': GESTOS['idle']}, 'south')}
+    de_frente = con_su_ropa(paquete.pose('south'), quien)
+    lados = {'frente': {'idle': respirando(encuadrar(de_frente, quien, pisa(de_frente)))}}
     for lado, rumbo in DEL_GRUPO.items():
         suyos = {gesto: comienzos for gesto, comienzos in GESTOS.items() if gesto != 'idle'}
-        gestos = mirando(hacia_alli, quien, suyos, rumbo, lambda imagen: con_su_ropa(imagen, quien))
+        gestos = mirando(paquete, quien, suyos, rumbo, lambda imagen: con_su_ropa(imagen, quien))
         # Reposa como arranca sus gestos: así no hay salto entre uno y otro.
         lados[lado] = {'idle': respirando(gestos['ataque'][0]), **gestos}
     return lados
@@ -256,20 +260,39 @@ def combate(lados, quien, destino):
             lamina([fotogramas], LADO).save(destino / f'{lado}-{gesto}.png', optimize=True)
 
 
-def para_el_mapa(imagen, talla=TALLA):
+def recortada(imagen):
+    """Las animaciones vienen con más margen que las poses: todas, al cuadro de la pose."""
     margen = (imagen.width - ORIGINAL) // 2
-    corte = imagen.crop((margen, margen, margen + ORIGINAL, margen + ORIGINAL))
+    return imagen.crop((margen, margen, margen + ORIGINAL, margen + ORIGINAL))
+
+
+def para_el_mapa(imagen, talla=TALLA, ancho=1):
+    corte = recortada(imagen)
     assert pintados(corte) == pintados(imagen), 'un fotograma no cabe'
-    chica = encoger(corte, talla)
+    chica = encoger(corte, talla, ancho)
     # Los pies del original caen un píxel por encima de su borde.
     return poner(chica, LADO_MAPA, PIES_MAPA + 1 - chica.height)
 
 
-def mapa(paquete, quien, destino, animaciones):
-    """Una columna por rumbo; las filas, primero las del reposo y luego las del paso."""
+def mapa(paquete, quien, destino):
+    """Una columna por rumbo; las filas, su reposo. En el grupo, después, las del paso."""
     talla = TALLA_NINO if quien == 'nino' else TALLA
-    columnas = [[para_el_mapa(imagen, talla) for nombre, cuantos in animaciones
-                 for imagen in paquete.animacion([nombre + '/'], rumbo, cuantos)] for rumbo in RUMBOS]
+    columnas = [[para_el_mapa(i, talla) for i in paquete.animacion([REPOSO[0] + '/'], rumbo, REPOSO[1])] for rumbo in RUMBOS]
+    lamina(list(zip(*columnas)), LADO_MAPA).save(destino / 'mapa.png', optimize=True)
+
+
+def mapa_del_grupo(paquete, caminar, quien, destino):
+    """Lo mismo para el grupo: respira con su pose, y anda con piernas prestadas."""
+    columnas = []
+    for rumbo in RUMBOS:
+        pose = con_su_ropa(paquete.pose(rumbo), quien)
+        entera, cuerpo = para_el_mapa(pose), para_el_mapa(sin_piernas(pose, quien))
+        columna = [agachada(entera, baja) for baja in (0, 0, 1, 1)]
+        for paso in caminar.animacion([PASO[0] + '/'], rumbo, PASO[1]):
+            andando = para_el_mapa(solo_piernas(recortada(paso), rumbo, quien), ancho=ANDARES[quien]['ancho'])
+            andando.alpha_composite(cuerpo)
+            columna.append(andando)
+        columnas.append(columna)
     lamina(list(zip(*columnas)), LADO_MAPA).save(destino / 'mapa.png', optimize=True)
 
 
@@ -288,13 +311,14 @@ def main(carpeta, quienes):
     for quien in quienes or [*GRUPO, 'relojero', *DEL_ARCHIVO, *TUMORES, *VECINOS]:
         destino = DESTINO / quien
         destino.mkdir(parents=True, exist_ok=True)
-        paquete = abrir(quien, quien)
+        paquete = abrir(f'{quien}-oeste-norte' if quien in GRUPO else quien, quien)
         if quien in GRUPO:
-            combate(grupo_en_combate(paquete, abrir(f'{quien}-oeste-norte', quien), quien), quien, destino)
-        elif quien not in VECINOS:
+            combate(grupo_en_combate(paquete, quien), quien, destino)
+            mapa_del_grupo(paquete, abrir('fluxor', 'fluxor'), quien, destino)
+        elif quien in VECINOS:
+            mapa(paquete, quien, destino)
+        else:
             combate(anomalia_en_combate(paquete, quien), quien, destino)
-        if quien in GRUPO + VECINOS:
-            mapa(paquete, quien, destino, [REPOSO, PASO] if quien in GRUPO else [REPOSO])
         if quien in DEL_ARCHIVO:
             al_acecho(paquete, destino)
         print(quien, *sorted(f.name for f in destino.glob('*.png')))

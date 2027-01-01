@@ -26,16 +26,16 @@ No están los ZIP exportados, solo lo que usa el juego, preparado con
   y muerte; el Relojero, además, su ataque especial (`rebobinado`). Los lados:
   `frente`, `perfil` y `espaldas`, para que cada bando mire al otro. Vienen así,
   salvo el perfil del Relojero y de los tumores, que es su gesto de frente
-  volteado, y el reposo del grupo, que es su primera pose con el tronco
-  subiendo y bajando (`tools/gestos.py`).
+  volteado, y el reposo del grupo, que es su pose con el tronco subiendo y
+  bajando (`tools/gestos.py`).
 - `mapa.png`: una columna por dirección, desde el sur y en contra de las agujas
   del reloj. Las cuatro primeras filas son el reposo y, en el grupo, las seis
   siguientes, el paso. El Archivero y el Sello, que esperan en su sitio, solo
-  llevan su reposo de frente.
+  llevan su reposo de frente. El paso del grupo es su cuerpo con las piernas
+  de otra animación de PixelLab, mientras no tenga la suya.
 
-Se conservan las proporciones y los colores originales, salvo en los gestos de
-combate de Fluxor y Crawly: son de otra tanda, más oscura, y llevan los colores
-de su figura del mapa. En combate van a vez y
+Se conservan las proporciones y los colores originales, salvo en la ropa de
+Fluxor y Crawly, que se aclara para que se distinga de noche. En combate van a vez y
 media, y el Relojero, al doble; en el mapa, a tres cuartos, y el niño algo más
 pequeño, porque venía tan alto como los mayores. Dos retoques: al caer, fuera
 las motas sueltas del último fotograma; y el Esqueleto se queda en el suelo, sin
