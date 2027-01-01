@@ -116,9 +116,13 @@ describe('andando de tren a tren', () => {
   // ninguna: por eso ahora también se pide que nadie se vaya sin ver una.
   it('investigar con normalidad trae dos o tres peleas, y nadie se queda sin ninguna', () => {
     const cuantas = (plan: 'corto' | 'normal' | 'rodeos') => {
-      const rs = andar(plan);
-      expect(rs.every((r) => r.acaba === 'completo'), plan).toBe(true);
-      const n = rs.map((r) => r.salen.length);
+      // Yendo derecho se llega al Archivo a nivel 1, y el bot que cae allí vuelve sin curarse ni
+      // entrenar: con mala suerte, cinco veces. Con 60 recorridos se pedía que no le pasara a
+      // ninguno; medido con 1.400, le pasa a uno. Ahora se miran 300 y se admite uno.
+      const rs = andar(plan, plan === 'corto' ? 300 : 60);
+      const enteros = rs.filter((r) => r.acaba === 'completo');
+      expect(rs.length - enteros.length, plan).toBeLessThanOrEqual(plan === 'corto' ? 1 : 0);
+      const n = enteros.map((r) => r.salen.length);
       expect(Math.min(...n), plan).toBeGreaterThanOrEqual(1);
       return n;
     };

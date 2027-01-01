@@ -25,7 +25,7 @@ const LISTA: Especie[] = [
       probabilidadPieza: 0.12, objeto: 'pocion', probabilidadObjeto: 0.3,
     },
     poderes: [
-      { expedientes: 3, personaje: 'crawly', accion: 'marea-de-tinta' },
+      { expedientes: 1, personaje: 'crawly', accion: 'marea-de-tinta' },
       { expedientes: 8, personaje: 'pristel', accion: 'respirar-juntos' },
     ],
   },

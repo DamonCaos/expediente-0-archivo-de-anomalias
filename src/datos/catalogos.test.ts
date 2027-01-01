@@ -113,6 +113,14 @@ describe('los catálogos de combate encajan entre sí', () => {
     expect(fichasArchivo(casiTodo)[0].detalle).toContain('Teme el lacre y resiste el fuego.');
   });
 
+  it('Marea de tinta se aprende en Brumalta: hay Archiveros de sobra, y solo en combates únicos', () => {
+    const [{ expedientes, accion }] = ESPECIES.archivero.poderes;
+    expect(accion).toBe('marea-de-tinta');
+    const conArchivero = Object.values(ENCUENTROS).filter((e) => e.anomalias.includes('archivero'));
+    expect(conArchivero.every((e) => e.unico)).toBe(true);
+    expect(conArchivero.flatMap((e) => e.anomalias).filter((id) => id === 'archivero').length).toBeGreaterThanOrEqual(expedientes);
+  });
+
   it('por ranura hay dos mejoras, y ninguna es mejor que la otra en todo', () => {
     for (const p of PERSONAJES) {
       for (const ranura of Object.keys(RANURAS)) {

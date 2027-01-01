@@ -179,17 +179,17 @@ describe('aplicar resultado de combate', () => {
     expect(crawly.nivelDespues).toBe(1);
   });
 
-  it('contener deja expediente y paga menos; con varios se aprende un poder', () => {
+  // Antes, con tres. En Brumalta hay un solo Archivero que contener: con el suyo basta.
+  it('contener deja expediente y paga menos; con los que pida se aprende un poder', () => {
     const partida = partidaNueva();
-    partida.expedientes = { archivero: 2 };
     expect(combatientesDesdePartida(partida)[2].acciones).not.toContain('marea-de-tinta');
     const estado = combateGanado(partida);
     estado.enemigos[0].sellada = true;
     const r = aplicarResultadoCombate(partida, estado, 3, sinBotin);
-    expect(r.partida.expedientes).toEqual({ archivero: 3 });
+    expect(r.partida.expedientes).toEqual({ archivero: 1 });
     expect(r.dineroRecibido).toBe(Math.round(18 * 0.4 + 14));
     expect(r.experienciaRecibida).toBe(54); // la experiencia no depende de cómo
-    expect(r.botin).toEqual(['Expediente: Archivero ahogado (3)']);
+    expect(r.botin).toEqual(['Expediente: Archivero ahogado (1)']);
     expect(r.aprendido).toContainEqual({ personaje: 'crawly', accion: 'marea-de-tinta' });
     expect(combatientesDesdePartida(r.partida)[2].acciones).toContain('marea-de-tinta');
     // Solo se anuncia una vez.
