@@ -1,6 +1,7 @@
 /**
  * Fondos de batalla de PixelLab: qué sitio toca y cómo se adapta a cada
- * pantalla. Los prepara tools/entornos.py en public/assets/entornos/batalla.
+ * pantalla. Los preparan tools/entornos.py y tools/clasificadora.py en
+ * public/assets/entornos/batalla.
  *
  * Nada se estira. A lo ancho, cada lado va pegado a su borde, el centro se
  * ensancha repitiendo pieza y lo que sobra se corta donde nadie mira; a lo
@@ -12,7 +13,7 @@ import { horaTorre } from '../historia/cosas';
 import type { Casilla, IdMapa } from '../mapa/tipos';
 import type { Partida } from '../progreso/progreso';
 
-export type Sitio = 'brumalta' | 'archivo' | 'tren';
+export type Sitio = 'brumalta' | 'archivo' | 'tren' | 'puesto' | 'laberinto';
 export type Postura = 'apaisado' | 'vertical';
 /** Columnas o filas de la lámina: de la primera, incluida, a la última, sin incluir. */
 type Tramo = readonly [number, number];
@@ -56,6 +57,17 @@ export const FONDOS: Record<Sitio, Record<Postura, Fondo>> = {
     },
     vertical: { ancho: 192, alto: 256, suelo: 143, piso: [200, 256] },
   },
+  puesto: {
+    apaisado: {
+      ancho: 344, alto: 174, suelo: 86, piso: [150, 174],
+      ancha: { izq: 70, der: 274, tejas: { izq: [70, 112], der: [226, 274], espejo: true }, centro: [112, 224] },
+    },
+    vertical: { ancho: 192, alto: 322, suelo: 162, piso: [290, 322] },
+  },
+  laberinto: {
+    apaisado: { ancho: 344, alto: 202, suelo: 85, piso: [178, 202], ancha: { izq: 113, der: 205 } },
+    vertical: { ancho: 192, alto: 276, suelo: 150, piso: [184, 200] },
+  },
 };
 
 /** De pie, la lámina llena justo los 480 de ancho. */
@@ -66,8 +78,10 @@ const FILA_ESTACION = 22;
 
 /** Dónde se pelea, según por dónde ande el grupo. */
 export function sitioDe({ mapa, posicion }: { mapa: IdMapa; posicion: Casilla }): Sitio {
-  if (MAPAS[mapa].ambiente === 'archivo') return 'archivo';
-  return mapa === 'tren' || posicion.tileY >= FILA_ESTACION ? 'tren' : 'brumalta';
+  const { ambiente } = MAPAS[mapa];
+  if (ambiente === 'archivo' || ambiente === 'tren') return ambiente;
+  if (mapa !== 'brumalta') return mapa.startsWith('laberinto') ? 'laberinto' : 'puesto';
+  return posicion.tileY >= FILA_ESTACION ? 'tren' : 'brumalta';
 }
 
 export const claveFondo = (sitio: Sitio, postura: Postura): string => `batalla-${sitio}${postura === 'vertical' ? '-vertical' : ''}`;
@@ -80,7 +94,7 @@ export const TORRE: Record<Postura, { ancho: number; alto: number }> = {
 export const cuadroTorre = (partida: Pick<Partida, 'desenlace'>): number => ({ '6:66': 0, '7:07': 1 })[horaTorre(partida)] ?? 2;
 
 export const LAMINAS_BATALLA: { clave: string; ruta: string }[] = [
-  ...(['brumalta', 'archivo', 'tren'] as const).flatMap((s) => (['apaisado', 'vertical'] as const).map((p) => claveFondo(s, p))),
+  ...(Object.keys(FONDOS) as Sitio[]).flatMap((s) => (['apaisado', 'vertical'] as const).map((p) => claveFondo(s, p))),
   claveTorre('apaisado'), claveTorre('vertical'),
 ].map((clave) => ({ clave, ruta: `assets/entornos/batalla/${clave.replace('batalla-', '')}.png` }));
 

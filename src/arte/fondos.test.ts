@@ -43,7 +43,8 @@ describe('fondos de batalla', () => {
   it('uno por sitio y postura, y en la carpeta no sobra ni falta ninguno', () => {
     expect(LAMINAS_BATALLA.map(({ ruta }) => `/public/${ruta}`).sort()).toEqual([...FICHEROS].sort());
     expect(FICHEROS.every((f) => f.startsWith(CARPETA))).toBe(true);
-    expect(TODOS).toHaveLength(6);
+    // Tres sitios de Brumalta y dos de la segunda zona, cada uno en las dos posturas.
+    expect(TODOS).toHaveLength(10);
   });
 
   it.each(TODOS)('%s, %s: llena cualquier pantalla sin huecos ni estirar nada', (_sitio, postura, fondo) => {

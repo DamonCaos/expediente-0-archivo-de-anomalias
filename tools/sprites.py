@@ -2,6 +2,9 @@
 Prepara los sprites de PixelLab: de los ZIP exportados a las tiras del juego.
 
     python3 tools/sprites.py <carpeta con un ZIP por figura: fluxor.zip, masa-madre.zip, nino.zip...> [quién...]
+    python3 tools/sprites.py assets-source/pixellab/acto-1-clasificadora maleta-mimico familia ...
+
+Da igual cómo estén ordenados dentro, y que se llamen `Maleta_mimico.zip` o `maleta-mimico.zip`.
 
 El grupo sale entero de `fluxor-oeste-norte.zip` y sus parecidos. De `fluxor.zip`
 solo se usa la animación de caminar, que los otros no traen (gestos.py).
@@ -46,13 +49,21 @@ REPOSO, PASO = ('Breathing_Idle', 4), ('Walking', 6)
 TALLA, TALLA_NINO = 3 / 4, 9 / 16
 
 GRUPO = ['fluxor', 'pristel', 'crawly']
+# Quienes, además de pelear, esperan a la vista en el mapa.
 DEL_ARCHIVO = ['archivero', 'sello-viviente']
-TUMORES = ['esqueleto-campanario', 'muerto-de-ayer', 'masa-madre', 'borron', 'revisor-sin-billete', 'reloj-de-arena']
-VECINOS = ['panadera', 'nino', 'revisor', 'tendera', 'posadero']
+AL_ACECHO = [*DEL_ARCHIVO, 'maleta-mimico', 'burocratico-fentanilo', 'burocratico-maximo']
+TUMORES = ['esqueleto-campanario', 'muerto-de-ayer', 'masa-madre', 'borron', 'revisor-sin-billete', 'reloj-de-arena', 'enjambre-de-tickets']
+VECINOS = ['panadera', 'nino', 'revisor', 'tendera', 'posadero', 'jefe-de-estacion', 'hija-del-jefe']
+# Una familia con su tienda de campaña, en una sola figura: no cabe en el cuadro de una persona.
+FAMILIA, LADOS_FAMILIA = 'familia', {'frente': 'south', 'derecha': 'south-east', 'izquierda': 'south-west'}
+# Cuánto crece cada uno en combate. Casi todos, vez y media; los jefes, el doble, y lo que viene en bandada, nada.
+AUMENTO = {'relojero': 2, 'burocratico-maximo': 2, 'enjambre-de-tickets': 1}
 # Algo que solo lleva cada uno, tal como lo describe su ZIP: que nadie salga con la cara de otro.
 SENAS = {
     'fluxor': 'combat boots', 'pristel': 'lab coat', 'crawly': 'bowler hat', 'archivero': 'waterlogged',
     'sello-viviente': 'wax seal', 'tendera': 'shopkeeper', 'posadero': 'innkeeper',
+    'maleta-mimico': 'suitcase', 'enjambre-de-tickets': 'ticket', 'burocratico-fentanilo': 'salaryman', 'burocratico-maximo': 'podcast',
+    'jefe-de-estacion': 'station', 'hija-del-jefe': 'cups', 'familia': 'tent',
 }
 
 # El dibujo del grupo es muy oscuro para un pueblo de noche, y a Fluxor y a Crawly se les aclara la
@@ -124,9 +135,10 @@ def al_triple(imagen):
 
 
 def para_combate(imagen, quien):
-    """Todos a vez y media; el Relojero, al doble: así le saca la cabeza a cualquiera."""
-    if quien == 'relojero':
-        return imagen.resize((imagen.width * 2, imagen.height * 2), Image.NEAREST)
+    """Casi todos, a vez y media. Los jefes, al doble: así le sacan la cabeza a cualquiera."""
+    veces = AUMENTO.get(quien)
+    if veces:
+        return imagen.resize((imagen.width * veces, imagen.height * veces), Image.NEAREST)
     return al_triple(imagen).resize((imagen.width * 3 // 2, imagen.height * 3 // 2), Image.NEAREST)
 
 
@@ -296,19 +308,36 @@ def mapa_del_grupo(paquete, caminar, quien, destino):
     lamina(list(zip(*columnas)), LADO_MAPA).save(destino / 'mapa.png', optimize=True)
 
 
-def al_acecho(paquete, destino):
-    """Quien espera en su sitio: su reposo de combate, de frente y a la talla del mapa."""
-    fotogramas = [para_el_mapa(i) for i in paquete.animacion(GESTOS['idle'], 'south', FOTOGRAMAS)]
+def al_acecho(paquete, quien, destino):
+    """Quien espera en su sitio: su reposo de combate, de frente y a la talla del mapa. La maleta, con los brazos abiertos, algo menos."""
+    reposo = paquete.animacion(GESTOS['idle'], 'south', FOTOGRAMAS)
+    if quien in DEL_ARCHIVO:
+        fotogramas = [para_el_mapa(i) for i in reposo]
+    else:
+        # Todos con el mismo suelo: la maleta salta, y no tiene que arrastrar el suelo con ella.
+        chicas = [encoger(i, 0.7 if quien == 'maleta-mimico' else TALLA) for i in reposo]
+        fotogramas = [poner(i, LADO_MAPA, PIES_MAPA + 1 - max(map(pisa, chicas))) for i in chicas]
     lamina([fotogramas], LADO_MAPA).save(destino / 'mapa.png', optimize=True)
 
 
+def familia(paquete, destino):
+    """A su tamaño, que son tres casillas: el reposo, de frente y a tres cuartos hacia cada lado."""
+    for lado, rumbo in LADOS_FAMILIA.items():
+        fotogramas = [recortada(i) for i in paquete.animacion([REPOSO[0] + '/'], rumbo, REPOSO[1])]
+        lamina([fotogramas], ORIGINAL).save(destino / f'{lado}.png', optimize=True)
+
+
 def main(carpeta, quienes):
+    paquetes = {ruta.stem.lower().replace('_', '-'): ruta for ruta in carpeta.rglob('*.zip')}
+
     def abrir(nombre, quien):
-        paquete = Paquete(carpeta / f'{nombre}.zip')
+        # O uno más largo que lo contenga: «Archivero_ahogado», «El_borron», «Familia_en_tienda_de_campana».
+        ruta = paquetes.get(nombre) or next(r for n, r in sorted(paquetes.items()) if set(nombre.split('-')) <= set(n.split('-')))
+        paquete = Paquete(ruta)
         paquete.comprobar(quien)
         return paquete
 
-    for quien in quienes or [*GRUPO, 'relojero', *DEL_ARCHIVO, *TUMORES, *VECINOS]:
+    for quien in quienes or [*GRUPO, 'relojero', *AL_ACECHO, *TUMORES, *VECINOS, FAMILIA]:
         destino = DESTINO / quien
         destino.mkdir(parents=True, exist_ok=True)
         paquete = abrir(f'{quien}-oeste-norte' if quien in GRUPO else quien, quien)
@@ -317,10 +346,12 @@ def main(carpeta, quienes):
             mapa_del_grupo(paquete, abrir('fluxor', 'fluxor'), quien, destino)
         elif quien in VECINOS:
             mapa(paquete, quien, destino)
+        elif quien == FAMILIA:
+            familia(paquete, destino)
         else:
             combate(anomalia_en_combate(paquete, quien), quien, destino)
-        if quien in DEL_ARCHIVO:
-            al_acecho(paquete, destino)
+        if quien in AL_ACECHO:
+            al_acecho(paquete, quien, destino)
         print(quien, *sorted(f.name for f in destino.glob('*.png')))
 
 

@@ -9,6 +9,9 @@ Generados por Javi (DamonCaos) con **PixelLab** (https://www.pixellab.ai):
   campanario, Muerto de ayer, Masa madre, El borrón, Revisor sin billete y Reloj
   de arena humano.
 - Vecinos: panadera, niño, revisor, tendera y posadero.
+- De La Clasificadora: Maleta mímico, Enjambre de tickets, Burocrático fentanilo
+  y Burocrático máximo; el jefe de estación, su hija y la familia de la tienda de
+  campaña.
 
 Condiciones:
 
@@ -30,13 +33,13 @@ No están los ZIP exportados, solo lo que usa el juego, preparado con
   bajando (`tools/gestos.py`).
 - `mapa.png`: una columna por dirección, desde el sur y en contra de las agujas
   del reloj. Las cuatro primeras filas son el reposo y, en el grupo, las seis
-  siguientes, el paso. El Archivero y el Sello, que esperan en su sitio, solo
-  llevan su reposo de frente. El paso del grupo es su cuerpo con las piernas
+  siguientes, el paso. Quien espera en su sitio (el Archivero, el Sello, la
+  maleta y los dos burocráticos) solo lleva su reposo de frente. El paso del grupo es su cuerpo con las piernas
   de otra animación de PixelLab, mientras no tenga la suya.
 
 Se conservan las proporciones y los colores originales, salvo en la ropa de
 Fluxor y Crawly, que se aclara para que se distinga de noche. En combate van a vez y
-media, y el Relojero, al doble; en el mapa, a tres cuartos, y el niño algo más
+media; el Relojero y el Burocrático máximo, al doble, y los tickets, a su tamaño; en el mapa, a tres cuartos, y el niño algo más
 pequeño, porque venía tan alto como los mayores. Dos retoques: al caer, fuera
 las motas sueltas del último fotograma; y el Esqueleto se queda en el suelo, sin
 los dos últimos, en los que se incorporaba.
@@ -48,7 +51,8 @@ personajes: **uso comercial permitido**, no entrenar modelos de IA con ellos y
 fuera de la licencia del código. El ZIP exportado no está: solo los PNG que usa el
 juego, recortados y a su tamaño con `tools/entornos.py`.
 
-- `batalla/` — un fondo por sitio (`brumalta`, `archivo` y `tren`), apaisado y
+- `batalla/` — un fondo por sitio (`brumalta`, `archivo`, `tren`, `puesto` y
+  `laberinto`), apaisado y
   `-vertical`, y la torre del reloj aparte (`torre`), en tres cuadros: 6:66, 7:07
   y sin hora. El 7:07 está hecho a mano con el cuerpo de sus cifras.
 - `pueblo/` — los edificios de Brumalta, recortados de su vista general, que está
@@ -56,16 +60,23 @@ juego, recortados y a su tamaño con `tools/entornos.py`.
   cualquiera) y sin ellas (`torre-sin-agujas`); farola y fuente, más o menos a la
   mitad; y `suelo`, con la hierba y los adoquines del tileset y las losas del
   andén. La tierra es esa hierba en pardo.
+- `clasificadora/` — el puesto fronterizo y sus salas, preparado con
+  `tools/clasificadora.py`. Las tres `sala-` son láminas enteras, recortadas a 21
+  por 12 casillas; lo demás son piezas sueltas sacadas de ellas y de la lámina del
+  puesto: cintas, máquina, ventanillas, maletas y tienda de campaña. Dos retoques:
+  el rótulo del laberinto traía letras inventadas y en su sitio sigue la tubería,
+  y a los fondos de batalla del puesto y del laberinto, que eran más bajos que la
+  pantalla, se les ha dado más pared repitiendo la suya.
 - `interiores/` — paredes, archivadores, mostrador, faroles, agua y tarima del
   vagón y del Archivo. Lo que venía en isométrico está enderezado, sin estirar:
   cada columna baja medio píxel más que la anterior. El reloj de la antesala
   lleva otras agujas y el agua, cuatro fotogramas hechos meciendo sus filas.
   Las losas, los asientos, las puertas y las compuertas siguen siendo nuestras,
   con esos colores.
-- `telones/` — cinco escenas enteras: el tren exterior (título), la tienda, la
-  posada, el vagón sellado (Grupo › Archivo) y el vagón de pasajeros (cierre). Al
-  título se le ha puesto la hora de la torre; al vagón sellado, noche alrededor
-  en vez de gris.
+- `telones/` — siete escenas enteras: el tren exterior (título), la tienda, la
+  posada, el puesto (su café), la sala de maletas (sus objetos perdidos), el vagón
+  sellado (Grupo › Archivo) y el vagón de pasajeros (cierre). Al título se le ha
+  puesto la hora de la torre; al vagón sellado, noche alrededor en vez de gris.
 
 ## Starter Village (TheTogi) — `public/assets/brumalta/`
 
