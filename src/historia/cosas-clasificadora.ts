@@ -55,13 +55,13 @@ const puesto = (p: Partida): Cosa[] => {
   const cerrado = fin ? !marca('paso') : !marca('torno');
   const gente: Cosa[] = fin === 'contencion' ? []
     : fin ? [
-      cosa('jefe', 'vecino', 'Jefe de estación', 'Mirar', [29, 13], { dibujo: 'jefe-de-estacion' }),
-      cosa('hija', 'vecino', 'La hija', 'Mirar', [31, 13], { dibujo: 'hija-del-jefe' }),
+      cosa('jefe', 'vecino', 'Jefe de estación', 'Mirar', [26, 13], { dibujo: 'jefe-de-estacion' }),
+      cosa('hija', 'vecino', 'La hija', 'Mirar', [27, 13], { dibujo: 'hija-del-jefe' }),
     ] : [
       cosa('jefe', 'vecino', 'Jefe de estación', 'Hablar', [19, 14],
         { dibujo: 'jefe-de-estacion', miradas: ['down', 'left', 'down', 'right'], pendiente: falta('reclamar') }),
-      // Cuando él se va, se va con él.
-      cosa('maleta-jefe', 'mueble', 'Maleta del jefe', 'Mirar', [17, 14], { dibujo: 'maleta-azul', bloquea: true }),
+      // Cuando él se va, se va con él. A tres casillas: más cerca, se mira la maleta al ir a hablarle.
+      cosa('maleta-jefe', 'mueble', 'Maleta del jefe', 'Mirar', [16, 14], { dibujo: 'maleta-azul', bloquea: true }),
       cosa('hija', 'vecino', 'La hija del jefe', 'Hablar', [32, 13],
         { dibujo: 'hija-del-jefe', miradas: ['down', 'left'], pendiente: falta('tazas') }),
     ];
@@ -71,7 +71,7 @@ const puesto = (p: Partida): Cosa[] => {
     ...gente,
     ...(marca('torno') ? [cosa('varela', 'mueble', 'Maleta del señor Varela', 'Mirar', [22, 17], { dibujo: fin === 'eliminacion' ? 'maleta-abierta' : 'maleta-parda' })] : []),
     cosa('cafe', 'puerta', 'Café del puesto', 'Entrar', [30, 12], { rotulo: 'CAFÉ' }),
-    cosa('tazas', 'mueble', 'Dos tazas', 'Golpear', [34, 13], { dibujo: fin ? 'mesa-sin-tazas' : 'mesa-tazas' }),
+    cosa('tazas', 'mueble', 'Dos tazas', 'Golpear', [35, 13], { dibujo: fin ? 'mesa-sin-tazas' : 'mesa-tazas' }),
     cosa('objetos', 'puerta', 'Objetos perdidos', 'Entrar', [15, 11]),
     cosa('consigna', 'puerta', 'Consigna', 'Mirar', [8, 11], { pendiente: !fin && !marca('llave') }),
     cosa('cartel', 'nota', 'Cartel de la oficina PEC', 'Leer', [18, 11], { dibujo: 'nota', pendiente: falta('cartel') }),

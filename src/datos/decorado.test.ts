@@ -9,7 +9,7 @@ import { DIBUJOS_USADOS, SUELTOS, ficheroDe } from '../arte/cargar';
 import { AL_ACECHO, VECINOS } from '../arte/figuras';
 import { OBJETOS_MAPA } from '../arte/objetos';
 import { LAMINAS_SALA } from '../arte/salas';
-import { cosasDe } from '../historia/cosas';
+import { cosasDe, sePisa } from '../historia/cosas';
 import { ZONAS } from './zonas';
 import { partidaNueva } from '../progreso/progreso';
 
@@ -107,6 +107,25 @@ describe('decorado del puesto', () => {
 });
 
 describe('reparto', () => {
+  it('pegado a un vecino por cualquier lado, a quien se habla es a él y no a lo que tiene al lado', () => {
+    const momento = [['investigacion', null], ['archivo', null], ['resuelta', 'contencion'], ['resuelta', 'eliminacion']] as const;
+    for (const { id, tren, calle, libres, dentro } of Object.values(ZONAS)) for (const [fase, desenlace] of momento) {
+      for (const mapa of [tren, calle, ...libres, ...dentro]) {
+        const partida = { ...partidaNueva(), zona: id, fase, desenlace, mapa, marcas: ['parada', 'torno', 'reja'],
+          casos: id === 'brumalta' ? {} : { brumalta: { desenlace: 'contencion' as const, pistas: [], resueltos: [], marcas: [] } } };
+        const cosas = cosasDe(partida);
+        for (const v of cosas.filter((c) => c.tipo === 'vecino')) {
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const [x, y] = [v.tileX + dx, v.tileY + dy];
+            if (!sePisa(partida, x, y, cosas)) continue;
+            const estorban = cosas.filter((c) => c !== v && c.tipo !== 'vecino' && Math.hypot(c.tileX - x, c.tileY - y) <= 1);
+            expect.soft(estorban.map((c) => c.id), `${mapa} · ${desenlace ?? fase} · ${v.id} desde ${x},${y}`).toEqual([]);
+          }
+        }
+      }
+    }
+  });
+
   const dibujos = (tipo: string) => [...new Set(momentos.filter((c) => c.tipo === tipo).map((c) => c.dibujo!))].sort();
 
   it('cada vecino tiene su figura, también quienes llevan la tienda y la posada, y no sobra ninguna', () => {

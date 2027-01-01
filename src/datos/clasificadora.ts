@@ -55,9 +55,9 @@ export const DECORADO_PUESTO: Puesto[] = [
 
   // Las familias que esperan turno.
   ['tienda-campana', 2, 15], ['familia-derecha', 8, 14], ['tienda-campana', 11, 17], ['familia-frente', 4, 18],
-  ['tienda-campana', 30, 16], ['familia-izquierda', 25, 15],
+  ['tienda-campana', 30, 16], ['familia-izquierda', 25, 16],
   ['barrel', 7, 17], ['crate', 9, 17], ['bench', 20, 15],
-  ['maleta-alta', 34, 17], ['maleta-sellos', 32, 18], ['maleta-roja', 28, 17], ['woodpile', 35, 13],
+  ['maleta-alta', 34, 17], ['maleta-sellos', 32, 18], ['maleta-roja', 28, 17], ['woodpile', 35, 15],
   ['farola', 1, 17], ['farola', 16, 17], ['farola', 24, 17],
 
   // El control de la estación: la misma cinta, de lado a lado, con un torno en medio.
