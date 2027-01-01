@@ -1,9 +1,9 @@
 /**
- * Simula la demo con bots y semillas fijas: npm run simular
- * O una sola parte, para lanzarlas a la vez: npm run simular -- vista | andando | sueltos
+ * Simula los combates con bots y semillas fijas: npm run simular
+ * O una sola parte, para lanzarlas a la vez: npm run simular -- vista | andando | sueltos | clasificadora
  *
  * Saca las tablas de docs/diseno.md §7. Mide bots, no personas: no dice
- * cuánto dura la demo ni si se entiende. Las cuentas, en simulador.ts; lo que
+ * cuánto dura una zona ni si se entiende, ni si el laberinto desespera. Las cuentas, en simulador.ts; lo que
  * sale al paso andando de tren a tren, en recorridos.ts.
  */
 import { finDe, type Estilo } from '../src/combate/bots';
@@ -125,6 +125,19 @@ const PARTES: Record<string, () => void> = {
     for (const { encuentro } of formaciones) for (const jefes of [[], ['parar-el-reloj']]) {
       suelto(`${encuentro}, contener, ${jefes.length ? 'con' : 'sin'} invocación`,
         semillas.map((s) => simularSuelto(encuentro, 3, conBot('contener', true, jefes), s, false)));
+    }
+  },
+
+  clasificadora: () => {
+    cabecera(['La Clasificadora, sin objetos', ...SUELTO]);
+    for (const encuentro of ['maleta-ajena', 'maleta-suelta', 'tickets', 'cola', 'cola-con-tickets', 'escaleras', 'reclamacion']) for (const estilo of ESTILOS) {
+      suelto(`${encuentro} a nivel 4, ${estilo}`, semillas.map((s) => simularSuelto(encuentro, 4, conBot(estilo, true), s, false)));
+    }
+    console.log('');
+    cabecera(['El Burocrático máximo, sin objetos', ...SUELTO]);
+    for (const nivel of [4, 5]) for (const jefes of [[], ['parar-el-reloj']]) for (const estilo of ['a-lo-bruto', ...ESTILOS] as const) {
+      suelto(`Nivel ${nivel}, ${estilo}, ${jefes.length ? 'con' : 'sin'} invocación`,
+        semillas.map((s) => simularSuelto('burocratico-maximo', nivel, conBot(estilo, estilo !== 'a-lo-bruto', jefes), s, false)));
     }
   },
 };
