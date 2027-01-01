@@ -48,6 +48,7 @@ export interface Zona {
   /** Lo que se lee entonces: dónde, y quién cobra. */
   despertais: string;
   cobra: (monedas: number) => string;
+  cobrador: string;
   servicios: Servicios;
 }
 
@@ -57,6 +58,7 @@ export const ZONAS: Record<IdZona, Zona> = {
     nivel: 3, jefe: 'relojero', trasElJefe: FRENTE_ARCHIVO, despertar: VUELTA_DERROTA,
     despertais: 'Despertáis en la posada de Brumalta, a media recuperación.',
     cobra: (monedas) => `El posadero cobra ${monedas} monedas por las molestias.`,
+    cobrador: 'El posadero',
     servicios: {
       tienda: { nombre: 'Tienda de Brumalta', telon: 'tienda', saludo: '«Todo con sello y factura, agentes.»', generos: 'Consumibles para el archivo inundado.' },
       descanso: {
@@ -80,6 +82,7 @@ export const ZONAS: Record<IdZona, Zona> = {
     nivel: 5, jefe: 'burocratico-maximo', trasElJefe: FRENTE_ESCALERAS, despertar: DESPERTAR_PUESTO,
     despertais: 'Despertáis en el café del puesto, a media recuperación.',
     cobra: (monedas) => `En la cuenta hay ${monedas} monedas de tasas de custodia.`,
+    cobrador: 'El café',
     servicios: {
       tienda: {
         nombre: 'Objetos perdidos', telon: 'maletas', generos: 'Nadie ha venido a reclamarlo.',

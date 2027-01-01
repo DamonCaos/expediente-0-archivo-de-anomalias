@@ -16,6 +16,7 @@ import { OBJETOS, objetoPorId } from '../datos/objetos';
 import { nombreDe } from '../datos/personajes';
 import { CLAVES, MAPA_BRUMALTA, NPCS, TAM_TILE } from '../datos/brumalta';
 import { PISTAS } from '../datos/caso';
+import { ZONAS } from '../datos/zonas';
 import * as GUION from '../datos/guion';
 import * as ZONA2 from '../datos/guion-clasificadora';
 import type { Frase } from '../datos/guion';
@@ -277,19 +278,22 @@ describe('pantalla de resultados tras combate', () => {
   it('el resumen de victoria separa experiencia y dinero, y ambas caben', () => {
     const [experiencia, dinero] = lineasResumenResultados({
       resultado: 'victoria', experienciaRecibida: 54,
-      dineroRecibido: 32, dineroPerdido: 0, dineroTotal: 124,
+      dineroRecibido: 32, dineroPerdido: 0, dineroTotal: 124, cobrador: 'El posadero',
     });
     expect(experiencia).toBe('Experiencia +54 para cada superviviente');
     expect(dinero).toBe('Dinero +32 monedas (total 124)');
     for (const linea of [experiencia, dinero]) {
       expect(anchoEstimado(linea, 11)).toBeLessThanOrEqual(PANEL_CONTENIDO_ANCHO);
     }
-    const derrota = lineasResumenResultados({
-      resultado: 'derrota', experienciaRecibida: 0,
-      dineroRecibido: 0, dineroPerdido: 12, dineroTotal: 112,
+  });
+
+  it('en la derrota cobra quien os recoge, que no es el mismo en todas partes; y en el tren, nadie', () => {
+    const derrota = (cobrador: string, dineroPerdido = 12) => lineasResumenResultados({
+      resultado: 'derrota', experienciaRecibida: 0, dineroRecibido: 0, dineroPerdido, dineroTotal: 112, cobrador,
     });
-    expect(derrota[0]).toContain('12');
-    expect(derrota[1]).toContain('112');
+    expect(derrota(ZONAS.brumalta.cobrador)).toEqual(['El posadero cobra 12 monedas.', 'Quedan 112 monedas.']);
+    expect(derrota(ZONAS.clasificadora.cobrador)[0]).toBe('El café cobra 12 monedas.');
+    expect(derrota('El posadero', 0)[0]).toBe('Aquí no cobra nadie.');
   });
 
   it('la fracción de experiencia se acota entre 0 y 1', () => {

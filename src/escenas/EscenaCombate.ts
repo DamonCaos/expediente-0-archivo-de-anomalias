@@ -21,6 +21,7 @@ import { nombreDe } from '../datos/personajes';
 import { INVOCACIONES, invocacionPorId } from '../datos/invocaciones';
 import { esParaCaidos, sirveEn } from '../datos/objetos';
 import { PROTOCOLOS } from '../datos/protocolos';
+import { ZONAS } from '../datos/zonas';
 import { trasCombate } from '../historia/historia';
 import {
   BARRA_ESTADO, FUENTE_MENSAJE, LINEAS_MENSAJE, cajaFranja, cajaInvocacion, cajaParte, celdaContener, celdaInvocar, celdasMenu, detalleAnomalia, etiquetasEstado,
@@ -1056,6 +1057,7 @@ export class EscenaCombate extends Phaser.Scene {
       experienciaRecibida: aplicado.experienciaRecibida,
       dineroRecibido: aplicado.dineroRecibido,
       dineroPerdido: aplicado.dineroPerdido,
+      cobrador: ZONAS[this.partida.zona].cobrador,
       dineroTotal: this.partida.dinero,
     });
     this.add.text(24, L.experienciaY, lineaExperiencia, {

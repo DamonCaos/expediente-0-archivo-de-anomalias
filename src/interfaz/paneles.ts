@@ -360,6 +360,8 @@ export interface ResumenResultados {
   experienciaRecibida: number;
   dineroRecibido: number;
   dineroPerdido: number;
+  /** Quién se lo queda: cambia con la zona. */
+  cobrador: string;
   dineroTotal: number;
 }
 
@@ -378,7 +380,7 @@ export function lineasResumenResultados(r: ResumenResultados): [string, string] 
   }
   if (r.resultado === 'derrota') {
     return [
-      unaLinea(`El posadero cobra ${r.dineroPerdido} monedas.`, ancho, 11),
+      unaLinea(r.dineroPerdido ? `${r.cobrador} cobra ${r.dineroPerdido} monedas.` : 'Aquí no cobra nadie.', ancho, 11),
       unaLinea(`Quedan ${r.dineroTotal} monedas.`, ancho, 11),
     ];
   }
