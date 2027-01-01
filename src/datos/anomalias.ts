@@ -44,7 +44,7 @@ const LISTA: Especie[] = [
       piezas: ['fluxor-sello-2', 'pristel-sello-1', 'crawly-sello-1'],
       probabilidadPieza: 0.12, objeto: 'tonico-cordura', probabilidadObjeto: 0.25,
     },
-    poderes: [{ expedientes: 3, personaje: 'fluxor', accion: 'precinto' }],
+    poderes: [{ expedientes: 2, personaje: 'fluxor', accion: 'precinto' }],
   },
   // Los tumores de la anomalía de Brumalta: el día que se repite, y quien lo
   // cose. Nombres, números y dibujos provisionales. No enseñan poderes, y lo

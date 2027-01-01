@@ -113,12 +113,14 @@ describe('los catálogos de combate encajan entre sí', () => {
     expect(fichasArchivo(casiTodo)[0].detalle).toContain('Teme el lacre y resiste el fuego.');
   });
 
-  it('Marea de tinta se aprende en Brumalta: hay Archiveros de sobra, y solo en combates únicos', () => {
-    const [{ expedientes, accion }] = ESPECIES.archivero.poderes;
-    expect(accion).toBe('marea-de-tinta');
-    const conArchivero = Object.values(ENCUENTROS).filter((e) => e.anomalias.includes('archivero'));
-    expect(conArchivero.every((e) => e.unico)).toBe(true);
-    expect(conArchivero.flatMap((e) => e.anomalias).filter((id) => id === 'archivero').length).toBeGreaterThanOrEqual(expedientes);
+  it('Marea de tinta y Precinto se aprenden en Brumalta, conteniendo lo que hay en combates únicos', () => {
+    for (const [especie, poder] of [['archivero', 'marea-de-tinta'], ['sello-viviente', 'precinto']]) {
+      const [{ expedientes, accion }] = ESPECIES[especie].poderes;
+      expect(accion).toBe(poder);
+      const donde = Object.values(ENCUENTROS).filter((e) => e.anomalias.includes(especie));
+      expect(donde.every((e) => e.unico), especie).toBe(true);
+      expect(donde.flatMap((e) => e.anomalias).filter((id) => id === especie).length, especie).toBeGreaterThanOrEqual(expedientes);
+    }
   });
 
   it('por ranura hay dos mejoras, y ninguna es mejor que la otra en todo', () => {

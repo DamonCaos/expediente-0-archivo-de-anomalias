@@ -132,7 +132,7 @@ En el juego ya: «Nunca repitas» (archivo municipal), «No mires directamente»
 ### Contener o eliminar: elección mezclada
 
 - **Enemigos comunes**: merece la pena elegir, anomalía por anomalía, en el mismo combate. La experiencia es la misma.
-  - **Contener** deja su expediente y paga el 40 %. Reunir expedientes de una especie enseña poderes: uno de Archivero, *Marea de tinta* (Crawly, daño a todas); 8, *Respirar juntos* (Pristel, cura a todo el grupo); 3 de Sello viviente, *Precinto* (Fluxor, golpe fuerte que nunca remata). En Brumalta hay un Archivero y dos Sellos: con esta zona sola se aprende *Marea de tinta* (pedía 3 hasta el 2027-01-01; lo baja Javi), y las otras dos no. Se consultan en Grupo › Archivo.
+  - **Contener** deja su expediente y paga el 40 %. Reunir expedientes de una especie enseña poderes: uno de Archivero, *Marea de tinta* (Crawly, daño a todas); 8, *Respirar juntos* (Pristel, cura a todo el grupo); 2 de Sello viviente, *Precinto* (Fluxor, golpe fuerte que nunca remata). En Brumalta hay un Archivero y dos Sellos: conteniéndolos se aprenden *Marea de tinta* y *Precinto* (pedían 3 hasta el 2027-01-01; lo baja Javi). *Respirar juntos*, no. Se consultan en Grupo › Archivo.
   - **Eliminar** paga entero, es más rápido y puede soltar equipo (se equipa solo) u objetos.
   - Pendiente: historia.
 - **Un jefe duele en los dos sentidos** (2026-12-31): contenido, paga el 40 % y acude en combate (ver abajo); eliminado, paga entero —El Relojero, 120 monedas frente a 48— y deja **un arma segura**, de las que nadie más suelta (130-150 en la tienda).
@@ -342,7 +342,7 @@ depósito y jefe.
 | Ruta | Nivel ante el jefe | Gana al jefe a la primera | Sellado | Rondas | Vida al acabar | Derrotas en 200 partidas | Noches | Dinero | Expedientes |
 |---|---|---|---|---|---|---|---|---|---|
 | Directa, eliminando | 2,0 | 99 % | — | 8,3 | 59 % | 9 | 1,1 | 207 | 0 |
-| Directa, conteniendo | 2,0 | 100 % | 100 % | 6,8 | 58 % | 2 | 1,1 | 107 | 4 |
+| Directa, conteniendo | 2,0 | 100 % | 100 % | 6,5 | 59 % | 2 | 1,1 | 107 | 4 |
 | A golpes y sin escuchar | — | 0 % | — | — | — | 1008 | 2,0 | 0 | 0 |
 
 Saber la regla de antemano apenas cambia la ruta directa: quien inspecciona la
@@ -361,15 +361,16 @@ Ningún combate se quedó sin acabar.
 
 | Recorrido | Casillas por el pueblo | Que cuentan | Encuentros: media | Mediana | p95 | Máximo | Derrotas al azar | Nivel ante el jefe | Gana al jefe a la primera |
 |---|---|---|---|---|---|---|---|---|---|
-| Corto: dos testimonios y al Archivo | 67 | 36 | 1,3 | 1 | 2 | 3 | 0 | 2,4 | 99-100 % |
+| Corto: dos testimonios y al Archivo | 67 | 36 | 1,3 | 1 | 2 | 4 | 0 | 2,4 | 99-100 % |
 | Normal: tres testimonios, una nota, tienda y posada | 100 | 56 | 2,4 | 2 | 3 | 4 | 0 | 3,0 | 100 % |
 | Normal, dando rodeos | 130 | 77 | 3,5 | 3 | 5 | 8 | 0 | 3,4 | 100 % |
-| Normal, y tras el jefe, posada y tienda antes del tren | 131 | 81 | 3,5 | 3 | 5 | 5 | 0 | 3,0 | 100 % |
+| Normal, y tras el jefe, posada y tienda antes del tren | 131 | 81 | 3,5 | 3 | 5 | 5 | 1 | 3,0 | 100 % |
 | Todo el pueblo, con el callejón y la calle sur | 182 | 117 | 7,0 | 7 | 9 | 10 | 7 | 4,8 | 100 % |
 | Entrenar en la calle sur hasta nivel 3 | 115 | 75 | 4,8 | 5 | 6 | 7 | 2 | 4,0 | 100 % |
 
 Con *Marea de tinta* al primer expediente (2027-01-01) el depósito y el Relojero se ganan
-igual que sin ella, dentro del azar. Un recorrido corto de 1.400 se atasca en el depósito:
+igual que sin ella, dentro del azar. Con *Precinto* al segundo Sello, el Relojero dura entre
+media ronda y una menos. Un recorrido corto de 1.400 se atasca en el depósito:
 llega a nivel 1, cae y vuelve cinco veces sin curarse ni entrenar.
 
 Las cuatro criaturas nuevas ocupan el sitio de otras y no se suman: con las mismas
