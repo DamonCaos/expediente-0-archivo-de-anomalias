@@ -1,6 +1,6 @@
 # Expediente 0 · Archivo de anomalías — Lore y reglas de trabajo
 
-**Revisión 003 · 2027-01-01 · Demo cerrada, La Clasificadora aprobada por Javi**
+**Revisión 004 · 2027-01-01 · La Clasificadora: jefe, voces, enigmas e invocación**
 
 > **LECTURA OBLIGATORIA.** Claude: lee este archivo completo antes de tocar
 > código, datos, diálogos o documentación de este proyecto, en cada sesión
@@ -412,15 +412,92 @@ Comunes, encuentros aleatorios tipo tumor:
 - **Burocrático fentanilo**: humano con traje, salaryman pero en plan
   cocainómano, un criptbro del averno.
 
-Jefe:
+Jefe único:
 
 - **Burocrático máximo**: criptbro de manual, musculoso absurdo, y sus
-  ataques son consejos incel de machito con un podcast.
+  ataques son consejos incel de machito con un podcast. Está poseído o
+  controlado por la Clasificadora, aunque eso aún no se sepa en el juego.
+  Puede ser uno de los modelos de la IA: no se confirma ni se desmiente en
+  esta zona. Lo que se contiene en la carpeta del vagón es la Clasificadora
+  a través de él; lo que se elimina libera a los archivados a ese precio.
 
-Invocación propuesta, pendiente de Javi: «Devolver al remitente», devuelve
-al atacante el siguiente golpe directo a un solo aliado, excluye área y
-efectos de Protocolo, comparte el límite de una invocación por combate con
-«Parar el reloj».
+Invocación aprobada por Javi: **«Devolver al remitente»**. Devuelve al
+atacante el siguiente golpe directo a un solo aliado, excluye área y efectos
+de Protocolo, comparte el límite de una invocación por combate con «Parar
+el reloj».
+
+### Voces del jefe de estación y la hija — propuestas de Muse, tono aprobado por Javi
+
+Gamberro, oscuro, irónico y para adultos. Provisionales hasta que Javi las
+reescriba; no inventar otras en su nombre.
+
+Jefe de estación:
+
+- «Cuarenta años de servicio impecable. Mi maleta sigue pendiente de
+  reclamar. Yo también, pero eso no viene en el impreso.»
+- «Si me reclaman, me voy. Si no me reclaman, me quedo. PEC llama a eso
+  estabilidad laboral.»
+- «No toquéis la megafonía. La última vez que alguien contestó a su nombre,
+  tardamos tres años en encontrar la maleta. Respiraba, eso sí.»
+- Al contener: «¿Ya puedo salir? ¿Así, sin sello? Llevo cuarenta años
+  esperando un sello y resulta que era una puerta.»
+- Al eliminar, a su hija por los altavoces: «Papá.»
+
+La hija:
+
+- «Golpeo una taza y la otra contesta desde dentro de una maleta. Es el
+  único servicio de atención al cliente que funciona en PEC.»
+- «Mi padre quiere salir. Yo quiero que salgan todos. En esta familia el
+  egoísmo también se clasifica por orden alfabético.»
+- «Si vais a bajar, no contestéis cuando os nombren. Ni por educación. La
+  educación aquí te archiva.»
+- «Hay gente ahí dentro que lleva años practicando decir su nombre para no
+  olvidarlo. No me hagáis elegir entre mi padre y ellos, porque ya elegí y
+  no os va a gustar.»
+- Al contener: «Se quedan dentro, pero sé dónde está cada uno. Volveremos.
+  Y si no volvemos, que conste que lo dije en voz alta.»
+- Al eliminar, ya como voz del puesto: «Bienvenidos al Puesto Clasificador
+  Electrónico. Salid en orden. Los que lleváis años dentro, primero. Si todo
+  está en orden, claro.»
+
+### Enigmas del laberinto — propuestas de Muse, deducibles del puesto
+
+Cada bifurcación, un letrero con enigma y dos o tres salidas. La respuesta
+se deduce de lo visto arriba: etiquetas, megafonía, tazas, tiendas. Camino
+incorrecto: castigo aleatorio por código entre vuelta a la entrada, batalla
+o locura.
+
+1. «El que obedece a su nombre, entra. El que calla, pasa. ¿Por qué puerta
+   va el que quiere salir?» Correcta: la puerta sin nombre. Deducible de la
+   regla de megafonía y del señor Varela.
+2. «Tres maletas: una respira, una practica un nombre y una lleva fecha de
+   mañana. ¿Cuál no se abre?» Correcta: la de fecha de mañana, la de Fluxor.
+   Deducible de la sala de maletas.
+3. «La taza golpea aquí y contesta dentro. ¿Dónde está el dueño?» Correcta:
+   dentro de la maleta que suena, no en la que lleva su nombre. Deducible de
+   la hija y sus tazas.
+4. «Familia clasificada en 1987, tienda montada en 1994, turno asignado
+   mañana. ¿Cuánto llevan esperando?» Correcta: desde antes de la tienda; la
+   salida es la de «pendiente», no la de «mañana». Deducible de las tiendas
+   de campaña.
+5. «El permiso premium cuesta más monedas de las que existen. ¿Quién puede
+   pagarlo?» Correcta: nadie; la puerta premium es la trampa. Deducible de
+   la megafonía de llegada.
+6. Última bifurcación: «Si todo está en orden, claro. ¿Qué falta?»
+   Correcta: la salida sin sello. Deducible del jefe de estación y su
+   maleta pendiente de reclamar.
+
+### Declarar una maleta persona — explicación y coste propuesto
+
+En la consigna hay una maleta sin nombre. La norma impresa de PEC dice que
+los objetos sin identificar se depositan y las personas sin identificar
+deben presentarse en ventanilla. Declarar esa maleta «persona» obliga al
+sistema a tratarla como persona: quien lleva la llave de la consigna tiene
+que presentarse, y así se consigue la llave. Es un paso obligatorio del
+puzle, no una elección con dos finales. Coste propuesto por Muse, pendiente
+de Javi: quien la declara queda registrado como responsable de esa persona,
+y la megafonía puede nombrarlo en el siguiente combate, es decir, el
+Protocolo «No contestes cuando te nombren» lo apunta primero a él.
 
 ### Enlace con el siguiente destino
 
@@ -446,10 +523,10 @@ conservando la fracción de progreso. Pendiente de aprobación de Javi.
 - Qué designa el cero de Expediente 0 y quién redactó el expediente del tren.
 - Cuánto sabe Crawly y qué le impide hablar. No bloquea el avance.
 - Secretos de Fluxor y Pristel, relaciones del grupo, voces restantes.
-- Clasificadora: coste de declarar maleta persona, invocación «Devolver al
-  remitente», voces del jefe y la hija, relación entre la Clasificadora
-  anomalía y el Burocrático máximo jefe, y autorización para producir la
-  zona.
+- Clasificadora: coste de declarar maleta persona (propuesto: quien declara
+  queda registrado como responsable y la megafonía lo nombra primero),
+  voces del jefe y la hija provisionales de Muse hasta que Javi las
+  reescriba.
 - Fotografía excepcional: aprobar o no, y su probabilidad.
 - Textos provisionales y números del Relojero: validación jugando.
 
@@ -479,3 +556,9 @@ tests verdes y números de bot.
   maletas que respiran, jefe e hija de las tazas, laberinto de enigmas con
   castigo aleatorio y enemigos definidos por Javi: Maleta mímico, Enjambre
   de tickets, Burocrático fentanilo y jefe Burocrático máximo.
+- **004 · 2027-01-01**: jefe único Burocrático máximo poseído o controlado
+  por la Clasificadora, puede ser un modelo de la IA sin confirmarse;
+  invocación «Devolver al remitente» aprobada; voces del jefe y la hija y
+  enigmas del laberinto propuestos por Muse en tono gamberro, oscuro,
+  irónico y adulto; coste de declarar maleta persona explicado y propuesto.
+  Arte PixelLab de la zona en generación.
