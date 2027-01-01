@@ -9,7 +9,7 @@
 import { caracteresQueCaben, partirEnLineas } from '../interfaz/paneles';
 import { ALTO_LIENZO, ANCHO_LIENZO, type Vista } from '../interfaz/vista';
 import { ESPECIES } from '../datos/anomalias';
-import { ESTADOS, LISTA_ESTADOS } from '../datos/estados';
+import { BILLETE_PICADO, ESTADOS, LISTA_ESTADOS } from '../datos/estados';
 import { invocacionPorId } from '../datos/invocaciones';
 import { buscar, debilitada } from './motor';
 import { ordenesLegales } from './ordenes';
@@ -182,8 +182,11 @@ export function estadoPersonaje(p: Combatiente): { nombre: string; cifras: [stri
 }
 
 /** Etiquetas de los estados de alguien, para pintarlas a su lado. */
-export const etiquetasEstado = (c: Combatiente): { sigla: string; color: number }[] =>
-  LISTA_ESTADOS.filter((e) => c.estados[e]).map((e) => ESTADOS[e]);
+export const etiquetasEstado = (c: Combatiente): { sigla: string; color: number }[] => [
+  ...LISTA_ESTADOS.filter((e) => c.estados[e]).map((e) => ESTADOS[e]),
+  // Mientras está en trámite ya se ve; después, queda la marca.
+  ...(c.tramitado && !c.esAnomalia && !c.estados.tramite ? [BILLETE_PICADO] : []),
+];
 
 /**
  * Lo que se lee de una anomalía al elegir objetivo: vida, por cuánto se

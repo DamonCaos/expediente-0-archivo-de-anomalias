@@ -22,7 +22,7 @@ export function esNoticia(antes: EstadoMotor, despues: EstadoMotor): boolean {
   const previos = [...antes.grupo, ...antes.enemigos];
   return [...despues.grupo, ...despues.enemigos].some((c, i) => {
     const p = previos[i];
-    return enPie(c) !== enPie(p) || c.locura !== p.locura
+    return enPie(c) !== enPie(p) || c.locura !== p.locura || c.tramitado !== p.tramitado
       || Object.keys(c.estados).some((e) => !(e in p.estados));
   });
 }

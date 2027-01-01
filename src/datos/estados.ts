@@ -7,6 +7,8 @@ export interface FichaEstado {
   /** Lo que se lee al sufrirlo: dice qué hace, para no tener que saberlo. */
   alPoner: (nombre: string, esAnomalia: boolean) => string;
   alQuitar: (nombre: string) => string;
+  /** Se cuenta al cerrar cada ronda, y no en el turno de quien lo lleva. */
+  porRondas?: true;
   /** Si lo tiene, quien lo sufre no actúa ni responde: lo que se lee al llegarle el turno. */
   pierdeTurno?: (nombre: string) => string;
 }
@@ -44,6 +46,24 @@ export const ESTADOS: Record<Estado, FichaEstado> = {
     alQuitar: (n) => `El tiempo vuelve a correr para ${n}.`,
     pierdeTurno: (n) => `Por ${n} no pasa el tiempo: se queda sin turno.`,
   },
+  hinchazon: {
+    sigla: 'HIN', color: 0x8a7a4a, porRondas: true,
+    alPoner: (n) => `${n} se hincha: los golpes le entran menos hasta que acabe la próxima ronda.`,
+    alQuitar: (n) => `${n} se desinfla.`,
+  },
+  borroso: {
+    sigla: 'BOR', color: 0x3f5a78, porRondas: true,
+    alPoner: (n) => `Será más difícil acertarle a ${n} en toda la ronda. Las magias le dan igual que siempre.`,
+    alQuitar: (n) => `${n} vuelve a tener bordes.`,
+  },
+  prisa: {
+    sigla: 'VEL', color: 0xa8683a, porRondas: true,
+    alPoner: (n) => `${n} va con prisa: la próxima ronda actúa antes.`,
+    alQuitar: (n) => `A ${n} se le pasa la prisa.`,
+  },
 };
+
+/** El billete picado, que se ve mientras dure: picarlo otra vez duele. */
+export const BILLETE_PICADO = { sigla: 'PIC', color: 0xb0562e };
 
 export const LISTA_ESTADOS = Object.keys(ESTADOS) as Estado[];

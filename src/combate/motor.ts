@@ -14,7 +14,7 @@ import { ESTADOS, LISTA_ESTADOS } from '../datos/estados';
 import { invocacionPorId } from '../datos/invocaciones';
 import { esParaCaidos, objetoPorId, pvAlLevantar, sirveEn } from '../datos/objetos';
 import type {
-  Accion, Combatiente, Efecto, Elemento, Especie, EstadoMotor, ObjetoInventario, Observacion, Orden, Protocolo,
+  Accion, Combatiente, Efecto, Elemento, Especie, Estado, EstadoMotor, ObjetoInventario, Observacion, Orden, Protocolo,
 } from './tipos';
 
 const copiar = (c: Combatiente): Combatiente => ({ ...c, estados: { ...c.estados } });
@@ -38,6 +38,7 @@ export function crearCombate(
     probados: { ...probados },
     observadas: {},
     inicioRonda: grupo.map(copiar),
+    tocadas: [],
     contencion: 0, invocaciones, invocacion: 0, invocada: null, rupturas: 0, ultimaOrden: {}, ronda: 1,
     resultado: 'en-curso', experienciaGanada: 0,
   };
@@ -47,6 +48,15 @@ export function crearCombate(
 const VENENO = 0.08;
 /** Con qué frecuencia falla un golpe físico a ciegas. */
 const FALLO_A_CIEGAS = 0.5;
+/** Y contra quien no tiene bordes. */
+export const FALLO_A_BORROSO = 0.4;
+/** Lo que suben la hinchazón a la defensa y la prisa a la agilidad. */
+const HINCHAZON = 6;
+const PRISA = 10;
+
+/** La defensa y la agilidad que cuentan ahora mismo, con lo que lleve encima. */
+export const defensaDe = (c: Combatiente): number => c.defensa + (c.estados.hinchazon ? HINCHAZON : 0);
+export const agilidadDe = (c: Combatiente): number => c.agilidad + (c.estados.prisa ? PRISA : 0);
 
 /**
  * La barra de invocación sube con lo mismo que la Contención, más despacio
@@ -76,7 +86,7 @@ export const sellables = (estado: EstadoMotor): Combatiente[] =>
 /** Orden de actuación de la ronda: agilidad descendente, solo vivos. */
 export function ordenDeRonda(estado: EstadoMotor): string[] {
   return [...vivos(estado.grupo), ...vivos(estado.enemigos)]
-    .sort((a, b) => b.agilidad - a.agilidad || a.id.localeCompare(b.id))
+    .sort((a, b) => agilidadDe(b) - agilidadDe(a) || a.id.localeCompare(b.id))
     .map((c) => c.id);
 }
 
@@ -110,6 +120,7 @@ const clonar = (e: EstadoMotor): EstadoMotor => ({
   ultimaOrden: { ...e.ultimaOrden },
   probados: { ...e.probados },
   observadas: { ...e.observadas },
+  tocadas: [...e.tocadas],
   // La foto del inicio no se toca nunca: basta con compartirla.
 });
 
@@ -139,16 +150,22 @@ function probar(estado: EstadoMotor, objetivo: Combatiente, elementos: Elemento[
 }
 
 /** Al acabar el turno de alguien: el veneno hace lo suyo y los estados corren. */
-function pasarEstados(actor: Combatiente, mensajes: string[]): void {
+function pasarEstados({ tocadas }: EstadoMotor, actor: Combatiente, mensajes: string[]): void {
   if (!enPie(actor)) return;
   if (actor.estados.veneno) {
     const dano = Math.min(actor.pv - 1, Math.max(1, Math.round(actor.pvMax * VENENO)));
     if (dano > 0) {
       actor.pv -= dano;
+      tocadas.push(actor.id);
       mensajes.push(`La tinta le quita ${dano} a ${actor.nombre}.`);
     }
   }
-  for (const estado of LISTA_ESTADOS) {
+  correrEstados(actor, LISTA_ESTADOS.filter((e) => !ESTADOS[e].porRondas), mensajes);
+}
+
+/** Un turno menos, o una ronda menos, de cada uno de esos estados. */
+function correrEstados(actor: Combatiente, cuales: Estado[], mensajes: string[]): void {
+  for (const estado of cuales) {
     const quedan = actor.estados[estado];
     if (quedan === undefined) continue;
     if (quedan > 1) actor.estados[estado] = quedan - 1;
@@ -191,6 +208,7 @@ function golpear({ estado, actor, objetivo, mensajes, rng, represalia }: Context
   const dano = Math.min(Math.max(1, Math.round(bruto)), Math.max(0, objetivo.pv - minimo));
   const yaFlaqueaba = debilitada(objetivo);
   objetivo.pv -= dano;
+  if (dano > 0) estado.tocadas.push(objetivo.id);
   const aviso = afinidad > 1 ? '¡Punto débil! ' : afinidad < 1 ? 'Resiste. ' : '';
   mensajes.push(`${aviso}${objetivo.nombre} recibe ${dano} de daño.`);
   if (elemento) probar(estado, objetivo, [elemento]);
@@ -214,10 +232,12 @@ type AplicarEfecto<T extends Efecto['tipo']> = (efecto: Extract<Efecto, { tipo: 
 const EFECTOS: { [T in Efecto['tipo']]: AplicarEfecto<T> } = {
   'dano-fisico': (e, c) => {
     if (c.actor.estados.ceguera && c.rng() < FALLO_A_CIEGAS) c.mensajes.push(`${c.actor.nombre} golpea al aire.`);
-    else golpear(c, c.actor.fuerza * e.potencia - c.objetivo.defensa,
+    else if (c.objetivo.estados.borroso && c.rng() < FALLO_A_BORROSO) {
+      c.mensajes.push(`${c.actor.nombre} golpea donde ${c.objetivo.nombre} ya no está.`);
+    } else golpear(c, c.actor.fuerza * e.potencia - defensaDe(c.objetivo),
       e.elemento === 'arma' ? c.actor.arma : e.elemento, e.sinMatar ? 1 : 0);
   },
-  'dano-magico': (e, c) => golpear(c, c.actor.inteligencia * e.potencia - c.objetivo.defensa * 0.5, e.elemento),
+  'dano-magico': (e, c) => golpear(c, c.actor.inteligencia * e.potencia - defensaDe(c.objetivo) * 0.5, e.elemento),
   'curar-pv': (e, { actor, objetivo, mensajes }) => {
     const cantidad = e.base + Math.round(actor.inteligencia * (e.porInteligencia ?? 0));
     const real = Math.min(cantidad, objetivo.pvMax - objetivo.pv);
@@ -271,9 +291,24 @@ const EFECTOS: { [T in Efecto['tipo']]: AplicarEfecto<T> } = {
     objetivo.estados[estado] = Math.max(turnos, objetivo.estados[estado] ?? 0);
     if (nuevo) mensajes.push(ESTADOS[estado].alPoner(objetivo.nombre, objetivo.esAnomalia));
   },
+  'picar-billete': ({ potencia }, c) => {
+    const { objetivo, mensajes } = c;
+    if (!enPie(objetivo)) return;
+    if (!objetivo.tramitado) {
+      EFECTOS['poner-estado']({ tipo: 'poner-estado', estado: 'tramite', turnos: 1 }, c);
+      mensajes.push('Queda con el billete picado: la segunda vez duele más. Un botiquín lo arregla.');
+      return;
+    }
+    mensajes.push(`El billete de ${objetivo.nombre} ya estaba picado: dos veces no vale.`);
+    objetivo.tramitado = false;
+    delete objetivo.estados.tramite;
+    EFECTOS['dano-fisico']({ tipo: 'dano-fisico', potencia }, c);
+  },
   'quitar-estados': (_e, { objetivo, mensajes }) => {
     const tenia = LISTA_ESTADOS.filter((estado) => objetivo.estados[estado]);
     objetivo.estados = {};
+    // A una anomalía el trámite solo le cuela una vez; a un agente se le cambia el billete.
+    if (!objetivo.esAnomalia) objetivo.tramitado = false;
     mensajes.push(...tenia.map((estado) => ESTADOS[estado].alQuitar(objetivo.nombre)));
   },
   'leer-expediente': (_e, { estado, objetivo, mensajes }) => {
@@ -383,7 +418,9 @@ function represalia(estado: EstadoMotor, culpable: Combatiente, rng: () => numbe
   const enemigos = vivos(estado.enemigos).filter((e) => !paron(e));
   const quien = enemigos[Math.floor(rng() * enemigos.length)] ?? enemigos[0];
   if (!quien) return;
-  const accion = ACCIONES[(!quien.estados.mudez && ESPECIES[quien.especie]?.conducta[0]?.clave) || 'atacar'];
+  // Lo primero que sepa hacer contra alguien: curar a los suyos no es responder.
+  const suya = ESPECIES[quien.especie]?.conducta.find(({ clave }) => ['enemigo', 'enemigos'].includes(ACCIONES[clave].objetivo));
+  const accion = ACCIONES[(!quien.estados.mudez && suya?.clave) || 'atacar'];
   mensajes.push(`${quien.nombre} responde con ${accion.nombre}.`);
   aplicarEfectos(accion.efectos, { estado, actor: quien, objetivo: culpable, rng, mensajes, represalia: true });
 }
@@ -406,7 +443,7 @@ export function ejecutarOrden(
   actor.defendiendo = false;
   const actua = actuar(estado, actor, orden, rng, mensajes);
   comprobarFin(estado, mensajes);
-  if (estado.resultado === 'en-curso') pasarEstados(actor, mensajes);
+  if (estado.resultado === 'en-curso') pasarEstados(estado, actor, mensajes);
   return { estado, mensajes, actua };
 }
 
@@ -503,15 +540,59 @@ function rebobinar(estado: EstadoMotor, texto: string): string[] {
  * Con el combate acabado no hace nada: ganar, caer o huir van antes que
  * cualquier rebobinado.
  */
-export function cerrarRonda(previo: EstadoMotor): { estado: EstadoMotor; mensajes: string[] } {
-  if (previo.resultado !== 'en-curso') return { estado: previo, mensajes: [] };
+export function cerrarRonda(previo: EstadoMotor): {
+  estado: EstadoMotor; mensajes: string[];
+  /** La ronda se ha deshecho para el grupo. */
+  deshecha: boolean;
+  /** Anomalías que se han dado la vuelta. */
+  vueltas: string[];
+} {
+  if (previo.resultado !== 'en-curso') return { estado: previo, mensajes: [], deshecha: false, vueltas: [] };
   const estado = clonar(previo);
   const deshace = rebobinado(estado);
-  const mensajes = deshace && estado.ronda % deshace.cada === 0 ? rebobinar(estado, deshace.texto) : [];
+  const deshecha = Boolean(deshace && estado.ronda % deshace.cada === 0);
+  const mensajes = deshecha ? rebobinar(estado, deshace!.texto) : [];
+  const vueltas: string[] = [];
+  const porRondas = LISTA_ESTADOS.filter((e) => ESTADOS[e].porRondas);
+  for (const c of vivos([...estado.grupo, ...estado.enemigos])) {
+    // Lo que se gana ahora es para la ronda que viene: se pone antes de descontar esta.
+    if (c.esAnomalia && pasarRonda(estado, c, mensajes)) vueltas.push(c.id);
+    correrEstados(c, porRondas, mensajes);
+  }
+  estado.tocadas = [];
   estado.ronda += 1;
   estado.reglaSabida = estado.protocoloConocido;
   estado.inicioRonda = estado.grupo.map(copiar);
-  return { estado, mensajes };
+  return { estado, mensajes, deshecha, vueltas };
+}
+
+/**
+ * Rondas que faltan para que se dé la vuelta la arena de esa anomalía: 1, al
+ * acabar esta. Nada si no lleva.
+ */
+export function arenaDe(estado: EstadoMotor, c: Combatiente): { quedan: number; cada: number } | null {
+  const cada = ESPECIES[c.especie]?.arena?.cada;
+  return cada && enPie(c) ? { cada, quedan: cada - ((estado.ronda - 1) % cada) } : null;
+}
+
+/** Lo que le hace a una anomalía que se acabe la ronda. Dice si se ha dado la vuelta. Muta `estado`. */
+function pasarRonda(estado: EstadoMotor, c: Combatiente, mensajes: string[]): boolean {
+  const { sinTocar, arena } = ESPECIES[c.especie] ?? {};
+  const ganar = (cual: Estado, texto: string) => {
+    c.estados[cual] = 2;
+    mensajes.push(texto, ESTADOS[cual].alPoner(c.nombre, true));
+  };
+  if (sinTocar && !estado.tocadas.includes(c.id)) ganar(sinTocar.estado, sinTocar.texto);
+  if (!arena) return false;
+  const quedan = arenaDe(estado, c)!.quedan - 1;
+  if (quedan) {
+    mensajes.push(`Cae la arena de ${c.nombre}: ${quedan === 1 ? 'queda una ronda' : `quedan ${quedan} rondas`} para que se dé la vuelta.`);
+    return false;
+  }
+  const cura = Math.min(Math.round(c.pvMax * arena.cura), c.pvMax - c.pv);
+  c.pv += cura;
+  ganar('prisa', `${arena.texto}${cura ? ` Recupera ${cura} PV.` : ''}`);
+  return true;
 }
 
 /** El turno de `actor`, de lo que se lo impide a lo que consigue. Dice si llegó a hacerlo. Muta `estado`. */
@@ -578,6 +659,7 @@ function actuar(
     case 'magia': {
       const accion = ACCIONES[orden.clave];
       actor.pm -= accion.costePm;
+      if (accion.anticipo) mensajes.push(accion.anticipo(actor.nombre, objetivo?.nombre ?? '…'));
       if (orden.tipo === 'atacar') mensajes.push(`${actor.nombre} ataca a ${objetivo?.nombre ?? '…'}.`);
       else if (orden.tipo !== 'defender') {
         mensajes.push(`${actor.nombre} usa ${accion.nombre}${objetivo ? ` sobre ${objetivo.nombre}` : ''}.`);
@@ -593,7 +675,7 @@ function actuar(
       break;
     }
     case 'huir': {
-      const agilidadEnemiga = Math.max(...vivos(estado.enemigos).map((e) => e.agilidad), 0);
+      const agilidadEnemiga = Math.max(...vivos(estado.enemigos).map(agilidadDe), 0);
       const probabilidad = Math.min(0.9, Math.max(0.25, 0.55 + (actor.agilidad - agilidadEnemiga) * 0.04));
       if (rng() < probabilidad) {
         estado.resultado = 'huida';
@@ -621,7 +703,11 @@ function actuar(
   return true;
 }
 
-/** Qué hace una anomalía: su conducta por probabilidad y, si no, atacar. */
+/**
+ * Qué hace una anomalía: su conducta por probabilidad y, si no, atacar. Lo
+ * que ayuda a los suyos va a la más herida de las demás; si no hay ninguna,
+ * ataca.
+ */
 export function ordenEnemiga(estado: EstadoMotor, enemigoId: string, rng: () => number = Math.random): Orden {
   const objetivos = vivos(estado.grupo);
   const objetivoId = (objetivos[Math.floor(rng() * objetivos.length)] ?? objetivos[0])?.id;
@@ -629,7 +715,15 @@ export function ordenEnemiga(estado: EstadoMotor, enemigoId: string, rng: () => 
   const conducta = (!enemigo?.estados.mudez && ESPECIES[enemigo?.especie ?? '']?.conducta) || [];
   let r = rng();
   for (const { clave, probabilidad } of conducta) {
-    if (r < probabilidad) return { actorId: enemigoId, tipo: ACCIONES[clave].tipo, clave, objetivoId };
+    if (r < probabilidad) {
+      const { tipo, objetivo: alcance } = ACCIONES[clave];
+      if (alcance === 'uno-mismo') return { actorId: enemigoId, tipo, clave };
+      if (alcance !== 'aliado') return { actorId: enemigoId, tipo, clave, objetivoId };
+      const herida = vivos(estado.enemigos).filter((e) => e.id !== enemigoId && e.pv < e.pvMax)
+        .reduce<Combatiente | undefined>((a, b) => (a && a.pv <= b.pv ? a : b), undefined);
+      if (!herida) break;
+      return { actorId: enemigoId, tipo, clave, objetivoId: herida.id };
+    }
     r -= probabilidad;
   }
   return { actorId: enemigoId, tipo: 'atacar', clave: 'atacar', objetivoId };

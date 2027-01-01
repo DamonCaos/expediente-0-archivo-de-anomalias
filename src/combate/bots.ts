@@ -19,7 +19,7 @@ import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
 import { esParaCaidos, objetoPorId } from '../datos/objetos';
 import {
-  afinidadConocida, avisaRuptura, avisoRebobinado, cerrarRonda, debilitada, ejecutarOrden, elementoDe, enPie, vivos,
+  FALLO_A_BORROSO, afinidadConocida, avisaRuptura, avisoRebobinado, cerrarRonda, debilitada, defensaDe, ejecutarOrden, elementoDe, enPie, vivos,
 } from './motor';
 import { ordenesLegales, planificarRonda } from './ordenes';
 import type { Combatiente, Efecto, EstadoMotor, Orden } from './tipos';
@@ -34,11 +34,12 @@ export type Estilo = 'a-lo-bruto' | 'eliminar' | 'contener';
 const dano = (estado: EstadoMotor, actor: Combatiente, objetivo: Combatiente, clave: string, tirada = 2): number => {
   const afinidad = afinidadConocida(estado, actor, clave, objetivo) ?? 1;
   return (ACCIONES[clave]?.efectos ?? []).reduce((s, e) => {
-    const base = e.tipo === 'dano-fisico' ? actor.fuerza * e.potencia - objetivo.defensa
-      : e.tipo === 'dano-magico' ? actor.inteligencia * e.potencia - objetivo.defensa * 0.5 : null;
+    const base = e.tipo === 'dano-fisico' ? actor.fuerza * e.potencia - defensaDe(objetivo)
+      : e.tipo === 'dano-magico' ? actor.inteligencia * e.potencia - defensaDe(objetivo) * 0.5 : null;
     if (base === null) return s;
     const elemento = elementoDe(actor, clave);
-    return s + Math.max(1, base + tirada) * afinidad * ((elemento && actor.refuerza[elemento]) ?? 1);
+    const acierto = e.tipo === 'dano-fisico' && objetivo.estados.borroso ? 1 - FALLO_A_BORROSO : 1;
+    return s + Math.max(1, base + tirada) * afinidad * ((elemento && actor.refuerza[elemento]) ?? 1) * acierto;
   }, 0);
 };
 

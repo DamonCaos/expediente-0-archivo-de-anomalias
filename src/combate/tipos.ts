@@ -24,8 +24,13 @@ export type Elemento = 'plomo' | 'lacre' | 'fuego' | 'tinta' | 'umbra';
  * - mudez: ni magias ni, si es una anomalía, lo suyo: solo ataca.
  * - tramite: pierde el turno. A cada cual, una vez por combate.
  * - detenido: pierde el turno, sin límite: lo limita quien lo pone.
+ *
+ * Y tres que son ventajas, y se cuentan por rondas enteras:
+ * - hinchazon: más defensa.
+ * - borroso: parte de los golpes físicos no le aciertan.
+ * - prisa: más agilidad.
  */
-export type Estado = 'veneno' | 'ceguera' | 'mudez' | 'tramite' | 'detenido';
+export type Estado = 'veneno' | 'ceguera' | 'mudez' | 'tramite' | 'detenido' | 'hinchazon' | 'borroso' | 'prisa';
 
 /** Quien pelea: un personaje del grupo o una anomalía concreta. */
 export interface Combatiente extends Estadisticas {
@@ -46,7 +51,10 @@ export interface Combatiente extends Estadisticas {
   defendiendo: boolean;
   /** Turnos que le quedan de cada estado. */
   estados: Partial<Record<Estado, number>>;
-  /** Ya perdió un turno en trámite: no vuelve a picar. */
+  /**
+   * Ya se le puso en trámite: no vuelve a colar. En un agente es, además, el
+   * billete picado, que le dura aunque ya haya perdido el turno.
+   */
   tramitado: boolean;
   /** Por cuánto se multiplica lo que recibe de cada elemento; sin él, 1. */
   afinidad: Partial<Record<Elemento, number>>;
@@ -85,6 +93,8 @@ export type Efecto =
   | { tipo: 'bajar-defensa'; cantidad: number }
   | { tipo: 'defenderse' }
   | { tipo: 'poner-estado'; estado: Estado; turnos: number }
+  /** Deja en trámite y con el billete picado. A quien ya lo tenga, daño físico de esa potencia, y se lo quita. */
+  | { tipo: 'picar-billete'; potencia: number }
   | { tipo: 'quitar-estados' }
   /** Lo paga quien la usa; a cero, locura. */
   | { tipo: 'pagar-cordura'; cantidad: number }
@@ -108,6 +118,8 @@ export interface Accion {
   carga?: number;
   /** Se oye en toda la sala: le importa a algún Protocolo. */
   ruido?: true;
+  /** Lo que se le ve hacer justo antes: se lee antes que la acción. */
+  anticipo?: (quien: string, aQuien: string) => string;
 }
 
 /** Dónde se puede gastar un objeto. Lo que es del caso (llaves, papeles) no se gasta ni se vende. */
@@ -206,6 +218,14 @@ export interface Especie {
    * empezarla. Lo gastado y lo que se le haya hecho a ella, no.
    */
   rebobina?: { cada: number; texto: string };
+  /** Al cerrar una ronda en la que nadie le ha hecho daño, tiene ese estado en la siguiente. */
+  sinTocar?: { estado: Estado; texto: string };
+  /**
+   * Lleva un reloj de arena: cae un poco al cerrar cada ronda y, cada tantas,
+   * se da la vuelta, recupera esa parte de su vida y va con prisa la
+   * siguiente. Cuenta rondas, no segundos: pararse a pensar no la mueve.
+   */
+  arena?: { cada: number; cura: number; texto: string };
   /**
    * Con esto, Inspeccionar no lee una ficha entera: da una de estas cada
    * vez, en orden, y nunca dice la regla.
@@ -277,6 +297,8 @@ export interface EstadoMotor {
   observadas: Record<string, number>;
   /** Copia del grupo al empezar la ronda: a esto vuelve si la ronda se deshace. */
   inicioRonda: Combatiente[];
+  /** Quienes han recibido daño en esta ronda. */
+  tocadas: string[];
   /** 0-100. Al llegar a 100 se puede sellar a una anomalía debilitada. */
   contencion: number;
   /** Ids de las invocaciones que tiene el grupo. Sin ninguna, no hay barra. */
