@@ -1,6 +1,6 @@
 # Expediente 0 · Archivo de anomalías — Lore y reglas de trabajo
 
-**Revisión 005 · 2027-01-01 · La Clasificadora cerrada para producir**
+**Revisión 006 · 2027-01-01 · La Clasificadora: informe de Luci incorporado**
 
 > **LECTURA OBLIGATORIA.** Claude: lee este archivo completo antes de tocar
 > código, datos, diálogos o documentación de este proyecto, en cada sesión
@@ -308,16 +308,23 @@ Si el Relojero es eliminado:
 En ese momento, parón del tren en seco, las luces tintinean y cambia a luz
 roja de aviso. Voz por megafonía:
 
-- Megafonía: «Bienvenidos al Puesto Clasificador Electrónico»
+- Megafonía: «Bienvenidos al Puesto Electrónico de Clasificación»
 - Fluxor interrumpe: «Todo es PEC?»
 - Megafonía: «Estan a punto de dejar brumalta, si todo está en orden, claro.
   Recuerden que serán clasificados debidamente para continuar su viaje, si
   todo está en orden, claro. Recuerden que si todo está bien quiere decir
   que estará sujeto a las premisas estrictas de PEC. También pueden pagar el
-  permiso premium por el módico precio de
-  38148264294719471947294666281937253726382462648264628476615552939293626392836263
-  monedas. Así podrá pasar por cualquier puesto y/o frontera libremente,
-  porque abogamos por la libertad, obviamente.»
+  permiso premium por el módico precio de…» y el precio aparece como parte
+  del chiste, solución de Luci aprobada por Javi: empieza mostrando 38, pausa
+  de medio segundo para que el jugador piense que puede permitírselo, y
+  entonces las cifras aparecen a toda velocidad hasta llenar la caja,
+  agrupadas de tres en tres en dos líneas sin reducir la fuente:
+  38 148 264 294 719 471 947 294 666 281 937 253 726 382 462 648 264 628 476
+  615 552 939 293 626 392 836 263 monedas. Animación de unos dos segundos,
+  completable con un toque, número almacenado como texto para evitar pérdidas
+  de precisión en JavaScript. Remate de la megafonía: «Así podrá pasar por
+  cualquier puesto y/o frontera libremente, porque abogamos por la libertad,
+  obviamente.» Última pantalla: «IVA no incluido.»
 
 Al bajar del tren, Crawly saca el informe y precisamente es la
 Clasificadora:
@@ -456,8 +463,8 @@ La hija:
   no os va a gustar.»
 - Al contener: «Se quedan dentro, pero sé dónde está cada uno. Volveremos.
   Y si no volvemos, que conste que lo dije en voz alta.»
-- Al eliminar, ya como voz del puesto: «Bienvenidos al Puesto Clasificador
-  Electrónico. Salid en orden. Los que lleváis años dentro, primero. Si todo
+- Al eliminar, ya como voz del puesto: «Bienvenidos al Puesto Electrónico de
+  Clasificación. Salid en orden. Los que lleváis años dentro, primero. Si todo
   está en orden, claro.»
 
 ### Enigmas del laberinto — propuestas de Muse, deducibles del puesto
@@ -518,6 +525,53 @@ un agente tiene un nivel más y nadie explica nada. Revisión de Luci: 3 % por
 encuentro elegible, una vez por partida, heridas solo visuales, nivel
 conservando la fracción de progreso. Pendiente de aprobación de Javi.
 
+### Producción y pruebas — informe de Luci rev. 005 incorporado
+
+La dificultad y frustración del laberinto quedan fuera de momento: las
+prueba Javi jugando antes de tocar nada.
+
+- Primera entrega a Claude: cargar las dos partidas finales de Brumalta,
+  cruzar el vagón Archivo, llegar a la estación, declarar la maleta, guardar,
+  recargar y jugar la primera llamada. Validado eso, el resto de la zona
+  encima.
+- Guardado: separar progreso compartido, zona activa y resultado de cada
+  caso; migrar partidas v2 conservando releer el final de Brumalta. El vagón
+  Archivo recuerda jefes eliminados sin conceder poderes. Cajón y registro
+  de llegada según ruta: contención, carpeta pesada y 4 viajeros, «Parar el
+  reloj» disponible; eliminación, informe histórico, 0 viajeros y 3 bultos,
+  sin invocación.
+- Ocasión segura para usar «Parar el reloj» antes de la primera llamada de
+  megafonía, para quien contuvo al Relojero y no ha podido probarlo.
+- Combate: reservar dos líneas en la franja superior para nombre, acción y
+  objetivo de la llamada, visibles al abrir Objetos y al cambiar de blanco;
+  etiqueta de la muñeca reconocible sin sonido y sin depender del rojo.
+  Marca de infracción por agente, no del grupo. Probar agente, acción y
+  objetivo exactos, desobediencia que limpia, una ronda completa archivado,
+  último agente en pie, congelar la llamada con «Parar el reloj» y «Devolver
+  al remitente» compartiendo límite y excluyendo área, Protocolo y rebotes
+  infinitos.
+- Responsable de declarar la maleta persona: guardado hasta la primera
+  llamada válida de megafonía y mostrado en su ficha, para que el coste no
+  se pierda si antes aparece un tumor sin megafonía.
+- Cerrar las cuatro combinaciones de finales, Relojero × Clasificadora: tras
+  recargar, familia, salida viable, expediente anterior y actual,
+  recompensas e invocaciones una sola vez.
+- Guion: aclarar quién dice «Papá», quién corre y de dónde sale la voz.
+  Mostrar antes de decidir que la hija puede usar el altavoz y que las tazas
+  detectan gente viva. Al contener, aún queda alguien golpeando una taza. Al
+  eliminar, unos segundos de silencio en el café. El chiste del pódcast,
+  durante el combate. Burocrático fentanilo con conducta propia de la cola
+  para que el jefe conserve la sátira del gurú.
+- Expediente que cambia, propuesta de Luci: el expediente dice «Dejar que
+  lean hasta aquí»; al salir de la estación cambia solo esa línea por «Los
+  sujetos han leído y aceptado», alternando entre la copia del tren y la
+  actual. Pendiente de aprobación expresa de Javi.
+- Prueba visual: corregir la espera, exigir el identificador de cada sala
+  para no aprobar la escena equivocada y añadir captura vertical de la orden
+  más larga.
+- Excepción documentada: si el grupo ya posee las seis armas posibles, el
+  Relojero eliminado suelta un tónico en vez de arma garantizada.
+
 ## Decisiones abiertas de Javi
 
 - Qué designa el cero de Expediente 0 y quién redactó el expediente del tren.
@@ -563,3 +617,9 @@ tests verdes y números de bot.
 - **005 · 2027-01-01**: coste de declarar maleta persona cerrado por Javi:
   quien declara queda registrado como responsable y la megafonía lo nombra
   primero en el siguiente combate. Zona lista para producir.
+- **006 · 2027-01-01**: informe de Luci sobre la revisión 005 incorporado,
+  salvo dificultad y frustración del laberinto, que prueba Javi. Siglas
+  corregidas a Puesto Electrónico de Clasificación (PEC), error de Javi
+  reconocido por él. Precio premium como chiste animado de Luci aprobado por
+  Javi, con «IVA no incluido». Primera entrega acotada, guardado por casos,
+  marca por agente, responsable guardado y franja de combate de dos líneas.
