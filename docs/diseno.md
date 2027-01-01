@@ -60,7 +60,10 @@ Aclaración de Javi (2026-12-30): el combate debe parecerse también a los RPG c
 - **Menú por personaje**: Atacar / Habilidades / Magias / Objetos / Huir (y Defender si encaja). Atacar es el golpe básico con el arma equipada; Habilidades son técnicas propias de cada personaje; Magias consumen PM (o el recurso equivalente que se cierre: tinta, carga, cordura…) y cubren daño elemental, curación, estados y apoyo; Objetos usa el inventario compartido; Huir puede fallar según agilidad y tipo de encuentro.
 - **Estadísticas clásicas**: PV, PM (o equivalente), fuerza, defensa, agilidad, inteligencia, carisma y cordura. La agilidad decide el orden de turno; fuerza e inteligencia alimentan daño físico y mágico; defensa reduce daño; carisma afecta a diálogo, precios y ciertas habilidades de imposición/negociación; cordura es la estadística propia del Archivo (voces, miedo, protocolos).
 - **Encuentros** (cambia el 2026-12-31): por el pueblo de Brumalta salen tumores al andar, sin carteles ni figuras esperando. Dentro del Archivo siguen a la vista y pasan una sola vez, y el Relojero avisa antes. Cada zona decide lo suyo.
-  - *Dónde*: en la plaza, las calles de arriba y la calle sur, de uno en uno al principio y en parejas desde el nivel 2; en el callejón oeste, siempre dos. Desde el nivel 3 ya no sale ninguno suelto, y en la calle sur, donde más hay, los hay también de tres en tres. Cada sitio conserva la regla de su nota.
+  - *Quién*: solo criaturas comunes. El Archivero ahogado, el Sello viviente y el Relojero se ven antes de acercarse, dentro del Archivo, y nunca salen andando.
+  - *Dónde*: cada criatura nueva, cerca de lo suyo: Masa madre, junto a la panadería (y en el callejón de al lado); El borrón, en la plaza; el Revisor sin billete, en la calle que sube de la estación; el Reloj de arena humano, entre la torre y la posada. Allí son entre la mitad y dos tercios de lo que sale; el resto, y el resto del pueblo, es del Esqueleto y el Muerto de ayer.
+  - *Cuántos*: a nivel 1, uno o dos; en el callejón oeste, siempre dos; en la calle sur, de uno en uno hasta el nivel 2. Desde el nivel 3 ya no sale ninguno suelto, y desde el 4, en la calle sur, los hay de tres en tres. Masa madre y el Reloj de arena no salen juntos: curar y esperar a la vez atasca.
+  - *Con qué regla*: una por combate. La del callejón y la de la calle sur son las de su nota; por lo demás manda la criatura principal, y sin ninguna de ellas, «Nunca repitas».
   - *Dónde no*: en la estación, en la calle que sube de ella y delante del Archivo. Del Archivo al tren se puede volver sin una sola pelea. Tampoco con algo o alguien al alcance.
   - *Cada cuánto*: por distancia andada, entre 8 y 16 casillas efectivas. Una casilla cuenta 0,65 en la plaza y las calles de arriba, 1 en el callejón y 1,2 en la calle sur. Hay un respiro al llegar a un mapa y otro, corto, tras huir: 4 casillas más. Hasta el 2026-12-31 eran de 18 a 34, y 12 al huir: Javi jugó Brumalta y no le salió ninguno.
 - **Progresión clásica**: experiencia y subida de nivel tras los combates, estadísticas que crecen por personaje, habilidades y magias desbloqueadas por nivel, equipo (arma, protección, accesorio/sello) comprable o encontrable, objetos consumibles y dinero.
@@ -68,13 +71,31 @@ Aclaración de Javi (2026-12-30): el combate debe parecerse también a los RPG c
 - **Tumores de la anomalía** (2026-12-31): criaturas menores nacidas de la anomalía de cada zona, que recuerdan a ella. En Brumalta, el día que se repite y quien lo cose. Nombres y números provisionales; los dibujos, de Javi.
   - *Esqueleto del campanario*: costillas de latón en forma de campana, con su badajo. Rápido y flojo, pero cuando repica (*Campanada*) lo oyen los tres y se pierde cordura. Teme el lacre y resiste el plomo.
   - *Muerto de ayer*: con el traje y las puntadas de su entierro. Lento, pega fuerte a uno solo y cose bocas (*Puntada*). Teme el fuego y resiste la umbra.
+  - *Masa madre*: ayuda a las demás. *Fermentar* cura 14 PV a la que menos vida tenga, nunca a sí misma; *Hincharse* le sube la defensa lo que queda de ronda y la siguiente. Sola, pega flojo. Teme el fuego y resiste la tinta. Regla: «No mires directamente».
+  - *El borrón*: *Borrar un nombre* quita cordura y deja sin magias. Si nadie le hace daño en una ronda, en la siguiente falla el 40 % de los golpes que se le den, no las magias. Teme el lacre y resiste la umbra. Regla: «Silencio en la sala».
+  - *Revisor sin billete*: *Perforar* deja en trámite y con el billete picado, que se queda a la vista (PIC). Si vuelve a picar al mismo, mucho más daño y se va la marca. Un botiquín cambia el billete. Teme el plomo y resiste la tinta. Regla: «Nunca repitas».
+  - *Reloj de arena humano*: se le cae un grano al acabar cada ronda, debajo de su vida; con el último avisa, y al caer se da la vuelta: recupera el 12 % y la ronda siguiente actúa el primero. Cuenta rondas, no segundos: pararse a pensar no la mueve. Teme el fuego y resiste el plomo. Regla: «No mires directamente».
+  - Lo que van a hacer se lee justo antes de que lo hagan, en su turno: la masa burbujea, la silueta se deshace, la perforadora apunta a alguien.
   - No enseñan poderes, no cuentan como jefe y no deshacen rondas: eso es solo del Relojero.
+  - Números, con el Esqueleto del campanario como 1 (90 PV, 12 de fuerza, 7 de defensa). Entre paréntesis, lo que pedía la ficha si el simulador lo ha movido:
+
+    | | PV | Fuerza | Defensa | Agilidad | Experiencia | Monedas |
+    |---|---|---|---|---|---|---|
+    | Esqueleto del campanario | 90 · 1 | 12 · 1 | 7 · 1 | 14 | 24 | 14 |
+    | Muerto de ayer | 118 · 1,3 | 16 · 1,3 | 5 · 0,7 | 6 | 28 | 18 |
+    | Masa madre | 117 · 1,3 (1,2) | 8 · 0,7 | 8 · 1,1 | 5 | 26 | 15 |
+    | El borrón | 72 · 0,8 | 10 · 0,8 | 5 · 0,7 | 16 | 24 | 14 |
+    | Revisor sin billete | 117 · 1,3 (1) | 12 · 1 | 8 · 1,1 (1) | 10 | 26 | 16 |
+    | Reloj de arena humano | 117 · 1,3 | 11 · 0,9 | 8 · 1,1 (1,2) | 7 | 30 | 18 |
+
+    Con 1,2 de vida, saltarse la regla de Masa madre salía casi gratis. Con 1, el Revisor caía a nivel 2 sin llegar a levantar la perforadora. El 1,2 de defensa del Reloj es 8,4, y las defensas son enteras.
 - **Estados** (2026-12-30), pocos y que cambien lo que haces. Duran unos turnos y se van al acabar el combate:
   - *Veneno*: quita un 8 % de vida al acabar cada turno, pero nunca remata: sirve para llevar a una anomalía hasta la marca.
   - *Ceguera*: fallan la mitad de los golpes físicos; las magias, no.
   - *Mudez*: sin magias. Una anomalía muda solo sabe atacar.
-  - *En trámite*: pierde el turno y no responde a las rupturas. A cada cual solo le cuela una vez por combate.
+  - *En trámite*: pierde el turno y no responde a las rupturas. A cada anomalía solo le cuela una vez por combate. Al agente que lo sufre se le avisa al darle la orden.
   - *Detenido* (2026-12-31): pierde el turno y no responde. Solo lo pone una invocación.
+  - *Hinchazón*, *borroso* y *prisa* (2026-12-31): ventajas de tres de los tumores, contadas por rondas enteras. Más defensa, golpes que fallan y actuar antes.
   - *Locura*, la de siempre, por quedarse sin cordura. Miedo y sueño quedan fuera de momento.
 
 ### El Protocolo
@@ -100,7 +121,7 @@ Reglas del sistema (implementadas el 2026-12-30; los números, en `src/datos/` y
 - **Levantar a quien ha caído** (2026-12-31; provisionales el precio y la cifra): las sales de amoníaco lo ponen en pie con un tercio de sus PV, sin los estados que tuviera y con la cordura que le quedara. No sirven a quien está en pie, y si al llegar el turno ya se ha levantado, no se gastan. Quien se levanta da órdenes en la ronda siguiente.
 - **Defender** corta la mirada, no hace ruido y deja el daño en la mitad hasta el siguiente turno: es la salida cuando todo lo demás rompería la regla.
 
-En el juego ya: «Nunca repitas» (archivo municipal), «No mires directamente» (callejón oeste) y «Silencio en la sala» (calle sur, la más dura). En las dos últimas la versión jugable es: nadie va dos veces seguidas a por la misma anomalía; y quien abre la ronda no puede hacer ruido (armas y frascos suenan, las magias no).
+En el juego ya: «Nunca repitas» (archivo municipal), «No mires directamente» (callejón oeste, Masa madre y el Reloj de arena) y «Silencio en la sala» (calle sur, la más dura, y El borrón). En las dos últimas la versión jugable es: nadie va dos veces seguidas a por la misma anomalía; y quien abre la ronda no puede hacer ruido (armas y frascos suenan, las magias no).
 
 ### Cómo se aprende el protocolo: híbrido
 
@@ -111,7 +132,7 @@ En el juego ya: «Nunca repitas» (archivo municipal), «No mires directamente»
 ### Contener o eliminar: elección mezclada
 
 - **Enemigos comunes**: merece la pena elegir, anomalía por anomalía, en el mismo combate. La experiencia es la misma.
-  - **Contener** deja su expediente y paga el 40 %. Reunir expedientes de una especie enseña poderes: 3 de Archivero, *Marea de tinta* (Crawly, daño a todas); 8, *Respirar juntos* (Pristel, cura a todo el grupo); 3 de Sello viviente, *Precinto* (Fluxor, golpe fuerte que nunca remata). Se consultan en Grupo › Archivo.
+  - **Contener** deja su expediente y paga el 40 %. Reunir expedientes de una especie enseña poderes: 3 de Archivero, *Marea de tinta* (Crawly, daño a todas); 8, *Respirar juntos* (Pristel, cura a todo el grupo); 3 de Sello viviente, *Precinto* (Fluxor, golpe fuerte que nunca remata). En Brumalta hay ahora un Archivero y dos Sellos, así que con esta zona sola no se llega. Se consultan en Grupo › Archivo.
   - **Eliminar** paga entero, es más rápido y puede soltar equipo (se equipa solo) u objetos.
   - Pendiente: historia.
 - **Un jefe duele en los dos sentidos** (2026-12-31): contenido, paga el 40 % y acude en combate (ver abajo); eliminado, paga entero —El Relojero, 120 monedas frente a 48— y deja **un arma segura**, de las que nadie más suelta (130-150 en la tienda).
@@ -296,14 +317,18 @@ Sin objetos ni equipo, con la regla sabida (salvo «ignorándola»):
 | Esqueleto del campanario solo, nivel 1 | gana 100 %, 2 rondas | 100 %, 80 % de vida, 2 rondas | 100 %, 77 %, 3 rondas |
 | Muerto de ayer solo, nivel 1 | gana 100 %, 2 rondas | 100 %, 82 % de vida, 3 rondas | 100 %, 82 %, 3 rondas |
 | Los dos juntos, nivel 2 | gana 96 %, sale con 47 % de vida | 100 %, 71 % de vida, 5 rondas | 100 %, 74 %, 6 rondas |
-| Archivero y Sello, nivel 2 | gana 99 %, sale con 62 % de vida | 100 %, 79 % de vida, 4 rondas | 100 %, 84 %, 6 rondas |
-| Callejón oeste, dos Archiveros, nivel 1 | gana 100 %, pero con 43 % de cordura | 100 %, 82 % de cordura, 5 rondas | 100 %, 77 %, 7 rondas |
-| Callejón oeste, Archivero y Muerto, nivel 1 | gana 96 %, con 46 % de cordura | 100 %, 88 % de cordura, 5 rondas | 100 %, 91 %, 7 rondas |
-| Calle sur, Sello solo, nivel 1 | gana 100 %, 2 rondas | 100 %, 83 % de vida, 3 rondas | 100 %, 78 %, 3 rondas |
+| Masa madre y Esqueleto, nivel 1 | gana 100 %, sale con 61 % de vida | 100 %, 77 % de vida, 5 rondas | 100 %, 77 %, 8 rondas |
+| El borrón y Muerto, nivel 1 | gana 98 %, sale con 57 % de vida | 100 %, 80 % de vida, 5 rondas | 100 %, 74 %, 6 rondas |
+| Revisor sin billete solo, nivel 1 | gana 100 %, 2 rondas | 100 %, 89 % de vida, 3 rondas | 100 %, 87 %, 4 rondas |
+| Revisor y Esqueleto, nivel 2 | gana 100 %, sale con 59 % de vida | 100 %, 77 % de vida, 5 rondas | 100 %, 76 %, 7 rondas |
+| Reloj de arena solo, nivel 1 | gana 100 %, 74 % de vida, 3 rondas | 100 %, 86 % de vida, 5 rondas | 100 %, 78 %, 4 rondas |
+| Reloj de arena y Esqueleto, nivel 3 | gana 100 %, sale con 57 % de vida | 100 %, 80 % de vida, 5 rondas | 100 %, 76 %, 6 rondas |
+| Callejón oeste, dos Muertos, nivel 1 | gana 98 %, sale con 48 % de vida | 100 %, 67 % de vida, 5 rondas | 100 %, 74 %, 7 rondas |
+| Calle sur, Esqueleto solo, nivel 1 | gana 100 %, 2 rondas | 100 %, 81 % de vida, 2 rondas | 100 %, 77 %, 3 rondas |
 | Calle sur, Muerto solo, nivel 1 | gana 100 %, 2 rondas | 100 %, 85 % de vida, 3 rondas | 100 %, 80 %, 3 rondas |
-| Calle sur, Esqueleto y Sello, nivel 2 | 98 % | 100 % | 100 % |
-| Calle sur, Muerto y Sello, nivel 2 | 96 % | 100 % | 100 % |
-| Calle sur, los tres, nivel 3 | 90 % | 100 % | 100 % |
+| Calle sur, Esqueleto y Muerto, nivel 2 | 93 % | 100 % | 100 % |
+| Calle sur, dos Muertos, nivel 2 | 98 % | 100 % | 100 % |
+| Calle sur, los tres, nivel 4 | 91 % | 100 % | 100 % |
 
 Uno solo se gana de cualquier manera, y a propósito: es para el primer día. La regla
 empieza a pesar cuando vienen dos.
@@ -336,12 +361,26 @@ Ningún combate se quedó sin acabar.
 
 | Recorrido | Casillas por el pueblo | Que cuentan | Encuentros: media | Mediana | p95 | Máximo | Derrotas al azar | Nivel ante el jefe | Gana al jefe a la primera |
 |---|---|---|---|---|---|---|---|---|---|
-| Corto: dos testimonios y al Archivo | 67 | 36 | 1,3 | 1 | 2 | 3 | 0 | 2,3 | 100 % |
+| Corto: dos testimonios y al Archivo | 67 | 36 | 1,3 | 1 | 2 | 3 | 0 | 2,4 | 99-100 % |
 | Normal: tres testimonios, una nota, tienda y posada | 100 | 56 | 2,4 | 2 | 3 | 4 | 0 | 3,0 | 100 % |
-| Normal, dando rodeos | 130 | 77 | 3,6 | 3-4 | 5 | 7 | 0 | 3,3 | 100 % |
-| Normal, y tras el jefe, posada y tienda antes del tren | 131 | 80 | 3,5 | 3 | 5 | 6 | 0 | 3,0 | 100 % |
-| Todo el pueblo, con el callejón y la calle sur | 183 | 117 | 7,1 | 7 | 9 | 11 | 3 | 4,8 | 100 % |
-| Entrenar en la calle sur hasta nivel 3 | 116 | 78 | 5,0 | 5 | 6 | 7 | 5 | 4,0 | 100 % |
+| Normal, dando rodeos | 130 | 77 | 3,5 | 3 | 5 | 8 | 0 | 3,4 | 100 % |
+| Normal, y tras el jefe, posada y tienda antes del tren | 131 | 81 | 3,5 | 3 | 5 | 5 | 0 | 3,0 | 100 % |
+| Todo el pueblo, con el callejón y la calle sur | 182 | 117 | 7,0 | 7 | 9 | 10 | 7 | 4,8 | 100 % |
+| Entrenar en la calle sur hasta nivel 3 | 115 | 75 | 4,8 | 5 | 6 | 7 | 2 | 4,0 | 100 % |
+
+Las cuatro criaturas nuevas ocupan el sitio de otras y no se suman: con las mismas
+semillas, justo antes y justo después de que entraran (y de que el Archivero y el Sello
+dejaran de salir andando), eliminando / conteniendo:
+
+| Recorrido | Media | p95 | Máximo | Derrotas al azar |
+|---|---|---|---|---|
+| Corto | 1,26 / 1,32 → 1,24 / 1,27 | 2 → 2 | 3 → 3 | 0 / 0 → 0 / 0 |
+| Normal | 2,36 / 2,46 → 2,42 / 2,44 | 3 → 3 | 4 → 4 | 0 / 0 → 0 / 0 |
+| Entrenar | 5,00 / 5,01 → 4,75 / 4,77 | 6 → 6 | 7 → 7 | 5 / 0 → 2 / 0 |
+
+En la investigación normal son algo más de la mitad de las peleas: 48 % de las partidas
+se cruza con el Reloj de arena solo, 29 % con Masa madre, 27 % con El borrón y una de
+cada cinco con el Revisor. En el recorrido corto, el Revisor sale en el 31 %.
 
 Lo que cambió respecto a cuando salían la mitad, con las mismas semillas y todavía sin sales:
 
@@ -358,17 +397,17 @@ Lo que cambió respecto a cuando salían la mitad, con las mismas semillas y tod
 - Con más peleas se llega al Relojero con nivel 3 en vez de 2.
 - Quien va derecho del Archivo al tren no se cruza con nada en ninguna de las 2.000
   vueltas. Quien contuvo al Relojero y pasa antes por la posada y la tienda pelea una vez
-  de media, y le da para «Parar el reloj» en al menos 199 de 200. Por eso desde el nivel 3 no
+  de media, y le da para «Parar el reloj» en todas. Por eso desde el nivel 3 no
   salen sueltos: caían antes de que se llenase la barra.
-- A nivel 1 no se pierde ninguno de los que salen por la calle, y antes, 78. Entonces la
-  calle sur daba parejas desde el principio; ahora, de uno en uno hasta el nivel 2. El
-  trío sigue sin salir hasta el nivel 3, por esto:
+- En 2.400 vueltas se pierden 9 peleas de las que salen por la calle, 4 de ellas en la
+  calle sur. Allí van de uno en uno hasta el nivel 2, y el trío, con El borrón, no sale
+  hasta el nivel 4: a nivel 3 y llegando gastado caía uno de cada nueve.
 
 | Calle sur, el trío, con la bolsa inicial | Eliminando, sin saber / sabiendo | Conteniendo | Sellados |
 |---|---|---|---|
-| Nivel 1 | 59 / 70 % | 75 / 77 % | 83 / 86 % |
-| Nivel 2 | 99 / 99 % | 100 / 100 % | 96 / 98 % |
-| Nivel 3 | 100 / 100 % | 100 / 100 % | 97 / 91 % |
+| Nivel 1 | 47 / 65 % | 68 / 82 % | 78 / 88 % |
+| Nivel 2 | 90 / 93 % | 95 / 98 % | 97 / 97 % |
+| Nivel 3 | 99 / 100 % | 99 / 100 % | 100 / 100 % |
 
 Con las sales, a nivel 2 el trío ya casi no gana nunca. Se deja en el 3 de todos modos:
 los bots no se equivocan, y unas sales gastadas ahí no están para el jefe.
