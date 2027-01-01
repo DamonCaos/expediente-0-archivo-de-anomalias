@@ -423,7 +423,7 @@ export function aplicarResultadoCombate(
     }
     mensajes.push(
       `Despertáis en la posada de Brumalta, a media recuperación. `
-      + `La posadera cobra ${perdido} monedas por las molestias.`,
+      + `El posadero cobra ${perdido} monedas por las molestias.`,
     );
   } else if (estado.resultado === 'huida') {
     mensajes.push('Sin experiencia ni dinero: huir también es una decisión.');
@@ -602,7 +602,7 @@ export function descansarEnPosada(partidaPrevia: Partida): { partida: Partida; m
     const s = estadisticasDe(p);
     return p.pv < s.pvMax || p.pm < s.pmMax || p.cordura < s.corduraMax;
   });
-  if (!necesita) return { partida: partidaPrevia, mensaje: 'El grupo está entero. La posadera no cobra por mirar.' };
+  if (!necesita) return { partida: partidaPrevia, mensaje: 'El grupo está entero. El posadero no cobra por mirar.' };
   if (partidaPrevia.dinero < PRECIO_POSADA) {
     return { partida: partidaPrevia, mensaje: `La posada cuesta ${PRECIO_POSADA} y tenéis ${partidaPrevia.dinero}. A seguir con lo puesto.` };
   }

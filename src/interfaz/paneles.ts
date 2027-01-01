@@ -373,7 +373,7 @@ export function lineasResumenResultados(r: ResumenResultados): [string, string] 
   }
   if (r.resultado === 'derrota') {
     return [
-      unaLinea(`La posadera cobra ${r.dineroPerdido} monedas.`, ancho, 11),
+      unaLinea(`El posadero cobra ${r.dineroPerdido} monedas.`, ancho, 11),
       unaLinea(`Quedan ${r.dineroTotal} monedas.`, ancho, 11),
     ];
   }
