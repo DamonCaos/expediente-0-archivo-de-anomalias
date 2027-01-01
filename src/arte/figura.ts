@@ -76,6 +76,9 @@ export class FiguraCombate {
     this.sprite.setTexture(clave, fotograma);
   }
 
+  /** Se le ve más o menos: quien no tiene bordes, menos. */
+  difuminar(alfa: number): void { this.sprite.setAlpha(alfa); }
+
   /** A quién le toca: se le enciende el suelo. No se le agranda, que deshace el píxel. */
   destacar(si: boolean): void {
     if (si) this.sombra.setFillStyle(0xffc46b, 0.6);

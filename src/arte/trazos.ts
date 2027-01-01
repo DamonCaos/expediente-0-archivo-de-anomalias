@@ -7,6 +7,7 @@
 import type Phaser from 'phaser';
 import type { Efecto, Elemento, Orden } from '../combate/tipos';
 import { ACCIONES } from '../datos/acciones';
+import { ESTADOS } from '../datos/estados';
 import { objetoPorId } from '../datos/objetos';
 
 export type Trazo = 'golpe' | 'magia' | 'ayuda' | 'mirada' | 'guardia' | 'contencion';
@@ -34,7 +35,8 @@ export function gestoDe(orden: Pick<Orden, 'tipo' | 'clave'>): Gesto | null {
       case 'leer-expediente': return { trazo: 'mirada', color: COLOR_SELLO };
       case 'defenderse': return { trazo: 'guardia', color: 0x9aa5b5 };
       case 'quitar-cordura': return { trazo: 'magia', color: 0xd98ab5 };
-      case 'poner-estado': return { trazo: 'magia', color: 0x9aa5b5 };
+      // Lo que dura por rondas es una ventaja de quien lo hace: se cubre con ello.
+      case 'poner-estado': return { trazo: ESTADOS[e.estado].porRondas ? 'guardia' : 'magia', color: 0x9aa5b5 };
       case 'curar-cordura': return { trazo: 'ayuda', color: COLOR_CORDURA };
       case 'curar-pv': case 'reanimar': case 'quitar-estados': return { trazo: 'ayuda', color: COLOR_VIDA };
       default: break; // Lo que se paga o lo que baja la defensa acompaña a otra cosa.

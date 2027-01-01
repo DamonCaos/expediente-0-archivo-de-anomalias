@@ -7,7 +7,7 @@ import { pintarInvocacion } from '../arte/invocacion';
 import { DURA_TRAZO, gestoDe, pintarTrazo } from '../arte/trazos';
 import { crearAnomalias } from '../combate/combatientes';
 import {
-  UMBRAL_SELLADO, afinidadConocida, avisaRuptura, avisoRebobinado, buscar, cerrarRonda, crearCombate, debilitada, ejecutarOrden, enPie, vivos,
+  UMBRAL_SELLADO, afinidadConocida, arenaDe, avisaRuptura, avisoRebobinado, buscar, cerrarRonda, crearCombate, debilitada, ejecutarOrden, enPie, vivos,
 } from '../combate/motor';
 import { disponibles, ordenesLegales, planificarRonda } from '../combate/ordenes';
 import { esNoticia, paginasParte, ultimasLineas, type Apunte } from '../combate/parte';
@@ -15,6 +15,7 @@ import type { Combatiente, Encuentro, EstadoMotor, Orden } from '../combate/tipo
 import { ACCIONES } from '../datos/acciones';
 import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
+import { ESTADOS, LISTA_ESTADOS } from '../datos/estados';
 import { INVOCACIONES, invocacionPorId } from '../datos/invocaciones';
 import { esParaCaidos, sirveEn } from '../datos/objetos';
 import { PROTOCOLOS } from '../datos/protocolos';
@@ -44,8 +45,7 @@ import { alCambiarTamano, vistaDeEscena } from './vistaEscena';
  * Adelanto del hito 4: combate por turnos.
  * Núcleo clásico FF6/Wild Arms (Atacar/Habilidades/Magias/Objetos/
  * Defender/Huir, PV/PM/cordura, orden por agilidad) con el Protocolo y la
- * Contención encima. El grupo y el jefe son figuras animadas (src/arte/figura.ts);
- * las demás anomalías siguen dibujadas por código.
+ * Contención encima. Todos son figuras animadas (src/arte/figura.ts).
  *
  * Correcciones del playtest en móvil de Javi (2026-12-30): menú en rejilla
  * de celdas grandes para el dedo con feedback al tocar, mensajes que se
@@ -80,8 +80,13 @@ const AVISO_REBOBINADO = {
   proxima: '« Como en el dibujo: la próxima ronda se deshará',
 };
 
-/** Lo que queda a la vista de una anomalía eliminada. */
+const AVISO_ARENA = 'Último grano: al acabar la ronda se dará la vuelta';
+/** La arena que queda y la que ya ha caído, un grano por ronda. */
+const COLOR_ARENA = { queda: 0xe6c27a, cae: 0x2b2a2c };
+
+/** Lo que queda a la vista de una anomalía eliminada, y de la que ha perdido los bordes. */
 const ALFA_ELIMINADA = 0.18;
+const ALFA_BORROSA = 0.5;
 
 const FUENTE = { fontFamily: 'monospace', color: '#e8e3d3' };
 /** Con fondo: detrás puede haber una ventana encendida. */
@@ -100,6 +105,8 @@ export class EscenaCombate extends Phaser.Scene {
   private figuras = new Map<string, FiguraCombate>();
   private barrasEnemigo = new Map<string, Phaser.GameObjects.Rectangle>();
   private nombresEnemigo = new Map<string, Phaser.GameObjects.Text>();
+  /** Los granos de las que llevan un reloj de arena. */
+  private granos = new Map<string, Phaser.GameObjects.Rectangle[]>();
   /** Etiquetas de estados alterados, junto a cada cual. */
   private etiquetas = new Map<string, Phaser.GameObjects.Text[]>();
   /** Nombre y las tres cifras. */
@@ -233,6 +240,7 @@ export class EscenaCombate extends Phaser.Scene {
     this.figuras.clear();
     this.barrasEnemigo.clear();
     this.nombresEnemigo.clear();
+    this.granos.clear();
     this.etiquetas.clear();
     this.textosEstado.clear();
     this.barrasEstado.clear();
@@ -303,6 +311,15 @@ export class EscenaCombate extends Phaser.Scene {
       // Por debajo de la marca, se puede sellar.
       const marca = this.add.rectangle(-27 + Math.round(54 * UMBRAL_SELLADO), 48, 1, 7, 0xffc46b);
       c.add([nombre, fondo, barra, marca]);
+      const { arena } = ESPECIES[e.especie];
+      if (arena) {
+        // Debajo de la vida y de su mismo ancho, de un grano a otro un hueco.
+        const ancho = (56 - 2 * (arena.cada - 1)) / arena.cada;
+        const granos = Array.from({ length: arena.cada }, (_, j) => this.add
+          .rectangle(-28 + j * (ancho + 2), 54, ancho, 4, COLOR_ARENA.queda).setOrigin(0, 0.5).setStrokeStyle(1, 0x0b0e14));
+        c.add(granos);
+        this.granos.set(e.id, granos);
+      }
       this.nombresEnemigo.set(e.id, nombre);
       this.sprites.set(e.id, c);
       this.barrasEnemigo.set(e.id, barra);
@@ -405,7 +422,8 @@ export class EscenaCombate extends Phaser.Scene {
     }
     const aviso = avisoRebobinado(this.estado, this.partida.pistas.includes('dibujo'));
     this.giro = aviso === 'ahora' ? -0.55 : aviso === 'proxima' ? 0.06 : 0.2;
-    this.avisoReloj.setVisible(aviso !== null).setText(AVISO_REBOBINADO[aviso ?? 'ahora']);
+    const ultimoGrano = this.estado.enemigos.some((e) => arenaDe(this.estado, e)?.quedan === 1);
+    this.avisoReloj.setVisible(aviso !== null || ultimoGrano).setText(aviso ? AVISO_REBOBINADO[aviso] : AVISO_ARENA);
     for (const p of this.estado.grupo) {
       const { nombre, cifras, fuente } = estadoPersonaje(p);
       const color = p.pv <= 0 ? '#6e7686' : p.locura ? '#d98ab5' : '#e8e3d3';
@@ -430,6 +448,11 @@ export class EscenaCombate extends Phaser.Scene {
         figura?.detener();
       }
       this.sprites.get(e.id)?.setAlpha(e.pv <= 0 ? ALFA_ELIMINADA : e.sellada ? 0.7 : 1);
+      figura?.difuminar(enPie(e) && e.estados.borroso ? ALFA_BORROSA : 1);
+      const quedan = arenaDe(this.estado, e)?.quedan;
+      this.granos.get(e.id)?.forEach((g, i) => g
+        .setVisible(quedan !== undefined)
+        .setFillStyle(i < (quedan ?? 0) ? COLOR_ARENA.queda : COLOR_ARENA.cae));
     }
     for (const c of [...this.estado.grupo, ...this.estado.enemigos]) this.pintarEtiquetas(c);
   }
@@ -706,7 +729,9 @@ export class EscenaCombate extends Phaser.Scene {
       ...this.opcionInvocar(actor),
     ];
     const anterior = buscar(this.estado, this.ordenes[this.ordenes.length - 1]?.actorId);
-    this.mostrarMenu(`${actor.nombre} · ¿qué hace?`, items, anterior && {
+    // Puede dar su orden igual, pero que no cuente con ella.
+    const parado = LISTA_ESTADOS.some((e) => actor.estados[e] && ESTADOS[e].pierdeTurno);
+    this.mostrarMenu(`${actor.nombre} · ${parado ? 'perderá el turno' : '¿qué hace?'}`, items, anterior && {
       texto: `← ${anterior.nombre}`,
       accion: () => {
         this.ordenes.pop();
@@ -873,15 +898,21 @@ export class EscenaCombate extends Phaser.Scene {
     }
     const { ronda } = this.estado;
     const pvAntes = this.vidas();
-    const cierre = cerrarRonda(this.estado);
-    this.estado = cierre.estado;
+    const { estado, mensajes, deshecha, vueltas } = cerrarRonda(this.estado);
+    // La arena que cae se cuenta de pasada; que se dé la vuelta, no.
+    const noticia = deshecha || vueltas.length > 0 || esNoticia(this.estado, estado);
+    this.estado = estado;
     this.refrescar();
-    if (cierre.mensajes.length) {
+    if (deshecha) {
       this.cameras.main.flash(260, 120, 90, 160);
       for (const e of vivos(this.estado.enemigos)) this.figuras.get(e.id)?.hacer('rebobinado');
+    }
+    // Su gesto de ataque es justo ese: ponerse boca abajo.
+    for (const id of vueltas) this.figuras.get(id)?.hacer('ataque');
+    if (mensajes.length) {
       this.acusar(pvAntes, false);
       this.animarVidas(pvAntes);
-      await this.contar(cierre.mensajes, true, racha, ronda);
+      await this.contar(mensajes, noticia, racha, ronda);
       if (!this.scene.isActive()) return;
     }
     this.ocupado = false;
