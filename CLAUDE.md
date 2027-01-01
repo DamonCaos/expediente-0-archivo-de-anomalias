@@ -1,6 +1,6 @@
 # Expediente 0 · Archivo de anomalías — Lore y reglas de trabajo
 
-**Revisión 004 · 2027-01-01 · La Clasificadora: jefe, voces, enigmas e invocación**
+**Revisión 005 · 2027-01-01 · La Clasificadora cerrada para producir**
 
 > **LECTURA OBLIGATORIA.** Claude: lee este archivo completo antes de tocar
 > código, datos, diálogos o documentación de este proyecto, en cada sesión
@@ -494,8 +494,8 @@ los objetos sin identificar se depositan y las personas sin identificar
 deben presentarse en ventanilla. Declarar esa maleta «persona» obliga al
 sistema a tratarla como persona: quien lleva la llave de la consigna tiene
 que presentarse, y así se consigue la llave. Es un paso obligatorio del
-puzle, no una elección con dos finales. Coste propuesto por Muse, pendiente
-de Javi: quien la declara queda registrado como responsable de esa persona,
+puzle, no una elección con dos finales. Coste cerrado por Javi el 2027-01-01: quien la declara queda registrado
+como responsable de esa persona,
 y la megafonía puede nombrarlo en el siguiente combate, es decir, el
 Protocolo «No contestes cuando te nombren» lo apunta primero a él.
 
@@ -523,10 +523,8 @@ conservando la fracción de progreso. Pendiente de aprobación de Javi.
 - Qué designa el cero de Expediente 0 y quién redactó el expediente del tren.
 - Cuánto sabe Crawly y qué le impide hablar. No bloquea el avance.
 - Secretos de Fluxor y Pristel, relaciones del grupo, voces restantes.
-- Clasificadora: coste de declarar maleta persona (propuesto: quien declara
-  queda registrado como responsable y la megafonía lo nombra primero),
-  voces del jefe y la hija provisionales de Muse hasta que Javi las
-  reescriba.
+- Clasificadora: voces del jefe y la hija provisionales de Muse hasta que
+  Javi las reescriba.
 - Fotografía excepcional: aprobar o no, y su probabilidad.
 - Textos provisionales y números del Relojero: validación jugando.
 
@@ -562,3 +560,6 @@ tests verdes y números de bot.
   enigmas del laberinto propuestos por Muse en tono gamberro, oscuro,
   irónico y adulto; coste de declarar maleta persona explicado y propuesto.
   Arte PixelLab de la zona en generación.
+- **005 · 2027-01-01**: coste de declarar maleta persona cerrado por Javi:
+  quien declara queda registrado como responsable y la megafonía lo nombra
+  primero en el siguiente combate. Zona lista para producir.
