@@ -170,6 +170,105 @@ const LISTA: Encuentro[] = [
     nivelZona: 4,
     unico: true,
   },
+
+  // ---------- La segunda zona ----------
+  // En el vagón, antes de que suene ninguna llamada: la ocasión de probar a
+  // quien se haya contenido. Caer aquí no cuesta monedas.
+  {
+    id: 'maleta-ajena',
+    nombre: 'Maleta que no es vuestra',
+    presentacion: 'La maleta deja de morder el asa. Os ha olido. Tiene dientes, y una lengua que no cabe dentro.',
+    anomalias: ['maleta-mimico'],
+    protocolo: 'nunca-repitas',
+    nivelZona: 5,
+    unico: true,
+    invocacionLlena: true,
+  },
+  {
+    id: 'escaleras',
+    nombre: 'Burocrático fentanilo',
+    presentacion: 'Un hombre trajeado guarda el turno en la reja. No parpadea. Los altavoces carraspean.',
+    anomalias: ['burocratico-fentanilo'],
+    protocolo: 'no-contestes',
+    nivelZona: 5,
+    unico: true,
+  },
+  // Discutir en ventanilla: se puede repetir, tantas veces como se falle.
+  {
+    id: 'reclamacion',
+    nombre: 'Ventanilla de reclamaciones',
+    presentacion: '«Su reclamación será atendida por el siguiente agente disponible.» El siguiente agente disponible muerde un bolígrafo.',
+    anomalias: ['burocratico-fentanilo'],
+    protocolo: 'silencio',
+    nivelZona: 5,
+  },
+  // Salen andando por el puesto. Arriba no llega la megafonía del control.
+  {
+    id: 'maleta-suelta',
+    nombre: 'Maleta mímico',
+    presentacion: 'Una maleta cruza sola la calle. Cuando os ve, deja de disimular.',
+    anomalias: ['maleta-mimico'],
+    protocolo: 'nunca-repitas',
+    nivelZona: 5,
+  },
+  {
+    id: 'tickets',
+    nombre: 'Enjambre de tickets',
+    presentacion: 'Una racha de viento trae los números que nadie llegó a usar. No hace viento.',
+    anomalias: ['enjambre-de-tickets', 'enjambre-de-tickets', 'enjambre-de-tickets'],
+    protocolo: 'no-mires',
+    nivelZona: 5,
+  },
+  {
+    id: 'cola',
+    nombre: 'Burocrático fentanilo',
+    presentacion: '«¿Sois los últimos? ¿Sois los últimos? ¿Sois los últimos?»',
+    anomalias: ['burocratico-fentanilo'],
+    protocolo: 'silencio',
+    nivelZona: 5,
+  },
+  {
+    id: 'cola-con-tickets',
+    nombre: 'Burocrático fentanilo',
+    presentacion: 'Viene corriendo, con dos números en la mano. Los números vienen corriendo también.',
+    anomalias: ['burocratico-fentanilo', 'enjambre-de-tickets', 'enjambre-de-tickets'],
+    protocolo: 'silencio',
+    nivelZona: 5,
+  },
+  // Detrás de una puerta equivocada. Abajo la megafonía se oye en todas partes.
+  {
+    id: 'pasillo-maletas',
+    nombre: 'Cola del pasillo',
+    presentacion: 'Dos maletas hacen cola. Se vuelven a la vez, por las bisagras.',
+    anomalias: ['maleta-mimico', 'maleta-mimico'],
+    protocolo: 'no-contestes',
+    nivelZona: 6,
+  },
+  {
+    id: 'pasillo-tickets',
+    nombre: 'Cola del pasillo',
+    presentacion: 'El suelo está lleno de números. Se levantan todos.',
+    anomalias: ['enjambre-de-tickets', 'enjambre-de-tickets', 'enjambre-de-tickets', 'enjambre-de-tickets'],
+    protocolo: 'no-contestes',
+    nivelZona: 6,
+  },
+  {
+    id: 'pasillo-cola',
+    nombre: 'Cola del pasillo',
+    presentacion: 'Un hombre trajeado y su equipaje esperan turno desde antes de que hubiera turnos.',
+    anomalias: ['burocratico-fentanilo', 'maleta-mimico'],
+    protocolo: 'no-contestes',
+    nivelZona: 6,
+  },
+  {
+    id: 'burocratico-maximo',
+    nombre: 'Burocrático máximo',
+    presentacion: 'Está grabando. Levanta un dedo para que esperéis, acaba la frase, se pone de pie y no deja de ponerse de pie.',
+    anomalias: ['burocratico-maximo'],
+    protocolo: 'no-contestes',
+    nivelZona: 6,
+    unico: true,
+  },
 ];
 
 export const ENCUENTROS: Record<string, Encuentro> = Object.fromEntries(LISTA.map((e) => [e.id, e]));

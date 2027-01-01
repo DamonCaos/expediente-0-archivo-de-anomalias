@@ -9,6 +9,8 @@ export interface FichaEstado {
   alQuitar: (nombre: string) => string;
   /** Se cuenta al cerrar cada ronda, y no en el turno de quien lo lleva. */
   porRondas?: true;
+  /** No se cura: hay que esperar a que pase. */
+  firme?: true;
   /** Si lo tiene, quien lo sufre no actúa ni responde: lo que se lee al llegarle el turno. */
   pierdeTurno?: (nombre: string) => string;
 }
@@ -61,7 +63,16 @@ export const ESTADOS: Record<Estado, FichaEstado> = {
     alPoner: (n) => `${n} va con prisa: la próxima ronda actúa antes.`,
     alQuitar: (n) => `A ${n} se le pasa la prisa.`,
   },
+  archivado: {
+    sigla: 'ARC', color: 0x6b5334, porRondas: true, firme: true,
+    alPoner: (n) => `${n} queda en archivo: no estará en toda la próxima ronda.`,
+    alQuitar: (n) => `${n} sale de la maleta.`,
+    pierdeTurno: (n) => `${n} está en archivo. Se oye su nombre, bajito, dentro de una maleta.`,
+  },
 };
+
+/** La etiqueta en la muñeca de quien ha contestado: una más, y al archivo. De papel claro y con su forma: no hace falta distinguir el color. */
+export const ETIQUETA = { sigla: 'ETI', color: 0xe8dcc0, papel: true } as const;
 
 /** El billete picado, que se ve mientras dure: picarlo otra vez duele. */
 export const BILLETE_PICADO = { sigla: 'PIC', color: 0xb0562e };

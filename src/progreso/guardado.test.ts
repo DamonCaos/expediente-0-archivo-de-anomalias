@@ -214,7 +214,8 @@ describe('leer una partida', () => {
     expect(leidaYa).toEqual(cerrada);
     // Y una vez escrita a la manera de ahora, lo mismo.
     expect(leida(serializarPartida(leidaYa))).toEqual(cerrada);
-    expect(opcionesTitulo(leidaYa, true, null).map((o) => o.texto)).toContain('Ver el desenlace');
+    // Su final se puede releer, y además se puede seguir viaje.
+    expect(opcionesTitulo(leidaYa, true, null).map((o) => o.texto)).toEqual(['Continuar el viaje', 'Releer Brumalta', 'Partida nueva']);
   });
 
   it('en disco va por partes: lo del grupo, la zona que se juega y las que ya están cerradas', () => {
@@ -391,8 +392,8 @@ describe('título', () => {
   it('sin nada guardado, empieza; con la demo terminada, enseña cómo acabó', () => {
     expect(opcionesTitulo(partidaNueva(), false, null).map((o) => o.texto)).toEqual(['Empezar']);
     const cerrada: Partida = { ...partidaNueva(), fase: 'cerrada', desenlace: 'contencion', segundos: 3900 };
-    expect(opcionesTitulo(cerrada, true, null)[0].texto).toBe('Ver el desenlace');
-    expect(resumenPartida(cerrada, true, null)).toBe('Brumalta terminada · 1 h 5 min');
+    expect(opcionesTitulo(cerrada, true, null).slice(0, 2).map((o) => o.texto)).toEqual(['Continuar el viaje', 'Releer Brumalta']);
+    expect(resumenPartida(cerrada, true, null)).toBe('Brumalta: zona terminada · 1 h 5 min');
     expect(resumenPartida({ ...enBrumalta(), segundos: 125 }, true, null)).toBe('Brumalta · Nv 1/1/1 · 2 min');
   });
 });

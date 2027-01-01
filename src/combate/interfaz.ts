@@ -8,8 +8,8 @@
  */
 import { caracteresQueCaben, partirEnLineas } from '../interfaz/paneles';
 import { ALTO_LIENZO, ANCHO_LIENZO, type Vista } from '../interfaz/vista';
-import { ESPECIES } from '../datos/anomalias';
-import { BILLETE_PICADO, ESTADOS, LISTA_ESTADOS } from '../datos/estados';
+import { nombreExpediente } from '../datos/anomalias';
+import { BILLETE_PICADO, ESTADOS, ETIQUETA, LISTA_ESTADOS } from '../datos/estados';
 import { invocacionPorId } from '../datos/invocaciones';
 import { buscar, debilitada } from './motor';
 import { ordenesLegales } from './ordenes';
@@ -172,17 +172,19 @@ export const BARRA_ESTADO = { ancho: 52, paso: 58 };
  * sobre la barra de PM: cordura 4/40 y, justo debajo, una barra llena.
  * Quien ha caído no grita locura: no puede hacer nada con ella.
  */
-export function estadoPersonaje(p: Combatiente): { nombre: string; cifras: [string, string, string]; fuente: number } {
+export function estadoPersonaje(p: Combatiente, etiquetado = false): { nombre: string; cifras: [string, string, string]; fuente: number } {
   const cifras: [string, string, string] = [
     `PV ${p.pv}/${p.pvMax}`, `PM ${p.pm}/${p.pmMax}`, `COR ${p.cordura}/${p.corduraMax}`,
   ];
   // Con valores de tres cifras hace falta una letra algo menor.
   const caben = cifras.every((c) => anchoEstimado(c, 10) < BARRA_ESTADO.paso);
-  return { nombre: `${p.nombre}${p.locura && p.pv > 0 ? ' ¡LOCURA!' : ''}`, cifras, fuente: caben ? 10 : 9 };
+  const avisos = p.pv > 0 ? `${p.locura ? ' ¡LOCURA!' : ''}${etiquetado ? ' ETIQUETA' : ''}` : '';
+  return { nombre: `${p.nombre}${avisos}`, cifras, fuente: caben ? 10 : 9 };
 }
 
 /** Etiquetas de los estados de alguien, para pintarlas a su lado. */
-export const etiquetasEstado = (c: Combatiente): { sigla: string; color: number }[] => [
+export const etiquetasEstado = (c: Combatiente, etiquetados: string[] = []): { sigla: string; color: number; papel?: true }[] => [
+  ...(etiquetados.includes(c.id) ? [ETIQUETA] : []),
   ...LISTA_ESTADOS.filter((e) => c.estados[e]).map((e) => ESTADOS[e]),
   // Mientras está en trámite ya se ve; después, queda la marca.
   ...(c.tramitado && !c.esAnomalia && !c.estados.tramite ? [BILLETE_PICADO] : []),
@@ -234,7 +236,7 @@ export function celdaInvocar(estado: EstadoMotor, previas: Orden[]): TextoCelda 
 }
 
 /** El nombre del jefe que hace esa invocación. */
-export const jefeDe = (id: string): string => ESPECIES[invocacionPorId(id)!.especie].nombre;
+export const jefeDe = (id: string): string => nombreExpediente(invocacionPorId(id)!.especie);
 
 /** Lo que dice la barra de invocación. */
 export const textoInvocacion = ({ invocacion, invocada }: EstadoMotor): string =>
@@ -301,6 +303,12 @@ export function cajaInvocacion(g: GeometriaCombate): Caja {
   return mira === 'up' ? { ...caja, x: vista.der - 128 }
     : { ...caja, x: Math.min(vista.der - 194, grupo[0].x - MEDIO_CUERPO * escala - 6 - caja.ancho) };
 }
+
+/**
+ * Lo que pide la megafonía, en dos líneas de 10 px sobre el rótulo del
+ * Protocolo, a la izquierda de «Parte»: ni el campo ni los menús la tapan.
+ */
+export const cajaFranja = (vista: Vista): Caja => ({ x: vista.izq, y: vista.arr, ancho: vista.ancho - 198, alto: 27 });
 
 /** Botón «Parte», en la barra de arriba, entre el Protocolo y la Contención. */
 export const cajaParte = (vista: Vista): Caja => ({ x: vista.der - 194, y: vista.arr + 2, ancho: 54, alto: 18 });

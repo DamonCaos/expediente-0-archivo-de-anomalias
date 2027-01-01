@@ -30,9 +30,9 @@ describe('figuras de PixelLab', () => {
   it('están todas las tiras, con sus fotogramas, y no sobra ningún fichero', () => {
     expect([...FICHEROS].sort()).toEqual(TIRAS_FIGURAS.map((t) => `/public/${t.ruta}`).sort());
     const { reposo, pasos } = CUADRO_MAPA;
-    for (const { clave, ruta, cuadro, gesto } of TIRAS_FIGURAS) {
+    for (const { clave, ruta, cuadro, gesto, fotogramas } of TIRAS_FIGURAS) {
       const anda = CAMINANTES.some((id) => claveMapa(id) === clave);
-      const [columnas, filas] = gesto ? [CUADRO_COMBATE.fotogramas, 1] : [RUMBOS.length, reposo + (anda ? pasos : 0)];
+      const [columnas, filas] = fotogramas ? [fotogramas, 1] : gesto ? [CUADRO_COMBATE.fotogramas, 1] : [RUMBOS.length, reposo + (anda ? pasos : 0)];
       expect(medidas(ruta), ruta).toEqual([cuadro * columnas, cuadro * filas]);
     }
     expect(new Set(TIRAS_FIGURAS.map((t) => t.clave)).size).toBe(TIRAS_FIGURAS.length);
@@ -93,8 +93,8 @@ describe('figuras de PixelLab', () => {
     }
   });
 
-  it('todo jefe que acude cuando se le llama tiene el gesto con que lo hace', () => {
-    for (const { especie } of INVOCACIONES) expect(FIGURAS[ESPECIES[especie].dibujo].gestos, especie).toContain('rebobinado');
+  it('todo jefe que acude cuando se le llama tiene el gesto con que lo hace: parar el reloj es rebobinar; lo demás, su ataque', () => {
+    for (const { especie, congela } of INVOCACIONES) expect(FIGURAS[ESPECIES[especie].dibujo].gestos, especie).toContain(congela ? 'rebobinado' : 'ataque');
   });
 
   it('nadie del grupo ocupa más de lo que el combate le reserva', () => {

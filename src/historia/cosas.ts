@@ -7,57 +7,29 @@ import {
   CLAVES, NPCS, POSADA, PUERTA_ARCHIVO, RELOJ, TAM_TILE, TIENDA, RADIO_INTERACCION,
 } from '../datos/brumalta';
 import { CIERRE, pistaPorId } from '../datos/caso';
-import { ENCUENTROS } from '../datos/encuentros';
 import { DESPUES } from '../datos/guion';
 import { MAPAS, buscarLetra, esSolidoEn } from '../datos/mapas';
-import type { Direccion8 } from '../mapa/direccion';
 import type { Casilla, IdMapa } from '../mapa/tipos';
 import type { Partida } from '../progreso/progreso';
 import { LEVANTE_ABIERTA, PONIENTE_CERRADA, aguaBaja } from './agua';
+import { anomalia, cosa, en, type Cosa } from './cosa';
+import { COSAS_CLASIFICADORA, VUELTAS_CLASIFICADORA, rotulosClasificadora } from './cosas-clasificadora';
 import { yaEn } from './tipos';
 
-export type TipoCosa = 'vecino' | 'nota' | 'mueble' | 'mecanismo' | 'puerta' | 'anomalia';
-
-export interface Cosa extends Casilla {
-  id: string;
-  tipo: TipoCosa;
-  nombre: string;
-  /** Lo que ofrece el aviso: «Hablar», «Leer»… */
-  verbo: string;
-  /** Qué se pinta: de figuras.ts, un vecino; de ESPECIES, una anomalía; si no, un objeto de src/arte/objetos.ts. */
-  dibujo?: string;
-  rotulo?: string;
-  /** Rutina de un vecino: hacia dónde mira, y lo que repite. */
-  miradas?: Direccion8[];
-  muletilla?: string;
-  /** Id de src/datos/encuentros.ts. */
-  encuentro?: string;
-  /** Cierra el paso: hay que resolverlo para seguir. */
-  bloquea?: true;
-  /** Aquí queda algo por averiguar. */
-  pendiente?: boolean;
-}
-
-const cosa = (
-  id: string, tipo: TipoCosa, nombre: string, verbo: string, [tileX, tileY]: [number, number], resto: Partial<Cosa> = {},
-): Cosa => ({ id, tipo, nombre, verbo, tileX, tileY, ...resto });
+export type { Cosa } from './cosa';
 
 const enLetra = (mapa: IdMapa, letra: string, cual = 0): [number, number] => {
   const { tileX, tileY } = buscarLetra(MAPAS[mapa], letra)[cual];
   return [tileX, tileY];
 };
-const en = ({ tileX, tileY }: Casilla): [number, number] => [tileX, tileY];
 
-/** Dónde se reaparece tras cada combate de dentro del Archivo: lejos de todo. */
+/** Dónde se reaparece tras cada combate fijo: lejos de todo. */
 export const VUELTAS: Record<string, { mapa: IdMapa; casilla: Casilla }> = {
   recepcion: { mapa: 'recepcion', casilla: { tileX: 14, tileY: 5 } },
   deposito: { mapa: 'deposito', casilla: { tileX: 12, tileY: 6 } },
   [CIERRE.jefe]: { mapa: 'antesala', casilla: { tileX: 8, tileY: 4 } },
+  ...VUELTAS_CLASIFICADORA,
 };
-
-const anomalia = (id: string, donde: [number, number]): Cosa =>
-  cosa(id, 'anomalia', ENCUENTROS[id].nombre, 'Combatir', donde,
-    { encuentro: id, bloquea: true, dibujo: ENCUENTROS[id].anomalias[0] });
 
 const POR_MAPA: Record<IdMapa, (p: Partida) => Cosa[]> = {
   tren: (p) => {
@@ -129,10 +101,13 @@ const POR_MAPA: Record<IdMapa, (p: Partida) => Cosa[]> = {
       { dibujo: 'reloj-pie', bloquea: true, pendiente: !p.pistas.includes('pauta') }),
     cosa('puerta-relojero', 'puerta', 'Puerta del Relojero', 'Abrir', enLetra('antesala', 'J')),
   ],
+
+  ...COSAS_CLASIFICADORA,
 };
 
 /** Letreros que no son de nadie. En casillas; la hora va bajo la esfera de la torre. */
 export function rotulosDe(partida: Partida): { texto: string; x: number; y: number; tipo?: 'hora' }[] {
+  if (partida.mapa === 'puesto') return rotulosClasificadora(partida);
   if (partida.mapa !== 'brumalta') return [];
   const { desenlace } = partida;
   const hora = horaTorre(partida);

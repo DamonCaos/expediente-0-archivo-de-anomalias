@@ -1,8 +1,9 @@
 /** La luz de cada sitio: un velo que oscurece el mapa, y luces y niebla encima. */
 import Phaser from 'phaser';
-import { DECORADO, DIBUJOS } from '../datos/decorado';
+import { DIBUJOS, type Puesto } from '../datos/decorado';
 import type { Mapa } from '../mapa/tipos';
 import { llamas } from './interiores';
+import { LUCES_SALA, laminaDe } from './salas';
 import { VELO, sabeMultiplicar, veloDe, type Mezclador } from './velo';
 
 /** Por encima de personajes y tejados (depth = y) y por debajo del HUD. */
@@ -65,8 +66,9 @@ export function pintarPenumbra(escena: Phaser.Scene, mapa: Mapa, tam: number): v
   prepararNiebla(escena);
   const [ancho, alto] = [mapa.filas[0].length * tam, mapa.filas.length * tam];
   ponerVelo(escena, ancho, alto, mapa.ambiente);
+  const sala = laminaDe(mapa.id);
   const luces = [
-    ...llamas(mapa).map(([x, y]) => ({ x, y, radio: 46, tinte: 0xffffff })),
+    ...(sala ? LUCES_SALA[sala] : llamas(mapa)).map(([x, y]) => ({ x, y, radio: 46, tinte: 0xffffff })),
     ...(CLAROS[mapa.id] ?? []).map(([x, y]) => ({ x: (x + 0.5) * tam, y: (y + 0.8) * tam, radio: 58, tinte: 0x8fd0ff })),
     ...(PROPIAS[mapa.id] ?? []),
   ];
@@ -81,11 +83,11 @@ export function pintarPenumbra(escena: Phaser.Scene, mapa: Mapa, tam: number): v
   }
 }
 
-export function pintarNoche(escena: Phaser.Scene, ancho: number, alto: number, tam: number): void {
+export function pintarNoche(escena: Phaser.Scene, decorado: Puesto[], ancho: number, alto: number, tam: number): void {
   prepararNiebla(escena);
   ponerVelo(escena, ancho, alto, 'noche');
 
-  for (const [dibujo, tileX, tileY] of DECORADO) {
+  for (const [dibujo, tileX, tileY] of decorado) {
     const { huella, luces = [] } = DIBUJOS[dibujo];
     for (const { x, y, radio, tiembla } of luces) {
       const luz = ponerLuz(escena, (tileX + huella[0] / 2) * tam + x, (tileY + 1) * tam + y, radio, 0.62);

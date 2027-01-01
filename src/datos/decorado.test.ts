@@ -3,15 +3,19 @@ import { describe, expect, it } from 'vitest';
 import { CLAVES, MAPA_BRUMALTA, NPCS, POSADA, TIENDA } from './brumalta';
 import { DECORADO, DIBUJOS, TORRE_SIN_AGUJAS, casillasDe } from './decorado';
 import { ESPECIES } from './anomalias';
-import { MAPAS } from './mapas';
+import { DECORADO_PUESTO, MAPAS_CLASIFICADORA } from './clasificadora';
 import { PERSONAJES } from './personajes';
+import { DIBUJOS_USADOS, ficheroDe } from '../arte/cargar';
 import { AL_ACECHO, VECINOS } from '../arte/figuras';
+import { LAMINAS_SALA } from '../arte/salas';
 import { cosasDe } from '../historia/cosas';
-import type { IdMapa } from '../mapa/tipos';
+import { ZONAS } from './zonas';
 import { partidaNueva } from '../progreso/progreso';
 
 /** Láminas que hay de verdad en la carpeta pública. */
-const LAMINAS = Object.keys(import.meta.glob(['/public/assets/brumalta/**/*.png', '/public/assets/entornos/pueblo/*.png']));
+const LAMINAS = Object.keys(import.meta.glob([
+  '/public/assets/brumalta/**/*.png', '/public/assets/entornos/pueblo/*.png', '/public/assets/entornos/clasificadora/*.png',
+]));
 const PIXELLAB = '/public/assets/entornos/pueblo/';
 
 describe('decorado de Brumalta', () => {
@@ -58,10 +62,47 @@ describe('decorado de Brumalta', () => {
   });
 });
 
+describe('decorado del puesto', () => {
+  const CARPETA = '/public/assets/entornos/clasificadora/';
+  const cosas = (['contencion', 'eliminacion', null] as const).flatMap((desenlace) => cosasDe({
+    ...partidaNueva(), zona: 'clasificadora', mapa: 'puesto', fase: desenlace ? 'resuelta' : 'investigacion', desenlace, marcas: ['torno', 'reja'],
+    casos: { brumalta: { desenlace: 'contencion', pistas: [], resueltos: [], marcas: [] } },
+  }));
+
+  it('todos los dibujos existen, y de los de PixelLab solo se publica lo que se usa', () => {
+    for (const d of DIBUJOS_USADOS) expect(LAMINAS, d).toContain(`/public/${ficheroDe(d)}`);
+    const decorado = DIBUJOS_USADOS.filter((d) => DIBUJOS[d].carpeta === 'clasificadora');
+    const sueltas = [...new Set([...cosas, ...cosasDe({ ...partidaNueva(), zona: 'clasificadora', mapa: 'laberinto-1' })].map((c) => c.dibujo))]
+      .filter((d) => d && LAMINAS.includes(`${CARPETA}${d}.png`)) as string[];
+    expect(LAMINAS.filter((l) => l.startsWith(CARPETA)).sort())
+      .toEqual([...new Set([...decorado, ...sueltas].map((d) => `${CARPETA}${d}.png`)), ...LAMINAS_SALA.map(({ ruta }) => `/public/${ruta}`)].sort());
+  });
+
+  it('nada se apoya encima de otra cosa ni fuera del mapa, y a nada se le pisa el sitio', () => {
+    const { filas } = MAPAS_CLASIFICADORA.puesto;
+    const vistas = new Map<string, string>();
+    for (const puesto of DECORADO_PUESTO) {
+      for (const [x, y] of casillasDe(puesto)) {
+        expect(filas[y]?.[x], `${puesto} en ${x},${y}`).toBeDefined();
+        expect(vistas.get(`${x},${y}`), `${puesto[0]} pisa en ${x},${y}`).toBeUndefined();
+        vistas.set(`${x},${y}`, puesto[0]);
+      }
+    }
+    // La gente y lo suelto, en suelo libre. Lo que es una puerta va en su edificio.
+    for (const c of cosas.filter((x) => x.tipo === 'vecino' || x.tipo === 'anomalia' || (x.tipo === 'mueble' && x.id !== 'torno'))) {
+      expect(vistas.get(`${c.tileX},${c.tileY}`), c.id).toBeUndefined();
+    }
+  });
+});
+
 describe('reparto', () => {
   // Todo lo que llega a haber en el juego, en cualquier momento de la partida.
   const momentos = (['investigacion', 'archivo', 'resuelta'] as const).flatMap((fase) =>
-    (Object.keys(MAPAS) as IdMapa[]).flatMap((mapa) => cosasDe({ ...partidaNueva(), fase, mapa })));
+    (Object.values(ZONAS)).flatMap(({ id, tren, calle, libres, dentro }) => [tren, calle, ...libres, ...dentro].flatMap((mapa) => cosasDe({
+      ...partidaNueva(), zona: id, fase, mapa,
+      // En la segunda se llega con Brumalta cerrada, y quien guarda las escaleras espera a que se abran.
+      casos: id === 'brumalta' ? {} : { brumalta: { desenlace: 'contencion', pistas: [], resueltos: [], marcas: [] } }, marcas: ['reja'],
+    }))));
   const dibujos = (tipo: string) => [...new Set(momentos.filter((c) => c.tipo === tipo).map((c) => c.dibujo!))].sort();
 
   it('cada vecino tiene su figura, también quienes llevan la tienda y la posada, y no sobra ninguna', () => {

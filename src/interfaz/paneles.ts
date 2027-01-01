@@ -38,11 +38,16 @@ export const PANEL_CONTENIDO_ANCHO = PANEL.ancho - 32;
 /** Lo que no es texto a lo ancho de la caja de diálogo: el margen y el ▼. */
 export const MARGEN_DIALOGO = 36;
 
-/** Caja de diálogo: pegada abajo y a lo ancho, sin líneas kilométricas. */
-export function cajaDialogo(vista: Vista): { x: number; y: number; ancho: number; alto: number } {
+/** Caja de diálogo: pegada abajo y a lo ancho, sin líneas kilométricas. Con más de dos, crece hacia arriba. */
+export function cajaDialogo(vista: Vista, lineas = 2): { x: number; y: number; ancho: number; alto: number } {
   const ancho = Math.min(vista.ancho - 24, 640);
-  return { x: ANCHO_LIENZO / 2 - ancho / 2, y: vista.aba - 74, ancho, alto: 68 };
+  const alto = 68 + 15 * Math.max(0, lineas - 2);
+  return { x: ANCHO_LIENZO / 2 - ancho / 2, y: vista.aba - 6 - alto, ancho, alto };
 }
+
+/** En cuántas líneas se parte un diálogo a 11 px. Con una letra de margen: Phaser cuenta también el espacio que queda al final. */
+export const lineasDialogo = (texto: string, vista: Vista): number =>
+  partirEnLineas(texto, caracteresQueCaben(cajaDialogo(vista).ancho - MARGEN_DIALOGO, 11) - 1).length;
 
 /** Ancho estimado de un texto monospace: 0,6 × tamaño por carácter. */
 export function anchoEstimado(texto: string, tamanoFuente: number): number {

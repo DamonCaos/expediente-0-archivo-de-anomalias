@@ -21,6 +21,7 @@ import { esParaCaidos, objetoPorId } from '../datos/objetos';
 import {
   FALLO_A_BORROSO, afinidadConocida, avisaRuptura, avisoRebobinado, cerrarRonda, debilitada, defensaDe, ejecutarOrden, elementoDe, enPie, vivos,
 } from './motor';
+import { anunciar, conPrevias } from './llamada';
 import { ordenesLegales, planificarRonda } from './ordenes';
 import type { Combatiente, Efecto, EstadoMotor, Orden } from './tipos';
 
@@ -122,7 +123,8 @@ function prever(estado: EstadoMotor, ordenes: Orden[]): EstadoMotor {
  * ofrecería ahora mismo; contar con lo que harán los anteriores le sirve
  * para calcular el daño, no para adelantarse a lo que aún no ha pasado.
  */
-export function decidir(real: EstadoMotor, previas: Orden[], actor: Combatiente, estilo: Estilo, prisa = 0): Orden {
+export function decidir(previo: EstadoMotor, previas: Orden[], actor: Combatiente, estilo: Estilo, prisa = 0): Orden {
+  const real = conPrevias(previo, previas);
   const previsto = prever(real, previas);
   const legales = ordenesLegales(real, previas, actor.id);
   const sello = legales.find((o) => o.tipo === 'contener');
@@ -159,6 +161,7 @@ export function jugar(inicial: EstadoMotor, estilo: Estilo, rng: () => number, m
   /** Lo más que ha llegado a haber de Contención desde el último sello. */
   let tope = 0;
   while (estado.resultado === 'en-curso' && estado.ronda <= maxRondas) {
+    estado = anunciar(estado, rng);
     const antes = estado;
     for (const orden of planificarRonda(estado, ordenar(estado, estilo, Math.floor(parados / PACIENCIA)), rng)) {
       ({ estado } = ejecutarOrden(estado, orden, rng));

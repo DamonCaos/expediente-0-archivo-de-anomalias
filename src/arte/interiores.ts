@@ -23,7 +23,7 @@ export const claveInterior = (pieza: PiezaInterior): string => `interior-${pieza
 export type Piezas = (pieza: PiezaInterior) => CanvasImageSource;
 
 /** Lo que asoma por encima del mapa: el portaequipajes del vagón y el gran reloj de la antesala. */
-export const SOBRE_EL_MAPA: Partial<Record<string, number>> = { tren: 30, antesala: 58 };
+export const SOBRE_EL_MAPA: Partial<Record<string, number>> = { tren: 30, vagon: 30, antesala: 58 };
 
 /** Dónde hay farol en la pared, en píxeles del mapa. Con ellos van sus luces. */
 const COLGADOS: Partial<Record<string, [number, number][]>> = {
@@ -231,6 +231,7 @@ const MUEBLES: Record<string, Mueble> = {
     if (n === 0) r('#05070d', 0, -T, 1, 32);
     if (letra(mapa, x + 1, y) !== 'E') r('#05070d', 15, -T, 1, 32);
     r('#05070d', 0, -T, T, 1);
+    if (mapa.ambiente === 'tren') return;
     // Hasta aquí llegó el agua.
     r('rgba(20,52,50,0.45)', 0, 8, T, 8); r('rgba(96,150,140,0.45)', 0, 8, T, 1); r('#05070d', 0, 15, T, 1);
   },

@@ -1,11 +1,13 @@
 /** Carga del arte y sus animaciones: el pueblo (Starter Village, de TheTogi) y las figuras de PixelLab. */
 import Phaser from 'phaser';
-import { DECORADO, DIBUJOS, TORRE_SIN_AGUJAS } from '../datos/decorado';
+import { DIBUJOS, TORRE_SIN_AGUJAS } from '../datos/decorado';
+import { MAPAS } from '../datos/mapas';
 import { PERSONAJES } from '../datos/personajes';
 import type { Direccion8 } from '../mapa/direccion';
 import { LAMINAS_BATALLA } from './fondos';
 import { PIEZAS_INTERIOR, claveInterior, type PiezaInterior } from './interiores';
-import { AL_ACECHO, CUADRO_MAPA, RITMO, TIRAS_FIGURAS, claveMapa, fotogramaMapa } from './figuras';
+import { AL_ACECHO, CUADRO_MAPA, FAMILIA, RITMO, TIRAS_FIGURAS, claveMapa, fotogramaMapa } from './figuras';
+import { LAMINAS_SALA } from './salas';
 import { TELONES, claveTelon, type NombreTelon } from './telones';
 import { claveRetrato } from './retrato';
 
@@ -14,20 +16,25 @@ export const ESCALA_ARTE = 0.5;
 /** La (x, y) de alguien queda a media pierna: lo que hay de ahí a donde pisa, en píxeles del mapa. */
 const HASTA_LOS_PIES = 9;
 
-export const DIBUJOS_USADOS = [...new Set(DECORADO.map(([dibujo]) => dibujo))];
+/** Los del decorado de todos los mapas, menos los que van con las figuras. */
+export const DIBUJOS_USADOS = [...new Set(Object.values(MAPAS).flatMap((m) => m.decorado.map(([dibujo]) => dibujo)))]
+  .filter((dibujo) => !DIBUJOS[dibujo].tira);
 /** Lo que se oscurece el arte de día del paquete para que case con el de PixelLab, que ya es de noche. */
 const ANOCHECER = '#8290bc';
 /** Con qué textura se pinta cada cosa del pueblo. */
 export const texturaDe = (dibujo: string): string => (DIBUJOS[dibujo].eje === undefined ? `noche-${dibujo}` : dibujo);
 
+/** De dónde sale: del paquete, si va al doble; si no, de su carpeta de PixelLab. */
+export const ficheroDe = (dibujo: string): string => (DIBUJOS[dibujo].eje === undefined ? `assets/brumalta/pueblo/${dibujo}.png`
+  : `assets/entornos/${DIBUJOS[dibujo].carpeta ?? 'pueblo'}/${dibujo}.png`);
+
 export function cargarArte(escena: Phaser.Scene): void {
-  const pueblo = 'assets/brumalta/pueblo/';
   const nuevo = 'assets/entornos/pueblo/';
   const falta = (clave: string) => !escena.textures.exists(clave);
   if (falta('suelo-piezas')) escena.load.image('suelo-piezas', `${nuevo}suelo.png`);
-  for (const dibujo of [...DIBUJOS_USADOS, TORRE_SIN_AGUJAS].filter(falta)) {
-    escena.load.image(dibujo, `${DIBUJOS[dibujo]?.eje === undefined && dibujo !== TORRE_SIN_AGUJAS ? pueblo : nuevo}${dibujo}.png`);
-  }
+  if (falta(TORRE_SIN_AGUJAS)) escena.load.image(TORRE_SIN_AGUJAS, `${nuevo}${TORRE_SIN_AGUJAS}.png`);
+  for (const dibujo of DIBUJOS_USADOS.filter(falta)) escena.load.image(dibujo, ficheroDe(dibujo));
+  for (const { clave, ruta } of LAMINAS_SALA) if (falta(clave)) escena.load.image(clave, ruta);
   for (const pieza of Object.keys(PIEZAS_INTERIOR) as PiezaInterior[]) {
     if (falta(claveInterior(pieza))) escena.load.image(claveInterior(pieza), `assets/entornos/interiores/${pieza}.png`);
   }
@@ -52,6 +59,11 @@ export function crearAnimaciones(escena: Phaser.Scene): void {
     const frames = escena.anims.generateFrameNumbers(key, {});
     if (aguanta) frames[frames.length - 1].duration = aguanta;
     escena.anims.create({ key, frames, frameRate: ritmo, repeat: bucle ? -1 : 0 });
+  }
+  for (const lado of FAMILIA.lados) {
+    const key = `familia-${lado}`;
+    if (escena.anims.exists(key) || !escena.textures.exists(key)) continue;
+    escena.anims.create({ key, frames: escena.anims.generateFrameNumbers(key, {}), frameRate: FAMILIA.ritmo, repeat: -1 });
   }
   for (const dibujo of DIBUJOS_USADOS) if (texturaDe(dibujo) !== dibujo) anochecer(escena, dibujo);
 }

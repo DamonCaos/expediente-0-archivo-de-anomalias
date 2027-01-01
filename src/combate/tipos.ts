@@ -30,7 +30,7 @@ export type Elemento = 'plomo' | 'lacre' | 'fuego' | 'tinta' | 'umbra';
  * - borroso: parte de los golpes físicos no le aciertan.
  * - prisa: más agilidad.
  */
-export type Estado = 'veneno' | 'ceguera' | 'mudez' | 'tramite' | 'detenido' | 'hinchazon' | 'borroso' | 'prisa';
+export type Estado = 'veneno' | 'ceguera' | 'mudez' | 'tramite' | 'detenido' | 'hinchazon' | 'borroso' | 'prisa' | 'archivado';
 
 /** Quien pelea: un personaje del grupo o una anomalía concreta. */
 export interface Combatiente extends Estadisticas {
@@ -98,6 +98,8 @@ export type Efecto =
   | { tipo: 'quitar-estados' }
   /** Lo paga quien la usa; a cero, locura. */
   | { tipo: 'pagar-cordura'; cantidad: number }
+  /** El siguiente golpe de una anomalía a uno solo del grupo le vuelve a ella. */
+  | { tipo: 'devolver' }
   /** Enseña la ficha de la anomalía, qué teme y el Protocolo. */
   | { tipo: 'leer-expediente' };
 
@@ -153,6 +155,8 @@ export interface Invocacion {
   texto: string;
   objetivo: Alcance;
   efectos: Efecto[];
+  /** Esa ronda la megafonía se queda a medias: ni la llamada ni las etiquetas cuentan. */
+  congela?: true;
 }
 
 export type TipoOrden = Accion['tipo'] | 'objeto' | 'huir' | 'contener' | 'invocar';
@@ -201,6 +205,8 @@ export interface Especie {
   nombre: string;
   /** Número de catálogo, si el Archivo se lo ha puesto: «001». */
   numero?: string;
+  /** Lo que pone en su carpeta, si no es su nombre: así se llama a quien acude. */
+  expediente?: string;
   clase: Clase;
   base: Estadisticas;
   experiencia: number;
@@ -241,6 +247,8 @@ export interface Castigo { fuerza: number; cordura: number }
 export interface Protocolo {
   id: string;
   nombre: string;
+  /** El que cabe en una celda del Archivo, si el entero no cabe. */
+  corto?: string;
   /** La regla en una frase corta, para el Archivo. */
   resumen: string;
   /** Una línea que enseña a cumplirlo, al empezar el combate. */
@@ -253,6 +261,12 @@ export interface Protocolo {
   rompe: (orden: Orden, estado: EstadoMotor) => boolean;
   /** Contención que carga cada orden que cumple. */
   carga: number;
+  /**
+   * Cada ronda nombra a alguien y le pide algo (llamada.ts). Hacerlo no
+   * enfurece a nadie: vacía la Contención y pone una etiqueta al que ha
+   * contestado; con ella puesta, le archiva la ronda siguiente entera.
+   */
+  anuncia?: true;
   /** Rupturas que solo avisan antes de castigar. */
   avisos: number;
   castigo: Castigo;
@@ -271,11 +285,22 @@ export interface Encuentro {
   protocolo: string;
   /** Nivel para el que está pensado: por encima, la experiencia baja. */
   nivelZona: number;
+  /** Si hay un jefe contenido, puede acudir desde la primera ronda: para probarlo sin prisa. */
+  invocacionLlena?: true;
   /** Está a la vista en su sitio, se gana una sola vez y no vuelve. Los demás salen andando (tumores.ts). */
   unico?: true;
 }
 
 // ---------- Estado ----------
+
+/** Lo que pide la megafonía: que esa persona haga eso, y contra quién. */
+export interface Llamada {
+  agente: string;
+  tipo: TipoOrden;
+  clave: string;
+  objetivoId: string;
+  ronda: number;
+}
 
 export type ResultadoCombate = 'en-curso' | 'victoria' | 'huida' | 'derrota';
 
@@ -308,6 +333,16 @@ export interface EstadoMotor {
   /** La que ya ha acudido: solo una por combate. */
   invocada: string | null;
   rupturas: number;
+  /** La llamada de esta ronda, si el Protocolo anuncia. */
+  llamada: Llamada | null;
+  /** A quién le ha brotado una etiqueta en la muñeca. Cada cual la suya. */
+  etiquetados: string[];
+  /** El tiempo está parado: la llamada y las etiquetas se quedan como están. */
+  congelada: boolean;
+  /** Quien firmó por una maleta, hasta que la megafonía le nombre. */
+  responsable: string | null;
+  /** El siguiente golpe directo a uno solo del grupo vuelve a quien lo da. */
+  devolucion: boolean;
   /** Última orden de cada personaje y su ronda, para las reglas que miran atrás. */
   ultimaOrden: Record<string, Orden & { ronda: number }>;
   ronda: number;

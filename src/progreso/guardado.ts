@@ -122,9 +122,9 @@ function leerPersonaje(guardado: PersonajeGuardado, puestas: Set<string>): Perso
 
 /** Dónde estaba el grupo; si ahí ya no se puede estar, en la entrada del mapa. */
 function leerLugar(datos: Crudo, zona: IdZona, fase: Fase, marcas: string[]): Pick<Partida, 'mapa' | 'posicion'> {
-  const { tren, calle, dentro } = ZONAS[zona];
+  const { tren, calle, libres, dentro } = ZONAS[zona];
   const enTren = fase === 'llegada' || fase === 'salida' || fase === 'cerrada';
-  const sitios = enTren ? [tren] : [calle, ...(fase === 'archivo' ? dentro : [])];
+  const sitios = enTren ? [tren] : [calle, ...libres, ...(fase === 'archivo' ? dentro : [])];
   const cabe = sitios.includes(datos.mapa!);
   const mapa = cabe ? datos.mapa! : sitios[0];
   const p = datos.posicion;

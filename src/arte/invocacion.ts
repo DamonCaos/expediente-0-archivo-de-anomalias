@@ -1,10 +1,10 @@
 /**
  * Un jefe contenido que acude: sale de entre su grupo y las anomalías, hace
- * lo suyo, que es su gesto de rebobinar, y se va.
+ * lo suyo y se va: el que para el tiempo, con su gesto de rebobinar.
  */
 import type Phaser from 'phaser';
 import { FiguraCombate } from './figura';
-import { ladoDe } from './figuras';
+import { FIGURAS, ladoDe } from './figuras';
 
 /** Lo que dura entera, en milisegundos. No pasa del mensaje que la cuenta. */
 export const DURA_INVOCACION = 1500;
@@ -24,7 +24,7 @@ export function pintarInvocacion(
   // Viene a ayudar: de cara a las anomalías, no al grupo.
   figura.sprite.setFlipX(mira === 'left');
   c.add(figura.objetos);
-  figura.hacer('rebobinado');
+  figura.hacer(FIGURAS[dibujo].gestos.includes('rebobinado') ? 'rebobinado' : 'ataque');
   const visto = { hold: DURA_INVOCACION * 0.45, yoyo: true };
   escena.tweens.add({ targets: velo, fillAlpha: 0.6, duration: DURA_INVOCACION * 0.2, ...visto });
   escena.tweens.add({ targets: c, alpha: 1, y: donde.y, duration: DURA_INVOCACION * 0.2, ...visto });

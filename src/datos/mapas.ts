@@ -1,6 +1,7 @@
 /**
- * Los mapas de la primera zona, como texto. El pueblo va aparte (brumalta.ts);
- * aquí, el vagón y las tres salas del Archivo municipal inundado.
+ * Los mapas del juego, como texto. El pueblo va aparte (brumalta.ts), y la
+ * segunda zona también (clasificadora.ts); aquí, los vagones y las tres salas
+ * del Archivo municipal inundado.
  *
  * Leyenda de los interiores:
  *  # pared   . suelo seco   _ charco   E estantería   M mostrador
@@ -10,6 +11,7 @@
  */
 import type { Casilla, IdMapa, Mapa } from '../mapa/tipos';
 import { INICIO, MAPA_BRUMALTA, SUELO_SOLIDO } from './brumalta';
+import { MAPAS_CLASIFICADORA } from './clasificadora';
 import { DECORADO, OCUPADAS } from './decorado';
 
 const SOLIDO_INTERIOR = new Set([...'#EMABDJSRC']);
@@ -89,6 +91,17 @@ export const MAPAS: Record<IdMapa, Mapa> = {
     '#...............#',
     '####S#######R####',
   ]),
+  // El mismo tren, otro coche: delante, asientos; detrás, lo que se guarda.
+  vagon: interior('vagon', 'Tren nocturno · Vagón Archivo', 'tren', { tileX: 5, tileY: 4 }, [
+    '###########################',
+    '###########################',
+    '#.BB..BB..BB....EEEEEEEE..#',
+    '#.........................#',
+    '#.........................D',
+    '#.BB..BB..BB....EEEE..EE..#',
+    '###########################',
+  ]),
+  ...MAPAS_CLASIFICADORA,
 };
 
 /** ¿Se choca en esta casilla? Con el agua alta, también en lo hondo. Fuera del mapa, siempre. */

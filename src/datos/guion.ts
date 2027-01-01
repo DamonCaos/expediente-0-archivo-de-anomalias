@@ -18,8 +18,13 @@ export const FLUXOR_AL_FONDO = 'Vamos, esto no va a quedar así, te aseguro que 
 export const PRISTEL_ADELANTE = 'Sigamos adelante, mindfulness y paso firme.';
 export const CRAWLY_NI_CON_UN_PALO = '¿Qué cojones? No toco eso ni con un palo por wifi.';
 
-/** Una intervención de alguien del grupo: `quien` es su id de personajes.ts. */
-export interface Frase { quien: string; texto: string }
+/** Una intervención: `quien` es un id de personajes.ts o, si no es del grupo, su nombre tal cual. */
+export interface Frase {
+  quien: string;
+  texto: string;
+  /** Un número que se va escribiendo solo (src/interfaz/cifras.ts). Un toque lo completa. */
+  cifras?: true;
+}
 
 /**
  * Lo primero que se lee al empezar: quiénes son y a qué van. Texto de Javi,

@@ -1,7 +1,7 @@
 /**
- * Edificios y objetos de Brumalta, como datos: qué dibujo, dónde se apoya y
- * cuánto suelo ocupa. Los de PixelLab, con nombre en español, están en
- * public/assets/entornos/pueblo; los demás, en public/assets/brumalta/pueblo.
+ * Edificios y objetos, como datos: qué dibujo, dónde se apoya y cuánto suelo
+ * ocupa; y los de Brumalta, en su sitio. Los de PixelLab, con nombre en español,
+ * están en public/assets/entornos; los demás, en public/assets/brumalta/pueblo.
  */
 export interface Luz {
   /** Desde el centro de la base, en píxeles del mapa. */
@@ -26,9 +26,18 @@ export interface Dibujo {
   /** Píxeles que asoma por debajo de su huella: los escalones que dan a la calle. */
   asoma?: number;
   luces?: Luz[];
+  /** Carpeta de public/assets/entornos, si no es la del pueblo. */
+  carpeta?: 'clasificadora';
+  /** Se mueve solo: la textura es una tira de figuras.ts, con su animación. */
+  tira?: true;
 }
 
 const mata: Dibujo = { huella: [1, 1] };
+/** Del puesto fronterizo: pieza de PixelLab de ese ancho, centrada en su huella. */
+const delPuesto = (ancho: number, huella: [number, number], resto: Partial<Dibujo> = {}): Dibujo =>
+  ({ huella, eje: Math.floor(ancho / 2), carpeta: 'clasificadora', ...resto });
+/** Una familia en su tienda, con el farol encendido. */
+const familia: Dibujo = { huella: [3, 2], eje: 24, tira: true, luces: [{ x: 0, y: -14, radio: 34, tiembla: true }] };
 
 export const DIBUJOS: Record<string, Dibujo> = {
   panaderia: { huella: [4, 3], eje: 32, luces: [{ x: 0, y: -14, radio: 34 }, { x: -5, y: -33, radio: 16 }, { x: 18, y: -33, radio: 16 }] },
@@ -56,6 +65,19 @@ export const DIBUJOS: Record<string, Dibujo> = {
   fence_h: mata,
   fence_gate: { huella: [1, 1], atravesable: true },
   iron_fence_h: mata, iron_fence_post: mata,
+
+  maquina: delPuesto(74, [4, 2], {
+    asoma: -4, luces: [{ x: -20, y: -42, radio: 24, tiembla: true }, { x: 24, y: -42, radio: 22 }, { x: 0, y: -14, radio: 40 }],
+  }),
+  cinta: delPuesto(48, [3, 1]), 'cinta-maleta': delPuesto(48, [3, 1]),
+  cajones: delPuesto(69, [4, 1]),
+  ventanilla: delPuesto(44, [3, 1], { luces: [{ x: 0, y: -24, radio: 34 }] }),
+  'ventanilla-vacia': delPuesto(44, [3, 1], { luces: [{ x: 0, y: -24, radio: 26 }] }),
+  papeles: delPuesto(20, [1, 1]),
+  'tienda-campana': delPuesto(72, [4, 2], { luces: [{ x: -18, y: -14, radio: 30, tiembla: true }] }),
+  'maleta-roja': delPuesto(28, [1, 1]), 'maleta-azul': delPuesto(27, [1, 1]),
+  'maleta-alta': delPuesto(41, [2, 1]), 'maleta-sellos': delPuesto(41, [2, 1]),
+  'familia-frente': familia, 'familia-derecha': familia, 'familia-izquierda': familia,
 };
 
 /** Dibujo, columna izquierda de la huella y fila de su base. */

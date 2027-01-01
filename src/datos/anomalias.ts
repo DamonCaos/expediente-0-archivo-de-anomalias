@@ -186,6 +186,90 @@ const LISTA: Especie[] = [
     },
     poderes: [],
   },
+
+  // Las del puesto. Las tres comunes y el jefe son de Javi; números y
+  // conducta, provisionales: se miden con `npm run simular`.
+  {
+    id: 'maleta-mimico',
+    nombre: 'Maleta mímico',
+    clase: 'Archivable',
+    base: { pvMax: 150, pmMax: 0, corduraMax: 30, fuerza: 19, defensa: 9, agilidad: 9, inteligencia: 6, carisma: 3 },
+    experiencia: 42,
+    dinero: 26,
+    // Cuero viejo y forro de tela: arde. El plomo se lo traga.
+    afinidad: { fuego: TEME, plomo: RESISTE },
+    dibujo: 'maleta-mimico',
+    conducta: [{ clave: 'mordisco', probabilidad: 0.35 }, { clave: 'lametazo', probabilidad: 0.25 }],
+    botin: {
+      piezas: ['fluxor-proteccion-2', 'pristel-proteccion-2', 'crawly-proteccion-2'],
+      probabilidadPieza: 0.12, objeto: 'pocion', probabilidadObjeto: 0.35,
+    },
+    poderes: [],
+  },
+  {
+    // Nunca viene uno: son el enjambre.
+    id: 'enjambre-de-tickets',
+    nombre: 'Ticket perdido',
+    clase: 'Archivable',
+    base: { pvMax: 68, pmMax: 0, corduraMax: 30, fuerza: 12, defensa: 5, agilidad: 17, inteligencia: 8, carisma: 3 },
+    experiencia: 16,
+    dinero: 9,
+    // Papel: arde, y una bala solo le hace otro agujero.
+    afinidad: { fuego: TEME, plomo: RESISTE },
+    dibujo: 'enjambre-de-tickets',
+    conducta: [{ clave: 'recorte', probabilidad: 0.25 }],
+    botin: {
+      piezas: ['fluxor-sello-2', 'pristel-sello-2', 'crawly-sello-2'],
+      probabilidadPieza: 0.04, objeto: 'tonico-cordura', probabilidadObjeto: 0.15,
+    },
+    poderes: [],
+  },
+  {
+    id: 'burocratico-fentanilo',
+    nombre: 'Burocrático fentanilo',
+    clase: 'Archivable',
+    base: { pvMax: 165, pmMax: 0, corduraMax: 30, fuerza: 17, defensa: 8, agilidad: 14, inteligencia: 10, carisma: 3 },
+    experiencia: 40,
+    dinero: 30,
+    // Un expediente cerrado es lo único que le para. La umbra la lleva de serie.
+    afinidad: { lacre: TEME, umbra: RESISTE },
+    dibujo: 'burocratico-fentanilo',
+    conducta: [{ clave: 'coger-numero', probabilidad: 0.35 }, { clave: 'colarse', probabilidad: 0.25 }],
+    botin: {
+      piezas: ['fluxor-arma-2', 'pristel-arma-2', 'crawly-arma-2'],
+      probabilidadPieza: 0.08, objeto: 'botiquin', probabilidadObjeto: 0.3,
+    },
+    poderes: [],
+  },
+  {
+    id: 'burocratico-maximo',
+    nombre: 'Burocrático máximo',
+    expediente: 'La Clasificadora',
+    clase: 'Sin expediente',
+    base: { pvMax: 760, pmMax: 0, corduraMax: 60, fuerza: 27, defensa: 11, agilidad: 12, inteligencia: 18, carisma: 1 },
+    experiencia: 180,
+    dinero: 220,
+    // Un sello bien puesto le baja los humos. La tinta la gasta él en firmarse libros.
+    afinidad: { lacre: TEME, tinta: RESISTE },
+    dibujo: 'burocratico-maximo',
+    conducta: [
+      { clave: 'consejo-del-dia', probabilidad: 0.3 }, { clave: 'hombre-de-alto-valor', probabilidad: 0.28 },
+      { clave: 'no-me-interrumpas', probabilidad: 0.16 }, { clave: 'ducha-fria', probabilidad: 0.1 },
+    ],
+    observaciones: [
+      { texto: 'Lleva el micrófono pegado con cinta. Hace rato que no habla para vosotros.' },
+      { texto: 'Cada vez que alguien pone un sello en orden, se le corta la voz.', revela: ['lacre'] },
+      { texto: 'La megafonía dice los nombres un instante antes de que él mueva los labios.' },
+    ],
+    botin: {
+      piezas: ['fluxor-arma-1', 'fluxor-arma-2', 'pristel-arma-1', 'pristel-arma-2', 'crawly-arma-1', 'crawly-arma-2'],
+      probabilidadPieza: 1, objeto: 'tonico-cordura', probabilidadObjeto: 1,
+    },
+    poderes: [],
+  },
 ];
 
 export const ESPECIES: Record<string, Especie> = Object.fromEntries(LISTA.map((e) => [e.id, e]));
+
+/** Lo que pone en la carpeta de esa especie: su nombre o, si no es lo mismo, el del expediente. */
+export const nombreExpediente = (especie: string): string => ESPECIES[especie].expediente ?? ESPECIES[especie].nombre;

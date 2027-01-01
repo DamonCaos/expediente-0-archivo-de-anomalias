@@ -6,7 +6,8 @@ import {
   type PiezaInterior,
 } from './interiores';
 
-const INTERIORES = Object.values(MAPAS).filter((m) => m.ambiente !== 'noche');
+/** Los que se montan por piezas. Las salas del puesto son láminas enteras: van en salas.test.ts. */
+const INTERIORES = Object.values(MAPAS).filter((m) => m.ambiente === 'tren' || m.ambiente === 'archivo');
 const T = 16;
 
 /** Un lienzo de mentira que apunta qué trozo de qué pieza se pinta y dónde. */

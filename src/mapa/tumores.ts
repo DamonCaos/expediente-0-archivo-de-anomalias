@@ -36,6 +36,12 @@ function sortear(semilla: number, [min, max]: [number, number]): Cuenta {
   return { semilla: siguiente, falta: min + n * (max - min) };
 }
 
+/** Un número de 0 a 1 para otra cosa que decida el azar, y la cuenta con esa suerte ya gastada. */
+export function tirar(cuenta: Cuenta): [number, Cuenta] {
+  const [n, semilla] = dado(cuenta.semilla);
+  return [n, { ...cuenta, semilla }];
+}
+
 export const empezarCuenta = (semilla: number): Cuenta => sortear(semilla >>> 0, CADA);
 
 /** La que venga en una partida guardada, o una nueva si no trae o no vale. */

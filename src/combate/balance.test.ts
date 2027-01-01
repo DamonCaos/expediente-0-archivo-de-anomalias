@@ -20,7 +20,7 @@ const DESDE: Record<string, number> = Object.fromEntries(
 );
 const VECES = 150;
 /** Los que se repiten, en el pueblo; dentro del Archivo se ganan una vez. */
-const DEL_PUEBLO = Object.values(ENCUENTROS).filter((e) => !e.unico).map((e) => e.id);
+const DEL_PUEBLO = Object.keys(DESDE);
 const DE_UNO = DEL_PUEBLO.filter((id) => ENCUENTROS[id].anomalias.length === 1);
 const DE_VARIOS = DEL_PUEBLO.filter((id) => !DE_UNO.includes(id));
 /** Lo que se puede encontrar a nivel 1 sin buscarlo: la plaza y el callejón. */
@@ -58,6 +58,48 @@ function medir(encuentro: string, nivel: number, estilo: Estilo, sabe = false, i
   }
   return m;
 }
+
+/**
+ * La segunda zona. Números provisionales hasta que Javi la juegue: esto solo
+ * vigila que nadie se quede atascado y que mirar la regla salga a cuenta. Se
+ * llega con el nivel con el que se sale de ver al Relojero, 3 o 4.
+ */
+describe('balance del puesto', () => {
+  const delPuesto = [...new Set(TUMORES.puesto!.sectores.flatMap((s) => s.formaciones))];
+  const DESDE_PUESTO = Object.fromEntries(delPuesto.map((f) => [f.encuentro, f.desde ?? 3]));
+
+  it.each([...Object.keys(DESDE_PUESTO), 'maleta-ajena', 'escaleras', 'reclamacion'])('%s: con cabeza se gana al llegar, y sin eternizarse', (id) => {
+    for (const estilo of ['eliminar', 'contener'] as const) {
+      const m = medir(id, DESDE_PUESTO[id] ?? 3, estilo, true);
+      expect(m.gana, estilo).toBeGreaterThan(0.95);
+      expect(m.pv, estilo).toBeGreaterThan(0.6);
+      expect(m.rondas, estilo).toBeLessThan(11);
+    }
+  });
+
+  it.each(Object.keys(DESDE_PUESTO).filter((id) => id !== 'cola'))('%s: ignorar la regla sale claramente peor', (id) => {
+    const nivel = DESDE_PUESTO[id];
+    expect(medir(id, nivel, 'eliminar', true).pv).toBeGreaterThan(medir(id, nivel, 'a-lo-bruto', true).pv + 0.1);
+  });
+
+  it.each(['pasillo-maletas', 'pasillo-tickets', 'pasillo-cola'])('%s: el castigo del pasillo se puede pagar', (id) => {
+    const m = medir(id, 4, 'eliminar', true);
+    expect(m.gana).toBeGreaterThan(0.95);
+    expect(m.pv).toBeLessThan(0.9);
+    expect(m.rondas).toBeGreaterThan(3.5);
+  });
+
+  it('el jefe se puede contener y eliminar al nivel de llegada, y cuesta; contestando a todo, dura bastante más', () => {
+    for (const nivel of [4, 5]) for (const estilo of ['eliminar', 'contener'] as const) {
+      const m = medir('burocratico-maximo', nivel, estilo, true);
+      expect(m.gana, `${estilo} a nivel ${nivel}`).toBeGreaterThan(0.9);
+      expect(m.rondas).toBeGreaterThan(4);
+      expect(m.pv).toBeLessThan(0.85);
+      if (estilo === 'contener') expect(m.selladas).toBeGreaterThan(0.9);
+    }
+    expect(medir('burocratico-maximo', 4, 'a-lo-bruto', true).rondas).toBeGreaterThan(medir('burocratico-maximo', 4, 'eliminar', true).rondas + 2);
+  });
+});
 
 describe('balance de Brumalta', () => {
   // Ahora salen solos, sin haberlos buscado: el primero tiene que ser amable.

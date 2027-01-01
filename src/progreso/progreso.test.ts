@@ -7,7 +7,7 @@ import { textoAprendido } from '../interfaz/archivo';
 import { anchoEstimado } from '../interfaz/paneles';
 import {
   aplicarResultadoCombate, aprendido, cansados, combatientesDesdePartida,
-  comprarEquipo, comprarObjeto, descansarEnPosada, enemigosEscalados as escalar,
+  comprarEquipo, comprarObjeto, descansarEnPosada, dondeDespiertan, enemigosEscalados as escalar,
   estadisticasDe, experienciaAjustada, experienciaParaNivel, factorEscaladoEnemigo,
   factorExperiencia, nivelPorExperiencia, partidaNueva, poderesAprendidos, ponerPieza,
   precioPara, PRECIO_POSADA, regateo, registrarClave, reposarEnSilla, type Partida,
@@ -149,6 +149,7 @@ describe('aplicar resultado de combate', () => {
   it('derrota: posada al 50% y nunca más barata que descansar', () => {
     const partida = partidaNueva();
     partida.dinero = 200;
+    partida.fase = 'investigacion';
     const estado = combateGanado(partida);
     estado.resultado = 'derrota';
     estado.grupo.forEach((c) => { c.pv = 0; });
@@ -159,6 +160,11 @@ describe('aplicar resultado de combate', () => {
     expect(aplicarResultadoCombate({ ...partida, dinero: 12 }, estado).partida.dinero).toBe(0);
     expect(r.botin).toHaveLength(0);
     expect(r.partida.grupo[0].pv).toBe(Math.ceil(86 / 2));
+    // En el tren, antes de bajar, no hay posada: se despierta allí y nadie cobra.
+    const enElTren = aplicarResultadoCombate({ ...partida, fase: 'llegada' }, estado);
+    expect([enElTren.dineroPerdido, enElTren.partida.grupo[0].pv]).toEqual([0, 43]);
+    expect(dondeDespiertan({ ...partida, fase: 'llegada' })).toMatch(/vagón/);
+    expect(dondeDespiertan(partida)).toMatch(/posada de Brumalta/);
   });
 
   it('detalle para la pantalla de resultados: antes→después por personaje', () => {

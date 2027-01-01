@@ -1,15 +1,16 @@
 /**
- * Brumalta, paso a paso: qué ocurre al tocar cada cosa, al salir de un
+ * La historia, paso a paso: qué ocurre al tocar cada cosa, al salir de un
  * combate y al llegar a un sitio. Lógica pura: recibe una partida y
  * devuelve otra, con lo que hay que leer. La escena solo lo enseña, así que
- * la zona entera se recorre en los tests sin abrir el juego.
+ * cada zona entera se recorre en los tests sin abrir el juego. Aquí está
+ * Brumalta y lo común; la segunda zona, en clasificadora.ts.
  */
 import { CLAVES, FRENTE_ARCHIVO, INICIO, NPCS, VUELTA_DERROTA } from '../datos/brumalta';
 import { CIERRE, PISTAS, TESTIMONIOS_NECESARIOS } from '../datos/caso';
 import { ENCUENTROS } from '../datos/encuentros';
 import {
   ANTESALA, ARCHIVO, CONVERSACION_TREN, CRAWLY_NI_CON_UN_PALO, DESPUES, FLUXOR_AL_FONDO, FRASE_REVISOR, PRISTEL_ADELANTE, PUEBLO,
-  SALIDA, TREN, type Frase,
+  SALIDA, TREN,
 } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
 import { TUMORES } from '../datos/tumores';
@@ -17,52 +18,14 @@ import { ZONAS } from '../datos/zonas';
 import type { EstadoMotor } from '../combate/tipos';
 import type { Casilla, IdMapa } from '../mapa/tipos';
 import { trasHuirDe } from '../mapa/tumores';
-import { estadisticasDe, recoger, registrarClave, type Partida } from '../progreso/progreso';
+import { estadisticasDe, registrarClave, type Partida } from '../progreso/progreso';
 import { LEVANTE_ABIERTA, PONIENTE_CERRADA, aguaBaja } from './agua';
+import { HACER_CLASIFICADORA, alLlegarClasificadora, objetivoClasificadora, trasPelea } from './clasificadora';
 import { VUELTAS, casillaSegura, cosasDe, pistaDe } from './cosas';
+import { conMarca, conPista, en, guardar, sinMarca, viajar, type Contexto, type Hacer, type Suceso } from './pasos';
 import { yaEn } from './tipos';
 
-/** Dibujos que acompañan a lo que se lee. */
-export type Lamina = 'billete-1' | 'billete-2' | 'dibujo';
-
-/** Lo que hace la escena cuando se termina de leer. */
-export type Despues =
-  /** La partida ya está en otro sitio: hay que cambiar de mapa. */
-  | { tipo: 'viaje' }
-  /** Alguien se mete en medio, sin que nadie vaya a buscarle: como tocar esa cosa. */
-  | { tipo: 'interviene'; cosa: string }
-  | { tipo: 'combate'; encuentro: string }
-  | { tipo: 'tienda' } | { tipo: 'posada' }
-  /** El tren pasa por un túnel. */
-  | { tipo: 'apagon' }
-  /** El agua acaba de cambiar de nivel. */
-  | { tipo: 'agua' }
-  /** El reloj de pie espera cuerda. */
-  | { tipo: 'cuerda' }
-  /** Delante de la puerta del jefe. */
-  | { tipo: 'umbral' }
-  /** ¿Subir al tren? */
-  | { tipo: 'subir' }
-  /** Leer el expediente final. */
-  | { tipo: 'expediente' };
-
-/** Lo que cabe en una caja: a nombre del suceso o, en una conversación, de quien lo dice. */
-export type Linea = string | Frase;
-
-export interface Suceso {
-  partida: Partida;
-  nombre: string;
-  lineas: Linea[];
-  lamina?: Lamina;
-  despues?: Despues;
-}
-
-const conMarca = (p: Partida, marca: string): Partida =>
-  (p.marcas.includes(marca) ? p : { ...p, marcas: [...p.marcas, marca] });
-const sinMarca = (p: Partida, marca: string): Partida => ({ ...p, marcas: p.marcas.filter((m) => m !== marca) });
-const conPista = (p: Partida, pista: string): Partida =>
-  (p.pistas.includes(pista) ? p : { ...p, pistas: [...p.pistas, pista] });
-const en = (p: Partida, mapa: IdMapa, posicion: Casilla): Partida => ({ ...p, mapa, posicion: { ...posicion } });
+export type { Despues, Lamina, Linea, Opcion, Suceso } from './pasos';
 
 /** Cuántos testimonios sobre la hora se tienen ya. */
 export const testimonios = (p: Pick<Partida, 'pistas'>): number =>
@@ -78,19 +41,8 @@ function apunte(antes: Partida, pista: string): string[] {
     : PUEBLO.testimonio(cuantos, TESTIMONIOS_NECESARIOS - cuantos)];
 }
 
-type Contexto = { partida: Partida; enAgua: boolean };
-type Hacer = (c: Contexto) => Omit<Suceso, 'nombre'> & { nombre?: string };
-
 const leer = (pista: string, lineas: string[]): Hacer => ({ partida }) =>
   ({ partida: conPista(partida, pista), lineas: [...lineas, ...apunte(partida, pista)] });
-
-const viajar = (mapa: IdMapa, casilla: Casilla, lineas: string[] = []): Hacer => ({ partida }) =>
-  ({ partida: en(partida, mapa, casilla), lineas, despues: { tipo: 'viaje' } });
-
-/** Un armario o una caja: se vacía una vez. */
-const guardar = (marca: string, lineas: string[], vacio: string[], objetos: string[], monedas = 0): Hacer => ({ partida }) =>
-  (partida.marcas.includes(marca) ? { partida, lineas: vacio }
-    : { partida: conMarca(recoger(partida, objetos, monedas), marca), lineas });
 
 /**
  * Las compuertas van y vienen, en cualquier orden. Solo se niegan a una
@@ -139,7 +91,7 @@ const TODO: Record<IdMapa, Record<string, Hacer>> = {
       const llegada: Partida = { ...partida, fase: 'investigacion' };
       return viajar('brumalta', INICIO, TREN.bajar)({ ...c, partida: llegada });
     },
-    expediente: ({ partida }) => ({ partida: { ...partida, fase: 'cerrada' }, lineas: [], despues: { tipo: 'expediente' } }),
+    expediente: ({ partida }) => ({ partida: { ...partida, fase: 'cerrada' }, lineas: [], despues: { tipo: 'expediente', zona: 'brumalta' } }),
   },
 
   brumalta: {
@@ -190,6 +142,8 @@ const TODO: Record<IdMapa, Record<string, Hacer>> = {
     'puerta-relojero': ({ partida }) => (partida.pistas.includes('pauta') ? { partida, lineas: [], despues: { tipo: 'umbral' } }
       : { partida, lineas: ANTESALA.puertaCerrada }),
   },
+
+  ...HACER_CLASIFICADORA,
 };
 
 function hablar(npc: string, dialogo: string[], c: Contexto): Omit<Suceso, 'nombre'> {
@@ -244,6 +198,7 @@ const VOCES: Partial<Record<IdMapa, [string, string]>> = {
 
 /** Lo que se cuenta al llegar a un sitio, una sola vez; o nada. */
 export function alLlegar(partida: Partida): Suceso | null {
+  if (partida.zona === 'clasificadora') return alLlegarClasificadora(partida);
   // No deja marca: recargar a media conversación la empieza otra vez, y ya
   // no sale en cuanto el revisor pica el primer billete, que es lo siguiente.
   if (partida.mapa === 'tren' && partida.fase === 'llegada' && !partida.marcas.includes('billete-1')) {
@@ -264,10 +219,12 @@ export function alLlegar(partida: Partida): Suceso | null {
  * Dónde queda el grupo tras un combate, y qué cambia en la historia. Se
  * llama una vez, con la partida que ya trae la experiencia y el botín.
  */
-export function trasCombate(partida: Partida, encuentro: string, estado: Pick<EstadoMotor, 'resultado' | 'enemigos'>): Partida {
+export function trasCombate(previa: Partida, encuentro: string, estado: Pick<EstadoMotor, 'resultado' | 'enemigos'>): Partida {
+  const { tren, calle, despertar, jefe, trasElJefe } = ZONAS[previa.zona];
+  const partida = trasPelea(previa, encuentro, estado.resultado === 'victoria');
   if (estado.resultado === 'derrota') {
-    const { calle, despertar } = ZONAS[partida.zona];
-    return en(partida, calle, despertar);
+    // Sin haber bajado del tren todavía no hay calle en la que despertar.
+    return partida.fase === 'llegada' ? en(partida, tren, MAPAS[tren].entrada) : en(partida, calle, despertar);
   }
   if (!ENCUENTROS[encuentro].unico) {
     // Salió al paso: se sigue donde se estaba. Huir da un respiro.
@@ -278,9 +235,9 @@ export function trasCombate(partida: Partida, encuentro: string, estado: Pick<Es
   if (estado.resultado !== 'victoria') return en(partida, mapa, casilla);
   const ganada: Partida = partida.resueltos.includes(encuentro) ? partida
     : { ...partida, resueltos: [...partida.resueltos, encuentro] };
-  if (encuentro !== CIERRE.jefe) return en(ganada, mapa, casilla);
+  if (encuentro !== jefe) return en(ganada, mapa, casilla);
   return {
-    ...en(ganada, 'brumalta', FRENTE_ARCHIVO), fase: 'resuelta',
+    ...en(ganada, calle, trasElJefe), fase: 'resuelta',
     desenlace: estado.enemigos.every((e) => e.sellada) ? 'contencion' : 'eliminacion',
   };
 }
@@ -312,8 +269,9 @@ export const subirAlTren = (partida: Partida): Suceso => ({
 
 // ---------- Lo que falta ----------
 
-/** El siguiente paso, dicho como se diría en Brumalta. Va en pantalla. */
+/** El siguiente paso, dicho como se diría allí. Va en pantalla. */
 export function objetivo(partida: Partida): string {
+  if (partida.zona === 'clasificadora') return objetivoClasificadora(partida);
   const { fase, mapa, marcas, pistas, resueltos } = partida;
   switch (fase) {
     case 'llegada':

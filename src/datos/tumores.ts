@@ -123,4 +123,32 @@ export const TUMORES: Partial<Record<IdMapa, ZonaTumores>> = {
       },
     ],
   },
+  puesto: {
+    cada: [10, 18],
+    alLlegar: 10,
+    trasHuir: 4,
+    tranquilo: [
+      // El andén y el control, hasta donde se queda el jefe de estación.
+      { x: [1, 36], y: [19, 22] },
+      { x: [16, 22], y: [13, 18] },
+      // El café y su terraza.
+      { x: [26, 36], y: [12, 14] },
+      // Al pie de las escaleras, y hasta la puerta de las maletas.
+      { x: [15, 25], y: [6, 9] },
+    ],
+    sectores: [
+      {
+        nombre: 'Las tiendas de la cola', tramo: { x: [1, 15], y: [12, 18] }, actividad: 0.8,
+        formaciones: [{ encuentro: 'tickets', peso: 3 }, { encuentro: 'cola', peso: 2 }, { encuentro: 'cola-con-tickets', peso: 2, desde: 5 }],
+      },
+      {
+        nombre: 'Los almacenes', tramo: { x: [1, 36], y: [5, 11] }, actividad: 1,
+        formaciones: [{ encuentro: 'maleta-suelta', peso: 4 }, { encuentro: 'cola', peso: 2 }, { encuentro: 'tickets', peso: 1 }],
+      },
+      {
+        nombre: 'El patio', tramo: { x: [16, 36], y: [15, 18] }, actividad: 0.8,
+        formaciones: [{ encuentro: 'maleta-suelta', peso: 2 }, { encuentro: 'tickets', peso: 2 }, { encuentro: 'cola-con-tickets', peso: 2, desde: 5 }],
+      },
+    ],
+  },
 };

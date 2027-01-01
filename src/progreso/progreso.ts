@@ -18,15 +18,16 @@
  */
 import { grupoInicial } from '../combate/combatientes';
 import type { Combatiente, Elemento, Estadisticas, EstadoMotor, Invocacion, ObjetoInventario } from '../combate/tipos';
-import { ESPECIES } from '../datos/anomalias';
+import { ESPECIES, nombreExpediente } from '../datos/anomalias';
 import { INICIO } from '../datos/brumalta';
 import {
   RANURAS, efectosDeEquipo, piezaInicial, piezaPorId, puedeLlevar, type PiezaEquipo, type RanuraEquipo,
 } from '../datos/equipo';
 import { INVOCACIONES } from '../datos/invocaciones';
+import { MAPAS } from '../datos/mapas';
 import { OBJETOS, objetoPorId } from '../datos/objetos';
 import { PERSONAJES, nombreDe, personajePorId } from '../datos/personajes';
-import { ZONAS } from '../datos/zonas';
+import { ORDEN_ZONAS, ZONAS } from '../datos/zonas';
 import type { Caso, Desenlace, Fase } from '../historia/tipos';
 import type { Casilla, IdMapa, IdZona } from '../mapa/tipos';
 import { empezarCuenta, type Cuenta } from '../mapa/tumores';
@@ -273,6 +274,26 @@ export function partidaNueva(semilla = 1): Partida {
   };
 }
 
+/**
+ * Cerrada la zona que se jugaba, la siguiente. Lo del grupo va tal cual; lo
+ * de la zona pasa a `casos`, donde se queda escrito, y se llega en tren.
+ */
+export function empezarZona(partida: Partida, zona: IdZona): Partida {
+  if (partida.fase !== 'cerrada' || !partida.desenlace || zona === partida.zona) return partida;
+  const { desenlace, pistas, resueltos, marcas } = partida;
+  const { tren } = ZONAS[zona];
+  return {
+    ...partida,
+    casos: { ...partida.casos, [partida.zona]: { desenlace, pistas, resueltos, marcas } },
+    zona, fase: 'llegada', mapa: tren, posicion: { ...MAPAS[tren].entrada },
+    pistas: [], resueltos: [], marcas: [], desenlace: null, responsable: null,
+  };
+}
+
+/** La zona que viene después de la que se acaba de cerrar, si la hay. */
+export const zonaSiguiente = (partida: Pick<Partida, 'zona' | 'fase'>): IdZona | null =>
+  (partida.fase === 'cerrada' ? ORDEN_ZONAS[ORDEN_ZONAS.indexOf(partida.zona) + 1] ?? null : null);
+
 /** Combatientes del grupo con nivel, equipo y estado actual de la partida. */
 export function combatientesDesdePartida(partida: Partida): Combatiente[] {
   const base = grupoInicial();
@@ -340,6 +361,10 @@ const clonarPartida = (p: Partida): Partida => JSON.parse(JSON.stringify(p)) as 
  * despierta en la posada al 50% y cobra al menos lo que una noche, para
  * que caer nunca salga más barato que descansar.
  */
+/** Lo que se lee tras una derrota. Sin haber bajado del tren, es en el propio vagón. */
+export const dondeDespiertan = ({ zona, fase }: Partida): string =>
+  (fase === 'llegada' ? 'Despertáis en el vagón, a media recuperación.' : ZONAS[zona].despertais);
+
 export function aplicarResultadoCombate(
   partidaPrevia: Partida,
   estado: EstadoMotor,
@@ -372,6 +397,8 @@ export function aplicarResultadoCombate(
   }
   partida.inventario = estado.objetos.map((o) => ({ ...o }));
   partida.probados = { ...estado.probados };
+  // Nombrado por la megafonía, el responsable de la maleta ya ha pagado. Si no le tocó, sigue debiéndolo.
+  if (estado.protocolo.anuncia) partida.responsable = estado.responsable;
   // Ya se sabe cómo se llama a un jefe: no hace falta volver a explicarlo.
   if (estado.invocada && !partida.avisos.includes('invocado')) partida.avisos.push('invocado');
   if (estado.protocoloConocido && !partida.claves.includes(estado.protocolo.claveId)) {
@@ -394,7 +421,7 @@ export function aplicarResultadoCombate(
     }
     const contenidas = estado.enemigos.filter((e) => e.sellada).map((e) => e.especie);
     for (const especie of [...new Set(contenidas)].reverse()) {
-      botin.unshift(`Expediente: ${ESPECIES[especie].nombre} (${partida.expedientes[especie]})`);
+      botin.unshift(`Expediente: ${nombreExpediente(especie)} (${partida.expedientes[especie]})`);
     }
     invocaciones.push(...invocacionesDe(partida).filter((i) => !partidaPrevia.expedientes[i.especie]));
     botin.push(...invocaciones.map((i) => `Invocación: ${i.nombre}`));
@@ -430,7 +457,9 @@ export function aplicarResultadoCombate(
       }
     }
   } else if (estado.resultado === 'derrota') {
-    const perdido = Math.min(partida.dinero, Math.max(PRECIO_POSADA, Math.floor(partida.dinero * 0.1)));
+    // Antes de bajar del tren no hay quien cobre: se despierta en el vagón.
+    const enElTren = partida.fase === 'llegada';
+    const perdido = enElTren ? 0 : Math.min(partida.dinero, Math.max(PRECIO_POSADA, Math.floor(partida.dinero * 0.1)));
     dineroPerdido = perdido;
     partida.dinero -= perdido;
     for (const guardado of partida.grupo) {
@@ -439,7 +468,7 @@ export function aplicarResultadoCombate(
       guardado.pm = Math.ceil(stats.pmMax / 2);
       guardado.cordura = Math.ceil(stats.corduraMax / 2);
     }
-    mensajes.push(ZONAS[partida.zona].derrota(perdido));
+    mensajes.push(`${dondeDespiertan(partida)} ${enElTren ? 'Aquí no cobra nadie.' : ZONAS[partida.zona].cobra(perdido)}`);
   } else if (estado.resultado === 'huida') {
     mensajes.push('Sin experiencia ni dinero: huir también es una decisión.');
   }
@@ -617,9 +646,10 @@ export function descansarEnPosada(partidaPrevia: Partida): { partida: Partida; m
     const s = estadisticasDe(p);
     return p.pv < s.pvMax || p.pm < s.pmMax || p.cordura < s.corduraMax;
   });
-  if (!necesita) return { partida: partidaPrevia, mensaje: 'El grupo está entero. El posadero no cobra por mirar.' };
+  const { entero, sinDinero, hecho } = ZONAS[partidaPrevia.zona].servicios.descanso;
+  if (!necesita) return { partida: partidaPrevia, mensaje: entero };
   if (partidaPrevia.dinero < PRECIO_POSADA) {
-    return { partida: partidaPrevia, mensaje: `La posada cuesta ${PRECIO_POSADA} y tenéis ${partidaPrevia.dinero}. A seguir con lo puesto.` };
+    return { partida: partidaPrevia, mensaje: sinDinero(PRECIO_POSADA, partidaPrevia.dinero) };
   }
   const partida = clonarPartida(partidaPrevia);
   partida.dinero -= PRECIO_POSADA;
@@ -629,10 +659,7 @@ export function descansarEnPosada(partidaPrevia: Partida): { partida: Partida; m
     guardado.pm = stats.pmMax;
     guardado.cordura = stats.corduraMax;
   }
-  return {
-    partida,
-    mensaje: `Noche en la posada por ${PRECIO_POSADA} monedas. PV, PM y cordura restaurados. Quedan ${partida.dinero}.`,
-  };
+  return { partida, mensaje: hecho(PRECIO_POSADA, partida.dinero) };
 }
 
 /** Parte de cada máximo que devuelve la silla: lo mismo que despertar tras caer, sin caer. */
@@ -650,7 +677,7 @@ export function reposarEnSilla(partidaPrevia: Partida): { partida: Partida; mens
     guardado.pm = Math.max(guardado.pm, Math.ceil(stats.pmMax * REPOSO_GRATIS));
     guardado.cordura = Math.max(guardado.cordura, Math.ceil(stats.corduraMax * REPOSO_GRATIS));
   }
-  return { partida, mensaje: 'Un rato junto al fuego. No es dormir, pero la mitad vuelve a su sitio.' };
+  return { partida, mensaje: ZONAS[partida.zona].servicios.descanso.gratis.hecho };
 }
 
 /** ¿Le serviría la silla a alguien? */

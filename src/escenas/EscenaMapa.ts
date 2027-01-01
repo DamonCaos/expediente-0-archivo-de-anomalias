@@ -7,9 +7,11 @@ import {
 import { LAMINA, pintarLamina } from '../arte/laminas';
 import { COLOR_FONDO, PROFUNDIDAD_ROTULO, pintarNoche, pintarPenumbra, ponerLuz } from '../arte/noche';
 import { crearObjetos } from '../arte/objetos';
+import { laminaDe } from '../arte/salas';
 import { pintarSuelo, ruido } from '../arte/suelo';
 import { ESPECIES } from '../datos/anomalias';
 import { RADIO_INTERACCION, TAM_TILE } from '../datos/brumalta';
+import { RESPIRAN } from '../datos/clasificadora';
 import { DIBUJOS, TORRE_SIN_AGUJAS } from '../datos/decorado';
 import { ANTESALA, TREN } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
@@ -17,12 +19,14 @@ import { nombreDe } from '../datos/personajes';
 import { TUMORES } from '../datos/tumores';
 import { porPulsacion } from '../entrada/teclado';
 import { aguaBaja } from '../historia/agua';
+import { oyeVoces } from '../historia/clasificadora';
 import { cosasDe, horaTorre, rotulosDe, sePisa, type Cosa } from '../historia/cosas';
 import {
   alLlegar, darCuerda, interactuar, objetivo, subirAlTren, volverALaPosada,
   type Cuerda, type Despues, type Linea, type Suceso,
 } from '../historia/historia';
-import { MARGEN_DIALOGO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, cajaDialogo, unaLinea } from '../interfaz/paneles';
+import { cifrasEn } from '../interfaz/cifras';
+import { MARGEN_DIALOGO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, cajaDialogo, lineasDialogo, unaLinea } from '../interfaz/paneles';
 import { alternarPantallaCompleta, esTactil, puedePantallaCompleta } from '../interfaz/pantalla';
 import { limitesCamara, zoomMapa, type Vista } from '../interfaz/vista';
 import { direccion8De, type Direccion8 } from '../mapa/direccion';
@@ -33,8 +37,10 @@ import { alLlegarA, andar, type AlPaso, type Cuenta } from '../mapa/tumores';
 import { sesion } from '../progreso/guardado';
 import { nivelMedioGrupo, type Partida } from '../progreso/progreso';
 import type { DatosCombate } from './EscenaCombate';
+import type { DatosExpediente } from './EscenaExpediente';
 import { MenusMapa } from './MenusMapa';
 import { MenuPanel } from './menu';
+import { Rarezas } from './rarezas';
 import { alCambiarTamano, puntoDiseno, vistaDeEscena } from './vistaEscena';
 
 /**
@@ -54,7 +60,7 @@ const DURA_MULETILLA = 2600;
 /** Cada cuánto se apunta dónde está el grupo, si se ha movido. */
 const CADA_APUNTE = 2500;
 const GRUPO_MAPA = ['fluxor', 'pristel', 'crawly'];
-const FONDO: Record<Mapa['ambiente'], number> = { noche: COLOR_FONDO, tren: 0x0a0a14, archivo: 0x070b14 };
+const FONDO: Record<Mapa['ambiente'], number> = { noche: COLOR_FONDO, tren: 0x0a0a14, archivo: 0x070b14, puesto: 0x000000 };
 const centro = (tile: number): number => tile * TAM_TILE + TAM_TILE / 2;
 
 /** Una cosa del mapa, ya pintada. */
@@ -91,6 +97,8 @@ export class EscenaMapa extends Phaser.Scene {
   private capa!: Phaser.Tilemaps.TilemapLayer;
   private agua: Phaser.GameObjects.Image | null = null;
   private papeles: Phaser.GameObjects.Image[] = [];
+  /** Lo que va pasando por las ventanillas de un tren en marcha. */
+  private pasando: Phaser.Tweens.Tween[] = [];
   private fichas = new Map<string, Ficha>();
   private teclas!: Record<string, Phaser.Input.Keyboard.Key>;
   /** Joystick y botón E. */
@@ -101,6 +109,9 @@ export class EscenaMapa extends Phaser.Scene {
   private cajaObjetos: (Phaser.GameObjects.Rectangle | Phaser.GameObjects.Text)[] = [];
   private textoDialogo!: Phaser.GameObjects.Text;
   private textoNombre!: Phaser.GameObjects.Text;
+  /** Un número que se está escribiendo solo, y lo que lleva. */
+  private cifras: { texto: string; rato: number } | null = null;
+  private rarezas!: Rarezas;
   private aviso!: Phaser.GameObjects.Text;
   /** Señala a quién del grupo le toca hablar. */
   private habla!: Phaser.GameObjects.Text;
@@ -133,12 +144,14 @@ export class EscenaMapa extends Phaser.Scene {
 
   init(): void {
     this.dialogo = null;
+    this.cifras = null;
     this.lamina = null;
     this.fichas = new Map();
     this.grupo = [];
     this.siguiendo = true;
     this.anclados = [];
     this.papeles = [];
+    this.pasando = [];
     this.agua = null;
     this.ocupado = false;
     this.andado = 0;
@@ -162,6 +175,7 @@ export class EscenaMapa extends Phaser.Scene {
     const [ancho, alto] = [filas[0].length * TAM_TILE, filas.length * TAM_TILE];
 
     if (ambiente === 'noche') this.pintarPueblo(ancho, alto);
+    else if (ambiente === 'puesto') this.pintarLaminaSala();
     else this.pintarSala(ancho, alto);
     // Se choca con una rejilla que no se ve: el dibujo va por su cuenta.
     const rejilla = this.make.tilemap({
@@ -179,13 +193,15 @@ export class EscenaMapa extends Phaser.Scene {
     this.restoPaso = 0;
     this.physics.world.setBounds(0, 0, ancho, alto);
     this.cameras.main.setBackgroundColor(FONDO[ambiente]);
-    if (ambiente === 'noche') pintarNoche(this, ancho, alto, TAM_TILE);
+    if (ambiente === 'noche') pintarNoche(this, this.mapa.decorado, ancho, alto, TAM_TILE);
     else pintarPenumbra(this, this.mapa, TAM_TILE);
     // La suya alumbra el suelo que pisan: por encima, blanqueaba los dibujos.
     this.farol = ponerLuz(this, this.lider.x, this.lider.y, ambiente === 'archivo' ? 58 : 46, 0.8, 0xffffff, 0);
 
     this.camaraInterfaz = this.cameras.add(0, 0, this.scale.width, this.scale.height);
     this.camaraInterfaz.ignore(this.children.list);
+    this.rarezas = new Rarezas(this, (objetos) => this.camaraInterfaz.ignore(objetos));
+    if (trenParado(this.partida)) this.rarezas.luzRoja();
     this.ponerCosas();
     const mapaListo = this.children.length;
     this.crearInterfaz();
@@ -284,7 +300,7 @@ export class EscenaMapa extends Phaser.Scene {
 
   /** Grupo: Fluxor lidera; Pristel y Crawly siguen en fila. */
   private crearGrupo(x: number, y: number): void {
-    const mira: Direccion8 = this.mapa.ambiente === 'archivo' ? 'up' : this.mapa.id === 'tren' ? 'right' : 'down';
+    const mira: Direccion8 = this.mapa.ambiente === 'archivo' ? 'up' : this.mapa.ambiente === 'tren' ? 'right' : 'down';
     this.miradas = [mira, mira, mira];
     this.lider = this.physics.add.existing(this.add.zone(x, y, 10, 8)) as typeof this.lider;
     // Solo chocan los pies: 10×8, desde medio píxel por encima de su (x, y).
@@ -315,6 +331,8 @@ export class EscenaMapa extends Phaser.Scene {
   update(ahora: number, delta: number): void {
     this.contarTiempo(delta);
     this.moverAgua(delta);
+    this.escribirCifras(delta);
+    if (oyeVoces(this.partida) && !this.ocupado) this.rarezas.oir(delta, this.lider, GRUPO_MAPA);
     if (!this.libre) {
       this.antes = this.enCasillas();
       this.lider.body.setVelocity(0, 0);
@@ -483,7 +501,9 @@ export class EscenaMapa extends Phaser.Scene {
       case 'mueble':
         if (cosa.dibujo) f.objetos.push(this.add.image(x, y + 6, cosa.dibujo).setOrigin(0.5, 1).setDepth(y + 5));
         break;
-      case 'puerta': break;
+      case 'puerta':
+        if (cosa.dibujo) f.objetos.push(this.add.image(x, y + 8, cosa.dibujo).setOrigin(0.5, 1).setDepth(y - 8));
+        break;
     }
     if (cosa.rotulo) f.objetos.push(this.rotulo(x, y - (cosa.tipo === 'mecanismo' ? 24 : 33), cosa.rotulo));
     if (cosa.pendiente !== undefined) {
@@ -516,7 +536,7 @@ export class EscenaMapa extends Phaser.Scene {
 
   /** En el tren, lo justo para saber andar y hablar: el segundo billete hay que ir a enseñarlo. */
   private ensenar(): string {
-    if (this.partida.fase !== 'llegada' || this.partida.marcas.includes('billete-2')) return '';
+    if (this.mapa.id !== 'tren' || this.partida.fase !== 'llegada' || this.partida.marcas.includes('billete-2')) return '';
     if (this.andado > 40) return esTactil() ? 'Acércate al revisor: el botón E habla' : 'Acércate al revisor: la tecla E habla';
     return esTactil() ? 'Arrastra el pulgar por la izquierda para andar' : 'Flechas o WASD para andar';
   }
@@ -542,7 +562,10 @@ export class EscenaMapa extends Phaser.Scene {
   /** Guarda lo que ha pasado y lo cuenta; al terminar de leer, lo que venga después. */
   private contar(suceso: Suceso): void {
     if (suceso.partida !== this.partida) this.guardar(suceso.partida);
-    const seguir = () => { if (suceso.despues) this.despues(suceso.despues); };
+    const seguir = () => {
+      if (suceso.alLeer) this.guardar({ ...suceso.alLeer, segundos: this.partida.segundos });
+      if (suceso.despues) this.despues(suceso.despues);
+    };
     if (!suceso.lineas.length) { seguir(); return; }
     this.dialogo = { nombre: suceso.nombre, lineas: suceso.lineas, indice: 0, alCerrar: seguir };
     this.pintarLinea();
@@ -561,13 +584,25 @@ export class EscenaMapa extends Phaser.Scene {
     const linea = lineas[indice];
     const frase = typeof linea === 'string' ? null : linea;
     this.textoNombre.setText(frase ? nombreDe(frase.quien) : nombre);
-    this.textoDialogo.setText(frase ? frase.texto : linea as string);
+    this.cifras = frase?.cifras ? { texto: frase.texto, rato: 0 } : null;
+    this.textoDialogo.setText(this.cifras ? cifrasEn(frase!.texto, 0).texto : frase ? frase.texto : linea as string);
+    this.colocarCajaDialogo();
     const quien = this.grupo[GRUPO_MAPA.indexOf(frase?.quien ?? '')];
     this.habla.setVisible(Boolean(quien));
     if (quien) this.habla.setPosition(quien.x, quien.y - 30);
   }
 
+  private escribirCifras(delta: number): void {
+    if (!this.cifras) return;
+    this.cifras.rato += delta;
+    const { texto, entero } = cifrasEn(this.cifras.texto, this.cifras.rato);
+    this.textoDialogo.setText(texto);
+    if (entero) this.cifras = null;
+  }
+
   private pasarLinea(): void {
+    // El primer toque lo completa; el siguiente pasa.
+    if (this.cifras) { this.escribirCifras(Infinity); return; }
     const d = this.dialogo!;
     d.indice += 1;
     if (d.indice < d.lineas.length) { this.pintarLinea(); return; }
@@ -576,6 +611,7 @@ export class EscenaMapa extends Phaser.Scene {
     this.lamina?.destroy();
     this.lamina = null;
     this.mostrarCajaDialogo(false);
+    this.volverAlGrupo();
     d.alCerrar();
   }
 
@@ -595,7 +631,15 @@ export class EscenaMapa extends Phaser.Scene {
         this.scene.start('combate', datos);
         break;
       }
-      case 'expediente': this.cambiarDeSitio(() => this.scene.start('expediente', { recienLeido: true })); break;
+      case 'expediente': {
+        const datos: DatosExpediente = { zona: d.zona, recienLeido: d.zona === this.partida.zona, volver: d.zona === this.partida.zona ? 'arranque' : 'mapa' };
+        this.apuntarSitio();
+        this.cambiarDeSitio(() => this.scene.start('expediente', datos));
+        break;
+      }
+      case 'pregunta': this.preguntar(d); break;
+      case 'paron': this.frenar(d.sigue); break;
+      case 'silencio': this.callar(d); break;
       case 'tienda': this.menus.abrirTienda(); break;
       case 'posada': this.menus.abrirPosada(); break;
       case 'apagon': this.pasarTunel(); break;
@@ -623,6 +667,36 @@ export class EscenaMapa extends Phaser.Scene {
       this.ocupado = false;
       this.contar({ partida: this.partida, nombre: 'Tren nocturno', lineas: [TREN.tunel] });
     });
+  }
+
+  /** Elegir entre lo que ofrece un suceso. Lo que pasa al elegir es otro suceso. */
+  private preguntar({ titulo, texto, opciones }: Extract<Despues, { tipo: 'pregunta' }>): void {
+    this.menu.mostrar(titulo, texto, opciones.map((o) => ({
+      texto: o.texto, detalle: o.detalle, activo: o.activo ?? true, cancela: o.cancela,
+      accion: () => { this.menu.cerrar(); if (o.hacer) this.contar(o.hacer()); },
+    })));
+  }
+
+  /** El tren se para en seco: sacudida, las luces titubean y queda la de aviso. */
+  private frenar(sigue: Suceso): void {
+    this.ocupado = true;
+    for (const t of this.pasando) t.stop();
+    this.rarezas.frenazo(() => { this.ocupado = false; this.contar(sigue); });
+  }
+
+  /** Nadie habla. La cámara, mientras, mira a donde nadie habla. */
+  private callar({ milisegundos, mira, sigue }: Extract<Despues, { tipo: 'silencio' }>): void {
+    this.ocupado = true;
+    this.siguiendo = false;
+    this.cameras.main.pan(centro(mira.tileX), centro(mira.tileY), 900, 'Sine.easeInOut');
+    this.time.delayedCall(milisegundos, () => { this.ocupado = false; this.contar(sigue); });
+  }
+
+  /** Si la cámara se había ido a mirar otra cosa, vuelve con el grupo. */
+  private volverAlGrupo(): void {
+    if (this.siguiendo) return;
+    this.cameras.main.pan(this.lider.x, this.lider.y, 450, 'Sine.easeInOut');
+    this.time.delayedCall(470, () => { this.seguimiento.centrar(this.lider); this.siguiendo = true; });
   }
 
   private abrirCuerda(pasos: Cuerda[]): void {
@@ -764,7 +838,9 @@ export class EscenaMapa extends Phaser.Scene {
   }
 
   private colocarCajaDialogo(): void {
-    const { x, y, ancho, alto } = cajaDialogo(this.vista);
+    // Del tamaño de lo que se está leyendo, entero desde el principio aunque se escriba solo.
+    const linea = this.dialogo?.lineas[this.dialogo.indice] ?? '';
+    const { x, y, ancho, alto } = cajaDialogo(this.vista, lineasDialogo(typeof linea === 'string' ? linea : linea.texto, this.vista));
     const [fondo, nombre, texto, seguir] = this.cajaObjetos;
     (fondo as Phaser.GameObjects.Rectangle).setPosition(x + ancho / 2, y + alto / 2).setSize(ancho, alto);
     nombre.setPosition(x + 12, y + 6);
@@ -791,6 +867,9 @@ export class EscenaMapa extends Phaser.Scene {
   /** Lo que ha pasado manda desde ya; y si aún se está en este mapa, se ve. */
   private guardar(partida: Partida): void {
     const enTunel = partida.marcas.includes('billete-1') && !this.partida.marcas.includes('billete-1');
+    // Los pasos los cuenta la escena; un castigo también gasta del mismo azar.
+    const { semilla } = partida.encuentros;
+    if (semilla !== this.partida.encuentros.semilla) this.cuenta = { ...this.cuenta, semilla };
     sesion.guardar({ ...partida, encuentros: this.cuenta });
     // Con el primer billete en la mano, ni el revisor se ha ido al fondo ni
     // hay que decir que vuelve a pedirlo: eso, al salir del túnel.
@@ -893,10 +972,10 @@ export class EscenaMapa extends Phaser.Scene {
 
   /** El suelo, en un solo lienzo; encima, casas y objetos ordenados por su base. */
   private pintarPueblo(ancho: number, alto: number): void {
-    this.add.image(0, 0, this.lienzo('suelo', ancho, alto, (ctx) =>
+    this.add.image(0, 0, this.lienzo(`suelo-${this.mapa.id}`, ancho, alto, (ctx) =>
       pintarSuelo(ctx, this.lamina32('suelo-piezas'), this.mapa.filas, TAM_TILE))).setOrigin(0).setDepth(-1);
     for (const [dibujo, tileX, tileY] of this.mapa.decorado) {
-      const { huella, eje, asoma = 0 } = DIBUJOS[dibujo];
+      const { huella, eje, asoma = 0, tira } = DIBUJOS[dibujo];
       const base = (tileY + 1) * TAM_TILE;
       const x = (tileX + huella[0] / 2) * TAM_TILE;
       if (eje === undefined) {
@@ -904,9 +983,23 @@ export class EscenaMapa extends Phaser.Scene {
         this.add.image(x, base + 2, texturaDe(dibujo)).setOrigin(0.5, 1).setScale(ESCALA_ARTE).setDepth(base - 2);
         continue;
       }
+      if (tira) { this.add.sprite(x - eje, base + asoma, dibujo).setOrigin(0, 1).setDepth(base - 2).play(dibujo); continue; }
       const clave = dibujo === 'torre' && !horaTorre(this.partida) ? TORRE_SIN_AGUJAS : dibujo;
       this.add.image(x - eje, base + asoma, clave).setOrigin(0, 1).setDepth(base - 2);
     }
+  }
+
+  /** Una sala de lámina entera. En la de maletas, lo del fondo respira. */
+  private pintarLaminaSala(): void {
+    const clave = laminaDe(this.mapa.id)!;
+    this.add.image(0, 0, clave).setOrigin(0).setDepth(-4);
+    if (this.mapa.id !== 'maletas') return;
+    const textura = this.textures.get(clave);
+    RESPIRAN.forEach(({ x, y, ancho, alto, tarda }, i) => {
+      if (!textura.has(`bulto-${i}`)) textura.add(`bulto-${i}`, 0, x, y, ancho, alto);
+      const bulto = this.add.image(x + ancho / 2, y + alto, clave, `bulto-${i}`).setOrigin(0.5, 1).setDepth(-3);
+      this.tweens.add({ targets: bulto, scaleY: 1 + 2 / alto, duration: tarda / 2, delay: i * 350, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+    });
   }
 
   /** Vagón o sala: suelo y paredes, muebles por filas y, si hay, el agua. */
@@ -936,7 +1029,7 @@ export class EscenaMapa extends Phaser.Scene {
     }));
   }
 
-  /** Lo que se ve por las ventanillas: noche y, cada tanto, la misma farola. */
+  /** Lo que se ve por las ventanillas: noche y, cada tanto, la misma farola. Con el tren parado, quieto. */
   private pintarFuera(ancho: number): void {
     const [y, alto] = [TAM_TILE, TAM_TILE * 2];
     this.add.rectangle(ancho / 2, y, ancho - TAM_TILE * 2, alto, 0x1c2a46).setDepth(-8);
@@ -944,15 +1037,19 @@ export class EscenaMapa extends Phaser.Scene {
     for (const x of [TAM_TILE - 60, ancho - TAM_TILE + 60]) this.add.rectangle(x, y, 120, alto + 8, FONDO.tren).setDepth(-5);
     const poste = this.add.rectangle(ancho + 20, y + 4, 2, alto, 0x0b0e14).setDepth(-7);
     const farola = this.add.circle(ancho + 21, y - 6, 4, 0xffd98a).setDepth(-6);
-    this.tweens.add({ targets: [poste, farola], x: -20, duration: 1500, repeat: -1, repeatDelay: 2400 });
+    const parado = trenParado(this.partida);
+    this.pasando = [this.tweens.add({ targets: [poste, farola], x: -20, duration: 1500, repeat: -1, repeatDelay: 2400, paused: parado })];
     for (let i = 0; i < 5; i++) {
-      const copa = this.add.ellipse(ancho + 40 + i * 90, y + 10, 46, 18, 0x0f1628).setDepth(-7);
-      this.tweens.add({ targets: copa, x: -40, duration: 5200, delay: i * 1040, repeat: -1 });
+      const copa = this.add.ellipse(parado ? 50 + i * 90 : ancho + 40 + i * 90, y + 10, 46, 18, 0x0f1628).setDepth(-7);
+      this.pasando.push(this.tweens.add({ targets: copa, x: -40, duration: 5200, delay: i * 1040, repeat: -1, paused: parado }));
     }
   }
 }
 
 const ALFA_AGUA = 0.88;
+
+/** El de la segunda zona se para a mitad de camino, y ya no arranca hasta que se sale de ella. */
+const trenParado = (p: Partida): boolean => p.mapa === 'vagon' && p.fase === 'llegada' && p.marcas.includes('megafonia');
 
 /** Lo que obliga a volver a pintar una cosa: sitio, dibujo, rótulo y rutina. */
 const firma = ({ tileX, tileY, tipo, dibujo, rotulo, muletilla, miradas }: Cosa): string =>

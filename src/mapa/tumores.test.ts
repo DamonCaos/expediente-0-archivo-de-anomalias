@@ -5,13 +5,17 @@ import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
 import { INVOCACIONES } from '../datos/invocaciones';
 import { TUMORES, type Sector } from '../datos/tumores';
+import { ZONAS } from '../datos/zonas';
 import { alLlegarA, andar, empezarCuenta, formacionesPara, leerCuenta, sectorDe, trasHuirDe, type Cuenta, type Punto } from './tumores';
 
 const ZONA = TUMORES.brumalta!;
-/** La regla que trae cada una de las cuatro nuevas, salga donde salga. */
+/** La regla que trae cada una, salga donde salga: las cuatro de Brumalta y las tres del puesto, la principal primero. */
 const REGLA_DE: Record<string, string> = {
   'masa-madre': 'no-mires', borron: 'silencio', 'revisor-sin-billete': 'nunca-repitas', 'reloj-de-arena': 'no-mires',
+  'burocratico-fentanilo': 'silencio', 'maleta-mimico': 'nunca-repitas', 'enjambre-de-tickets': 'no-mires',
 };
+/** Se repiten, pero no salen andando: son lo que pasa al fallar en la consigna o en el laberinto. */
+const DE_FALLAR = ['reclamacion', 'pasillo-maletas', 'pasillo-tickets', 'pasillo-cola'];
 const VELOCIDAD = 78 / 16;
 const SUR = { tileX: 30, tileY: 23 };
 /** Un paseo corto de verdad por una casilla: de lado a lado, sin salir de ella. */
@@ -121,8 +125,9 @@ describe('dónde no sale nada', () => {
     expect(vistas).toContain(`${INICIO.tileX},${INICIO.tileY}`);
   });
 
-  it('en los mapas sin tabla no hay encuentros al azar: ni el tren ni el Archivo', () => {
-    expect(Object.keys(TUMORES)).toEqual(['brumalta']);
+  it('en los mapas sin tabla no hay encuentros al azar: solo en las calles de cada zona, ni en los trenes ni puertas adentro', () => {
+    expect(Object.keys(TUMORES)).toEqual(['brumalta', 'puesto']);
+    expect(Object.keys(TUMORES)).toEqual(Object.values(ZONAS).map((z) => z.calle));
   });
 
   it('fuera de eso, por cualquier sitio que se pise puede salir algo', () => {
@@ -180,7 +185,8 @@ describe('las tablas de cada zona', () => {
         const alPrincipio = formacionesPara(sector, 1);
         // El nivel del grupo es una media: también los hay de 1,3 o de 2,7.
         for (let nivel = 1; nivel <= 9; nivel += 1 / 3) expect(formacionesPara(sector, nivel).length, `nivel ${nivel}`).toBeGreaterThan(1);
-        for (const f of alPrincipio) expect(ENCUENTROS[f.encuentro].anomalias.length, f.encuentro).toBeLessThanOrEqual(2);
+        // En el puesto se llega con más nivel, y los tickets son pequeños y nunca van solos.
+        for (const f of alPrincipio) expect(ENCUENTROS[f.encuentro].anomalias.length, f.encuentro).toBeLessThanOrEqual(id === 'brumalta' ? 2 : 3);
       });
 
       it('cada combate, con su regla, y ningún encuentro único ni jefe', () => {
@@ -246,12 +252,16 @@ describe('las tablas de cada zona', () => {
   // Le salió un Archivero en la calle (Javi, 2026-12-31): andando solo salen
   // criaturas comunes. Las del Archivo se ven antes de acercarse, y una vez.
   it('andando no sale ningún principal: ni Archivero, ni Sello, ni jefe', () => {
-    const salen = new Set(ZONA.sectores.flatMap((s) => s.formaciones).flatMap((f) => ENCUENTROS[f.encuentro].anomalias));
-    const principales = new Set(Object.values(ENCUENTROS).filter((e) => e.unico).flatMap((e) => e.anomalias));
-    expect(principales).toEqual(new Set(['archivero', 'sello-viviente', 'relojero']));
-    for (const a of principales) expect(salen.has(a), a).toBe(false);
+    const quienesSalen = (zona: typeof ZONA) => new Set(zona.sectores.flatMap((s) => s.formaciones).flatMap((f) => ENCUENTROS[f.encuentro].anomalias));
+    const comunes = new Set([...quienesSalen(ZONA), ...quienesSalen(TUMORES.puesto!)]);
+    const principales = ['archivero', 'sello-viviente', 'relojero', 'burocratico-maximo'];
+    for (const a of principales) expect(comunes.has(a), a).toBe(false);
     // Y todas las demás, sí.
-    expect(salen).toEqual(new Set(Object.keys(ESPECIES).filter((a) => !principales.has(a))));
+    expect(comunes).toEqual(new Set(Object.keys(ESPECIES).filter((a) => !principales.includes(a))));
+    // Las tres comunes del puesto, las de Javi: no se mezclan con las de Brumalta. En Brumalta, lo que hay
+    // en combates únicos es siempre principal; en el puesto, las comunes también guardan algún paso.
+    expect(quienesSalen(TUMORES.puesto!)).toEqual(new Set(['maleta-mimico', 'enjambre-de-tickets', 'burocratico-fentanilo']));
+    for (const a of quienesSalen(ZONA)) expect(Object.values(ENCUENTROS).some((e) => e.unico && e.anomalias.includes(a)), a).toBe(false);
   });
 
   it('cada una de las cuatro nuevas sale cerca de lo suyo, y nunca la que cura con la de la arena', () => {
@@ -280,7 +290,7 @@ describe('las tablas de cada zona', () => {
 
   it('todos los combates que se repiten salen en alguna parte', () => {
     const enTabla = new Set(Object.values(TUMORES).flatMap((z) => z!.sectores).flatMap((s) => s.formaciones.map((f) => f.encuentro)));
-    expect(enTabla).toEqual(new Set(Object.values(ENCUENTROS).filter((e) => !e.unico).map((e) => e.id)));
+    expect(enTabla).toEqual(new Set(Object.values(ENCUENTROS).filter((e) => !e.unico && !DE_FALLAR.includes(e.id)).map((e) => e.id)));
   });
 
   it('delante de la tienda, la posada y donde se despierta no se protege con un rectángulo: basta lo que hay al alcance', () => {

@@ -191,10 +191,12 @@ describe('invocar en pantalla', () => {
   it('sin jefe contenido no hay celda ni cambia Contener; con él, las dos dicen qué falta', () => {
     expect(celdaInvocar(combate([]), [])).toBeNull();
     expect(celdaContener(combate([]), [], 'fluxor')).toEqual({ texto: 'Contener · barra al 0%', activo: false });
-    const e = combate();
+    const e = combate(['parar-el-reloj']);
     expect(celdaContener(e, [], 'fluxor')).toEqual({ texto: 'Contener', detalle: 'barra al 0%', activo: false });
     expect(celdaInvocar({ ...e, invocacion: 45 }, [])).toEqual({ texto: 'Invocar', detalle: 'barra al 45%', activo: false });
     expect(celdaInvocar({ ...e, invocacion: 100 }, [])).toEqual({ texto: '★ INVOCAR', detalle: 'El Relojero', activo: true });
+    // Con los dos, cuántos: a quién, se elige en el menú siguiente.
+    expect(celdaInvocar({ ...combate(['parar-el-reloj', 'devolver-al-remitente']), invocacion: 100 }, [])!.detalle).toBe('2 jefes');
   });
 
   it('todo lo que pueden decir cabe en su celda más estrecha y en la barra', () => {

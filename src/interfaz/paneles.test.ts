@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CAMBIO_LAYOUT, CASO_LAYOUT, CELDAS_PUEBLO, FICHA_LAYOUT, GRUPO_LAYOUT, MARGEN_DIALOGO, MENU_PUEBLO, PANEL, PANEL_CONTENIDO_ANCHO,
   PANEL_CONTENIDO_X, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, RESULTADOS_LAYOUT, ajustarTexto, anchoCambio, anchoEstimado, botonesAbajo,
-  cajaDialogo, caracteresQueCaben, celdasEquipo, fraccionExperiencia, grupoSinSolapes, lineasResumenResultados, lineasSubidaStats,
+  cajaDialogo, caracteresQueCaben, celdasEquipo, fraccionExperiencia, grupoSinSolapes, lineasDialogo, lineasResumenResultados, lineasSubidaStats,
   menuPuebloCabe, paginaMenu, partirEnLineas, resultadosSinSolapes, siguienteCelda, textoBotin, textoCeldaPueblo, panelConTelon, posicionCeldaPueblo,
 } from './paneles';
 import { fichasBolsa, fichasDestino, lineaEstadisticas, lineaNivel, lineaRecursos, lineasPrueba } from './bolsa';
@@ -17,6 +17,8 @@ import { nombreDe } from '../datos/personajes';
 import { CLAVES, MAPA_BRUMALTA, NPCS, TAM_TILE } from '../datos/brumalta';
 import { PISTAS } from '../datos/caso';
 import * as GUION from '../datos/guion';
+import * as ZONA2 from '../datos/guion-clasificadora';
+import type { Frase } from '../datos/guion';
 
 describe('paneles del pueblo (playtest con capturas de Javi)', () => {
   it('los paneles van por encima de cualquier sprite del pueblo (depth = y)', () => {
@@ -133,13 +135,26 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
     // La caja más estrecha, a 11 px, con una letra de margen: al partir, Phaser
     // cuenta también el espacio que queda a final de línea.
     const maxCaracteres = caracteresQueCaben(cajaDialogo(vistaDe(0, 0)).ancho - MARGEN_DIALOGO, 11) - 1;
+    const frasesDe = (v: unknown): Frase[] => (v && typeof v === 'object'
+      ? 'quien' in v && 'texto' in v ? [v as Frase] : Object.values(v).flatMap(frasesDe) : []);
     const textosDe = (v: unknown): string[] => (typeof v === 'string' ? [v]
       : v && typeof v === 'object' ? Object.values(v).flatMap(textosDe) : []);
     const lineas = [...NPCS.flatMap((n) => n.dialogo), ...CLAVES.flatMap((c) => c.texto), ...textosDe({ ...GUION })];
     expect(lineas.length).toBeGreaterThan(80);
     for (const linea of lineas) {
       expect(partirEnLineas(linea, maxCaracteres).length).toBeLessThanOrEqual(2);
+      expect(lineasDialogo(linea, vistaDe(0, 0))).toBe(partirEnLineas(linea, maxCaracteres).length);
     }
+    // En la segunda zona hay intervenciones enteras de Javi y de Muse que no
+    // se parten: piden tres, y la caja crece. Lo del narrador sigue en dos.
+    const dichas = new Set(Object.values(ZONA2).flatMap(frasesDe).map((f) => f.texto));
+    for (const linea of textosDe({ ...ZONA2 })) {
+      expect(lineasDialogo(linea, vistaDe(0, 0)), linea).toBeLessThanOrEqual(dichas.has(linea) ? 3 : 2);
+    }
+    const [normal, alta] = [cajaDialogo(vistaDe(0, 0)), cajaDialogo(vistaDe(0, 0), 3)];
+    expect(alta.y + alta.alto).toBe(normal.y + normal.alto);
+    // Desde y + 22, tres líneas de 15: dentro de la caja.
+    expect(22 + 3 * 15).toBeLessThanOrEqual(alta.alto);
   });
 
   it('las cifras de cada persona caben, con el nivel más alto y todo el equipo', () => {

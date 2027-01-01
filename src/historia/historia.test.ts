@@ -1,7 +1,7 @@
 /** El capítulo 1 recorrido a pie, sin abrir el juego. */
 import { describe, expect, it } from 'vitest';
 import { RADIO_INTERACCION, TAM_TILE, VUELTA_DERROTA } from '../datos/brumalta';
-import { CIERRE, PISTAS } from '../datos/caso';
+import { CIERRE, pistasDe } from '../datos/caso';
 import { CONVERSACION_TREN, FRASE_REVISOR } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
 import { nombreDe } from '../datos/personajes';
@@ -14,53 +14,7 @@ import { alAlcance, casillaSegura, cosasDe, horaTorre, rotulosDe, sePisa } from 
 import {
   alLlegar, darCuerda, interactuar, objetivo, subirAlTren, testimonios, trasCombate, volverALaPosada, type Suceso,
 } from './historia';
-
-/** A dónde se llega andando desde donde está el grupo. */
-function andar(partida: Partida): Casilla[] {
-  const cosas = cosasDe(partida);
-  const { tileX, tileY } = partida.posicion;
-  expect(sePisa(partida, tileX, tileY, cosas), `${partida.mapa} ${tileX},${tileY}`).toBe(true);
-  const vistas = new Set([`${tileX},${tileY}`]);
-  const cola: Casilla[] = [{ tileX, tileY }];
-  for (const c of cola) {
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const n = { tileX: c.tileX + dx, tileY: c.tileY + dy };
-      const clave = `${n.tileX},${n.tileY}`;
-      if (vistas.has(clave) || !sePisa(partida, n.tileX, n.tileY, cosas)) continue;
-      vistas.add(clave);
-      cola.push(n);
-    }
-  }
-  return cola;
-}
-const alcanzables = (partida: Partida) => {
-  const pisadas = andar(partida);
-  return cosasDe(partida).filter((c) => pisadas.some((p) => alAlcance(p, c)));
-};
-
-/** Va andando hasta esa cosa y la toca. Falla si no se llega. */
-function tocar(partida: Partida, id: string): Suceso {
-  const cerca = alcanzables(partida).map((c) => c.id);
-  expect(cerca, `${id} en ${partida.mapa}`).toContain(id);
-  return interactuar(partida, id)!;
-}
-const seguir = (partida: Partida, ...ids: string[]): Partida => ids.reduce((p, id) => tocar(p, id).partida, partida);
-
-type Fin = 'contenida' | 'eliminada' | 'huida' | 'derrota';
-const pelear = (partida: Partida, encuentro: string, fin: Fin): Partida => trasCombate(partida, encuentro, {
-  resultado: fin === 'huida' || fin === 'derrota' ? fin : 'victoria',
-  enemigos: [{ sellada: fin === 'contenida' }] as never,
-});
-const ganar = (partida: Partida, id: string, fin: Fin = 'contenida'): Partida => {
-  expect(tocar(partida, id).despues).toEqual({ tipo: 'combate', encuentro: id });
-  return pelear(partida, id, fin);
-};
-/** Recargar la página: la partida tiene que volver idéntica. */
-const recargar = (partida: Partida): Partida => {
-  const lectura = leerPartida(serializarPartida(partida));
-  expect('partida' in lectura && lectura.partida).toEqual(partida);
-  return partida;
-};
+import { alcanzables, andar, ganar, pelear, recargar, seguir, tocar, type Fin } from './paseo';
 
 const enBrumalta = (): Partida => seguir(partidaNueva(), 'revisor', 'revisor', 'puerta');
 const enArchivo = (...pistas: string[]): Partida => seguir(enBrumalta(), ...pistas, 'archivo');
@@ -389,7 +343,7 @@ describe('desenlaces', () => {
       p = recargar(subirAlTren(p).partida);
       expect(tocar(p, 'puerta').partida.mapa).toBe('tren');
       const final = tocar(p, 'expediente');
-      expect(final.despues).toEqual({ tipo: 'expediente' });
+      expect(final.despues).toEqual({ tipo: 'expediente', zona: 'brumalta' });
       expect(recargar(final.partida).fase).toBe('cerrada');
     },
   );
@@ -456,7 +410,7 @@ describe('objetivos y mapas', () => {
     }
     let p = seguir(enArchivo('reloj', 'panadera'), 'registro', 'salida', 'nino', 'archivo');
     p = seguir(ganar(conAguaBaja(p), 'deposito'), 'parte-duplicado', 'restitucion', 'puerta-antesala');
-    expect(new Set(anotarPauta(p).partida.pistas)).toEqual(new Set(PISTAS.map((x) => x.id)));
+    expect(new Set(anotarPauta(p).partida.pistas)).toEqual(new Set(pistasDe('brumalta').map((x) => x.id)));
     expect(p.marcas).toContain(PONIENTE_CERRADA);
   });
 });

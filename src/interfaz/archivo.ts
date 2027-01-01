@@ -6,8 +6,8 @@
  */
 import type { Invocacion } from '../combate/tipos';
 import { ACCIONES } from '../datos/acciones';
-import { ESPECIES } from '../datos/anomalias';
-import { PISTAS } from '../datos/caso';
+import { ESPECIES, nombreExpediente } from '../datos/anomalias';
+import { pistasDe } from '../datos/caso';
 import { describirAfinidad } from '../datos/elementos';
 import { INVOCACIONES } from '../datos/invocaciones';
 import { nombreDe, personajePorId } from '../datos/personajes';
@@ -35,7 +35,7 @@ export function textoAprendido(nuevas: Aprendizaje[]): string {
 
 /** Lo mismo con un jefe recién contenido, si no hay técnicas que contar: su nombre ya va en el botín. */
 export const textoInvocable = (nuevas: Invocacion[]): string =>
-  (nuevas.length ? `${ESPECIES[nuevas[0].especie].nombre} ya puede acudir: una vez por combate, con su barra llena.` : '');
+  (nuevas.length ? `${nombreExpediente(nuevas[0].especie)} ya puede acudir: una vez por combate, con su barra llena.` : '');
 
 /**
  * Lo que sabe hacer un agente y lo que aprenderá subiendo de nivel. Lo de
@@ -62,11 +62,11 @@ export function proximaTecnica(personaje: Partida['grupo'][0]): string {
 }
 
 /**
- * El caso de Brumalta: lo averiguado y, sin destripar nada, dónde mirar lo
- * que falta. Lo de dentro del Archivo no se anuncia hasta haber entrado.
+ * El caso de la zona: lo averiguado y, sin destripar nada, dónde mirar lo
+ * que falta. Lo de dentro no se anuncia hasta haber entrado.
  */
-export const fichasCaso = (partida: Pick<Partida, 'pistas' | 'fase'>): FichaArchivo[] => PISTAS
-  .filter((p) => partida.pistas.includes(p.id) || p.testimonio || yaEn(partida, 'archivo'))
+export const fichasCaso = (partida: Pick<Partida, 'zona' | 'pistas' | 'fase'>): FichaArchivo[] => pistasDe(partida.zona)
+  .filter((p) => partida.pistas.includes(p.id) || p.testimonio || p.aLaVista || yaEn(partida, 'archivo'))
   .map((p) => (partida.pistas.includes(p.id) ? { texto: p.titulo, detalle: p.resumen }
     : { texto: 'Por averiguar', detalle: p.donde, pendiente: true }));
 
@@ -79,7 +79,7 @@ export function fichasArchivo(partida: Pick<Partida, 'expedientes' | 'claves' | 
     const afinidad = describirAfinidad(e.afinidad, partida.probados[e.id] ?? []);
     const acude = tiene > 0 && INVOCACIONES.find((i) => i.especie === e.id);
     return {
-      texto: e.numero ? `${e.numero} · ${e.nombre}` : `${e.nombre} · ${tiene}`,
+      texto: e.numero ? `${e.numero} · ${e.nombre}` : `${nombreExpediente(e.id)} · ${tiene}`,
       detalle: [
         // Lo que hace por el grupo importa más que lo que teme: ya no se le combate.
         acude ? `${acude.nombre}: ${acude.descripcion}` : afinidad && `${afinidad}.`,
@@ -89,7 +89,7 @@ export function fichasArchivo(partida: Pick<Partida, 'expedientes' | 'claves' | 
     };
   });
   const reglas = Object.values(PROTOCOLOS).map((p) => (partida.claves.includes(p.claveId)
-    ? { texto: `«${p.nombre}»`, detalle: p.resumen }
+    ? { texto: `«${p.corto ?? p.nombre}»`, detalle: p.resumen }
     : { texto: 'Protocolo sin descubrir', detalle: 'Lo dice una nota, o Inspeccionar en combate.' }));
   return [...anomalias, ...reglas];
 }

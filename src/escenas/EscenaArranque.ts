@@ -6,6 +6,8 @@ import { TEXTO_BORRAR, sesion } from '../progreso/guardado';
 import { cargarArte, crearAnimaciones } from '../arte/cargar';
 import { TELON, claveTelon, medidasTelon } from '../arte/telones';
 import { porPulsacion } from '../entrada/teclado';
+import { empezarZona } from '../progreso/progreso';
+import type { DatosExpediente } from './EscenaExpediente';
 import { MenuPanel } from './menu';
 import { alCambiarTamano, vistaDeEscena } from './vistaEscena';
 
@@ -54,7 +56,7 @@ export class EscenaArranque extends Phaser.Scene {
     this.menu = new MenuPanel(this, () => vista);
     this.cursor = 0;
     this.botones = this.opciones.map((opcion, i) => {
-      const y = 178 + i * 34;
+      const y = (this.opciones.length > 2 ? 172 : 178) + i * (this.opciones.length > 2 ? 31 : 34);
       const fondo = this.add.rectangle(240, y, 220, 28, 0x1a2130, 0.95).setInteractive({ useHandCursor: true });
       const texto = this.add.text(240, y, opcion.texto, { fontFamily: 'monospace', fontSize: '13px' }).setOrigin(0.5);
       let tocado = false;
@@ -87,9 +89,13 @@ export class EscenaArranque extends Phaser.Scene {
   }
 
   private elegir(i: number): void {
-    const { id } = this.opciones[i];
-    if (id === 'continuar') this.scene.start(sesion.partida.fase === 'cerrada' ? 'expediente' : 'mapa');
-    else if (!sesion.hayPartida && !sesion.problema) this.empezar();
+    const opcion = this.opciones[i];
+    if (opcion.id === 'continuar') this.scene.start('mapa');
+    else if (opcion.id === 'releer') this.scene.start('expediente', { zona: opcion.zona } satisfies DatosExpediente);
+    else if (opcion.id === 'viaje') {
+      sesion.guardar(empezarZona(sesion.partida, opcion.zona));
+      this.scene.start('mapa');
+    } else if (!sesion.hayPartida && !sesion.problema) this.empezar();
     else this.confirmarNueva();
   }
 

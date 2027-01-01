@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
 import { pintarRetrato } from '../arte/retrato';
 import { RANURAS, piezaPorId, type RanuraEquipo } from '../datos/equipo';
-import { PUEBLO } from '../datos/guion';
 import { OBJETOS, objetoPorId } from '../datos/objetos';
+import { RESPONSABLE } from '../datos/guion-clasificadora';
 import { nombreDe } from '../datos/personajes';
+import { ZONAS, type Servicios } from '../datos/zonas';
 import { fichasArchivo, fichasCaso, fichasTecnicas, proximaTecnica } from '../interfaz/archivo';
 import { fichasBolsa, fichasDestino, lineaEstadisticas, lineaNivel, lineaRecursos, lineasPrueba } from '../interfaz/bolsa';
 import { compararPieza, fichasPiezas, ranurasDe, type FichaPieza } from '../interfaz/equipo';
@@ -42,6 +43,7 @@ export class MenusMapa {
   ) {}
 
   private get partida(): Partida { return sesion.partida; }
+  private get servicios(): Servicios { return ZONAS[this.partida.zona].servicios; }
   private persona(id: string): PersonajeGuardado { return this.partida.grupo.find((p) => p.id === id)!; }
 
   private texto(x: number, y: number, contenido: string, tamano: number, color: string, separacion = 1): Phaser.GameObjects.Text {
@@ -58,13 +60,14 @@ export class MenusMapa {
 
   private tienda(): void {
     const descuento = Math.round(regateo(this.partida) * 100);
-    const mensaje = '«Todo con sello y factura, agentes.»'
+    const { nombre, telon, saludo } = this.servicios.tienda;
+    const mensaje = saludo
       + (descuento ? ` Vuestro carisma rebaja un ${descuento} % los precios.` : '');
-    this.menu.mostrar(`Tienda de Brumalta · ${this.partida.dinero} monedas`, mensaje, [
+    this.menu.mostrar(`${nombre} · ${this.partida.dinero} monedas`, mensaje, [
       { texto: 'Objetos', detalle: 'Pociones y tónicos', activo: true, accion: () => this.tiendaObjetos() },
       { texto: 'Equipo', detalle: 'Armas, protecciones y sellos', activo: true, accion: () => this.abrirEquipo(true) },
       { texto: 'Salir', activo: true, cancela: true, accion: () => this.menu.cerrar() },
-    ], { nombre: 'tienda', telon: 'tienda' });
+    ], { nombre: 'tienda', telon });
   }
 
   private tiendaObjetos(mensaje = ''): void {
@@ -83,8 +86,8 @@ export class MenusMapa {
       };
     });
     items.push({ texto: '← Volver', activo: true, cancela: true, accion: () => this.tienda() });
-    this.menu.mostrar(`Objetos · ${this.partida.dinero} monedas`, mensaje || 'Consumibles para el archivo inundado.', items,
-      { inicio: mensaje ? 'sigue' : 'primera', telon: 'tienda' });
+    this.menu.mostrar(`Objetos · ${this.partida.dinero} monedas`, mensaje || this.servicios.tienda.generos, items,
+      { inicio: mensaje ? 'sigue' : 'primera', telon: this.servicios.tienda.telon });
   }
 
   // ---------- Equipo ----------
@@ -200,19 +203,19 @@ export class MenusMapa {
     ]);
   }
 
-  // ---------- Posada ----------
+  // ---------- Descanso ----------
 
   abrirPosada(mensaje = ''): void {
-    const saludo = this.partida.dinero < PRECIO_POSADA && cansados(this.partida) ? `«${PUEBLO.silla}»`
-      : this.partida.desenlace ? '«Hoy tengo reservas para mañana. Es la primera vez.» Restaura PV, PM y cordura.'
-        : '«La misma noche de siempre, agentes. Pero descansar, descansáis.» Restaura PV, PM y cordura.';
+    const { nombre, telon, dormir, saludo, gratis } = this.servicios.descanso;
+    const sinBlanca = this.partida.dinero < PRECIO_POSADA && cansados(this.partida);
+    const recibe = sinBlanca ? gratis.saludo : `${saludo[this.partida.desenlace ?? 'antes']} Restaura PV, PM y cordura.`;
     const estado = this.partida.grupo.map((p) => {
       const s = estadisticasDe(p);
       return `${nombreDe(p.id)} ${p.pv}/${s.pvMax}`;
     }).join(' · ');
-    this.menu.mostrar(`Posada · ${this.partida.dinero} monedas`, mensaje || saludo, [
+    this.menu.mostrar(`${nombre} · ${this.partida.dinero} monedas`, mensaje || recibe, [
       {
-        texto: `Dormir · ${PRECIO_POSADA}`,
+        texto: `${dormir} · ${PRECIO_POSADA}`,
         detalle: `PV: ${estado}`,
         activo: this.partida.dinero >= PRECIO_POSADA,
         accion: () => {
@@ -222,9 +225,9 @@ export class MenusMapa {
         },
       },
       // Quien se queda sin monedas ni vida siempre puede volver a intentarlo.
-      ...(this.partida.dinero < PRECIO_POSADA && cansados(this.partida) ? [{
-        texto: 'La silla · gratis',
-        detalle: 'Junto al fuego, hasta la mitad de todo',
+      ...(sinBlanca ? [{
+        texto: `${gratis.nombre} · gratis`,
+        detalle: gratis.detalle,
         activo: true,
         accion: () => {
           const r = reposarEnSilla(this.partida);
@@ -233,7 +236,7 @@ export class MenusMapa {
         },
       }] : []),
       { texto: 'Salir', activo: true, cancela: true, accion: () => this.menu.cerrar() },
-    ], { inicio: mensaje ? 'sigue' : 'primera', telon: 'posada' });
+    ], { inicio: mensaje ? 'sigue' : 'primera', telon });
   }
 
   // ---------- Grupo ----------
@@ -285,6 +288,8 @@ export class MenusMapa {
       ...pintarRetrato(this.escena, p.id, L.retrato, PROFUNDIDAD_PANEL + 2),
       ...[lineaNivel(p), lineaRecursos(p), lineaEstadisticas(p), proximaTecnica(p)]
         .map((linea, i) => this.texto(L.textoX, L.textoY + i * L.linea, linea, i ? 10 : 11, i < 3 ? CLARO : GRIS)),
+      // Lo que firmó en la consigna sigue pendiente hasta que le nombren.
+      ...(this.partida.responsable === p.id ? [this.texto(L.textoX, L.textoY + 4 * L.linea, RESPONSABLE, 10, AVISO)] : []),
       ...ranurasDe(p).flatMap((r, i) => [
         this.texto(PANEL_CONTENIDO_X, L.piezasY + i * L.piezaAlto, r.texto, 11, ORO),
         this.texto(PANEL_CONTENIDO_X, L.piezasY + i * L.piezaAlto + 14, r.detalle, 9, GRIS),
@@ -297,7 +302,7 @@ export class MenusMapa {
     ], botonesAbajo(4), { nombre: 'ficha' });
   }
 
-  /** Lo averiguado en Brumalta y lo que falta. Las reglas de cada anomalía van aparte, en Archivo. */
+  /** Lo averiguado en la zona y lo que falta. Las reglas de cada anomalía van aparte, en Archivo. */
   private abrirCaso(pagina = 0): void {
     const { bloqueY, bloqueAlto, porPagina } = CASO_LAYOUT;
     const fichas = fichasCaso(this.partida);
@@ -305,7 +310,7 @@ export class MenusMapa {
     const texto = (y: number, contenido: string, tamano: number, color: string) =>
       this.texto(PANEL_CONTENIDO_X, y, contenido, tamano, color);
     this.menu.montar(() => [
-      texto(CASO_LAYOUT.tituloY, 'El caso de Brumalta', 14, '#c9a86a'),
+      texto(CASO_LAYOUT.tituloY, `El caso de ${ZONAS[this.partida.zona].nombre}`, 14, '#c9a86a'),
       texto(CASO_LAYOUT.objetivoY, unaLinea(`Ahora: ${objetivo(this.partida)}`, PANEL_CONTENIDO_ANCHO, 10), 10, '#ffd98a'),
       ...fichas.slice(pagina * porPagina, (pagina + 1) * porPagina).flatMap((f, i) => {
         const y = bloqueY + i * bloqueAlto;

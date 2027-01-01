@@ -60,6 +60,26 @@ const LISTA: Protocolo[] = [
     textoAviso: (nombre) => `¡${nombre} hace ruido el primero! Algo levanta la cabeza. Esta vez solo avisa.`,
     textoCastigo: (nombre) => `¡${nombre} rompe el silencio! Las anomalías se enfurecen.`,
   },
+  {
+    id: 'no-contestes',
+    nombre: 'No contestes cuando te nombren',
+    corto: 'No contestes',
+    resumen: 'Cuando te nombren. Hacer lo que te piden es contestar.',
+    consejo: 'La megafonía nombra a uno de vosotros y le pide algo. Que haga cualquier otra cosa. ⚠ marca lo que sería contestar.',
+    pista: (nombre) => `Han dicho «${nombre}», y ${nombre} ha hecho justo lo que le pedían.`,
+    claveId: 'clave-no-contestes',
+    anuncia: true,
+    // Las tres cosas a la vez: esa persona, eso y contra eso. Si ya no está en pie, no hay a qué contestar.
+    rompe: ({ actorId, clave, objetivoId }, { llamada, congelada, ronda, grupo, enemigos }) => llamada !== null && !congelada
+      && llamada.ronda === ronda && llamada.agente === actorId && llamada.clave === clave && llamada.objetivoId === objetivoId
+      && [...grupo, ...enemigos].some((c) => c.id === objetivoId && c.pv > 0 && !c.sellada),
+    carga: 20,
+    avisos: 1,
+    // Nadie se enfurece: lo que cuesta es la etiqueta.
+    castigo: { fuerza: 0, cordura: 0 },
+    textoAviso: (nombre) => `¡${nombre} contesta! Le brota una etiqueta de la muñeca.`,
+    textoCastigo: (nombre) => `¡${nombre} contesta otra vez! Queda en archivo: no estará en toda la próxima ronda.`,
+  },
 ];
 
 export const PROTOCOLOS: Record<string, Protocolo> = Object.fromEntries(LISTA.map((p) => [p.id, p]));

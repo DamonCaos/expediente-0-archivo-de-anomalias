@@ -3,8 +3,9 @@ import type { Puesto } from '../datos/decorado';
 
 export interface Casilla { tileX: number; tileY: number }
 
-export type IdZona = 'brumalta';
-export type IdMapa = 'tren' | 'brumalta' | 'recepcion' | 'deposito' | 'antesala';
+export type IdZona = 'brumalta' | 'clasificadora';
+export type IdMapa = 'tren' | 'brumalta' | 'recepcion' | 'deposito' | 'antesala'
+  | 'vagon' | 'puesto' | 'maletas' | `laberinto-${1 | 2 | 3 | 4 | 5 | 6}` | 'clasificadora';
 
 export interface Mapa {
   id: IdMapa;
@@ -17,7 +18,7 @@ export interface Mapa {
   decorado: Puesto[];
   ocupadas: ReadonlySet<string>;
   /** Con qué luz y qué suelo se pinta. */
-  ambiente: 'noche' | 'tren' | 'archivo';
+  ambiente: 'noche' | 'tren' | 'archivo' | 'puesto';
   /** Donde se aparece si la posición guardada no vale. */
   entrada: Casilla;
 }

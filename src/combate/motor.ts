@@ -8,7 +8,7 @@
  * src/datos. Aquí solo está cómo se aplican.
  */
 import { ACCIONES, ACCIONES_COMUNES } from '../datos/acciones';
-import { ESPECIES } from '../datos/anomalias';
+import { ESPECIES, nombreExpediente } from '../datos/anomalias';
 import { describirAfinidad } from '../datos/elementos';
 import { ESTADOS, LISTA_ESTADOS } from '../datos/estados';
 import { invocacionPorId } from '../datos/invocaciones';
@@ -27,6 +27,7 @@ export function crearCombate(
   protocoloConocido = false,
   probados: Record<string, Elemento[]> = {},
   invocaciones: string[] = [],
+  { responsable = null, invocacionLlena = false }: { responsable?: string | null; invocacionLlena?: boolean } = {},
 ): EstadoMotor {
   return {
     grupo: grupo.map(copiar),
@@ -39,7 +40,8 @@ export function crearCombate(
     observadas: {},
     inicioRonda: grupo.map(copiar),
     tocadas: [],
-    contencion: 0, invocaciones, invocacion: 0, invocada: null, rupturas: 0, ultimaOrden: {}, ronda: 1,
+    contencion: 0, invocaciones, invocacion: invocacionLlena && invocaciones.length ? 100 : 0, invocada: null, rupturas: 0,
+    llamada: null, etiquetados: [], congelada: false, responsable, devolucion: false, ultimaOrden: {}, ronda: 1,
     resultado: 'en-curso', experienciaGanada: 0,
   };
 }
@@ -121,6 +123,7 @@ const clonar = (e: EstadoMotor): EstadoMotor => ({
   probados: { ...e.probados },
   observadas: { ...e.observadas },
   tocadas: [...e.tocadas],
+  etiquetados: [...e.etiquetados],
   // La foto del inicio no se toca nunca: basta con compartirla.
 });
 
@@ -180,6 +183,9 @@ function correrEstados(actor: Combatiente, cuales: Estado[], mensajes: string[])
 /** Lo que le quita el turno, si algo se lo quita: su frase. */
 const paron = (c: Combatiente) => LISTA_ESTADOS.filter((e) => c.estados[e]).map((e) => ESTADOS[e].pierdeTurno).find((f) => f);
 
+/** ¿Va a poder actuar cuando le toque? A quien no, no tiene sentido nombrarle. */
+export const puedeContestar = (c: Combatiente): boolean => enPie(c) && !paron(c);
+
 // ---------- Efectos ----------
 
 interface Contexto {
@@ -197,7 +203,7 @@ function cargarInvocacion(estado: EstadoMotor, cuanto: number, mensajes: string[
   if (!estado.invocaciones.length || estado.invocada || estado.invocacion >= 100) return;
   estado.invocacion = Math.min(100, estado.invocacion + Math.round(cuanto));
   if (estado.invocacion < 100) return;
-  const quienes = estado.invocaciones.map((id) => ESPECIES[invocacionPorId(id)!.especie].nombre);
+  const quienes = estado.invocaciones.map((id) => nombreExpediente(invocacionPorId(id)!.especie));
   mensajes.push(`Invocación llena: ${quienes.join(' o ')} puede acudir, una sola vez.`);
 }
 
@@ -305,11 +311,15 @@ const EFECTOS: { [T in Efecto['tipo']]: AplicarEfecto<T> } = {
     EFECTOS['dano-fisico']({ tipo: 'dano-fisico', potencia }, c);
   },
   'quitar-estados': (_e, { objetivo, mensajes }) => {
-    const tenia = LISTA_ESTADOS.filter((estado) => objetivo.estados[estado]);
-    objetivo.estados = {};
+    const tenia = LISTA_ESTADOS.filter((estado) => objetivo.estados[estado] && !ESTADOS[estado].firme);
+    objetivo.estados = Object.fromEntries(Object.entries(objetivo.estados).filter(([e]) => ESTADOS[e as Estado].firme));
     // A una anomalía el trámite solo le cuela una vez; a un agente se le cambia el billete.
     if (!objetivo.esAnomalia) objetivo.tramitado = false;
     mensajes.push(...tenia.map((estado) => ESTADOS[estado].alQuitar(objetivo.nombre)));
+  },
+  devolver: (_e, { estado, mensajes }) => {
+    estado.devolucion = true;
+    mensajes.push('El próximo golpe a uno solo de vosotros le volverá a quien lo dé.');
   },
   'leer-expediente': (_e, { estado, objetivo, mensajes }) => {
     const { observaciones } = ESPECIES[objetivo.especie] ?? {};
@@ -358,8 +368,35 @@ function comprobarFin(estado: EstadoMotor, mensajes: string[]): void {
     estado.experienciaGanada = estado.enemigos.reduce((s, e) => s + e.experiencia, 0);
   } else if (vivos(estado.grupo).length === 0) {
     estado.resultado = 'derrota';
-    mensajes.push('El grupo cae. Despertáis en Brumalta: el día se repite y nadie recuerda la derrota.');
+    mensajes.push('El grupo cae.');
   }
+}
+
+/** Contestar a la megafonía: la primera vez, una etiqueta; con ella puesta, al archivo una ronda entera. Muta `estado`. */
+function etiquetar(estado: EstadoMotor, actor: Combatiente, vaciada: string, mensajes: string[]): void {
+  const { protocolo, etiquetados } = estado;
+  if (!estado.reglaSabida) mensajes.push(protocolo.pista(actor.nombre));
+  if (etiquetados.includes(actor.id)) {
+    estado.etiquetados = etiquetados.filter((id) => id !== actor.id);
+    // Lo que queda de esta ronda y la siguiente entera.
+    actor.estados.archivado = 2;
+    mensajes.push(protocolo.textoCastigo(actor.nombre) + vaciada);
+  } else {
+    etiquetados.push(actor.id);
+    mensajes.push(protocolo.textoAviso(actor.nombre) + vaciada);
+  }
+  descubrir(estado, mensajes);
+}
+
+/** Hacer otra cosa cuando a uno le nombran: si llevaba etiqueta, se le cae. Muta `estado`. */
+function desoir(estado: EstadoMotor, actor: Combatiente, mensajes: string[]): void {
+  const { llamada, congelada, etiquetados } = estado;
+  if (congelada || llamada?.ronda !== estado.ronda || llamada.agente !== actor.id || !etiquetados.includes(actor.id)) return;
+  // Si aquello contra lo que le llamaban ya no está, no hay nada que desoír.
+  const objetivo = buscar(estado, llamada.objetivoId);
+  if (!objetivo || !enPie(objetivo)) return;
+  estado.etiquetados = etiquetados.filter((id) => id !== actor.id);
+  mensajes.push(`${actor.nombre} no contesta. La etiqueta se le cae de la muñeca.`);
 }
 
 /**
@@ -382,7 +419,8 @@ function pasarProtocolo(
     estado.rupturas += 1;
     const vaciada = estado.contencion > 0 ? ' La Contención se vacía.' : '';
     estado.contencion = 0;
-    if (!estado.reglaSabida) {
+    if (protocolo.anuncia) etiquetar(estado, actor, vaciada, mensajes);
+    else if (!estado.reglaSabida) {
       mensajes.push((estado.protocoloConocido
         ? `${actor.nombre} también la rompe, pero la orden ya estaba dada: nadie responde.`
         : protocolo.pista(actor.nombre)) + vaciada);
@@ -409,6 +447,7 @@ function pasarProtocolo(
       mensajes.push('Contención completa: ya se puede sellar a una anomalía agotada.');
     }
     cargarInvocacion(estado, carga * INVOCACION_AL_CUMPLIR, mensajes);
+    desoir(estado, actor, mensajes);
   }
   estado.ultimaOrden[actor.id] = { ...orden, objetivoId: objetivoReal, ronda: estado.ronda };
 }
@@ -561,6 +600,9 @@ export function cerrarRonda(previo: EstadoMotor): {
   }
   estado.tocadas = [];
   estado.ronda += 1;
+  // Lo que se congeló sigue sonando: es la llamada de la ronda que empieza.
+  estado.llamada = estado.llamada && estado.congelada ? { ...estado.llamada, ronda: estado.ronda } : null;
+  estado.congelada = false;
   estado.reglaSabida = estado.protocoloConocido;
   estado.inicioRonda = estado.grupo.map(copiar);
   return { estado, mensajes, deshecha, vueltas };
@@ -644,6 +686,16 @@ function actuar(
   }
 
   const aplicar = (efectos: Efecto[], alcance: Accion['objetivo']) => {
+    if (actor.esAnomalia && estado.devolucion && alcance === 'enemigo' && efectos.some(({ tipo }) => tipo === 'dano-fisico' || tipo === 'dano-magico')) {
+      // Una vez y sin rebotes: lo que vuelve no se devuelve otra vez.
+      estado.devolucion = false;
+      mensajes.push(`El golpe lleva remite: vuelve a ${actor.nombre}.`);
+      // Este mismo turno ya se le descuenta a los estados: con uno más, le duran lo que iban a durar.
+      const vuelta = efectos.filter(({ tipo }) => tipo !== 'quitar-cordura')
+        .map((e) => (e.tipo === 'poner-estado' ? { ...e, turnos: e.turnos + 1 } : e));
+      aplicarEfectos(vuelta, { estado, actor, objetivo: actor, rng, mensajes });
+      return;
+    }
     const [suyos, contrarios] = actor.esAnomalia
       ? [estado.enemigos, estado.grupo] : [estado.grupo, estado.enemigos];
     const objetivos = alcance === 'enemigos' ? vivos(contrarios)
@@ -692,14 +744,20 @@ function actuar(
       break;
     }
     case 'invocar': {
-      const { id, texto, efectos, objetivo: alcance } = invocacionPorId(orden.clave)!;
+      const { id, texto, efectos, objetivo: alcance, congela } = invocacionPorId(orden.clave)!;
       estado.invocacion = 0;
       estado.invocada = id;
       mensajes.push(`${actor.nombre} invoca. ${texto}`);
       aplicar(efectos, alcance);
+      if (congela && estado.llamada) {
+        estado.congelada = true;
+        mensajes.push('La megafonía se queda a media palabra: esta ronda, ni llamada ni etiquetas.');
+      }
       break;
     }
   }
+  // Huir, contener o invocar tampoco es contestar.
+  if (!actor.esAnomalia && !sujetaAProtocolo(orden)) desoir(estado, actor, mensajes);
   return true;
 }
 

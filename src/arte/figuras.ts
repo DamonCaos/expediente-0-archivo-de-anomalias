@@ -85,13 +85,21 @@ export const FIGURAS: Record<string, Figura> = {
   // Su gesto de ataque es ponerse boca abajo. Se guarda para cuando se le acaba
   // la arena: si lo hiciera en cada golpe, no se sabría cuándo va de verdad.
   'reloj-de-arena': { ...COMBATIENTE, medio: 30, ataca: [] },
+  'maleta-mimico': { ...COMBATIENTE, medio: 34 },
+  // Un ticket suelto: sale en grupo, y es la mitad que los demás.
+  'enjambre-de-tickets': { ...COMBATIENTE, medio: 23 },
+  // Con el mismo gesto se cuela, ataca y aspira.
+  'burocratico-fentanilo': { ...COMBATIENTE, medio: 24, ataca: ['golpe', 'magia', 'ayuda', 'guardia'] },
+  'burocratico-maximo': { ...COMBATIENTE, medio: 46, ataca: ['golpe', 'magia', 'ayuda', 'guardia'] },
 };
 
 /** Quien anda por el mapa, y quien solo está: de estos no hay animación de caminar. */
 export const CAMINANTES = ['fluxor', 'pristel', 'crawly'];
-export const VECINOS = ['panadera', 'nino', 'revisor', 'tendera', 'posadero'];
-/** Quien espera a la vista dentro del Archivo: en su sitio, de frente y con su reposo de combate. */
-export const AL_ACECHO = ['archivero', 'sello-viviente'];
+export const VECINOS = ['panadera', 'nino', 'revisor', 'tendera', 'posadero', 'jefe-de-estacion', 'hija-del-jefe'];
+/** Quien espera a la vista en una sala: en su sitio, de frente y con su reposo de combate. */
+export const AL_ACECHO = ['archivero', 'sello-viviente', 'maleta-mimico', 'burocratico-fentanilo', 'burocratico-maximo'];
+/** Una familia en su tienda de campaña, por el lado que se le ve: respira, y nada más. */
+export const FAMILIA = { lados: ['frente', 'derecha', 'izquierda'], cuadro: 48, fotogramas: 4, ritmo: 3 } as const;
 
 /** Hacia dónde se ve a cada bando según dónde tenga al otro: a los lados o arriba y abajo. */
 export const ladoDe = (mira: 'left' | 'up', delGrupo: boolean): Lado => mira === 'left' ? 'perfil' : delGrupo ? 'espaldas' : 'frente';
@@ -102,7 +110,7 @@ export const claveMapa = (quien: string): string => `${quien}-mapa`;
 const CARPETA = 'assets/personajes';
 
 /** Cada tira que hay que cargar: su clave, su fichero, lo que mide su fotograma y, si se mueve sola, qué gesto es. */
-export const TIRAS_FIGURAS: { clave: string; ruta: string; cuadro: number; gesto?: GestoCombate }[] = [
+export const TIRAS_FIGURAS: { clave: string; ruta: string; cuadro: number; gesto?: GestoCombate; fotogramas?: number }[] = [
   ...Object.entries(FIGURAS).flatMap(([quien, { gestos, lados }]) => {
     const deCombate = (lado: Lado, gesto: GestoCombate) => ({
       clave: claveCombate(quien, gesto, lado), ruta: `${CARPETA}/${quien}/${lado}-${gesto}.png`, cuadro: CUADRO_COMBATE.lado, gesto,
@@ -118,6 +126,9 @@ export const TIRAS_FIGURAS: { clave: string; ruta: string; cuadro: number; gesto
   })),
   ...AL_ACECHO.map((quien) => ({
     clave: claveMapa(quien), ruta: `${CARPETA}/${quien}/mapa.png`, cuadro: CUADRO_MAPA.lado, gesto: 'idle' as const,
+  })),
+  ...FAMILIA.lados.map((lado) => ({
+    clave: `familia-${lado}`, ruta: `${CARPETA}/familia/${lado}.png`, cuadro: FAMILIA.cuadro, fotogramas: FAMILIA.fotogramas,
   })),
 ];
 

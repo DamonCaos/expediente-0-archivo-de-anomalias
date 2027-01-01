@@ -11,7 +11,7 @@
 import type { Mapa } from '../mapa/tipos';
 
 /** De qué color se oscurece cada sitio. */
-export const VELO: Record<Mapa['ambiente'], number> = { noche: 0xc0c6e4, tren: 0xc8b8c4, archivo: 0xaec0cc };
+export const VELO: Record<Mapa['ambiente'], number> = { noche: 0xc0c6e4, tren: 0xc8b8c4, archivo: 0xaec0cc, puesto: 0xc4ccd0 };
 
 /** Cuánta luz tiene de media el mapa sin velo, de 0 a 1. Medida en pantalla. */
 const LUZ_MEDIA = 0.4;
