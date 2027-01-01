@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { ENCUENTROS } from '../datos/encuentros';
 import { PROTOCOLOS } from '../datos/protocolos';
+import { TUMORES } from '../datos/tumores';
 import {
   combatientesDesdePartida, enemigosEscalados, estadisticasDe, experienciaParaNivel, partidaNueva,
 } from '../progreso/progreso';
@@ -13,6 +14,10 @@ import { azar, finDe, jugar, type Estilo } from './bots';
 import { crearAnomalias } from './combatientes';
 import { crearCombate } from './motor';
 
+/** Lo que sale a nivel 1, y lo que solo cuando ya se ha subido. */
+const DESDE: Record<string, number> = Object.fromEntries(
+  TUMORES.brumalta!.sectores.flatMap((s) => s.formaciones).map((f) => [f.encuentro, f.desde ?? 1]),
+);
 const VECES = 150;
 /** Los que se repiten, en el pueblo; dentro del Archivo se ganan una vez. */
 const DEL_PUEBLO = Object.values(ENCUENTROS).filter((e) => !e.unico).map((e) => e.id);
@@ -63,16 +68,22 @@ describe('balance de Brumalta', () => {
       expect(m.gana).toBeGreaterThan(0.98);
       expect(m.pv).toBeGreaterThan(0.7);
       expect(m.pv).toBeLessThan(0.95);
-      expect(m.rondas).toBeLessThan(4.5);
+      // La de la arena dura más, para que se la vea darse la vuelta; y como
+      // está sola, su regla obliga a alternar. Menos que una pareja, aun así.
+      const arena = ENCUENTROS[id].anomalias.includes('reloj-de-arena');
+      expect(m.rondas).toBeLessThan(arena ? 7.5 : 4.5);
+      if (arena) expect(m.rondas).toBeGreaterThan(2.5);
     }
   });
 
   it.each(RECIEN_LLEGADOS)('%s: recién llegados y con cabeza se gana, en 4-7 rondas', (id) => {
     for (const [estilo, sabe] of [['eliminar', false], ['eliminar', true], ['contener', false], ['contener', true]] as const) {
-      const m = medir(id, 1, estilo, sabe);
+      // Cada una, al primer nivel al que sale.
+      const m = medir(id, DESDE[id], estilo, sabe);
       expect(m.gana).toBeGreaterThan(0.9);
       expect(m.rondas).toBeGreaterThan(3.5);
-      expect(m.rondas).toBeLessThan(7.5);
+      // Hasta 7,5 cuando ninguna curaba a las demás.
+      expect(m.rondas).toBeLessThan(ENCUENTROS[id].anomalias.includes('masa-madre') ? 8 : 7.5);
       // Pero cuesta: no se sale entero.
       expect(m.pv).toBeLessThan(0.9);
     }
@@ -81,7 +92,11 @@ describe('balance de Brumalta', () => {
   it.each(DE_VARIOS)('%s: ignorar la regla sale claramente peor', (id) => {
     const bruto = medir(id, 1, 'a-lo-bruto');
     const atento = medir(id, 1, 'eliminar', true);
-    expect(atento.pv + atento.cordura + atento.gana).toBeGreaterThan(bruto.pv + bruto.cordura + bruto.gana + 0.4);
+    // Era 0,4 con el Archivero en la calle, que castigaba en cordura. Los de
+    // ahora castigan en vida, y Masa madre casi no pega: la suma baja, así
+    // que además se pide que se note en la vida sola.
+    expect(atento.pv + atento.cordura + atento.gana).toBeGreaterThan(bruto.pv + bruto.cordura + bruto.gana + 0.25);
+    expect(atento.pv).toBeGreaterThan(bruto.pv + 0.1);
   });
 
   it('la calle sur pide volver con algún nivel', () => {
@@ -95,7 +110,8 @@ describe('balance de Brumalta', () => {
     for (const id of DEL_PUEBLO) {
       const contener = medir(id, 3, 'contener', true);
       expect(contener.selladas).toBeGreaterThan(0.85);
-      if (DE_VARIOS.includes(id)) expect(contener.rondas).toBeGreaterThan(medir(id, 3, 'eliminar').rondas);
+      // Los dos con la regla leída: así lo que se compara es solo contener.
+      if (DE_VARIOS.includes(id)) expect(contener.rondas, id).toBeGreaterThan(medir(id, 3, 'eliminar', true).rondas);
     }
   });
 });
@@ -143,7 +159,7 @@ describe('balance del Archivo inundado', () => {
 describe('balance de la invocación', () => {
   const con = (encuentro: string, nivel: number, estilo: Estilo) => medir(encuentro, nivel, estilo, true, ['parar-el-reloj']);
 
-  it.each(['archivo-exterior', 'callejon-oeste'])('%s: acude casi siempre a quien cumple, y casi nunca a quien solo pega', (id) => {
+  it.each(['hornada', 'borrado'])('%s: acude casi siempre a quien cumple, y casi nunca a quien solo pega', (id) => {
     for (const estilo of ['eliminar', 'contener'] as const) expect(con(id, 2, estilo).acude).toBeGreaterThan(0.85);
     expect(con(id, 2, 'a-lo-bruto').acude).toBeLessThan(0.15);
   });

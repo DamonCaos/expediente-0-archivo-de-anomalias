@@ -17,7 +17,7 @@ const con = (resultado: EstadoMotor['resultado']): Pelea => (partida, encuentro,
 
 describe('cómo acaba un combate simulado', () => {
   it('distingue victoria, derrota, huida y límite', () => {
-    const estado = simularSuelto('archivo-exterior', 1, conBot('eliminar', true), 1);
+    const estado = simularSuelto('hornada', 1, conBot('eliminar', true), 1);
     expect((['victoria', 'derrota', 'huida', 'en-curso'] as const).map((resultado) => finDe({ ...estado, resultado })))
       .toEqual(['victoria', 'derrota', 'huida', 'limite']);
   });
@@ -143,9 +143,10 @@ describe('andando de tren a tren', () => {
   it('a nivel 1 lo que sale al paso no es un castigo', () => {
     const sale = TUMORES.brumalta!.sectores.flatMap((s) => formacionesPara(s, 1).map((f) => f.encuentro));
     for (const encuentro of new Set(sale)) for (const estilo of ['a-lo-bruto', 'eliminar', 'contener'] as const) {
-      const ganados = Array.from({ length: 60 }, (_, i) => finDe(simularSuelto(encuentro, 1, conBot(estilo, false), semillaDe(i), false)))
+      // Con 60 combates, tres derrotas de mala suerte daban un 95 % donde hay un 98,7.
+      const ganados = Array.from({ length: 200 }, (_, i) => finDe(simularSuelto(encuentro, 1, conBot(estilo, false), semillaDe(i), false)))
         .filter((fin) => fin === 'victoria').length;
-      expect(ganados / 60, `${encuentro}, ${estilo}`).toBeGreaterThan(estilo === 'a-lo-bruto' ? 0.9 : 0.95);
+      expect(ganados / 200, `${encuentro}, ${estilo}`).toBeGreaterThan(estilo === 'a-lo-bruto' ? 0.9 : 0.95);
     }
   });
 

@@ -43,6 +43,15 @@ export interface ZonaTumores {
   sectores: Sector[];
 }
 
+/** Lo de siempre por el pueblo: en cada sitio se reparte lo que deja la criatura de allí. */
+const DE_SIEMPRE: Formacion[] = [
+  // Los sueltos acaban antes de que un jefe contenido pueda acudir: al
+  // nivel con el que se sale de la antesala ya vienen acompañados.
+  { encuentro: 'campanario', peso: 1, antesDe: 3 },
+  { encuentro: 'entierro', peso: 1, antesDe: 3 },
+  { encuentro: 'cortejo', peso: 2, desde: 2 },
+];
+
 export const TUMORES: Partial<Record<IdMapa, ZonaTumores>> = {
   brumalta: {
     cada: [8, 16],
@@ -59,7 +68,9 @@ export const TUMORES: Partial<Record<IdMapa, ZonaTumores>> = {
         // «Dos sujetos. No mires directamente»: aquí siempre vienen de dos en dos.
         nombre: 'Callejón oeste', tramo: { x: [1, 7], y: [8, 15] }, actividad: 1,
         formaciones: [
-          { encuentro: 'callejon-oeste', peso: 3 },
+          // La panadería queda al lado. El esqueleto con el muerto, a nivel 1,
+          // tumbaba a uno de cada diez que no mirasen la regla.
+          { encuentro: 'hornada', peso: 2 },
           { encuentro: 'callejon-entierro', peso: 2 },
           { encuentro: 'callejon-campanario', peso: 2, desde: 2 },
         ],
@@ -71,23 +82,44 @@ export const TUMORES: Partial<Record<IdMapa, ZonaTumores>> = {
         formaciones: [
           // De uno en uno hasta el nivel 2: con el doble de encuentros, dos a
           // la vez y sin poder hacer ruido tumbaban a quien acaba de llegar.
-          { encuentro: 'sur-sello', peso: 3, antesDe: 2 },
+          { encuentro: 'sur-campanario', peso: 3, antesDe: 2 },
           { encuentro: 'sur-muerto', peso: 2, antesDe: 2 },
-          { encuentro: 'sur-campanario', peso: 3, desde: 2 },
+          { encuentro: 'sur-cortejo', peso: 3, desde: 2 },
           { encuentro: 'sur-entierro', peso: 2, desde: 2 },
-          { encuentro: 'calle-sur', peso: 3, desde: 3 },
+          // Con El borrón de por medio, a nivel 3 y sin curarse caía uno de cada nueve.
+          { encuentro: 'calle-sur', peso: 2, desde: 4 },
+        ],
+      },
+      // La plaza y las calles de arriba: todo cuenta igual, y cada sitio tiene lo suyo.
+      {
+        nombre: 'La panadería', tramo: { x: [8, 16], y: [5, 11] }, actividad: 0.65,
+        formaciones: [{ encuentro: 'hornada', peso: 4 }, ...DE_SIEMPRE],
+      },
+      {
+        nombre: 'La calle de la estación', tramo: { x: [8, 18], y: [12, 17] }, actividad: 0.65,
+        formaciones: [
+          { encuentro: 'sin-billete', peso: 4, antesDe: 2 },
+          { encuentro: 'doble-control', peso: 4, desde: 2 },
+          ...DE_SIEMPRE,
         ],
       },
       {
-        nombre: 'La plaza y las calles de arriba', tramo: { x: [1, 38], y: [1, 17] }, actividad: 0.65,
+        nombre: 'La plaza', tramo: { x: [17, 26], y: [10, 13] }, actividad: 0.65,
+        formaciones: [{ encuentro: 'borrado', peso: 4 }, ...DE_SIEMPRE],
+      },
+      // Justo al pie de la torre casi no da tiempo a que salga nada: por eso
+      // llega hasta la calle que baja de la posada.
+      {
+        nombre: 'La torre y la calle de la posada', tramo: { x: [17, 30], y: [6, 13] }, actividad: 0.65,
         formaciones: [
-          // Los sueltos acaban antes de que un jefe contenido pueda acudir: al
-          // nivel con el que se sale de la antesala ya vienen acompañados.
-          { encuentro: 'campanario', peso: 3, antesDe: 3 },
-          { encuentro: 'entierro', peso: 3, antesDe: 3 },
-          { encuentro: 'cortejo', peso: 2, desde: 2 },
-          { encuentro: 'archivo-exterior', peso: 3, desde: 2 },
+          { encuentro: 'arena', peso: 4, antesDe: 3 },
+          { encuentro: 'arena-acompanada', peso: 4, desde: 3 },
+          ...DE_SIEMPRE,
         ],
+      },
+      {
+        nombre: 'Las calles de arriba', tramo: { x: [1, 38], y: [1, 17] }, actividad: 0.65,
+        formaciones: [...DE_SIEMPRE, { encuentro: 'repique', peso: 1, desde: 2 }],
       },
     ],
   },

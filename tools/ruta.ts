@@ -58,7 +58,9 @@ const cabecera = (titulos: string[]): void => { fila(titulos); console.log(`|${'
 const ESTILOS: Estilo[] = ['eliminar', 'contener'];
 const saber = (sabe: boolean) => (sabe ? 'sabe la regla' : 'sin saberla');
 console.log(`${VUELTAS} vueltas por fila. «Al límite»: sin acabar en 60 rondas; no cuentan como derrota ni entran en las medias.\n`);
-const formaciones = TUMORES.brumalta!.sectores.flatMap((s) => s.formaciones);
+/** Una vez cada una, aunque salga en varios sectores. */
+const formaciones = TUMORES.brumalta!.sectores.flatMap((s) => s.formaciones)
+  .filter((f, i, todas) => todas.findIndex((g) => g.encuentro === f.encuentro) === i);
 
 /** Cada parte, por su lado: no comparten nada y se pueden lanzar a la vez. */
 const PARTES: Record<string, () => void> = {

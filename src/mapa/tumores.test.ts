@@ -4,10 +4,14 @@ import { CLAVES, FRENTE_ARCHIVO, INICIO, MAPA_BRUMALTA, NPCS, POSADA, TIENDA, VU
 import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
 import { INVOCACIONES } from '../datos/invocaciones';
-import { TUMORES } from '../datos/tumores';
+import { TUMORES, type Sector } from '../datos/tumores';
 import { alLlegarA, andar, empezarCuenta, formacionesPara, leerCuenta, sectorDe, trasHuirDe, type Cuenta, type Punto } from './tumores';
 
 const ZONA = TUMORES.brumalta!;
+/** La regla que trae cada una de las cuatro nuevas, salga donde salga. */
+const REGLA_DE: Record<string, string> = {
+  'masa-madre': 'no-mires', borron: 'silencio', 'revisor-sin-billete': 'nunca-repitas', 'reloj-de-arena': 'no-mires',
+};
 const VELOCIDAD = 78 / 16;
 const SUR = { tileX: 30, tileY: 23 };
 /** Un paseo corto de verdad por una casilla: de lado a lado, sin salir de ella. */
@@ -179,9 +183,18 @@ describe('las tablas de cada zona', () => {
         for (const f of alPrincipio) expect(ENCUENTROS[f.encuentro].anomalias.length, f.encuentro).toBeLessThanOrEqual(2);
       });
 
-      it('una sola regla por sector, la de su nota, y ningún encuentro único ni jefe', () => {
+      it('cada combate, con su regla, y ningún encuentro único ni jefe', () => {
         const suyos = sector.formaciones.map((f) => ENCUENTROS[f.encuentro]);
-        expect(new Set(suyos.map((e) => e.protocolo)).size).toBe(1);
+        // Hasta las fichas de las cuatro nuevas (Javi, 2026-12-31) había una
+        // regla por sector. Ahora la pone el enemigo principal; donde no hay
+        // ninguno de ellos, sigue siendo la del sitio.
+        const reglas = { 'Callejón oeste': 'no-mires', 'Calle sur': 'silencio' } as Record<string, string>;
+        for (const e of suyos) {
+          const principal = e.anomalias.find((a) => REGLA_DE[a]);
+          expect(e.protocolo, e.id).toBe(principal ? REGLA_DE[principal] : reglas[sector.nombre] ?? 'nunca-repitas');
+          // Y donde hay una nota que dice la regla del sitio, vale para todo lo que salga.
+          if (reglas[sector.nombre]) expect(e.protocolo, e.id).toBe(reglas[sector.nombre]);
+        }
         for (const e of suyos) {
           expect(e.unico, e.id).toBeUndefined();
           for (const a of e.anomalias) {
@@ -216,19 +229,53 @@ describe('las tablas de cada zona', () => {
     });
   }
 
-  it('la plaza y la calle sur empiezan de uno en uno, y el callejón siempre va de dos en dos, como dice su nota', () => {
-    const [callejon, sur, plaza] = ZONA.sectores;
-    for (const s of [sur, plaza]) expect(formacionesPara(s, 1).every((f) => ENCUENTROS[f.encuentro].anomalias.length === 1), s.nombre).toBe(true);
+  it('a nivel 1 la calle sur va de uno en uno, y el callejón siempre de dos en dos, como dice su nota', () => {
+    const sector = (nombre: string) => ZONA.sectores.find((s) => s.nombre === nombre)!;
+    const cuantas = (s: Sector, nivel: number) => formacionesPara(s, nivel).map((f) => ENCUENTROS[f.encuentro].anomalias.length);
+    expect(Math.max(...cuantas(sector('Calle sur'), 1))).toBe(1);
+    // Por el resto del pueblo, a nivel 1 siempre puede tocar uno solo: las
+    // parejas de Masa madre y El borrón (Javi, 2026-12-31) no salen siempre.
+    for (const s of ZONA.sectores) if (s.nombre !== 'Callejón oeste') expect(Math.min(...cuantas(s, 1)), s.nombre).toBe(1);
     // Con el nivel con el que se sale de ver al Relojero ya no hay sueltos:
     // acababan antes de que diera tiempo a llamarlo.
-    for (const s of ZONA.sectores) expect(formacionesPara(s, 3).every((f) => ENCUENTROS[f.encuentro].anomalias.length > 1), s.nombre).toBe(true);
-    expect(callejon.formaciones.every((f) => ENCUENTROS[f.encuentro].anomalias.length === 2)).toBe(true);
+    for (const s of ZONA.sectores) expect(Math.min(...cuantas(s, 3)), s.nombre).toBeGreaterThan(1);
+    for (const nivel of [1, 2, 3]) expect(new Set(cuantas(sector('Callejón oeste'), nivel))).toEqual(new Set([2]));
     expect(CLAVES.find((c) => c.id === 'clave-no-mires')!.texto[0]).toContain('Dos sujetos');
   });
 
-  it('el Archivero y el Sello se pueden seguir reuniendo, y las criaturas nuevas salen', () => {
+  // Le salió un Archivero en la calle (Javi, 2026-12-31): andando solo salen
+  // criaturas comunes. Las del Archivo se ven antes de acercarse, y una vez.
+  it('andando no sale ningún principal: ni Archivero, ni Sello, ni jefe', () => {
     const salen = new Set(ZONA.sectores.flatMap((s) => s.formaciones).flatMap((f) => ENCUENTROS[f.encuentro].anomalias));
-    expect(salen).toEqual(new Set(['archivero', 'sello-viviente', 'esqueleto-campanario', 'muerto-de-ayer']));
+    const principales = new Set(Object.values(ENCUENTROS).filter((e) => e.unico).flatMap((e) => e.anomalias));
+    expect(principales).toEqual(new Set(['archivero', 'sello-viviente', 'relojero']));
+    for (const a of principales) expect(salen.has(a), a).toBe(false);
+    // Y todas las demás, sí.
+    expect(salen).toEqual(new Set(Object.keys(ESPECIES).filter((a) => !principales.has(a))));
+  });
+
+  it('cada una de las cuatro nuevas sale cerca de lo suyo, y nunca la que cura con la de la arena', () => {
+    const delante = {
+      'masa-madre': { tileX: 13, tileY: 10 }, borron: { tileX: 21, tileY: 12 },
+      'revisor-sin-billete': { tileX: 17, tileY: 16 }, 'reloj-de-arena': { tileX: 20, tileY: 8 },
+    };
+    for (const [quien, casilla] of Object.entries(delante)) for (const nivel of [1, 2, 3]) {
+      const aqui = formacionesPara(sectorDe({ ...ZONA, tranquilo: [] }, casilla)!, nivel);
+      const pesa = (fs: typeof aqui) => fs.reduce((n, f) => n + f.peso, 0);
+      // La mitad de las veces o más; el resto, los de siempre.
+      const suyas = pesa(aqui.filter((f) => ENCUENTROS[f.encuentro].anomalias.includes(quien))) / pesa(aqui);
+      expect(suyas, `${quien}, nivel ${nivel}`).toBeGreaterThanOrEqual(0.5);
+      expect(suyas, `${quien}, nivel ${nivel}`).toBeLessThan(0.7);
+    }
+    for (const e of Object.values(ENCUENTROS)) {
+      expect(['masa-madre', 'reloj-de-arena'].every((a) => e.anomalias.includes(a)), e.id).toBe(false);
+    }
+  });
+
+  it('los sectores de las nuevas no cambian cada cuánto sale algo', () => {
+    const arriba = ZONA.sectores.filter((s) => !['Callejón oeste', 'Calle sur'].includes(s.nombre));
+    expect(arriba).toHaveLength(5);
+    for (const s of arriba) expect(s.actividad, s.nombre).toBe(0.65);
   });
 
   it('todos los combates que se repiten salen en alguna parte', () => {

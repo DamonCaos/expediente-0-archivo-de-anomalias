@@ -86,6 +86,78 @@ const LISTA: Especie[] = [
     poderes: [],
   },
   {
+    id: 'masa-madre',
+    nombre: 'Masa madre',
+    clase: 'Archivable',
+    base: { pvMax: 117, pmMax: 0, corduraMax: 30, fuerza: 8, defensa: 8, agilidad: 5, inteligencia: 8, carisma: 3 },
+    experiencia: 26,
+    dinero: 15,
+    // Al horno se acaba; lo demás lo absorbe.
+    afinidad: { fuego: TEME, tinta: RESISTE },
+    dibujo: 'masa-madre',
+    // Cura a quien la acompaña. Sola, apenas pega.
+    conducta: [{ clave: 'fermentar', probabilidad: 0.5 }, { clave: 'hincharse', probabilidad: 0.2 }],
+    botin: {
+      piezas: ['fluxor-proteccion-1', 'pristel-proteccion-2', 'crawly-proteccion-1'],
+      probabilidadPieza: 0.1, objeto: 'pocion', probabilidadObjeto: 0.3,
+    },
+    poderes: [],
+  },
+  {
+    id: 'borron',
+    nombre: 'El borrón',
+    clase: 'Archivable',
+    base: { pvMax: 72, pmMax: 0, corduraMax: 30, fuerza: 10, defensa: 5, agilidad: 16, inteligencia: 10, carisma: 3 },
+    experiencia: 24,
+    dinero: 14,
+    // El lacre le pone bordes. En la umbra, uno más.
+    afinidad: { lacre: TEME, umbra: RESISTE },
+    dibujo: 'borron',
+    conducta: [{ clave: 'borrar-nombre', probabilidad: 0.4 }],
+    sinTocar: { estado: 'borroso', texto: 'Nadie ha tocado a El borrón: pierde los bordes.' },
+    botin: {
+      piezas: ['fluxor-sello-1', 'pristel-sello-1', 'crawly-sello-1'],
+      probabilidadPieza: 0.1, objeto: 'tonico-cordura', probabilidadObjeto: 0.3,
+    },
+    poderes: [],
+  },
+  {
+    id: 'revisor-sin-billete',
+    nombre: 'Revisor sin billete',
+    clase: 'Archivable',
+    base: { pvMax: 117, pmMax: 0, corduraMax: 30, fuerza: 12, defensa: 8, agilidad: 10, inteligencia: 8, carisma: 3 },
+    experiencia: 26,
+    dinero: 16,
+    // De plomo es su perforadora. La tinta, su oficio.
+    afinidad: { plomo: TEME, tinta: RESISTE },
+    dibujo: 'revisor-sin-billete',
+    conducta: [{ clave: 'perforar', probabilidad: 0.5 }],
+    botin: {
+      piezas: ['fluxor-sello-2', 'pristel-sello-2', 'crawly-sello-2'],
+      probabilidadPieza: 0.1, objeto: 'botiquin', probabilidadObjeto: 0.3,
+    },
+    poderes: [],
+  },
+  {
+    id: 'reloj-de-arena',
+    nombre: 'Reloj de arena humano',
+    clase: 'Archivable',
+    base: { pvMax: 117, pmMax: 0, corduraMax: 30, fuerza: 11, defensa: 8, agilidad: 7, inteligencia: 8, carisma: 3 },
+    experiencia: 30,
+    dinero: 18,
+    // La arena al fuego es vidrio. Una bala solo la remueve.
+    afinidad: { fuego: TEME, plomo: RESISTE },
+    dibujo: 'reloj-de-arena',
+    // Solo ataca: lo suyo es la arena.
+    conducta: [],
+    arena: { cada: 3, cura: 0.12, texto: 'Cae el último grano y Reloj de arena humano se da la vuelta.' },
+    botin: {
+      piezas: ['fluxor-proteccion-2', 'pristel-proteccion-1', 'crawly-proteccion-2'],
+      probabilidadPieza: 0.1, objeto: 'pocion', probabilidadObjeto: 0.3,
+    },
+    poderes: [],
+  },
+  {
     // Cose los días para que nadie envejezca ni salga. Jefe de Brumalta.
     id: 'relojero',
     nombre: 'El Relojero',

@@ -78,11 +78,13 @@ export const FIGURAS: Record<string, Figura> = {
   'sello-viviente': { ...COMBATIENTE, medio: 30 },
   'esqueleto-campanario': { ...COMBATIENTE, medio: 34 },
   'muerto-de-ayer': { ...COMBATIENTE, medio: 28 },
-  // Dibujados y a la espera de ficha en src/datos/anomalias.ts: todavía no salen.
-  'masa-madre': { ...COMBATIENTE, medio: 32 },
+  // Cura y se hincha con el mismo gesto con el que golpea.
+  'masa-madre': { ...COMBATIENTE, medio: 32, ataca: ['golpe', 'ayuda', 'guardia'] },
   borron: { ...COMBATIENTE, medio: 26 },
   'revisor-sin-billete': { ...COMBATIENTE, medio: 34 },
-  'reloj-de-arena': { ...COMBATIENTE, medio: 30 },
+  // Su gesto de ataque es ponerse boca abajo. Se guarda para cuando se le acaba
+  // la arena: si lo hiciera en cada golpe, no se sabría cuándo va de verdad.
+  'reloj-de-arena': { ...COMBATIENTE, medio: 30, ataca: [] },
 };
 
 /** Quien anda por el mapa, y quien solo está: de estos no hay animación de caminar. */

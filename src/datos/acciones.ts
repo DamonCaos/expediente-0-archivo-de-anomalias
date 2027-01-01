@@ -47,6 +47,11 @@ const LISTA: Accion[] = [
   { clave: 'aguja', nombre: 'Aguja', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'daño fuerte', descripcion: 'La aguja larga, de punta.', efectos: [{ tipo: 'dano-fisico', potencia: 2.6 }] },
   { clave: 'puntada', nombre: 'Puntada', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'cose la boca', descripcion: 'Una puntada en los labios: deja sin magias.', efectos: [{ tipo: 'dano-fisico', potencia: 1.5 }, { tipo: 'poner-estado', estado: 'mudez', turnos: 2 }] },
   { clave: 'campanada', nombre: 'Campanada', tipo: 'habilidad', costePm: 0, objetivo: 'enemigos', breve: 'a todos, y cordura', descripcion: 'Da una hora que no existe: daño y cordura a todos.', efectos: [{ tipo: 'dano-magico', potencia: 1.2 }, { tipo: 'quitar-cordura', base: 5, azar: 4, texto: 'cuenta una campanada de más' }] },
+  // Lo que dura por rondas se pone con 2: lo que queda de esta y la siguiente entera.
+  { clave: 'fermentar', nombre: 'Fermentar', tipo: 'habilidad', costePm: 0, objetivo: 'aliado', breve: 'cura a la más herida', descripcion: 'Cura a otra anomalía.', efectos: [{ tipo: 'curar-pv', base: 14 }], anticipo: (n) => `${n} burbujea.` },
+  { clave: 'hincharse', nombre: 'Hincharse', tipo: 'habilidad', costePm: 0, objetivo: 'uno-mismo', breve: 'más defensa', descripcion: 'Más defensa hasta el final de la ronda siguiente.', efectos: [{ tipo: 'poner-estado', estado: 'hinchazon', turnos: 2 }], anticipo: (n) => `${n} sube, y sube.` },
+  { clave: 'borrar-nombre', nombre: 'Borrar un nombre', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'cordura y mudez', descripcion: 'Quita cordura y deja sin magias.', efectos: [{ tipo: 'quitar-cordura', base: 9, azar: 4, texto: 'no encuentra su nombre en ninguna parte' }, { tipo: 'poner-estado', estado: 'mudez', turnos: 2 }], anticipo: (n) => `La silueta se deshace: ${n} va a borrar algo.` },
+  { clave: 'perforar', nombre: 'Perforar', tipo: 'habilidad', costePm: 0, objetivo: 'enemigo', breve: 'pica el billete', descripcion: 'Deja en trámite. Con el billete ya picado, mucho daño.', efectos: [{ tipo: 'dano-fisico', potencia: 0.9 }, { tipo: 'picar-billete', potencia: 2 }], anticipo: (n, a) => `${n} levanta la perforadora hacia ${a}.` },
 ];
 
 export const ACCIONES: Record<string, Accion> = Object.fromEntries(LISTA.map((a) => [a.clave, a]));

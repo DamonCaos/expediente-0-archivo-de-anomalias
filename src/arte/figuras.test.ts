@@ -112,8 +112,10 @@ describe('figuras de PixelLab', () => {
   it('atacan con su animación, Pristel también cura con la suya y nadie dispara para dar una poción', () => {
     const conClave = (quien: string, clave: string) => haceGesto(quien, gestoDe({ tipo: ACCIONES[clave].tipo, clave })?.trazo);
     for (const { id } of PERSONAJES) expect(conClave(id, 'atacar'), id).toBe(true);
-    // Y toda anomalía con figura, haga lo que haga.
-    for (const { dibujo, conducta } of Object.values(ESPECIES)) {
+    // Y toda anomalía con figura, haga lo que haga. Menos la de la arena: su
+    // animación de ataque es darse la vuelta, y solo la hace cuando se la da.
+    for (const { dibujo, conducta, arena } of Object.values(ESPECIES)) {
+      if (arena) { expect(conClave(dibujo, 'atacar'), dibujo).toBe(false); continue; }
       for (const clave of ['atacar', ...conducta.map((c) => c.clave)]) expect(conClave(dibujo, clave), `${dibujo} ${clave}`).toBe(true);
     }
     expect(conClave('pristel', 'curar')).toBe(true);
