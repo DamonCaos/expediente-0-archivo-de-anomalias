@@ -183,9 +183,9 @@ describe('lo que se lleva el grupo', () => {
   it('la explicación de cómo se llama deja de salir en cuanto se ha hecho una vez', () => {
     const { partida } = vencer(partidaNueva(), true);
     const e = { ...crearCombate(grupoInicial(), crearAnomalias(['archivero']), [], PROTOCOLOS['nunca-repitas']), resultado: 'huida' as const };
-    expect(aplicarResultadoCombate(partida, e).partida.marcas).not.toContain('invocado');
+    expect(aplicarResultadoCombate(partida, e).partida.avisos).not.toContain('invocado');
     const usada = aplicarResultadoCombate(partida, { ...e, invocada: RELOJ }).partida;
-    expect(aplicarResultadoCombate(usada, { ...e, invocada: RELOJ }).partida.marcas.filter((m) => m === 'invocado')).toHaveLength(1);
+    expect(aplicarResultadoCombate(usada, { ...e, invocada: RELOJ }).partida.avisos.filter((m) => m === 'invocado')).toHaveLength(1);
   });
 
   it('sobrevive a recargar y no depende de la zona, la fase ni nada del capítulo', () => {

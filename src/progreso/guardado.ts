@@ -12,12 +12,15 @@ import { ENCUENTROS } from '../datos/encuentros';
 import { MAPAS, esSolidoEn } from '../datos/mapas';
 import { OBJETOS } from '../datos/objetos';
 import { pistaPorId } from '../datos/caso';
-import { FASES, yaEn, type Fase } from '../historia/tipos';
+import { personajePorId } from '../datos/personajes';
+import { ORDEN_ZONAS, ZONAS } from '../datos/zonas';
+import { FASES, yaEn, type Caso, type Desenlace, type Fase } from '../historia/tipos';
 import { aguaBaja } from '../historia/agua';
+import type { IdZona } from '../mapa/tipos';
 import { leerCuenta } from '../mapa/tumores';
 
-/** 2: Brumalta entera, con fase, mapa, pistas y desenlace. */
-export const VERSION_GUARDADO = 2;
+/** 2: Brumalta entera, con fase, mapa, pistas y desenlace. 3: varias zonas, en tres partes. */
+export const VERSION_GUARDADO = 3;
 export const CLAVE_GUARDADO = 'expediente-0-partida';
 /** Aquí se aparta lo que no se sabe leer, antes de escribir encima. */
 export const CLAVE_APARTADA = 'expediente-0-partida-apartada';
@@ -34,7 +37,30 @@ export const TEXTO_BORRAR = 'Se pierden niveles, equipo, dinero, pistas y expedi
 export type Problema = 'ilegible' | 'futura';
 type Lectura = { partida: Partida } | { problema: Problema };
 
-export const serializarPartida = (partida: Partida): string => JSON.stringify(partida);
+/**
+ * En disco, por partes: `compartido` va con el grupo de zona en zona; `zona`
+ * es la que se está jugando, y `casos`, cómo quedó cada una de las anteriores.
+ * Lo que empieza una zona nueva no puede tocar lo de otra.
+ */
+export function serializarPartida(partida: Partida): string {
+  const {
+    version, casos, zona, fase, mapa, posicion, pistas, resueltos, encuentros, marcas, desenlace, responsable, ...compartido
+  } = partida;
+  return JSON.stringify({
+    version, compartido,
+    zona: { id: zona, fase, mapa, posicion, pistas, resueltos, encuentros, marcas, desenlace, responsable },
+    casos,
+  });
+}
+
+type Crudo = Omit<Partial<Partida>, 'zona'> & { zona?: unknown };
+const esObjeto = (o: unknown): o is Record<string, unknown> => typeof o === 'object' && o !== null && !Array.isArray(o);
+
+/** Las tres partes, otra vez en un solo nivel. Lo que falte o no sea lo que toca, se lee como si no estuviera. */
+function aplanar({ version, compartido, zona, casos }: Record<string, unknown>): Crudo {
+  const { id, ...resto } = esObjeto(zona) ? zona : {};
+  return { ...(esObjeto(compartido) ? compartido : {}), ...resto, version: version as number, zona: id, casos: casos as Partida['casos'] };
+}
 
 const esNumero = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n);
 /** Más no hay en ninguna partida de verdad, y con un número absurdo la cuenta del nivel no acababa. */
@@ -46,10 +72,32 @@ const existeEn = (id: unknown, catalogo: object): boolean => typeof id === 'stri
 const textos = (lista: unknown): string[] =>
   (Array.isArray(lista) ? [...new Set(lista.filter((t): t is string => typeof t === 'string'))] : []);
 
-/** De la versión 1, la de antes de la investigación: ya se estaba en Brumalta. */
-function migrar(datos: Partial<Partida>): Partial<Partida> {
-  if (datos.version !== 1) return datos;
-  return { ...datos, ...BRUMALTA_AL_LLEGAR };
+/**
+ * Lo de versiones anteriores, puesto al día. La 1 es de antes de la
+ * investigación: ya se estaba en Brumalta. La 2 solo sabía de Brumalta: todo lo
+ * suyo es esta zona, también su final, que se sigue pudiendo leer.
+ */
+function migrar(crudo: Record<string, unknown>): Crudo {
+  if (crudo.version === VERSION_GUARDADO) return aplanar(crudo);
+  const datos = crudo as Crudo;
+  return {
+    ...datos, ...(datos.version === 1 ? BRUMALTA_AL_LLEGAR : {}),
+    zona: 'brumalta', casos: {}, responsable: null,
+    avisos: textos(datos.marcas).filter((m) => m === 'invocado'),
+    marcas: textos(datos.version === 1 ? [] : datos.marcas).filter((m) => m !== 'invocado'),
+  };
+}
+
+const leerDesenlace = (d: unknown): Desenlace | null => (d === 'contencion' || d === 'eliminacion' ? d : null);
+
+/** Cómo quedó una zona anterior. Si no consta, lo dice el expediente de su jefe: lo hay si se contuvo. */
+function leerCaso(zona: IdZona, guardado: unknown, expedientes: Partida['expedientes']): Caso {
+  const caso = esObjeto(guardado) ? guardado : {};
+  return {
+    desenlace: leerDesenlace(caso.desenlace) ?? (expedientes[ZONAS[zona].jefe] ? 'contencion' : 'eliminacion'),
+    pistas: textos(caso.pistas).filter(pistaPorId), resueltos: textos(caso.resueltos).filter((id) => ENCUENTROS[id]?.unico),
+    marcas: textos(caso.marcas),
+  };
 }
 
 /** `puestas` son las piezas que ya lleva alguien: de cada una hay una sola. */
@@ -73,11 +121,12 @@ function leerPersonaje(guardado: PersonajeGuardado, puestas: Set<string>): Perso
 }
 
 /** Dónde estaba el grupo; si ahí ya no se puede estar, en la entrada del mapa. */
-function leerLugar(datos: Partial<Partida>, fase: Fase, marcas: string[]): Pick<Partida, 'mapa' | 'posicion'> {
+function leerLugar(datos: Crudo, zona: IdZona, fase: Fase, marcas: string[]): Pick<Partida, 'mapa' | 'posicion'> {
+  const { tren, calle, dentro } = ZONAS[zona];
   const enTren = fase === 'llegada' || fase === 'salida' || fase === 'cerrada';
-  const cabe = existeEn(datos.mapa, MAPAS) && (datos.mapa === 'tren') === enTren
-    && (fase === 'archivo' || !['recepcion', 'deposito', 'antesala'].includes(datos.mapa!));
-  const mapa = cabe ? datos.mapa! : enTren ? 'tren' : 'brumalta';
+  const sitios = enTren ? [tren] : [calle, ...(fase === 'archivo' ? dentro : [])];
+  const cabe = sitios.includes(datos.mapa!);
+  const mapa = cabe ? datos.mapa! : sitios[0];
   const p = datos.posicion;
   const pisable = cabe && p && Number.isInteger(p.tileX) && Number.isInteger(p.tileY)
     && !esSolidoEn(MAPAS[mapa], p.tileX, p.tileY, aguaBaja({ marcas }));
@@ -94,8 +143,8 @@ function leerInventario(guardado: unknown, base: Partida['inventario']): Partida
 export function leerPartida(texto: string): Lectura {
   const ilegible: Lectura = { problema: 'ilegible' };
   try {
-    const crudo = JSON.parse(texto) as Partial<Partida> | null;
-    if (!crudo || !esNumero(crudo.version) || crudo.version < 1) return ilegible;
+    const crudo = JSON.parse(texto) as unknown;
+    if (!esObjeto(crudo) || !esNumero(crudo.version) || crudo.version < 1) return ilegible;
     if (crudo.version > VERSION_GUARDADO) return { problema: 'futura' };
     const datos = migrar(crudo);
     const base = partidaNueva();
@@ -108,12 +157,16 @@ export function leerPartida(texto: string): Lectura {
     });
     if (grupo.some((p) => !p)) return ilegible;
 
-    const desenlace = datos.desenlace === 'contencion' || datos.desenlace === 'eliminacion' ? datos.desenlace : null;
+    const zona = existeEn(datos.zona, ZONAS) ? datos.zona as IdZona : 'brumalta';
+    const desenlace = leerDesenlace(datos.desenlace);
     let fase: Fase = FASES.includes(datos.fase as Fase) ? datos.fase as Fase : 'investigacion';
     // Sin desenlace no se puede haber terminado, ni al revés.
     if (!desenlace && yaEn({ fase }, 'resuelta')) fase = 'archivo';
     if (desenlace && !yaEn({ fase }, 'resuelta')) fase = 'resuelta';
     const marcas = textos(datos.marcas);
+    const expedientes = Object.fromEntries(Object.entries(datos.expedientes ?? {})
+      .filter(([id, n]) => existeEn(id, ESPECIES) && Number.isInteger(n) && n > 0));
+    const casos = esObjeto(datos.casos) ? datos.casos : {};
     return {
       partida: {
         version: VERSION_GUARDADO,
@@ -130,19 +183,24 @@ export function leerPartida(texto: string): Lectura {
         claves: textos(datos.claves),
         combatesGanados: entero(datos.combatesGanados),
         // Las partidas de antes de los expedientes y de los elementos no los traen.
-        expedientes: Object.fromEntries(Object.entries(datos.expedientes ?? {})
-          .filter(([id, n]) => existeEn(id, ESPECIES) && Number.isInteger(n) && n > 0)),
+        expedientes,
         probados: Object.fromEntries(Object.entries(datos.probados ?? {})
           .filter(([id, lista]) => existeEn(id, ESPECIES) && Array.isArray(lista))
           .map(([id, lista]) => [id, lista.filter((e) => existeEn(e, ELEMENTOS))])),
+        avisos: textos(datos.avisos),
+        zona,
+        // Las de antes de esta, todas: sin su final no se podría estar aquí.
+        casos: Object.fromEntries(ORDEN_ZONAS.slice(0, ORDEN_ZONAS.indexOf(zona))
+          .map((id) => [id, leerCaso(id, casos[id], expedientes)])),
         fase,
-        ...leerLugar(datos, fase, marcas),
+        ...leerLugar(datos, zona, fase, marcas),
         pistas: textos(datos.pistas).filter(pistaPorId),
         resueltos: textos(datos.resueltos).filter((id) => ENCUENTROS[id]?.unico),
         // Las de antes de los tumores no la traen: el tiempo jugado hace de semilla.
         encuentros: leerCuenta(datos.encuentros, entero(datos.segundos) + 1),
         marcas,
         desenlace,
+        responsable: typeof datos.responsable === 'string' && personajePorId(datos.responsable) ? datos.responsable : null,
         segundos: esNumero(datos.segundos) ? Math.max(0, datos.segundos) : 0,
       },
     };

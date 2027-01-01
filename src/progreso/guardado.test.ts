@@ -44,6 +44,10 @@ const problema = (texto: string) => {
   return 'problema' in lectura ? lectura.problema : null;
 };
 
+/** La misma partida tal como la escribía la versión 2: todo suelto y sin saber de otras zonas. */
+const comoLaVersion2 = ({ zona, casos, responsable, avisos, ...suelta }: Partida) =>
+  ({ ...suelta, version: 2, marcas: [...suelta.marcas, ...avisos] });
+
 /** Una partida tal como la escribía la versión 1, avanzada. */
 const deLaVersion1 = () => {
   const grupo = partidaNueva().grupo.map((p) => {
@@ -194,8 +198,35 @@ describe('leer una partida', () => {
     expect(partida).toMatchObject(elResto);
     expect(partida.inventario).toEqual([...inventario, { id: 'sales', nombre: 'Sales de amoníaco', cantidad: 0 }]);
     expect(partida).toMatchObject({
-      version: 2, fase: 'investigacion', mapa: 'brumalta', pistas: [], resueltos: [], marcas: [], desenlace: null,
+      version: 3, zona: 'brumalta', casos: {}, responsable: null, avisos: [],
+      fase: 'investigacion', mapa: 'brumalta', pistas: [], resueltos: [], marcas: [], desenlace: null,
     });
+  });
+
+  it.each(['contencion', 'eliminacion'] as const)('la versión 2, terminada por %s, se lee igual que era y con su final', (desenlace) => {
+    const cerrada: Partida = {
+      ...enBrumalta(), fase: 'cerrada', mapa: 'tren', posicion: { tileX: 8, tileY: 4 }, desenlace, segundos: 2741, dinero: 388,
+      pistas: ['reloj', 'panadera', 'pauta'], resueltos: ['recepcion', 'deposito', 'relojero'], marcas: ['billete-1', 'rejilla', 'pan'],
+      avisos: desenlace === 'contencion' ? ['invocado'] : [],
+      expedientes: desenlace === 'contencion' ? { archivero: 2, relojero: 1 } : { archivero: 1 },
+    };
+    const leidaYa = leida(JSON.stringify(comoLaVersion2(cerrada)));
+    expect(leidaYa).toEqual(cerrada);
+    // Y una vez escrita a la manera de ahora, lo mismo.
+    expect(leida(serializarPartida(leidaYa))).toEqual(cerrada);
+    expect(opcionesTitulo(leidaYa, true, null).map((o) => o.texto)).toContain('Ver el desenlace');
+  });
+
+  it('en disco va por partes: lo del grupo, la zona que se juega y las que ya están cerradas', () => {
+    const escrita = JSON.parse(serializarPartida({ ...enBrumalta(), avisos: ['invocado'], pistas: ['reloj'] }));
+    expect(Object.keys(escrita)).toEqual(['version', 'compartido', 'zona', 'casos']);
+    expect(Object.keys(escrita.compartido).sort()).toEqual([
+      'avisos', 'claves', 'combatesGanados', 'dinero', 'equipoPoseido', 'expedientes', 'grupo', 'inventario', 'probados', 'segundos',
+    ]);
+    expect(escrita.zona).toMatchObject({ id: 'brumalta', fase: 'investigacion', mapa: 'brumalta', pistas: ['reloj'], desenlace: null });
+    // Con una de las partes rota se pierde esa, no las demás.
+    expect(leida(JSON.stringify({ ...escrita, zona: 'x', casos: 7 }))).toMatchObject({ avisos: ['invocado'], zona: 'brumalta', pistas: [] });
+    expect(problema(JSON.stringify({ ...escrita, compartido: null }))).toBe('ilegible');
   });
 
   it('las de antes de los expedientes también, y lo que no existe se descarta', () => {
@@ -261,9 +292,10 @@ describe('lo que falta para el próximo encuentro', () => {
   });
 
   it('una partida de antes de los tumores se lee entera y con una cuenta normal, siempre la misma', () => {
-    const { encuentros: _, ...vieja } = { ...enBrumalta(), segundos: 640, resueltos: ['recepcion'], pistas: ['reloj'] };
+    const entera: Partida = { ...enBrumalta(), segundos: 640, resueltos: ['recepcion'], pistas: ['reloj'] };
+    const { encuentros: _, ...vieja } = comoLaVersion2(entera);
     const q = leida(JSON.stringify(vieja));
-    expect(q).toEqual({ ...vieja, encuentros: empezarCuenta(641) });
+    expect(q).toEqual({ ...entera, encuentros: empezarCuenta(641) });
     expect(leida(JSON.stringify(vieja))).toEqual(q);
     expect(leida(JSON.stringify(deLaVersion1())).encuentros.falta).toBeGreaterThanOrEqual(TUMORES.brumalta!.cada[0]);
   });
@@ -296,9 +328,9 @@ describe('dos pestañas a la vez', () => {
 
 describe('datos corruptos', () => {
   it('la bolsa vacía sigue vacía: recargar no regala los objetos del principio', () => {
-    const { inventario } = leida(JSON.stringify({ ...enBrumalta(), inventario: [] }));
-    expect(inventario.every((o) => o.cantidad === 0)).toBe(true);
-    expect(leida(JSON.stringify({ ...enBrumalta(), inventario: 'x' })).inventario).toEqual(partidaNueva().inventario);
+    const con = (inventario: unknown) => serializarPartida({ ...enBrumalta(), inventario: inventario as Partida['inventario'] });
+    expect(leida(con([])).inventario.every((o) => o.cantidad === 0)).toBe(true);
+    expect(leida(con('x')).inventario).toEqual(partidaNueva().inventario);
   });
 
   it('lo que se lleva puesto es del grupo, aunque la lista no lo diga', () => {
@@ -308,8 +340,9 @@ describe('datos corruptos', () => {
   });
 
   /**
-   * Partidas de todas las fases con hasta tres cosas cambiadas por basura: o
-   * se dice que no se puede leer, o lo que sale se puede jugar.
+   * Partidas de todas las fases, escritas como ahora y como la versión 2, con
+   * hasta tres cosas cambiadas por basura: o se dice que no se puede leer, o
+   * lo que sale se puede jugar.
    */
   it('con basura en cualquier sitio, o se rechaza o se puede jugar', () => {
     const rng = azar(20261231);
@@ -319,12 +352,13 @@ describe('datos corruptos', () => {
       .flatMap(([k, v]) => [[...base, k], ...(v && typeof v === 'object' ? rutas(v, [...base, k]) : [])]);
     let leidas = 0;
     for (let n = 0; n < 4000; n++) {
-      const p = JSON.parse(JSON.stringify({
+      const entera: Partida = {
         ...partidaNueva(), fase: una(['llegada', 'investigacion', 'archivo', 'resuelta', 'salida', 'cerrada']),
         mapa: una(['tren', 'brumalta', 'recepcion', 'deposito', 'antesala']), desenlace: una([null, 'contencion', 'eliminacion']),
         pistas: ['reloj', 'pauta'], marcas: ['billete-1', 'rejilla'], resueltos: ['recepcion'],
         expedientes: { archivero: 2 }, probados: { archivero: ['fuego'] },
-      }));
+      };
+      const p = JSON.parse(n % 2 ? serializarPartida(entera) : JSON.stringify(comoLaVersion2(entera)));
       const tocadas: string[] = [];
       for (let k = una([1, 2, 3]); k > 0; k--) {
         const ruta = una(rutas(p));

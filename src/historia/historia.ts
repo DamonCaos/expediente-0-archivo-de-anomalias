@@ -13,6 +13,7 @@ import {
 } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
 import { TUMORES } from '../datos/tumores';
+import { ZONAS } from '../datos/zonas';
 import type { EstadoMotor } from '../combate/tipos';
 import type { Casilla, IdMapa } from '../mapa/tipos';
 import { trasHuirDe } from '../mapa/tumores';
@@ -264,7 +265,10 @@ export function alLlegar(partida: Partida): Suceso | null {
  * llama una vez, con la partida que ya trae la experiencia y el botín.
  */
 export function trasCombate(partida: Partida, encuentro: string, estado: Pick<EstadoMotor, 'resultado' | 'enemigos'>): Partida {
-  if (estado.resultado === 'derrota') return en(partida, 'brumalta', VUELTA_DERROTA);
+  if (estado.resultado === 'derrota') {
+    const { calle, despertar } = ZONAS[partida.zona];
+    return en(partida, calle, despertar);
+  }
   if (!ENCUENTROS[encuentro].unico) {
     // Salió al paso: se sigue donde se estaba. Huir da un respiro.
     const sigue = en(partida, partida.mapa, casillaSegura(partida));

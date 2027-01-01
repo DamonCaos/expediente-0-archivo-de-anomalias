@@ -215,7 +215,7 @@ export class EscenaCombate extends Phaser.Scene {
     }
     // Y con uno contenido, cómo se le llama, hasta que se haga una vez.
     const { invocaciones } = this.estado;
-    if (invocaciones.length && !this.partida.marcas.includes('invocado')) {
+    if (invocaciones.length && !this.partida.avisos.includes('invocado')) {
       cajas.push(`${invocaciones.map(jefeDe).join(' o ')} puede acudir, una vez por combate. Su barra sube al cumplir el Protocolo y al recibir golpes, no al darlos.`);
     }
     for (const caja of cajas.flatMap((c) => paginarMensajes([c]))) {

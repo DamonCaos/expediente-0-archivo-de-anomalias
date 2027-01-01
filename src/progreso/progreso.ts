@@ -26,12 +26,13 @@ import {
 import { INVOCACIONES } from '../datos/invocaciones';
 import { OBJETOS, objetoPorId } from '../datos/objetos';
 import { PERSONAJES, nombreDe, personajePorId } from '../datos/personajes';
-import type { Desenlace, Fase } from '../historia/tipos';
-import type { Casilla, IdMapa } from '../mapa/tipos';
+import { ZONAS } from '../datos/zonas';
+import type { Caso, Desenlace, Fase } from '../historia/tipos';
+import type { Casilla, IdMapa, IdZona } from '../mapa/tipos';
 import { empezarCuenta, type Cuenta } from '../mapa/tumores';
 
 /** Nivel para el que está pensada Brumalta, la primera zona del acto I. */
-export const NIVEL_BRUMALTA = 3;
+export const NIVEL_BRUMALTA = ZONAS.brumalta.nivel;
 /** A partir de aquí los enemigos empiezan a escalar con el grupo. */
 export const NIVEL_INICIO_ESCALADO = 10;
 export const PRECIO_POSADA = 30;
@@ -54,6 +55,11 @@ export interface PersonajeGuardado {
   equipo: Record<RanuraEquipo, string>;
 }
 
+/**
+ * Todo lo que se sabe de una partida, en un solo nivel. En disco va en tres
+ * partes (guardado.ts): lo del grupo, que va con él a todas las zonas; la zona
+ * que se está jugando; y cómo quedaron las anteriores.
+ */
 export interface Partida {
   version: number;
   grupo: PersonajeGuardado[];
@@ -68,8 +74,14 @@ export interface Partida {
   expedientes: Record<string, number>;
   /** Elementos ya probados o leídos de cada especie. */
   probados: Record<string, Elemento[]>;
+  /** Lo que el juego ya ha explicado una vez y no hace falta repetir. */
+  avisos: string[];
 
-  /** Por dónde va la historia. */
+  /** La zona que se está jugando. */
+  zona: IdZona;
+  /** Cómo quedaron las zonas anteriores. */
+  casos: Partial<Record<IdZona, Caso>>;
+  /** Por dónde va la historia de esta zona. */
   fase: Fase;
   mapa: IdMapa;
   /** Casilla libre donde se reaparece al continuar. */
@@ -83,7 +95,9 @@ export interface Partida {
   /** Lo demás que ya ha pasado: compuertas movidas, armarios vacíos… */
   marcas: string[];
   desenlace: Desenlace | null;
-  /** Tiempo jugado, para saber cuánto dura Brumalta de verdad. */
+  /** Quién responde de la maleta declarada, mientras no se lo cobren. */
+  responsable: string | null;
+  /** Tiempo jugado en total, para saber cuánto dura de verdad. */
   segundos: number;
 }
 
@@ -233,7 +247,7 @@ export function partidaNueva(semilla = 1): Partida {
     },
   }));
   return {
-    version: 2,
+    version: 3,
     grupo,
     dinero: 60,
     inventario: OBJETOS.map(({ id, nombre }) => ({ id, nombre, cantidad: OBJETOS_INICIALES[id] ?? 0 })),
@@ -242,6 +256,9 @@ export function partidaNueva(semilla = 1): Partida {
     combatesGanados: 0,
     expedientes: {},
     probados: {},
+    avisos: [],
+    zona: 'brumalta',
+    casos: {},
     fase: 'llegada',
     mapa: 'tren',
     // Con sitio detrás para que el grupo se vea en fila desde el principio.
@@ -251,6 +268,7 @@ export function partidaNueva(semilla = 1): Partida {
     encuentros: empezarCuenta(semilla),
     marcas: [],
     desenlace: null,
+    responsable: null,
     segundos: 0,
   };
 }
@@ -355,7 +373,7 @@ export function aplicarResultadoCombate(
   partida.inventario = estado.objetos.map((o) => ({ ...o }));
   partida.probados = { ...estado.probados };
   // Ya se sabe cómo se llama a un jefe: no hace falta volver a explicarlo.
-  if (estado.invocada && !partida.marcas.includes('invocado')) partida.marcas.push('invocado');
+  if (estado.invocada && !partida.avisos.includes('invocado')) partida.avisos.push('invocado');
   if (estado.protocoloConocido && !partida.claves.includes(estado.protocolo.claveId)) {
     partida.claves.push(estado.protocolo.claveId);
   }
@@ -421,10 +439,7 @@ export function aplicarResultadoCombate(
       guardado.pm = Math.ceil(stats.pmMax / 2);
       guardado.cordura = Math.ceil(stats.corduraMax / 2);
     }
-    mensajes.push(
-      `Despertáis en la posada de Brumalta, a media recuperación. `
-      + `El posadero cobra ${perdido} monedas por las molestias.`,
-    );
+    mensajes.push(ZONAS[partida.zona].derrota(perdido));
   } else if (estado.resultado === 'huida') {
     mensajes.push('Sin experiencia ni dinero: huir también es una decisión.');
   }

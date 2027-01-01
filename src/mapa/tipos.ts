@@ -3,6 +3,7 @@ import type { Puesto } from '../datos/decorado';
 
 export interface Casilla { tileX: number; tileY: number }
 
+export type IdZona = 'brumalta';
 export type IdMapa = 'tren' | 'brumalta' | 'recepcion' | 'deposito' | 'antesala';
 
 export interface Mapa {
