@@ -112,9 +112,34 @@ async function movil(navegador, url, partida, postura, antes = async () => {}) {
 
 // ---------- La apertura ----------
 
-/** Un instante de cada escena, para las capturas. */
-const ESCENAS = { consulta: 2.6, gato: 7, calcetin: 10.4, mirador: 14.5, empresa: 24, lema: 27, vitrina: 31, saludo: 35, empleo: 41, ciudadanos: 45, anomalia: 46.8, clausula: 50, rescate: 57.7, exagentes: 62, comida: 69, gracias: 73.5, billete: 77.5, portada: 81, manana: 86, titulo: 89 };
+/** Un instante de cada escena y, de las que se mueven, el del contacto, para las capturas. */
+const ESCENAS = {
+  consulta: 2.6, gato: 7, 'gato-salta': 8.79, calcetin: 10.35, mirador: 14.5, destello: 15.2, parpado: 16.8, empresa: 24, lema: 27,
+  tarjeta: 30.1, vitrina: 31, saludo: 34.2, manga: 35.7, 'manga-cae': 35.9, reloj: 39.8, empleo: 41, retrato: 43.6, ciudadanos: 45, anomalia: 46.8,
+  clausula: 50, 'la-baja': 53.36, 'suelta-la-cinta': 54.7, 'corta-la-cinta': 56.45, 'la-mano': 57.9, rebobina: 59.61, exagentes: 62, comida: 69,
+  gracias: 73.5, boton: 74.4, billete: 77.5, 'se-lleva-el-billete': 78.95, portada: 81, manana: 86, 'otra-vez-manana': 86 + 1 / 0.9, titulo: 89,
+};
 const TREN = { escena: 'mapa', mapa: 'tren', fase: 'llegada' };
+
+/** Con una partida guardada, otra nueva: se pide y se confirma. */
+async function empezarOtra(pagina) {
+  await pagina.waitForTimeout(200);
+  for (const tecla of ['ArrowDown', 'e', 'ArrowUp', 'e']) { await pagina.keyboard.press(tecla, { delay: 60 }); await pagina.waitForTimeout(120); }
+}
+/** Deja la apertura parada en un segundo, ya pintado. */
+const parar = (m, segundo) => m.en((s, t) => new Promise((listo) => {
+  s.sys.sceneUpdate = () => {};  // La que Phaser llama: se quedó con ella al crear la escena.
+  s.segundos = t;
+  s.pintar();
+  requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(listo)));
+}), segundo);
+const seguir = (m) => m.en((s) => { s.sys.sceneUpdate = s.update; });
+/** Cuántas veces se entra en el tren de aquí en adelante. */
+const contarEntradas = (m) => m.en((s) => {
+  window.entradas = 0;
+  if (!window.cuenta) s.scene.get('mapa').events.on('start', window.cuenta = () => { window.entradas += 1; });
+});
+const botonSaltar = (m) => m.en((s) => ({ x: s.saltar.fondo.x, y: s.saltar.fondo.y }));
 
 /** La conversación de siempre, desde el principio y letra por letra. */
 async function conversacionDelTren(m, que) {
@@ -151,19 +176,15 @@ async function apertura(navegador, url, postura) {
   await e.sitio({ escena: 'intro' });
   await e.hasta((s) => s.segundos > 0.2, 'que empiece');
   for (const [nombre, segundo] of Object.entries(ESCENAS)) {
-    await e.en((s, t) => new Promise((listo) => {
-      s.andar ??= s.update;
-      s.update = () => {};
-      s.segundos = t;
-      s.pintar();
-      requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(listo)));
-    }), segundo);
+    await parar(e, segundo);
     await e.foto(`intro-${nombre}`);
   }
   await e.toca();
   igual((await identidad(e.pagina)).escena, 'intro', `${postura}: un toque fuera de «Saltar» no la quita`);
-  await e.en((s) => { s.update = s.andar; });
+  await contarEntradas(e);
+  await seguir(e);
   await conversacionDelTren(e, `${postura}, vista entera`);
+  igual(await e.pagina.evaluate(() => window.entradas), 1, `${postura}: entradas en el tren al acabar sola`);
 
   // Con partida, continuar no la repite; empezar otra, sí.
   await e.pagina.reload();
@@ -175,12 +196,40 @@ async function apertura(navegador, url, postura) {
   igual(await e.pagina.evaluate(() => Boolean(window.salioLaIntro)), false, `${postura}: continuar enseña la apertura`);
   await e.pagina.reload();
   await e.sitio({ escena: 'arranque' });
-  await e.pagina.waitForTimeout(200);
-  for (const tecla of ['ArrowDown', 'e', 'ArrowUp', 'e']) { await e.pagina.keyboard.press(tecla, { delay: 60 }); await e.pagina.waitForTimeout(120); }
+  await empezarOtra(e.pagina);
   await e.sitio({ escena: 'intro' });
   await e.pagina.keyboard.press('Escape', { delay: 60 });
   await e.sitio(TREN);
   await e.cerrar();
+}
+
+/** Con el brazo del vigilante a medio caer y con el título a punto: se salta igual, y a la segunda vez también. */
+async function aperturaAMedias(navegador, url, postura) {
+  const m = await movil(navegador, url, null, postura);
+  for (const [segundo, vez] of [[35.8, 'a mitad de toma'], [87.95, 'la segunda vez, cerca del título']]) {
+    await m.sitio({ escena: 'intro' });
+    await m.hasta((s) => s.segundos > 0.2, 'que empiece');
+    await contarEntradas(m);
+    await parar(m, segundo);
+    await seguir(m);
+    const boton = await botonSaltar(m);
+    await m.toca(boton);
+    await m.toca(boton);
+    await conversacionDelTren(m, `${postura}, saltándola ${vez}`);
+    igual(await m.pagina.evaluate(() => window.entradas), 1, `${postura}: entradas en el tren, saltándola ${vez}`);
+    igual(await m.en((s) => s.textures.getTextureKeys().filter((k) => k.startsWith('intro-'))), [], `${postura}: imágenes que se quedan, saltándola ${vez}`);
+    if (segundo > 80) break;
+    // Otra partida sin cerrar el juego: lo que se descargó hay que volver a cargarlo.
+    await m.en((s) => { s.scene.start('arranque'); });
+    await m.sitio({ escena: 'arranque' });
+    await empezarOtra(m.pagina);
+  }
+  await m.cerrar();
+
+  // Si falta una hoja, no hay apertura a medias: el tren.
+  const sin = await movil(navegador, url, null, postura, (pagina) => pagina.route('**/assets/intro/mano-anillo.png', (ruta) => ruta.fulfill({ status: 404 })));
+  await conversacionDelTren(sin, `${postura}, sin una imagen`);
+  await sin.cerrar();
 }
 
 // ---------- El permiso premium ----------
@@ -860,6 +909,7 @@ await Promise.all(Object.keys(PANTALLAS).map(async (postura) => {
   const navegador = await chromium.launch();
   for (const [que, hacer] of Object.entries({
     'la apertura': () => apertura(navegador, url, postura),
+    'la apertura a medias': () => aperturaAMedias(navegador, url, postura),
     'el precio premium': () => precio(navegador, url, postura),
     'la orden larga': () => ordenLarga(navegador, url, postura),
     'el cajón del hueco': () => cajones(navegador, url, postura),

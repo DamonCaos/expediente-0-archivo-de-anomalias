@@ -146,7 +146,7 @@ async function parar(pagina, segundo) {
   await pagina.waitForFunction(() => window.juegoDePrueba.scene.getScene('intro').lista, null, { timeout: PACIENCIA });
   await pagina.evaluate((t) => {
     const intro = window.juegoDePrueba.scene.getScene('intro');
-    intro.update = () => {};
+    intro.sys.sceneUpdate = () => {};  // La que Phaser llama: se quedó con ella al crear la escena.
     intro.segundos = t;
     intro.pintar();
   }, segundo);
