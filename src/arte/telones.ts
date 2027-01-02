@@ -16,6 +16,7 @@ export const TELONES = {
   'vagon-archivo': { x: 172, y: 66 },
   puesto: { x: 172, y: 96 },
   maletas: { x: 172, y: 96 },
+  tazas: { x: 172, y: 92 },
 } as const;
 export type NombreTelon = keyof typeof TELONES;
 export const claveTelon = (nombre: NombreTelon): string => `telon-${nombre}`;

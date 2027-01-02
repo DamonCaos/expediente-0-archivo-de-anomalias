@@ -17,10 +17,9 @@ import { DIBUJOS, TORRE_SIN_AGUJAS, type Puesto } from '../datos/decorado';
 import { ANTESALA, TREN } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
 import { nombreDe } from '../datos/personajes';
-import { TUMORES } from '../datos/tumores';
 import { porPulsacion } from '../entrada/teclado';
 import { aguaBaja } from '../historia/agua';
-import { oyeVoces } from '../historia/clasificadora';
+import { oyeVoces, tumoresEn } from '../historia/laberinto';
 import { cintaEnMarcha, piezasDe } from '../historia/cosas-ciudad';
 import { cosasDe, horaTorre, rotulosDe, sePisa, type Cosa } from '../historia/cosas';
 import {
@@ -199,7 +198,7 @@ export class EscenaMapa extends Phaser.Scene {
 
     const { tileX, tileY } = this.partida.posicion;
     this.crearGrupo(centro(tileX), centro(tileY));
-    this.cuenta = alLlegarA(TUMORES[this.mapa.id], this.partida.encuentros);
+    this.cuenta = alLlegarA(tumoresEn(this.partida), this.partida.encuentros);
     this.antes = this.enCasillas();
     this.restoPaso = 0;
     this.physics.world.setBounds(0, 0, ancho, alto);
@@ -381,7 +380,7 @@ export class EscenaMapa extends Phaser.Scene {
   private contarPasos(algoCerca: boolean): void {
     const { antes } = this;
     this.antes = this.enCasillas();
-    const zona = TUMORES[this.mapa.id];
+    const zona = tumoresEn(this.partida);
     if (!zona || algoCerca) return;
     const { cuenta, resto, sale } = andar(zona, this.cuenta, this.restoPaso, antes, this.antes, nivelMedioGrupo(this.partida));
     this.cuenta = cuenta;
@@ -607,7 +606,12 @@ export class EscenaMapa extends Phaser.Scene {
       if (suceso.alLeer) this.guardar({ ...suceso.alLeer, segundos: this.partida.segundos });
       if (suceso.despues) this.despues(suceso.despues);
     };
-    if (!suceso.lineas.length) { seguir(); return; }
+    if (!suceso.lineas.length) {
+      // Nada que leer ni que hacer: si se estaba mirando a otro lado, se vuelve.
+      if (!suceso.despues) this.volverAlGrupo();
+      seguir();
+      return;
+    }
     this.dialogo = { nombre: suceso.nombre, lineas: suceso.lineas, indice: 0, alCerrar: seguir };
     this.pintarLinea();
     this.mostrarCajaDialogo(true);
@@ -719,11 +723,11 @@ export class EscenaMapa extends Phaser.Scene {
   }
 
   /** Elegir entre lo que ofrece un suceso. Lo que pasa al elegir es otro suceso. */
-  private preguntar({ titulo, texto, opciones }: Extract<Despues, { tipo: 'pregunta' }>): void {
+  private preguntar({ titulo, texto, opciones, telon }: Extract<Despues, { tipo: 'pregunta' }>): void {
     this.menu.mostrar(titulo, texto, opciones.map((o) => ({
       texto: o.texto, detalle: o.detalle, activo: o.activo ?? true, cancela: o.cancela,
       accion: () => { this.menu.cerrar(); if (o.hacer) this.contar(o.hacer()); },
-    })));
+    })), { telon });
   }
 
   /** El tren se para en seco: sacudida, las luces titubean y queda la de aviso. */

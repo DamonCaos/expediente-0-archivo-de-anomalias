@@ -137,9 +137,12 @@ def cinta(lamina):
 
 
 def salas(paquete):
-    for nombre, lamina in (('sala-muelles', 'Calle_industrial'), ('sala-maletas', 'Sala_maletas_grande')):
+    for nombre, lamina in (('sala-muelles', 'Calle_industrial'), ('sala-maletas', 'Sala_maletas_grande'), ('sala-recepcion', 'Laberinto_sector_1'),
+                           ('sala-cintas', 'Laberinto_sector_2'), ('sala-deposito', 'Laberinto_sector_3')):
         guardar(abrir(paquete, f'images/{lamina}').crop((MARGEN, 0, MARGEN + ANCHO_SALA, ALTO_SALA)), f'clasificadora/{nombre}')
     cinta(abrir(paquete, 'images/Cinta_transportadora'))
+    # A otra escala y en perspectiva: no se puede andar por ella. Entera, de telón.
+    guardar(abrir(paquete, 'images/Sala_segura_tazas'), 'telones/tazas')
 
 
 def main():

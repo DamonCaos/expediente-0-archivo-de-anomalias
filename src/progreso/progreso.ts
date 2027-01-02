@@ -647,7 +647,13 @@ export function descansarEnPosada(partidaPrevia: Partida): { partida: Partida; m
     return p.pv < s.pvMax || p.pm < s.pmMax || p.cordura < s.corduraMax;
   });
   const { entero, sinDinero, hecho } = ZONAS[partidaPrevia.zona].servicios.descanso;
-  if (!necesita) return { partida: partidaPrevia, mensaje: entero };
+  if (!necesita) {
+    if (!rondasBebidas(partidaPrevia)) return { partida: partidaPrevia, mensaje: entero };
+    // Enteros y con la tetera vacía: se rellena igual, y no se cobra por nada más.
+    const llena = clonarPartida(partidaPrevia);
+    rellenarTe(llena);
+    return { partida: llena, mensaje: entero };
+  }
   if (partidaPrevia.dinero < PRECIO_POSADA) {
     return { partida: partidaPrevia, mensaje: sinDinero(PRECIO_POSADA, partidaPrevia.dinero) };
   }
@@ -659,6 +665,7 @@ export function descansarEnPosada(partidaPrevia: Partida): { partida: Partida; m
     guardado.pm = stats.pmMax;
     guardado.cordura = stats.corduraMax;
   }
+  rellenarTe(partida);
   return { partida, mensaje: hecho(PRECIO_POSADA, partida.dinero) };
 }
 
@@ -677,12 +684,29 @@ export function reposarEnSilla(partidaPrevia: Partida): { partida: Partida; mens
     guardado.pm = Math.max(guardado.pm, Math.ceil(stats.pmMax * REPOSO_GRATIS));
     guardado.cordura = Math.max(guardado.cordura, Math.ceil(stats.corduraMax * REPOSO_GRATIS));
   }
+  rellenarTe(partida);
   return { partida, mensaje: ZONAS[partida.zona].servicios.descanso.gratis.hecho };
 }
 
 /** ¿Le serviría la silla a alguien? */
 export const cansados = (partida: Partida): boolean =>
   JSON.stringify(reposarEnSilla(partida).partida.grupo) !== JSON.stringify(partida.grupo);
+
+/** El té de la sala segura del laberinto: cuántas rondas da la tetera y lo que devuelve cada una. Provisional. */
+export const RONDAS_TE = { cuantas: 4, cordura: 12 };
+const RONDA = /^ronda-te-\d$/;
+export const rondasBebidas = ({ marcas }: Pick<Partida, 'marcas'>): number => marcas.filter((m) => RONDA.test(m)).length;
+/** Para quien sigue en pie. Quita la locura, que es quedarse a cero. */
+export function beberTe(partidaPrevia: Partida): Partida {
+  const bebidas = rondasBebidas(partidaPrevia);
+  if (bebidas >= RONDAS_TE.cuantas) return partidaPrevia;
+  const partida = clonarPartida(partidaPrevia);
+  partida.marcas.push(`ronda-te-${bebidas + 1}`);
+  for (const a of partida.grupo) if (a.pv > 0) a.cordura = Math.min(estadisticasDe(a).corduraMax, a.cordura + RONDAS_TE.cordura);
+  return partida;
+}
+/** Con cada descanso arriba, pagado o no, la tetera vuelve a estar llena. */
+const rellenarTe = (partida: Partida): void => { partida.marcas = partida.marcas.filter((m) => !RONDA.test(m)); };
 
 /** Suma objetos encontrados. Devuelve partida nueva. */
 export function recoger(partidaPrevia: Partida, objetos: string[], monedas = 0): Partida {

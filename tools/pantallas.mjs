@@ -6,7 +6,8 @@
  * pintado: la orden más larga de la megafonía con la etiqueta puesta, lo que
  * promete «Parar el reloj» según quién lo pida, y el precio del permiso
  * premium, lo que queda en el cajón de quien se eliminó y el traslado de la
- * maleta por la cinta, con los golpes a la vista. También, que la apertura se
+ * maleta por la cinta, con los golpes a la vista, y lo que se hace en las tres
+ * salas del laberinto. También, que la apertura se
  * salta desde el primer fotograma y acaba en la conversación del
  * tren. Deja una captura de cada cosa. Es un navegador que imita un móvil: no
  * sustituye a probarlo en uno.
@@ -19,7 +20,7 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MAPAS, esSolidoEn } from '../src/datos/mapas';
 import { CONVERSACION_TREN } from '../src/datos/guion';
-import { cosasDe } from '../src/historia/cosas';
+import { cosasDe, sePisa } from '../src/historia/cosas';
 import { empezarZona, partidaNueva } from '../src/progreso/progreso';
 import { abrir, chromiumDePlaywright, comoTexto, es, identidad, opcion, servir } from './navegador.mjs';
 
@@ -476,6 +477,19 @@ async function leerHasta(m, fin, que) {
   }
   throw new Error(`no llega ${que}: ${JSON.stringify(visto)}`);
 }
+/** Toca ese botón del panel, y comprueba de paso que su texto y su detalle caben en él. */
+const botonDe = (m, postura) => async (texto, detalle) => {
+  await m.hasta((s, t) => s.menu.abierto && s.menu.celdas.some((c) => c.texto.text.replaceAll('\n', ' ').includes(t)), `el botón «${texto}»`, texto);
+  await m.pagina.waitForTimeout(260);
+  const c = await m.en((s, t) => {
+    const { fondo, texto: rotulo, detalle: pie } = s.menu.celdas.find((x) => x.texto.text.replaceAll('\n', ' ').includes(t));
+    const cabe = [rotulo, pie].every((o) => !o.text || (o.width <= fondo.width && o.y + o.height * (1 - o.originY) <= fondo.y + fondo.height / 2 + 1));
+    return { x: fondo.x, y: fondo.y, detalle: pie.text.replaceAll('\n', ' '), cabe };
+  }, texto);
+  exige(c.cabe, `${postura}: «${texto}» no cabe en su botón`);
+  igual(c.detalle, detalle, `${postura}: el detalle de «${texto}»`);
+  await m.toca(c);
+};
 const LIBRE = (s) => !s.dialogo && !s.menu.abierto && !s.ocupado;
 const calle = (mapa, mas = {}) => ({
   ...vagon, fase: 'investigacion', mapa, posicion: { ...MAPAS[mapa].entrada }, resueltos: ['maleta-ajena'],
@@ -532,19 +546,7 @@ async function traslado(navegador, url, postura) {
   });
   igual(alturas, [false, true, true], `${postura}: qué maletas contestan con el asa`);
   await m.foto('cinta');
-  /** Toca ese botón del panel, y comprueba de paso que su texto y su detalle caben en él. */
-  const boton = async (texto, detalle) => {
-    await m.hasta((s, t) => s.menu.abierto && s.menu.celdas.some((c) => c.texto.text.replaceAll('\n', ' ').includes(t)), `el botón «${texto}»`, texto);
-    await m.pagina.waitForTimeout(260);
-    const c = await m.en((s, t) => {
-      const { fondo, texto: rotulo, detalle: pie } = s.menu.celdas.find((x) => x.texto.text.replaceAll('\n', ' ').includes(t));
-      const cabe = [rotulo, pie].every((o) => !o.text || (o.width <= fondo.width && o.y + o.height * (1 - o.originY) <= fondo.y + fondo.height / 2 + 1));
-      return { x: fondo.x, y: fondo.y, detalle: pie.text.replaceAll('\n', ' '), cabe };
-    }, texto);
-    exige(c.cabe, `${postura}: «${texto}» no cabe en su botón`);
-    igual(c.detalle, detalle, `${postura}: el detalle de «${texto}»`);
-    await m.toca(c);
-  };
+  const boton = botonDe(m, postura);
   await m.pagina.keyboard.press('e', { delay: 60 });
   await m.hasta((s) => s.menu.abierto, 'la pregunta de la palanca');
   await m.pagina.waitForTimeout(200);
@@ -565,6 +567,127 @@ async function traslado(navegador, url, postura) {
   await m.cerrar();
 }
 
+// ---------- Los sectores del laberinto ----------
+
+const SALAS = ['sector-recepcion', 'sector-cintas', 'sector-deposito'];
+const PAUSA = 260;
+/** La misma partida, de pie junto a esa cosa. */
+function junto(p, id) {
+  const c = cosasDe(p).find((x) => x.id === id);
+  const posicion = [[0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1]].map(([x, y]) => ({ tileX: c.tileX + x, tileY: c.tileY + y }))
+    .find((d) => sePisa(p, d.tileX, d.tileY));
+  return { ...p, posicion };
+}
+const enSala = (mapa, marcas = []) => ({
+  ...vagon, fase: 'archivo', mapa, posicion: { ...MAPAS[mapa].entrada }, resueltos: ['maleta-ajena', 'escaleras'],
+  marcas: ['parada', 'megafonia', 'informe', 'torno', 'llave', 'llamada', 'firma-crawly', ...SALAS, ...marcas],
+});
+const marcada = (m, marca) => m.en((s, x) => s.partida.marcas.includes(x), marca);
+
+async function sectores(navegador, url, postura) {
+  const abrirSala = async (mapa, cosa, marcas = []) => {
+    const m = await movil(navegador, url, junto(enSala(mapa, marcas), cosa), postura);
+    await m.sitio({ escena: 'mapa', mapa, fase: 'archivo' });
+    await m.pagina.waitForTimeout(600);
+    return m;
+  };
+  const pulsa = (m) => m.pagina.keyboard.press('e', { delay: 60 });
+
+  // Al bajar por primera vez, el altavoz llama a quien firmó.
+  const llega = { ...enSala('sector-recepcion'), marcas: ['parada', 'torno', 'llave', 'firma-pristel'] };
+  const a = await movil(navegador, url, llega, postura);
+  await a.hasta((s) => s.dialogo, 'la llamada');
+  await a.pagina.waitForTimeout(500);
+  await pulsa(a);
+  await a.pagina.waitForTimeout(PAUSA);
+  exige((await a.en(leido)).includes('Pristel. Su firma'), `${postura}: el altavoz no llama a quien firmó`);
+  await a.foto('sector-llamada');
+  await leerHasta(a, LIBRE, 'el final de la llamada');
+  await a.foto('sector-recepcion');
+  await a.cerrar();
+
+  // Recepción: tres etiquetas, y solo una pasa.
+  const b = await abrirSala('sector-recepcion', 'baul', ['etiquetas']);
+  const etiqueta = botonDe(b, postura);
+  await pulsa(b);
+  await b.hasta((s) => s.menu.abierto, 'las etiquetas');
+  await b.pagina.waitForTimeout(PAUSA);
+  await b.foto('sector-etiquetas');
+  await etiqueta('LOZA', 'En la ventanilla coló');
+  exige((await leerHasta(b, LIBRE, 'la etiqueta que no')).join().includes('no respira'), `${postura}: LOZA no dice por qué no`);
+  igual(await marcada(b, 'arco'), false, `${postura}: con LOZA`);
+  await pulsa(b);
+  await etiqueta('En blanco', 'No pone nada');
+  await leerHasta(b, LIBRE, 'la etiqueta buena');
+  igual(await marcada(b, 'arco'), true, `${postura}: en blanco`);
+  await b.cerrar();
+
+  // Cintas: la palanca mueve, la cámara enseña dónde ha salido y vuelve con el grupo.
+  const c = await abrirSala('sector-cintas', 'palanca-este', ['taza-cintas', 'leida-palanca-este']);
+  await c.foto('sector-cintas');
+  const camara = () => c.en((s) => Math.round(s.cameras.main.midPoint.x));
+  const antes = await camara();
+  await pulsa(c);
+  await c.pagina.waitForTimeout(950);
+  igual(await c.en((s) => s.partida.marcas.filter((x) => x.startsWith('cintas-'))), ['cintas-02'], `${postura}: la palanca este`);
+  await c.foto('sector-cintas-mira');
+  await c.hasta(LIBRE, 'que la cinta acabe de moverse');
+  await c.hasta((s) => s.siguiendo, 'que la cámara vuelva');
+  await c.pagina.waitForTimeout(200);
+  exige(Math.abs(await camara() - antes) < 3, `${postura}: la cámara no ha vuelto con el grupo`);
+  await c.cerrar();
+  const d = await abrirSala('sector-cintas', 'compuerta', ['taza-cintas', 'cintas-30']);
+  await pulsa(d);
+  exige((await leerHasta(d, LIBRE, 'la báscula')).join().includes('PERSONAS: 1'), `${postura}: la báscula no la cuenta`);
+  igual(await marcada(d, 'compuerta'), true, `${postura}: la compuerta`);
+  await d.foto('sector-compuerta');
+  await d.cerrar();
+
+  // Depósito: las voces, el control y el té.
+  const e = await abrirSala('sector-deposito', 'control');
+  const nombre = botonDe(e, postura);
+  await pulsa(e);
+  await leerHasta(e, (s) => s.menu.abierto, 'la pregunta del control');
+  await e.pagina.waitForTimeout(PAUSA);
+  await e.foto('sector-control');
+  await nombre('Casilda', '');
+  await leerHasta(e, LIBRE, 'el permiso anulado');
+  igual(await marcada(e, 'control'), true, `${postura}: el control`);
+  await e.cerrar();
+  const loca = junto(enSala('sector-deposito'), 'sala-tazas');
+  const f = await movil(navegador, url, { ...loca, grupo: loca.grupo.map((x) => ({ ...x, cordura: 0 })) }, postura);
+  await f.sitio({ escena: 'mapa', mapa: 'sector-deposito', fase: 'archivo' });
+  await f.pagina.waitForTimeout(700);
+  exige((await f.en((s) => s.hud.text)).includes('Oís voces'), `${postura}: no se dice que oyen voces`);
+  await f.foto('sector-deposito-voces');
+  const te = botonDe(f, postura);
+  await pulsa(f);
+  await f.hasta((s) => s.menu.abierto, 'la sala de las tazas');
+  await f.pagina.waitForTimeout(PAUSA);
+  await te('Beber una ronda', '+12 de cordura a cada uno. Quedan 4');
+  await f.hasta((s) => s.menu.celdas.some((x) => x.detalle.text.includes('Quedan 3')), 'la segunda ronda');
+  await f.pagina.waitForTimeout(PAUSA);
+  await f.foto('sala-tazas');
+  igual(await f.en((s) => s.partida.grupo.map((x) => x.cordura)), [12, 12, 12], `${postura}: el té`);
+  await te('Salir al depósito', '');
+  await f.hasta(LIBRE, 'la vuelta al depósito');
+  exige(!(await f.en((s) => s.hud.text)).includes('Oís voces'), `${postura}: curados, siguen oyendo voces`);
+  await f.foto('sector-deposito');
+  await f.cerrar();
+
+  // Desde el puesto, el montacargas baja hasta donde se haya llegado.
+  const g = await movil(navegador, url, junto({ ...enSala('puesto', ['retirada', 'traslado', 'sube-sector-cintas']), pistas: ['reclamar', 'tazas'] }, 'escaleras'), postura);
+  await g.sitio({ escena: 'mapa', mapa: 'puesto', fase: 'archivo' });
+  await g.pagina.waitForTimeout(500);
+  await pulsa(g);
+  await g.hasta((s) => s.menu.abierto, 'el montacargas');
+  await g.pagina.waitForTimeout(PAUSA);
+  await g.foto('montacargas');
+  await botonDe(g, postura)('Cintas transportadoras', 'Sector 2 de 3');
+  await g.sitio({ escena: 'mapa', mapa: 'sector-cintas', fase: 'archivo' });
+  await g.cerrar();
+}
+
 const chromium = chromiumDePlaywright();
 mkdirSync(capturas, { recursive: true });
 const { url, cerrar } = await servir(dist);
@@ -577,6 +700,7 @@ await Promise.all(Object.keys(PANTALLAS).map(async (postura) => {
     'el cajón del hueco': () => cajones(navegador, url, postura),
     'los sitios nuevos': () => sitiosNuevos(navegador, url, postura),
     'el traslado': () => traslado(navegador, url, postura),
+    'los sectores': () => sectores(navegador, url, postura),
     'quien invoca puede': () => invocadorDisponible(navegador, url, postura),
     'quien invoca está archivado': () => invocadorArchivado(navegador, url, postura),
     'quien invoca está en locura y falla': () => invocadorEnLocura(navegador, url, postura, 0.1, false),

@@ -156,7 +156,7 @@ export const PUESTO = {
     'Por «mañana» no ha salido nadie todavía: cuando llega, le cambian la fecha.',
   ],
   familiaPendiente: [
-    'ESTADO: PENDIENTE. Es lo único de la tarjeta que no ha cambiado nunca.',
+    'TIEMPO DE ESPERA: PENDIENTE. Es la única casilla de la tarjeta que no ha cambiado nunca.',
     'Los niños juegan a hacer cola. Se les da muy bien.',
   ],
 };
@@ -169,7 +169,7 @@ export const MALETAS = {
   ],
   respira: ['Una maleta sin cerrar del todo. Por la rendija sale vaho, entra, sale.', 'Dentro no hay ropa.'],
   practica: [
-    'Dentro, alguien practica decir su nombre. Le sale. Lo repite. A la tercera se le olvida el apellido.',
+    'Etiqueta: GERMÁN OCHOA, de anteayer. Dentro practica su nombre. Le sale. A la tercera se le olvida el apellido.',
     'Empieza otra vez desde el principio, sin prisa.',
   ],
   fluxor: [

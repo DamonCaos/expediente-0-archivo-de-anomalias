@@ -80,7 +80,7 @@ const FILA_ESTACION = 22;
 export function sitioDe({ mapa, posicion }: { mapa: IdMapa; posicion: Casilla }): Sitio {
   const { ambiente } = MAPAS[mapa];
   if (ambiente === 'archivo' || ambiente === 'tren') return ambiente;
-  if (mapa !== 'brumalta') return mapa.startsWith('laberinto') ? 'laberinto' : 'puesto';
+  if (mapa !== 'brumalta') return /^(laberinto|sector)-/.test(mapa) ? 'laberinto' : 'puesto';
   return posicion.tileY >= FILA_ESTACION ? 'tren' : 'brumalta';
 }
 

@@ -3,6 +3,7 @@
  * hace la escena al acabar de leerlo y los cuatro gestos que más se repiten.
  */
 import type { Frase } from '../datos/guion';
+import type { NombreTelon } from '../arte/telones';
 import type { Casilla, IdMapa, IdZona } from '../mapa/tipos';
 import { recoger, type Partida } from '../progreso/progreso';
 import type { Desenlace } from './tipos';
@@ -36,8 +37,8 @@ export type Despues =
   | { tipo: 'paron'; sigue: Suceso }
   /** Nadie dice nada durante un rato. Después, lo que siga. */
   | { tipo: 'silencio'; milisegundos: number; mira: Casilla; sigue: Suceso }
-  /** Hay que elegir. */
-  | { tipo: 'pregunta'; titulo: string; texto: string; opciones: Opcion[] }
+  /** Hay que elegir. Con telón, lo que se ve detrás. */
+  | { tipo: 'pregunta'; titulo: string; texto: string; opciones: Opcion[]; telon?: NombreTelon }
   /** El agua acaba de cambiar de nivel. */
   | { tipo: 'agua' }
   /** El reloj de pie espera cuerda. */

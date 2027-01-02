@@ -5,7 +5,7 @@ export interface Casilla { tileX: number; tileY: number }
 
 export type IdZona = 'brumalta' | 'clasificadora';
 export type IdMapa = 'tren' | 'brumalta' | 'recepcion' | 'deposito' | 'antesala'
-  | 'vagon' | 'puesto' | 'campamento' | 'muelles' | 'cinta' | 'maletas' | `laberinto-${1 | 2 | 3 | 4 | 5 | 6}` | 'clasificadora';
+  | 'vagon' | 'puesto' | 'campamento' | 'muelles' | 'cinta' | 'maletas' | `sector-${'recepcion' | 'cintas' | 'deposito'}` | `laberinto-${1 | 2 | 3 | 4 | 5 | 6}` | 'clasificadora';
 
 export interface Mapa {
   id: IdMapa;

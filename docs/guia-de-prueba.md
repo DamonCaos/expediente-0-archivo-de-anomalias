@@ -98,7 +98,11 @@ Hace falta una partida con Brumalta cerrada, también de las de antes: en el tí
    Después, la palanca: probar antes una maleta o una boca que no sean. ¿Se entiende por qué no?
    ¿Se ve el asa sin que nadie lo diga? Por la cocina se vuelve al café.
 6. Laberinto: las respuestas no van aquí, a propósito. Lo que interesa es cuánto cuesta, cuándo
-   deja de tener gracia y qué puerta pareció injusta. Si todos oyen voces, café o tónico.
+   deja de tener gracia y qué puerta pareció injusta. En cada sala, probar antes lo que no es: no
+   cuesta nada y tiene que entenderse por qué no. En las cintas, ¿se ve adónde ha ido la maleta?
+   ¿Se descubre el montacargas? Si todos oyen voces: té en el tercer sector, café o tónico. Subir
+   al café y volver a bajar por el montacargas. Cuando el castigo mande a la entrada, decidir si
+   molesta lo justo: la alternativa es volver solo a la sala del sector.
 7. Jefe: contenerlo y eliminarlo dan puestos distintos. Después, volver al andén por el
    torno, leer la etiqueta de la maleta de las tres iniciales y subir al tren.
    En el vagón, su cajón: si se la eliminó hay un hueco con un informe histórico, y mirarlo

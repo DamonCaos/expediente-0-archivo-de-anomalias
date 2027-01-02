@@ -135,9 +135,19 @@ Comisión del 2027-01-02, en tres entregas. Nada se publica hasta que Javi las r
 - **La familia que no quiso pasar,** presente: sus escenas del torno y de la casa. Todavía no se decide nada sobre ellos.
 - **Partidas de antes.** Quien ya había firmado ve el traslado sin firmar otra vez; quien ya había ganado en la reja baja como antes.
 
-**De momento:** todo el texto de los vecinos y de la familia, sus nombres, y el narrador. Del jefe de estación y de su hija no hay frases nuevas. Las del trío están en blanco, con su sitio puesto, en `src/datos/guion-trio.ts`. La bolsa del equipaje acompañado, los letreros de las bocas y la palanca van por código.
+**Segunda, hecha: el laberinto en tres sectores.**
 
-**Falta:** el laberinto en tres sectores; lo que se decide con la familia y sus consecuencias; y medir tiempos con personas.
+- **Tres salas** antes de los seis pasillos de siempre, que no cambian: ni enigmas, ni puertas, ni castigos. Cada una con su mecanismo, algo que encontrar y su salida.
+- **Montacargas** desde el puesto hasta donde se haya llegado, y una **sala segura** que devuelve cordura con límite, atada a descansar en el café.
+- **Encuentros por distancia** en las salas, con los enemigos de la zona y hasta abrir el paso.
+- **Pistas más claras** para los enigmas cuarto y sexto, antes de llegar a ellos, y otra etiqueta para la maleta que practica su nombre.
+- **Partidas de antes.** Quien estaba en un pasillo sigue en él, y si vuelve atrás no se queda encerrado.
+
+**Decide Javi:** si el castigo de la entrada devuelve al principio, como ahora, o a la sala del sector. Lo que cuesta cada uno está medido en `diseno.md`, al final de los números de la zona.
+
+**De momento:** todo el texto de los vecinos, de la familia y de las tres salas, sus nombres, y el narrador. También lo que cura el té y cuántas rondas hay. Del jefe de estación y de su hija no hay frases nuevas. Las del trío están en blanco, con su sitio puesto, en `src/datos/guion-trio.ts`. La bolsa del equipaje acompañado, los letreros de las bocas y la palanca van por código.
+
+**Falta:** lo que se decide con la familia y sus consecuencias; y medir tiempos con personas.
 
 ## Apertura — «Gracias por su colaboración» (hecha, pendiente de Javi)
 

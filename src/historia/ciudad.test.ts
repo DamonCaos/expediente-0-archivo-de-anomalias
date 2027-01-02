@@ -142,14 +142,14 @@ describe('partidas de antes de la ampliación', () => {
     expect(objetivo(p)).toBe('Las escaleras, al pie de la máquina');
     expect(hay(p, 'varela')).toMatchObject({ tileX: 22, tileY: 17 });
     const s = tocar(p, 'escaleras');
-    expect([s.partida.mapa, s.partida.dinero, s.partida.inventario]).toEqual(['laberinto-1', p.dinero, p.inventario]);
+    expect([s.partida.mapa, s.partida.dinero, s.partida.inventario]).toEqual(['sector-recepcion', p.dinero, p.inventario]);
     // Y si se asoma a lo nuevo, hay calle y hay cinta, pero a nadie a quien volver a ganar.
     const cinta = seguir(p, 'campamento', 'con-prisa', 'salida', 'muelles');
     expect(tocar(cinta, 'bajada').lineas).toEqual(MUELLES.bajadaCerrada);
   });
 
   it('dentro del laberinto o con el caso cerrado sigue donde estaba', () => {
-    const dentro = deAntes(abajo(), { mapa: 'laberinto-1', posicion: MAPAS['laberinto-1'].entrada });
+    const dentro = deAntes(abajo(), { mapa: 'laberinto-1', posicion: MAPAS['laberinto-1'].entrada, marcas: ['laberinto-1'] });
     expect([dentro.mapa, alLlegar(dentro)]).toEqual(['laberinto-1', null]);
     for (const fin of RUTAS) {
       const p = deAntes(llegar(resolver('contencion', fin)));

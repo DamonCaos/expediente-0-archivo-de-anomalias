@@ -11,7 +11,9 @@ import { TRAMOS } from '../datos/clasificadora';
 import { ENCUENTROS } from '../datos/encuentros';
 import { BUENA, CINTA } from '../datos/guion-ciudad';
 import { ENIGMAS } from '../datos/guion-clasificadora';
+import { AUTORIZACION_IMPOSIBLE, DEPOSITO, ETIQUETA_BUENA, RECEPCION } from '../datos/guion-laberinto';
 import { PROTOCOLOS } from '../datos/protocolos';
+import { SECTORES, type IdSector } from '../datos/sectores';
 import {
   aplicarResultadoCombate, combatientesDesdePartida, empezarZona, invocacionesDe, partidaNueva, type Partida,
 } from '../progreso/progreso';
@@ -93,7 +95,25 @@ export const conPalanca = (fin?: Desenlace, como: Parameters<typeof pelear>[2] =
 export const alPie = (fin?: Desenlace) => seguir(conLlave(fin), 'jefe', 'hija');
 export const abajo = (fin?: Desenlace): Partida => llegar(seguir(desviado(conPalanca(fin)), 'escaleras'));
 export const buena = (n: number) => `puerta-${ENIGMAS[n].buena + 1}`;
-export const anteElJefe = (fin?: Desenlace): Partida => TRAMOS.reduce((p, _, n) => llegar(seguir(p, buena(n))), abajo(fin));
+/** Las palancas que llevan a la báscula la maleta que contesta, por el camino más corto. */
+export const PALANCAS = ['este', 'oeste', 'este', 'oeste', 'este'].map((lado) => `palanca-${lado}`);
+/** Lo que abre la salida de cada sector, hecho de verdad, sin cruzarla. */
+export const ABRIR: Record<IdSector, (p: Partida) => Partida> = {
+  'sector-recepcion': (p) => elegir(tocar(seguir(p, 'casillero'), 'baul'), RECEPCION.etiquetas[ETIQUETA_BUENA].texto).partida,
+  'sector-cintas': (p) => tocar(PALANCAS.reduce(leido, leido(p, 'taza')), 'compuerta').partida,
+  'sector-deposito': (p) => elegir(tocar(seguir(p, 'cama-ramiro', 'cama-benita', 'cama-casilda'), 'control'), DEPOSITO.camas[AUTORIZACION_IMPOSIBLE].titulo).partida,
+};
+const SALIDA_SECTOR: Record<IdSector, string> = { 'sector-recepcion': 'arco', 'sector-cintas': 'compuerta', 'sector-deposito': 'control' };
+export const cruzar = (p: Partida, id: IdSector): Partida => llegar(seguir(ABRIR[id](p), SALIDA_SECTOR[id]));
+/** En la sala de ese sector, recién llegado. */
+export const enSector = (id: IdSector, fin?: Desenlace): Partida => {
+  const n = SECTORES.indexOf(id);
+  return n ? llegar(seguir(enPasillo(2 * n - 1, fin), buena(2 * n - 1))) : abajo(fin);
+};
+/** Ante esa bifurcación, de 0 a 5. */
+export const enPasillo = (n: number, fin?: Desenlace): Partida =>
+  (n % 2 ? llegar(seguir(enPasillo(n - 1, fin), buena(n - 1))) : cruzar(enSector(SECTORES[n / 2], fin), SECTORES[n / 2]));
+export const anteElJefe = (fin?: Desenlace): Partida => llegar(seguir(enPasillo(TRAMOS.length - 1, fin), buena(TRAMOS.length - 1)));
 export const resolver = (ruta: Desenlace, fin: Desenlace): Partida => {
   const p = anteElJefe(ruta);
   expect(elegir(tocar(p, 'jefe-zona'), 'Acercarse').despues).toEqual({ tipo: 'combate', encuentro: 'burocratico-maximo' });

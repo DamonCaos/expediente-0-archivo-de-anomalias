@@ -1,6 +1,6 @@
 /**
  * Simula los combates con bots y semillas fijas: npm run simular
- * O una sola parte, para lanzarlas a la vez: npm run simular -- vista | andando | sueltos | clasificadora
+ * O una sola parte, para lanzarlas a la vez: npm run simular -- vista | andando | sueltos | regreso | clasificadora
  *
  * Saca las tablas de docs/diseno.md §7. Mide bots, no personas: no dice
  * cuánto dura una zona ni si se entiende, ni si el laberinto desespera. Las cuentas, en simulador.ts; lo que
@@ -11,6 +11,8 @@ import type { EstadoMotor } from '../src/combate/tipos';
 import { ESPECIES } from '../src/datos/anomalias';
 import { ENCUENTROS } from '../src/datos/encuentros';
 import { TUMORES } from '../src/datos/tumores';
+import { TRAMOS } from '../src/datos/clasificadora';
+import { CASILLAS_POR_SEGUNDO, volver } from './laberinto';
 import { PLANES, percentil, recorrer, type Recorrido } from './recorridos';
 import { conBot, semillaDe, simularSuelto, simularVuelta } from './simulador';
 
@@ -126,6 +128,15 @@ const PARTES: Record<string, () => void> = {
       suelto(`${encuentro}, contener, ${jefes.length ? 'con' : 'sin'} invocación`,
         semillas.map((s) => simularSuelto(encuentro, 3, conBot('contener', true, jefes), s, false)));
     }
+  },
+
+  /** Lo que se vuelve a andar y a abrir cuando una puerta mala manda a la entrada, con cada una de las dos opciones. */
+  regreso: () => {
+    cabecera(['Se falla en', 'Vuelta a', 'Puertas otra vez', 'Casillas', 'Andando, sin parar']);
+    TRAMOS.forEach((_, n) => (['laberinto', 'sector'] as const).forEach((hasta) => {
+      const { puertas, casillas } = volver(n, hasta);
+      fila([`Pasillo ${n + 1}`, hasta === 'sector' ? 'el inicio del sector' : 'el inicio del laberinto', puertas, casillas.toFixed(0), `${(casillas / CASILLAS_POR_SEGUNDO).toFixed(0)} s`]);
+    }));
   },
 
   clasificadora: () => {

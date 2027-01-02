@@ -39,7 +39,8 @@ const anomalia = cosasDe(en('recepcion')).find((c) => c.encuentro);
 const despues = { fase: 'resuelta', desenlace: 'contencion', resueltos: ['recepcion', 'deposito', 'relojero'] };
 /** La segunda zona, con Brumalta cerrada y lo que se lee al llegar ya leído. */
 const otra = empezarZona({ ...partidaNueva(), ...despues, fase: 'cerrada', mapa: 'tren', posicion: { ...MAPAS.tren.entrada } }, 'clasificadora');
-const LEIDO = ['parada', 'megafonia', 'informe', 'torno', 'llave', 'reja', 'laberinto-1'];
+const SALAS = ['recepcion', 'cintas', 'deposito'].map((n) => `sector-${n}`);
+const LEIDO = ['parada', 'megafonia', 'informe', 'torno', 'llave', 'reja', 'llamada', ...SALAS, 'laberinto-1'];
 const enPuesto = (mapa, mas = {}) => ({
   ...otra, fase: 'archivo', mapa, posicion: { ...MAPAS[mapa].entrada }, marcas: LEIDO, resueltos: ['maleta-ajena', 'escaleras'], ...mas,
 });
@@ -72,6 +73,7 @@ const SITIOS = {
     partida: enPuesto('cinta', { fase: 'investigacion', marcas: [...LEIDO, 'retirada', 'cinta-parada'] }), es: enMapa('cinta', 'investigacion'),
   },
   maletas: { partida: enPuesto('maletas', { fase: 'investigacion' }), es: enMapa('maletas', 'investigacion') },
+  ...Object.fromEntries(SALAS.map((id) => [id, { partida: enPuesto(id), es: enMapa(id, 'archivo') }])),
   laberinto: { partida: enPuesto('laberinto-1'), es: enMapa('laberinto-1', 'archivo') },
   maquina: { partida: enPuesto('clasificadora'), es: enMapa('clasificadora', 'archivo') },
   jefe: {

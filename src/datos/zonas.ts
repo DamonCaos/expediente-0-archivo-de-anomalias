@@ -7,7 +7,7 @@
 import type { NombreTelon } from '../arte/telones';
 import type { Casilla, IdMapa, IdZona } from '../mapa/tipos';
 import { FRENTE_ARCHIVO, VUELTA_DERROTA } from './brumalta';
-import { DESPERTAR_PUESTO, FRENTE_ESCALERAS, TRAMOS } from './clasificadora';
+import { CAMINO, DESPERTAR_PUESTO, FRENTE_ESCALERAS } from './clasificadora';
 import { PUEBLO } from './guion';
 
 /** Dónde se compra y dónde se descansa. Cuestan y curan lo mismo en todas: cambia el sitio. */
@@ -78,7 +78,7 @@ export const ZONAS: Record<IdZona, Zona> = {
     },
   },
   clasificadora: {
-    id: 'clasificadora', nombre: 'La Clasificadora', tren: 'vagon', calle: 'puesto', libres: ['campamento', 'muelles', 'cinta', 'maletas'], dentro: [...TRAMOS, 'clasificadora'],
+    id: 'clasificadora', nombre: 'La Clasificadora', tren: 'vagon', calle: 'puesto', libres: ['campamento', 'muelles', 'cinta', 'maletas'], dentro: [...CAMINO],
     nivel: 5, jefe: 'burocratico-maximo', trasElJefe: FRENTE_ESCALERAS, despertar: DESPERTAR_PUESTO,
     despertais: 'Despertáis en el café del puesto, a media recuperación.',
     cobra: (monedas) => `En la cuenta hay ${monedas} monedas de tasas de custodia.`,

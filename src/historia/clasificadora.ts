@@ -3,21 +3,20 @@
  * puesto y del laberinto, al llegar a un sitio y al salir de un combate.
  * Lógica pura, como historia.ts, que es quien la llama.
  */
-import { ANDEN, DESPERTAR_PUESTO, FRENTE_ESCALERAS, FRENTE_MALETAS, TRAMOS, type IdTramo } from '../datos/clasificadora';
+import { ANDEN, DESPERTAR_PUESTO, FRENTE_MALETAS } from '../datos/clasificadora';
 import {
-  AL_BAJAR, BAJADA, CONSIGNA, CONVERSACION_VAGON, DESPUES_PUESTO, ENIGMAS, INFORME_SALE, LABERINTO, LISTA, LISTA_DESPUES, MALETAS,
+  AL_BAJAR, BAJADA, CONSIGNA, CONVERSACION_VAGON, DESPUES_PUESTO, INFORME_SALE, LISTA, LISTA_DESPUES, MALETAS,
   MEGAFONIA, MEGAFONIA_LLEGADA, PUESTO, TREN_ESPERA, VAGON, type IdMaleta,
 } from '../datos/guion-clasificadora';
 import { CONTESTAN, REJA_TRASLADO, SIEMPRE_IGUAL, VARELA_A_SALVO } from '../datos/guion-ciudad';
 import { ESCENAS_TRIO } from '../datos/guion-trio';
 import { MAPAS } from '../datos/mapas';
 import { PERSONAJES, nombreDe } from '../datos/personajes';
-import type { IdMapa } from '../mapa/tipos';
-import { tirar } from '../mapa/tumores';
 import { registrarClave, type Partida } from '../progreso/progreso';
 import { HACER_CIUDAD, alCampamento, alLlegarCiudad, objetivoTraslado, porLaCocina, porton, retirar, urnas } from './ciudad';
 import { faltaRetirada, trasladoPendiente } from './cosas-ciudad';
-import { JEFE_ZONA2, idPuerta, type MapaZona2 } from './cosas-clasificadora';
+import { JEFE_ZONA2, type MapaZona2 } from './cosas-clasificadora';
+import { HACER_LABERINTO, alLlegarLaberinto, bajarAlLaberinto, objetivoLaberinto, sinCola } from './laberinto';
 import { apuntar, conMarca, conPista, decir, dejarlo, en, segun, sinMarca, viajar, type Hacer, type Linea, type Opcion, type Suceso } from './pasos';
 
 // ---------- La consigna ----------
@@ -72,7 +71,7 @@ export function declarar(p: Partida, id: IdMaleta, que: 'objeto' | 'persona'): S
 
 /** El coste: queda registrado, y la megafonía le nombra el primero en cuanto pueda. Y con la firma, PEC vacía el andén. */
 export function firmar(p: Partida, quien: string): Suceso {
-  const firmada = { ...conMarca(p, 'llave'), responsable: quien };
+  const firmada = { ...conMarca(conMarca(p, 'llave'), `firma-${quien}`), responsable: quien };
   return enConsigna(firmada, CONSIGNA.firmada(nombreDe(quien)), faltaRetirada(firmada) ? retirar(firmada) : undefined);
 }
 
@@ -98,44 +97,6 @@ const consigna: Hacer = ({ partida }) => {
   if (partida.marcas.includes(ERROR)) return { partida, lineas: [], despues: rectificar(partida) };
   return { partida, lineas: CONSIGNA.cerrada, despues: preguntarMaleta(partida) };
 };
-
-// ---------- El laberinto ----------
-
-/** Una puerta que no era acaba en una de estas tres. Lo decide el azar de la partida, no quien juega. */
-export type Castigo = 'entrada' | 'combate' | 'locura';
-export const CASTIGOS: Castigo[] = ['entrada', 'combate', 'locura'];
-const COLAS = ['pasillo-maletas', 'pasillo-tickets', 'pasillo-cola'];
-/** La marca de que una cola espera: recargar no la quita de en medio. */
-const colado = (encuentro: string): string => `colado-${encuentro}`;
-const colaDe = (p: Partida): string | undefined => COLAS.find((id) => p.marcas.includes(colado(id)));
-
-function castigar(previa: Partida): Omit<Suceso, 'nombre'> {
-  const [cual, uno] = tirar(previa.encuentros);
-  const [quienes, dos] = tirar(uno);
-  // Con la tirada va gastada la suerte: recargar no saca otra cosa.
-  const partida: Partida = { ...previa, encuentros: dos };
-  switch (CASTIGOS[Math.floor(cual * CASTIGOS.length)]) {
-    case 'entrada': return viajar(TRAMOS[0], MAPAS[TRAMOS[0]].entrada, LABERINTO.entrada)({ partida, enAgua: false });
-    case 'combate': {
-      const encuentro = COLAS[Math.floor(quienes * COLAS.length)];
-      return { partida: conMarca(partida, colado(encuentro)), lineas: LABERINTO.combate, despues: { tipo: 'combate', encuentro } };
-    }
-    default: return { partida: { ...partida, grupo: partida.grupo.map((a) => ({ ...a, cordura: 0 })) }, lineas: LABERINTO.locura };
-  }
-}
-
-const tramo = (n: number): Record<string, Hacer> => ({
-  salida: n ? viajar(TRAMOS[n - 1], { tileX: 10, tileY: 5 }) : viajar('puesto', FRENTE_ESCALERAS),
-  letrero: decir([ENIGMAS[n].enigma]),
-  ...Object.fromEntries(ENIGMAS[n].puertas.map((_, i): [string, Hacer] => [idPuerta(i), (c) => {
-    if (i !== ENIGMAS[n].buena) return castigar(c.partida);
-    const sigue: IdMapa = n + 1 < TRAMOS.length ? TRAMOS[n + 1] : 'clasificadora';
-    return viajar(sigue, MAPAS[sigue].entrada, sigue === 'clasificadora' ? [LABERINTO.llega] : [])(c);
-  }])),
-});
-
-/** ¿Sigue alguien oyendo lo que no hay? Mientras no se cure, en cualquier sitio de la zona. */
-export const oyeVoces = (p: Partida): boolean => p.zona === 'clasificadora' && p.grupo.some((a) => a.pv > 0 && a.cordura === 0);
 
 // ---------- El puesto ----------
 
@@ -168,13 +129,15 @@ const escaleras: Hacer = (c) => {
   // Sin desviar a Varela no se baja. Las partidas que ya habían abierto la reja, sí: no se les pide dos veces.
   if (trasladoPendiente(partida) || !resueltos.includes('escaleras')) return { partida, lineas: REJA_TRASLADO };
   if (!pistas.includes('reclamar') || !pistas.includes('tazas')) return { partida, lineas: BAJADA.faltaOir };
-  const primera = partida.fase === 'investigacion' ? [...BAJADA.abre, ...CONTESTAN, ...ESCENAS_TRIO.contestan] : [];
-  return viajar(TRAMOS[0], MAPAS[TRAMOS[0]].entrada, primera)({ ...c, partida: { ...partida, fase: 'archivo' } });
+  if (partida.fase === 'archivo') return bajarAlLaberinto(partida);
+  return viajar('sector-recepcion', MAPAS['sector-recepcion'].entrada, [...BAJADA.abre, ...CONTESTAN, ...ESCENAS_TRIO.contestan])(
+    { ...c, partida: { ...partida, fase: 'archivo' } });
 };
 
-/** Lo que cuesta cada final se lee entero, caja a caja: en el menú no cabía. */
+/** Lo que cuesta cada final se lee entero, caja a caja: en el menú no cabía. La primera vez, detrás, el hueco del trío. */
 const umbral: Hacer = ({ partida }) => ({
-  partida, lineas: [BAJADA.umbral, BAJADA.contener, BAJADA.eliminar],
+  partida: conMarca(partida, 'umbral'),
+  lineas: [BAJADA.umbral, BAJADA.contener, BAJADA.eliminar, ...(partida.marcas.includes('umbral') ? [] : ESCENAS_TRIO.umbral)],
   despues: {
     tipo: 'pregunta', titulo: 'Burocrático máximo · Sin expediente', texto: BAJADA.elegir,
     opciones: [
@@ -274,7 +237,7 @@ export const HACER_CLASIFICADORA: Record<MapaZona2, Record<string, Hacer>> = {
     'maleta-practica': segun(decir(MALETAS.practica), (fin) => [DESPUES_PUESTO[fin].maletas]),
     'maleta-fluxor': segun(maletaFluxor, (fin) => [DESPUES_PUESTO[fin].fluxor]),
   },
-  ...Object.fromEntries(TRAMOS.map((id, n) => [id, tramo(n)])) as Record<IdTramo, Record<string, Hacer>>,
+  ...HACER_LABERINTO,
   clasificadora: { salida: viajar('laberinto-6', { tileX: 10, tileY: 5 }), 'jefe-zona': umbral },
 };
 
@@ -303,22 +266,18 @@ export function alLlegarClasificadora(partida: Partida): Suceso | null {
   if (mapa === 'puesto' && faltaRetirada(partida)) return { partida, nombre: 'El puesto', lineas: [], despues: retirar(partida) };
   const ciudad = alLlegarCiudad(partida);
   if (ciudad) return ciudad;
-  const cola = colaDe(partida);
-  if (cola && (TRAMOS as readonly string[]).includes(mapa)) return { partida, nombre: 'Pasillo', lineas: [], despues: { tipo: 'combate', encuentro: cola } };
-  const n = (TRAMOS as readonly string[]).indexOf(mapa);
-  if (n < 0 || marcas.includes(mapa)) return null;
-  return { partida: conMarca(partida, mapa), nombre: `Letrero · Pasillo ${n + 1}`, lineas: [ENIGMAS[n].enigma] };
+  return alLlegarLaberinto(partida);
 }
 
 /** Lo que un combate de la zona deja hecho además de lo de siempre. */
 export function trasPelea(partida: Partida, encuentro: string, ganado: boolean): Partida {
-  const sinCola = sinMarca(partida, colado(encuentro));
-  return encuentro === 'reclamacion' && ganado ? sinMarca(sinCola, ERROR) : sinCola;
+  const queda = sinCola(partida, encuentro);
+  return encuentro === 'reclamacion' && ganado ? sinMarca(queda, ERROR) : queda;
 }
 
 /** El siguiente paso. Va en pantalla. */
 export function objetivoClasificadora(partida: Partida): string {
-  const { fase, mapa, marcas, pistas, resueltos } = partida;
+  const { fase, marcas, pistas, resueltos } = partida;
   const tiene = (m: string) => marcas.includes(m);
   switch (fase) {
     case 'llegada':
@@ -331,12 +290,7 @@ export function objetivoClasificadora(partida: Partida): string {
       if (!pistas.includes('reclamar')) return 'Falta oír al jefe de estación';
       if (!pistas.includes('tazas')) return 'Falta oír a la hija, en el café';
       return 'Las escaleras, al pie de la máquina';
-    case 'archivo': {
-      const n = (TRAMOS as readonly string[]).indexOf(mapa);
-      if (oyeVoces(partida)) return 'Oís voces: curaos en el café o con un tónico';
-      return n >= 0 ? `Clasificación · Pasillo ${n + 1} de ${TRAMOS.length}`
-        : mapa === 'clasificadora' ? 'Hay alguien hablándole a un micrófono' : 'Las escaleras, al pie de la máquina';
-    }
+    case 'archivo': return objetivoLaberinto(partida);
     case 'resuelta':
       return !tiene('paso') ? 'De vuelta al tren, por el control' : tiene('lista') ? 'El tren espera en el andén' : 'Queda un bulto en el andén';
     case 'salida': return 'Hay algo en vuestro asiento';

@@ -21,7 +21,7 @@ const HASTA_LOS_PIES = 9;
 export const DIBUJOS_USADOS = [...new Set([...Object.values(MAPAS).flatMap((m) => m.decorado.map(([dibujo]) => dibujo)), ...PIEZAS_HISTORIA])]
   .filter((dibujo) => !DIBUJOS[dibujo].tira);
 /** Piezas de PixelLab que no son decorado: están donde las pone la historia (cosas-clasificadora.ts). */
-export const SUELTOS = ['maleta-azul', 'maleta-parda', 'maleta-abierta', 'pantalla', 'bulto-pardo'];
+export const SUELTOS = ['maleta-azul', 'maleta-parda', 'maleta-abierta', 'maleta-alta', 'pantalla', 'bulto-pardo', 'bulto-azul', 'bulto-rojo'];
 /** Lo que solo pasa por la cinta, y la pared por la que entra y sale. */
 export const DE_LA_CINTA = [...new Set([...EN_LA_CINTA, 'muro-cinta'])];
 /** Lo que se oscurece el arte de día del paquete para que case con el de PixelLab, que ya es de noche. */

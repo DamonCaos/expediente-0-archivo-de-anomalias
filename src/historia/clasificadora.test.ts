@@ -1,7 +1,7 @@
 /** La segunda zona recorrida a pie, sin abrir el juego: los dos finales de Brumalta por los dos de aquí. */
 import { describe, expect, it } from 'vitest';
 import { pistasDe } from '../datos/caso';
-import { FRENTE_ESCALERAS, TRAMOS } from '../datos/clasificadora';
+import { CAMINO, FRENTE_ESCALERAS, TRAMOS } from '../datos/clasificadora';
 import { ENCUENTROS } from '../datos/encuentros';
 import {
   AL_BAJAR, BAJADA, CONVERSACION_VAGON, DESPUES_PUESTO, ENIGMAS, HIJA, MEGAFONIA_LLEGADA, PRECIO_PREMIUM,
@@ -14,17 +14,19 @@ import { anunciar } from '../combate/llamada';
 import { crearCombate } from '../combate/motor';
 import type { EstadoMotor } from '../combate/tipos';
 import { PROTOCOLOS } from '../datos/protocolos';
+import { SECTORES, type IdSector } from '../datos/sectores';
 import { opcionesTitulo } from '../interfaz/titulo';
 import {
   aplicarResultadoCombate, combatientesDesdePartida, empezarZona, invocacionesDe, partidaNueva, type Partida,
 } from '../progreso/progreso';
-import { CASTIGOS, TASA_CORDURA, oyeVoces } from './clasificadora';
+import { TASA_CORDURA } from './clasificadora';
+import { CASTIGOS, oyeVoces } from './laberinto';
 import { alAlcance, cosasDe, rotulosDe } from './cosas';
 import { alLlegar, objetivo, trasCombate, type Opcion, type Suceso } from './historia';
 import { alcanzables, recargar, seguir, tocar } from './paseo';
 import {
-  RUTAS, abajo, aLaCinta, alPie, anteElJefe, buena, cerrada, conLlave, conPalanca, desviado, elegir, enElPuesto, enElVagon, leerTodo, llegar,
-  pelear, pelearCon, resolver, trasElTorno, leido,
+  ABRIR, RUTAS, abajo, aLaCinta, alPie, anteElJefe, buena, cerrada, conLlave, conPalanca, desviado, elegir, enElPuesto, enElVagon, enPasillo, enSector,
+  leerTodo, llegar, pelear, pelearCon, resolver, trasElTorno, leido,
 } from './paseo-clasificadora';
 import type { Desenlace } from './tipos';
 
@@ -228,7 +230,7 @@ describe('el puesto y la consigna', () => {
     expect(noBaja(sinOir)).toEqual(BAJADA.faltaOir);
     expect(noBaja(seguir(sinOir, 'hija'))).toEqual(BAJADA.faltaOir);
     const s = tocar(seguir(sinOir, 'hija', 'jefe'), 'escaleras');
-    expect(s.partida).toMatchObject({ mapa: 'laberinto-1', fase: 'archivo' });
+    expect(s.partida).toMatchObject({ mapa: 'sector-recepcion', fase: 'archivo' });
     // Antes de bajar se oye cuánta gente contesta; al volver a bajar, ya no.
     expect(s.lineas).toEqual(expect.arrayContaining(CONTESTAN));
     expect(tocar(seguir(llegar(s.partida), 'salida'), 'escaleras').lineas).toEqual([]);
@@ -257,7 +259,7 @@ describe('el laberinto', () => {
   });
 
   it('el enigma se lee al llegar, una vez, y siempre se puede releer', () => {
-    const p = seguir(desviado(conPalanca()), 'escaleras');
+    const p = seguir(ABRIR['sector-recepcion'](abajo()), 'arco');
     expect(alLlegar(p)!.lineas).toEqual([ENIGMAS[0].enigma]);
     expect(alLlegar(recargar(llegar(p)))).toBeNull();
     expect(tocar(llegar(p), 'letrero').lineas).toEqual([ENIGMAS[0].enigma]);
@@ -269,7 +271,7 @@ describe('el laberinto', () => {
     : s.partida.grupo.every((a) => a.cordura === 0) ? 'locura' : `?${p.mapa}`);
 
   it('equivocarse trae uno de los tres castigos, al azar y más o menos por igual', () => {
-    const p = llegar(seguir(abajo(), buena(0)));
+    const p = enPasillo(1);
     const veces: Record<string, number> = {};
     for (let i = 1; i <= 600; i++) {
       const q = conSemilla(p, i * 7919);
@@ -281,14 +283,14 @@ describe('el laberinto', () => {
   });
 
   it('recargar no cambia la suerte: la misma puerta trae lo mismo, y la siguiente vez, otra tirada', () => {
-    const p = abajo();
+    const p = enPasillo(0);
     const [uno, dos] = [tocar(p, mala(0)), tocar(recargar(p), mala(0))];
     expect(uno.partida).toEqual(dos.partida);
     expect(uno.partida.encuentros.semilla).not.toBe(p.encuentros.semilla);
   });
 
   const conCastigo = (cual: string, n = 1): { antes: Partida; s: Suceso } => {
-    const base = TRAMOS.slice(0, n).reduce((p, _, i) => llegar(seguir(p, buena(i))), abajo());
+    const base = enPasillo(n);
     for (let i = 1; ; i++) {
       const antes = conSemilla(base, i * 104729);
       const s = tocar(antes, mala(n));
@@ -296,10 +298,12 @@ describe('el laberinto', () => {
     }
   };
 
-  it('a la entrada: se empieza otra vez desde el primer pasillo', () => {
+  // Desde la revisión 007 el laberinto empieza en la sala de recepción: «a la entrada» es ahí, y lo que
+  // se hizo en cada sala sigue hecho. Lo que se pierde, en laberinto.test.ts.
+  it('a la entrada: se empieza otra vez desde la sala de recepción, sin repetir lo ya resuelto', () => {
     const { s } = conCastigo('entrada', 3);
-    expect([s.partida.mapa, s.partida.posicion]).toEqual(['laberinto-1', MAPAS['laberinto-1'].entrada]);
-    expect(seguir(recargar(s.partida), buena(0)).mapa).toBe('laberinto-2');
+    expect([s.partida.mapa, s.partida.posicion]).toEqual(['sector-recepcion', MAPAS['sector-recepcion'].entrada]);
+    expect(seguir(recargar(llegar(s.partida)), 'arco', buena(0)).mapa).toBe('laberinto-2');
   });
 
   it('batalla: la cola espera aunque se recargue, y al ganarla se sigue donde se estaba', () => {
@@ -327,15 +331,14 @@ describe('el laberinto', () => {
     expect(oyeVoces({ ...p, grupo: p.grupo.map((a) => ({ ...a, cordura: 20 })) })).toBe(false);
   });
 
-  it('en cada pasillo se llega a todas las puertas y al letrero, y se puede volver', () => {
-    let p = abajo();
-    TRAMOS.forEach((id, n) => {
+  it('en cada sitio del camino se llega a todo, y se puede volver al anterior', () => {
+    CAMINO.slice(0, -1).forEach((id, i) => {
+      const p = id.startsWith('sector-') ? enSector(id as IdSector) : enPasillo((TRAMOS as readonly string[]).indexOf(id));
       expect(p.mapa).toBe(id);
       expect(alcanzables(p).map((c) => c.id)).toEqual(cosasDe(p).map((c) => c.id));
       const atras = seguir(p, 'salida');
-      expect(atras.mapa).toBe(n ? TRAMOS[n - 1] : 'puesto');
+      expect(atras.mapa).toBe(i ? CAMINO[i - 1] : 'puesto');
       expect(alcanzables(atras).length).toBeGreaterThan(0);
-      p = llegar(seguir(p, buena(n)));
     });
   });
 });
@@ -432,7 +435,7 @@ describe('objetivos y caso de la zona', () => {
     const pasos = [
       enElVagon(), llegar(enElVagon()), pelearCon(llegar(enElVagon()), 'puerta', 'maleta-ajena'), enElPuesto(), trasElTorno(), conLlave(),
       seguir(conLlave(), 'campamento', 'con-prisa', 'salida'), seguir(conLlave(), 'campamento', 'con-prisa', 'salida', 'muelles'), aLaCinta(conLlave()),
-      conPalanca(), sinOir, seguir(sinOir, 'jefe'), seguir(sinOir, 'jefe', 'hija'), abajo(), llegar(seguir(abajo(), buena(0))), anteElJefe(),
+      conPalanca(), sinOir, seguir(sinOir, 'jefe'), seguir(sinOir, 'jefe', 'hija'), ...SECTORES.flatMap((id) => [enSector(id), ABRIR[id](enSector(id))]), enPasillo(0), enPasillo(1), anteElJefe(),
       fin, seguir(fin, 'torno'), seguir(fin, 'torno', 'maleta-iniciales'), seguir(fin, 'torno', 'maleta-iniciales', 'tren'),
     ].map(objetivo);
     expect(new Set(pasos).size).toBe(pasos.length);

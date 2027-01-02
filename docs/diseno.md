@@ -205,7 +205,14 @@ Un puesto industrial en la frontera que clasifica a quien llega: viajero o bulto
 3. **La consigna.** Tres maletas y un impreso: cuál es y si es un objeto o una persona. Solo una contesta al golpear la taza. Equivocarse no cierra nada: se paga con 12 de cordura cada uno o discutiendo en ventanilla, que es un combate. Acertar cuesta un **responsable**: uno de los tres firma, y la megafonía le nombra el primero en el siguiente combate en que la haya.
 4. **El campamento.** La cola, que ya es un barrio: quien guarda sitios, quien tacha su turno, quien piensa irse por la cinta y una familia que lleva veintisiete años. Cada conversación cuenta una regla, una pista del laberinto o algo que solo pasa aquí.
 5. **El traslado.** Al firmar, PEC se lleva la maleta de Varela por la cinta. Con unos albaranes se entra en los muelles, y desde la calle se ve adónde da cada boca. Junto a la palanca espera el primer combate con megafonía. Después hay tres maletas iguales y una palanca: qué maleta y por qué boca. Se acierta con lo visto, y fallar solo hace que la maleta dé otra vuelta. El ritmo se oye, se ve en el asa y se lee. La cocina del café queda abierta como atajo.
-6. **El laberinto.** Seis pasillos con un enigma y dos o tres puertas. Las respuestas están en el puesto. Una puerta equivocada tiene tres finales igual de probables: volver al primer pasillo, pelear con quien hace cola o quedarse los tres sin cordura, oyendo voces hasta curarse en el café o con un tónico. Se puede salir andando por donde se vino.
+6. **El laberinto.** Tres sectores. Cada uno empieza en una sala donde hay algo que hacer y sigue con dos pasillos, cada cual con su enigma y sus dos o tres puertas. Las respuestas están en el puesto y en las salas.
+   - **Recepción y clasificación.** Un arco lee a quien pasa. Hay que decidir con qué etiqueta cruza un baúl con el grupo detrás; disfrazarlo de objeto, que valió en los muelles, aquí no basta.
+   - **Cintas transportadoras.** Dos palancas, una a cada lado, y dos maletas que dan la vuelta a cuatro tramos. La compuerta se abre al peso de una persona.
+   - **Depósito de personas.** Tres voces que se llaman entre ellas y tres autorizaciones al pie de las literas. Una no puede existir.
+   - Equivocarse en una sala no cuesta nada, y lo resuelto no se repite. En los pasillos, una puerta equivocada tiene tres finales igual de probables: volver a la entrada, pelear con quien hace cola o quedarse los tres sin cordura, oyendo voces.
+   - **Sala de las tazas**, en el depósito: cuatro rondas de té, 12 de cordura a cada uno por ronda. Quita las voces sin gastar objetos. La tetera se rellena al descansar en el café. Aquí no sale nada andando.
+   - **Montacargas:** une el puesto con las salas en las que ya se ha estado.
+   - En cada sala puede salir algo andando, una sola vez y hasta que se abre el paso: ir y venir pensando no cuesta combates. En los pasillos, nunca.
 7. **El Burocrático máximo.** Contener o eliminar, con lo que cuesta cada cosa dicho antes de entrar: contenido, el jefe de estación puede irse y los de las maletas se quedan; eliminado, salen todos y queda un hueco en el registro.
 8. **Salida.** Una lista con tres destinos: dos tachados y uno sellado. En el asiento del tren espera el parte de salida.
 
@@ -477,7 +484,16 @@ Bots, 200 combates por fila, sin objetos (`npm run simular -- clasificadora`). N
 | Nivel 4, con el Relojero contenido | 82 %, 48 % de vida, 13 rondas | 100 %, 66 %, 10 rondas | 100 %, 71 %, 6 rondas |
 | Nivel 5 | 98 %, 70 % de vida, 11 rondas | 100 %, 75 %, 8 rondas | 100 %, 71 %, 5 rondas |
 
-Los bots llegan enteros al jefe y no se equivocan. El laberinto no está medido: cuánto desespera solo lo dice jugarlo.
+Los bots llegan enteros al jefe y no se equivocan. Cuánto desespera el laberinto solo lo dice jugarlo. Lo que sí se mide
+(`npm run simular -- regreso`) es lo que se vuelve a andar cuando el castigo manda a la entrada, sin contar leer, fundidos ni dudas:
+
+| Se falla en | Volviendo al principio (como está) | Volviendo a la sala del sector |
+|---|---|---|
+| Pasillos 1 y 2 | 1 y 2 puertas, 3 y 4 s | lo mismo |
+| Pasillos 3 y 4 | 4 y 5 puertas, 7 y 8 s | 1 y 2 puertas, 3 y 4 s |
+| Pasillos 5 y 6 | 7 y 8 puertas, 13 y 15 s | 1 y 2 puertas, 5 y 7 s |
+
+Volver al principio quita además las paradas del montacargas, que hay que ganar otra vez.
 
 
 Lectura: contener es viable y cuesta dinero, no victorias. Por eso el umbral del

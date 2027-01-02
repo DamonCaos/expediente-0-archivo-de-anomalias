@@ -15,5 +15,9 @@ export const ESCENAS_TRIO = {
   nombre: [] as Frase[],
   /** Al pie de la máquina, antes de bajar por primera vez, con la hija golpeando la taza. ¿Quién quiere volver arriba y qué se lo impide? */
   contestan: [] as Frase[],
+  /** Al bajar por primera vez: el altavoz conoce a uno del grupo, el que firmó. ¿Cómo reacciona un compañero cuando le toca al otro? */
+  llamada: [] as Frase[],
+  /** Ante la puerta del Burocrático máximo, leído lo que cuesta cada final. ¿Qué está dispuesto a dejar dentro cada uno? */
+  umbral: [] as Frase[],
 };
 export type EscenaTrio = keyof typeof ESCENAS_TRIO;

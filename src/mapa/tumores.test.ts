@@ -4,6 +4,7 @@ import { CLAVES, FRENTE_ARCHIVO, INICIO, MAPA_BRUMALTA, NPCS, POSADA, TIENDA, VU
 import { ESPECIES } from '../datos/anomalias';
 import { ENCUENTROS } from '../datos/encuentros';
 import { INVOCACIONES } from '../datos/invocaciones';
+import { SECTORES } from '../datos/sectores';
 import { TUMORES, type Sector } from '../datos/tumores';
 import { ZONAS } from '../datos/zonas';
 import { alLlegarA, andar, empezarCuenta, formacionesPara, leerCuenta, sectorDe, trasHuirDe, type Cuenta, type Punto } from './tumores';
@@ -125,9 +126,10 @@ describe('dónde no sale nada', () => {
     expect(vistas).toContain(`${INICIO.tileX},${INICIO.tileY}`);
   });
 
-  it('en los mapas sin tabla no hay encuentros al azar: solo en las calles de cada zona, ni en los trenes ni puertas adentro', () => {
-    expect(Object.keys(TUMORES)).toEqual(['brumalta', 'puesto']);
-    expect(Object.keys(TUMORES)).toEqual(Object.values(ZONAS).map((z) => z.calle));
+  // Hasta la revisión 007, solo en las calles. Desde entonces, también en las tres salas del laberinto: ni en sus
+  // pasillos, que ya tienen su castigo, ni en los trenes, ni ante un jefe, ni en ningún otro sitio cerrado.
+  it('en los mapas sin tabla no hay encuentros al azar: solo en las calles de cada zona y en las salas del laberinto', () => {
+    expect(Object.keys(TUMORES)).toEqual([...Object.values(ZONAS).map((z) => z.calle), ...SECTORES]);
   });
 
   it('fuera de eso, por cualquier sitio que se pise puede salir algo', () => {

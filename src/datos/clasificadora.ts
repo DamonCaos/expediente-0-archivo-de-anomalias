@@ -11,6 +11,7 @@ import { SUELO_SOLIDO } from './brumalta';
 import { MAPAS_CIUDAD } from './ciudad';
 import { ocupadasPor, type Puesto } from './decorado';
 import { sala } from './salas';
+import { MAPAS_SECTORES, SECTORES } from './sectores';
 
 const fila = (dibujo: string, y: number, ...xs: number[]): Puesto[] => xs.map((x) => [dibujo, x, y]);
 
@@ -109,6 +110,10 @@ const LIBRE_LABERINTO = [
 /** Las bifurcaciones del laberinto, en orden. */
 export const TRAMOS = ['laberinto-1', 'laberinto-2', 'laberinto-3', 'laberinto-4', 'laberinto-5', 'laberinto-6'] as const;
 export type IdTramo = typeof TRAMOS[number];
+/** El camino entero, de la escalera a la máquina: cada sector, su sala y dos bifurcaciones. */
+export const CAMINO = [...SECTORES.flatMap((s, i) => [s, TRAMOS[2 * i], TRAMOS[2 * i + 1]] as const), 'clasificadora'] as const;
+/** De qué sector es cada bifurcación. */
+export const sectorDe = (tramo: number) => SECTORES[Math.floor(tramo / 2)];
 const ENTRADA_TRAMO: Casilla = { tileX: 10, tileY: 9 };
 
 export const MAPAS_CLASIFICADORA = {
@@ -117,6 +122,7 @@ export const MAPAS_CLASIFICADORA = {
     decorado: DECORADO_PUESTO, ocupadas: ocupadasPor(DECORADO_PUESTO), ambiente: 'noche', entrada: { tileX: 19, tileY: 17 },
   } satisfies Mapa,
   ...MAPAS_CIUDAD,
+  ...MAPAS_SECTORES,
   maletas: sala('maletas', 'Sala de maletas', { tileX: 9, tileY: 8 }, [
     MURO, MURO, MURO, MURO, MURO,
     '#########..##########',

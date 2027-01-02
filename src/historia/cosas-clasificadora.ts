@@ -2,17 +2,17 @@
  * Qué hay en cada sitio de la segunda zona, según por dónde va la partida.
  * Qué pasa al tocarlo está en clasificadora.ts.
  */
-import { ESCALERAS, PUERTA_MALETAS, TORNO, TRAMOS, type IdTramo } from '../datos/clasificadora';
-import { ENIGMAS, LABERINTO } from '../datos/guion-clasificadora';
+import { ESCALERAS, PUERTA_MALETAS, TORNO } from '../datos/clasificadora';
 import type { Casilla, IdMapa } from '../mapa/tipos';
 import type { Partida } from '../progreso/progreso';
 import { anomalia, cosa, en, type Cosa } from './cosa';
 import {
   COSAS_CIUDAD, PASO_CAMPAMENTO, PORTON, PUERTA_COCINA, VUELTA_GUARDA, padreEnElTorno, type MapaCiudad,
 } from './cosas-ciudad';
+import { COSAS_LABERINTO, type MapaLaberinto } from './cosas-laberinto';
 import { yaEn } from './tipos';
 
-export type MapaZona2 = 'vagon' | 'puesto' | MapaCiudad | 'maletas' | IdTramo | 'clasificadora';
+export type MapaZona2 = 'vagon' | 'puesto' | MapaCiudad | 'maletas' | MapaLaberinto | 'clasificadora';
 export const JEFE_ZONA2 = 'burocratico-maximo';
 
 /** Dónde se queda el grupo tras cada combate fijo. */
@@ -21,17 +21,6 @@ export const VUELTAS_CLASIFICADORA: Record<string, { mapa: IdMapa; casilla: Casi
   escaleras: VUELTA_GUARDA,
   [JEFE_ZONA2]: { mapa: 'clasificadora', casilla: { tileX: 10, tileY: 8 } },
 };
-
-/** Las puertas de cada bifurcación, de izquierda a derecha. Con dos, los extremos. */
-const puertasDe = (n: number): [number, number][] => (ENIGMAS[n].puertas.length === 2 ? [[5, 2], [14, 2]] : [[4, 2], [9, 2], [14, 2]]);
-export const idPuerta = (i: number): string => `puerta-${i + 1}`;
-
-const tramo = (n: number): Cosa[] => [
-  cosa('salida', 'puerta', n ? 'Pasillo anterior' : 'Escaleras arriba', 'Volver', [10, 11]),
-  cosa('letrero', 'mueble', 'Letrero', 'Leer', [12, 6], { dibujo: 'pantalla', bloquea: true }),
-  ...ENIGMAS[n].puertas.map((rotulo, i) => cosa(idPuerta(i), 'puerta', rotulo ? `«${rotulo}»` : LABERINTO.puertaSinNombre, 'Abrir',
-    puertasDe(n)[i], { dibujo: 'puerta-pasillo', rotulo: rotulo || undefined })),
-];
 
 const vagon = (p: Partida): Cosa[] => {
   const fin = p.casos.brumalta!.desenlace;
@@ -106,7 +95,7 @@ export const COSAS_CLASIFICADORA: Record<MapaZona2, (p: Partida) => Cosa[]> = {
     cosa('maleta-fluxor', 'mueble', 'Maleta con etiqueta', 'Leer', [7, 7], { pendiente: !p.desenlace && !p.pistas.includes('manana') }),
     cosa('monton', 'mueble', 'Montaña de maletas', 'Mirar', [10, 5]),
   ],
-  ...Object.fromEntries(TRAMOS.map((id, n) => [id, () => tramo(n)])) as Record<IdTramo, () => Cosa[]>,
+  ...COSAS_LABERINTO,
   clasificadora: () => [
     cosa('salida', 'puerta', 'Pasillo anterior', 'Volver', [10, 10]),
     cosa('jefe-zona', 'anomalia', 'Burocrático máximo', 'Acercarse', [10, 5], { dibujo: JEFE_ZONA2, bloquea: true }),

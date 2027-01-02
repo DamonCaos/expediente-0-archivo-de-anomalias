@@ -16,19 +16,26 @@ import { TRAMOS } from '../src/datos/clasificadora';
 import { ENCUENTROS } from '../src/datos/encuentros';
 import { BUENA, CINTA } from '../src/datos/guion-ciudad';
 import { ENIGMAS } from '../src/datos/guion-clasificadora';
+import { AUTORIZACION_IMPOSIBLE, DEPOSITO, ETIQUETA_BUENA, RECEPCION } from '../src/datos/guion-laberinto';
 import { PROTOCOLOS } from '../src/datos/protocolos';
+import { SECTORES, type IdSector } from '../src/datos/sectores';
 import { TUMORES } from '../src/datos/tumores';
 import { cosasDe } from '../src/historia/cosas';
-import { alLlegar, trasCombate, type Opcion, type Suceso } from '../src/historia/historia';
+import { alLlegar, interactuar, trasCombate, type Opcion, type Suceso } from '../src/historia/historia';
 import { tocar } from '../src/historia/paseo';
+import { tumoresEn } from '../src/historia/laberinto';
+import { PALANCAS, enSector } from '../src/historia/paseo-clasificadora';
 import type { Desenlace } from '../src/historia/tipos';
 import { opcionesTitulo } from '../src/interfaz/titulo';
-import { formacionesPara } from '../src/mapa/tumores';
+import type { Casilla } from '../src/mapa/tipos';
+import { alLlegarA, andar, formacionesPara } from '../src/mapa/tumores';
 import { leerPartida, serializarPartida } from '../src/progreso/guardado';
 import {
   aplicarResultadoCombate, combatientesDesdePartida, descansarEnPosada, empezarZona, enemigosEscalados, invocacionesDe, nivelMedioGrupo,
   type Partida,
 } from '../src/progreso/progreso';
+import { volver } from './laberinto';
+import { camino } from './recorridos';
 import contencionV2 from './partidas/brumalta-v2-contencion.json';
 import eliminacionV2 from './partidas/brumalta-v2-eliminacion.json';
 
@@ -143,10 +150,15 @@ describe('Relojero × Clasificadora, desde una partida v2 y con combates de verd
     v.toca('cocina');
     expect(v.p).toMatchObject({ mapa: 'puesto', marcas: expect.arrayContaining(['retirada', 'traslado']) });
 
-    // Abajo, seis puertas y quien clasifica.
+    // Abajo, tres salas con lo suyo, seis puertas y quien clasifica.
     v.descansa();
     v.toca('escaleras');
-    TRAMOS.forEach((_, n) => v.toca(`puerta-${ENIGMAS[n].buena + 1}`));
+    TRAMOS.forEach((_, n) => {
+      if (n === 0) { for (const id of ['casillero', 'arco']) v.toca(id); v.toca('baul', RECEPCION.etiquetas[ETIQUETA_BUENA].texto); v.toca('arco'); }
+      if (n === 2) { for (const id of ['taza', ...PALANCAS, 'compuerta', 'compuerta']) v.toca(id); }
+      if (n === 4) { v.toca('control', DEPOSITO.camas[AUTORIZACION_IMPOSIBLE].titulo); v.toca('control'); }
+      v.toca(`puerta-${ENIGMAS[n].buena + 1}`);
+    });
     expect(v.toca('jefe-zona', 'Acercarse')).toBe(JEFE);
     const piezas = v.p.equipoPoseido.length;
     v.pelea(JEFE, estilo);
@@ -208,5 +220,63 @@ describe('Relojero × Clasificadora, desde una partida v2 y con combates de verd
       expect(e.ronda).toBeLessThan(25);
     }
     expect([e.invocada, e.devolucion, dicho.filter((m) => m.includes('remite')).length]).toEqual(['devolver-al-remitente', false, 1]);
+  });
+});
+
+describe('lo que cuesta volver a la entrada del laberinto', () => {
+  it('a la sala del sector nunca cuesta más que al principio, y en el primer sector es lo mismo', () => {
+    TRAMOS.forEach((_, n) => {
+      const [todo, sector] = [volver(n, 'laberinto'), volver(n, 'sector')];
+      expect(sector.puertas, `pasillo ${n + 1}`).toBe(1 + (n % 2));
+      // Por cada sector que se repite, su sala y sus dos pasillos.
+      expect(todo.puertas, `pasillo ${n + 1}`).toBe(3 * Math.floor(n / 2) + 1 + (n % 2));
+      if (n < 2) expect(todo).toEqual(sector); else expect(todo.casillas).toBeGreaterThan(sector.casillas);
+    });
+  });
+});
+
+describe('lo que sale andando por las salas del laberinto', () => {
+  /** Lo justo para abrir el paso, y lo que haría quien lo mira todo. */
+  const VUELTAS: Record<IdSector, { derecho: string[]; todo: string[] }> = {
+    'sector-recepcion': { derecho: ['casillero', 'baul'], todo: ['cajon', 'sello', 'pantalla', 'turnos', 'casillero', 'arco', 'baul'] },
+    'sector-cintas': {
+      derecho: ['taza', ...PALANCAS, 'compuerta'],
+      todo: ['expediente-1987', 'compuerta', 'maleta-roja', 'taza', 'maleta-azul', 'palanca-oeste', ...PALANCAS, 'compuerta'],
+    },
+    'sector-deposito': { derecho: ['control'], todo: ['taquilla', 'cama-ramiro', 'control', 'cama-benita', 'cama-casilda', 'cama-benita', 'control'] },
+  };
+  /** Por dónde pasa esa vuelta, de cosa en cosa por el camino más corto, y cuántos tocan con cien suertes distintas. */
+  const salen = (id: IdSector, vuelta: string[]): number[] => {
+    let p = enSector(id);
+    const pisadas = [p.posicion];
+    for (const cosa of vuelta) {
+      const pasos = camino(p, cosa);
+      pisadas.push(...pasos.slice(1));
+      p = { ...p, posicion: pasos[pasos.length - 1] };
+      const hecho = interactuar(p, cosa)!.partida;
+      if (hecho.mapa === id) p = hecho;
+    }
+    return Array.from({ length: 100 }, (_, i) => {
+      let q = enSala[id];
+      q = { ...q, encuentros: alLlegarA(tumoresEn(q), { semilla: (i + 1) * 7919, falta: 8 + (i % 9) }) };
+      let veces = 0;
+      pisadas.slice(1).forEach((hasta, k) => {
+        const zona = tumoresEn(q);
+        if (!zona) return;
+        const punto = ({ tileX, tileY }: Casilla) => ({ x: tileX + 0.5, y: tileY + 0.5 });
+        const { cuenta, sale } = andar(zona, q.encuentros, 0, punto(pisadas[k]), punto(hasta), 5);
+        q = { ...q, posicion: hasta, encuentros: cuenta };
+        if (!sale) return;
+        veces++;
+        q = trasCombate(q, sale.encuentro, { resultado: 'huida', enemigos: [] });
+      });
+      return veces;
+    });
+  };
+  const enSala = Object.fromEntries(SECTORES.map((id) => [id, enSector(id)])) as Record<IdSector, Partida>;
+
+  it('una pelea por sala como mucho, y derecho, ninguna en dos de las tres: pensar no cuesta combates', () => {
+    const tocan = SECTORES.map((id) => [Math.max(...salen(id, VUELTAS[id].derecho)), Math.max(...salen(id, VUELTAS[id].todo))]);
+    expect(tocan).toEqual([[0, 1], [1, 1], [0, 1]]);
   });
 });

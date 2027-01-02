@@ -151,4 +151,33 @@ export const TUMORES: Partial<Record<IdMapa, ZonaTumores>> = {
       },
     ],
   },
+  // En las salas del laberinto, una pelea en cada una y solo mientras no se
+  // haya abierto el paso: `tumoresEn`, en src/historia/laberinto.ts.
+  'sector-recepcion': {
+    cada: [14, 20], alLlegar: 12, trasHuir: 6,
+    // Al pie de las escaleras.
+    tranquilo: [{ x: [1, 4], y: [4, 11] }],
+    sectores: [{
+      nombre: 'Las mesas de clasificar', tramo: { x: [5, 19], y: [3, 10] }, actividad: 1,
+      formaciones: [{ encuentro: 'tickets', peso: 3 }, { encuentro: 'cola', peso: 2 }, { encuentro: 'cola-con-tickets', peso: 2, desde: 5 }],
+    }],
+  },
+  'sector-cintas': {
+    cada: [14, 20], alLlegar: 12, trasHuir: 6,
+    // La entrada, entre las dos cintas.
+    tranquilo: [{ x: [9, 15], y: [7, 10] }],
+    sectores: [{
+      nombre: 'Entre cinta y cinta', tramo: { x: [1, 16], y: [4, 6] }, actividad: 0.7,
+      formaciones: [{ encuentro: 'maleta-suelta', peso: 4 }, { encuentro: 'tickets', peso: 1 }],
+    }],
+  },
+  'sector-deposito': {
+    cada: [14, 20], alLlegar: 12, trasHuir: 6,
+    // La puerta de la sala de las tazas, y la entrada.
+    tranquilo: [{ x: [1, 4], y: [4, 7] }, { x: [7, 9], y: [8, 10] }],
+    sectores: [{
+      nombre: 'Las literas', tramo: { x: [2, 19], y: [5, 10] }, actividad: 0.8,
+      formaciones: [{ encuentro: 'cola', peso: 3 }, { encuentro: 'maleta-suelta', peso: 2 }],
+    }],
+  },
 };
