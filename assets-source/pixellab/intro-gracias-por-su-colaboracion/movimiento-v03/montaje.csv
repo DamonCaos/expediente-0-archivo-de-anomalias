@@ -1,0 +1,68 @@
+archivo,toma,inicio_ms,fin_exclusivo_ms,ancla_local_x,ancla_local_y,destino_x,destino_y,tratamiento
+seleccion/01B/frame_000.png,01B,5400,5950,32,54,150,96,Apoyo fijo entre fachada y barandilla
+seleccion/01B/frame_001.png,01B,5950,6100,32,54,150,96,Apoyo fijo entre fachada y barandilla
+seleccion/01B/frame_002.png,01B,6100,6250,32,54,150,96,Apoyo fijo entre fachada y barandilla
+seleccion/01B/frame_003.png,01B,6250,6400,32,54,150,96,Apoyo fijo entre fachada y barandilla
+seleccion/01B/frame_004.png,01B,6400,6600,32,54,150,96,Apoyo fijo entre fachada y barandilla
+seleccion/01B/frame_005.png,01B,6600,6800,32,54,150,96,Apoyo fijo entre fachada y barandilla
+seleccion/01B/frame_006.png,01B,6800,7000,32,54,150,96,Apoyo fijo entre fachada y barandilla
+seleccion/01B/frame_007.png,01B,7000,7250,32,54,150,96,Apoyo fijo entre fachada y barandilla
+seleccion/01B/frame_008.png,01B,7250,8800,32,54,150,96,Apoyo fijo entre fachada y barandilla
+seleccion/01C/frame_000.png,01C,5400,7300,31,45,211,87,Destinos al inicio. Interpolar el vuelo desde 8450 ms según la fórmula del encargo. Al corte llegar a (159 104)
+seleccion/01C/frame_001.png,01C,7300,7650,29,45,210,87,Destinos al inicio. Interpolar el vuelo desde 8450 ms según la fórmula del encargo. Al corte llegar a (159 104)
+seleccion/01C/frame_002.png,01C,7650,8030,33,45,212,87,Destinos al inicio. Interpolar el vuelo desde 8450 ms según la fórmula del encargo. Al corte llegar a (159 104)
+seleccion/01C/frame_004.png,01C,8030,8450,35,46,213,87,Destinos al inicio. Interpolar el vuelo desde 8450 ms según la fórmula del encargo. Al corte llegar a (159 104)
+seleccion/01C/frame_005.png,01C,8450,8550,27,41,201,87,Destinos al inicio. Interpolar el vuelo desde 8450 ms según la fórmula del encargo. Al corte llegar a (159 104)
+seleccion/01C/frame_006.png,01C,8550,8650,19,47,189,79,Destinos al inicio. Interpolar el vuelo desde 8450 ms según la fórmula del encargo. Al corte llegar a (159 104)
+seleccion/01C/frame_007.png,01C,8650,8750,19,48,177,81,Destinos al inicio. Interpolar el vuelo desde 8450 ms según la fórmula del encargo. Al corte llegar a (159 104)
+seleccion/01C/frame_008.png,01C,8750,8800,16,51,165,95,Destinos al inicio. Interpolar el vuelo desde 8450 ms según la fórmula del encargo. Al corte llegar a (159 104)
+seleccion/01D/frame_000.png,01D,9650,9780,0,0,,,Recorte de tela alineado con espejito-calcetin en movimiento
+seleccion/01D/frame_001.png,01D,9780,9910,0,0,,,Recorte de tela alineado con espejito-calcetin en movimiento
+seleccion/01D/frame_002.png,01D,9910,10020,0,0,,,Recorte de tela alineado con espejito-calcetin en movimiento
+seleccion/01D/frame_003.png,01D,10020,10120,0,0,,,Recorte de tela alineado con espejito-calcetin en movimiento
+seleccion/01D/frame_004.png,01D,10120,10230,0,0,,,Recorte de tela alineado con espejito-calcetin en movimiento
+seleccion/01D/frame_005.png,01D,10230,10350,0,0,,,Recorte de tela alineado con espejito-calcetin en movimiento
+seleccion/01D/frame_006.png,01D,10350,10480,0,0,,,Recorte de tela alineado con espejito-calcetin en movimiento
+seleccion/01D/frame_007.png,01D,10480,10650,0,0,,,Recorte de tela alineado con espejito-calcetin en movimiento
+seleccion/01D/frame_008.png,01D,10650,11000,0,0,,,Recorte de tela alineado con espejito-calcetin en movimiento
+seleccion/04A/frame_000.png,04A,29000,29240,28,71,94,129,Pivote de muñeca. Tarjeta aparte y saludo desde 32300 ms
+seleccion/04A/frame_001.png,04A,29240,29400,28,71,94,129,Pivote de muñeca. Tarjeta aparte y saludo desde 32300 ms
+seleccion/04A/frame_002.png,04A,29400,29610,28,71,94,129,Pivote de muñeca. Tarjeta aparte y saludo desde 32300 ms
+seleccion/04A/frame_003.png,04A,29610,30000,28,71,94,129,Pivote de muñeca. Tarjeta aparte y saludo desde 32300 ms
+seleccion/04A/frame_004.png,04A,30000,30350,28,71,94,129,Pivote de muñeca. Tarjeta aparte y saludo desde 32300 ms
+seleccion/04A/frame_005.png,04A,30350,30900,28,71,94,129,Pivote de muñeca. Tarjeta aparte y saludo desde 32300 ms
+seleccion/04A/frame_006.png,04A,30900,37400,28,71,94,129,Pivote de muñeca. Tarjeta aparte y saludo desde 32300 ms
+seleccion/04B/frame_000.png,04B,34200,34350,28,28,150,0,Anclar al origen del busto en la vitrina
+seleccion/04B/frame_001.png,04B,34350,34500,28,28,150,0,Anclar al origen del busto en la vitrina
+seleccion/04B/frame_002.png,04B,34500,34650,28,28,150,0,Anclar al origen del busto en la vitrina
+seleccion/04B/frame_003.png,04B,34650,34800,28,28,150,0,Anclar al origen del busto en la vitrina
+seleccion/04B/frame_004.png,04B,34800,34950,28,28,150,0,Anclar al origen del busto en la vitrina
+seleccion/04B/frame_005.png,04B,34950,35100,28,28,150,0,Anclar al origen del busto en la vitrina
+seleccion/04B/frame_006.png,04B,35100,35300,28,28,150,0,Anclar al origen del busto en la vitrina
+seleccion/04B/frame_007.png,04B,35300,35500,28,28,150,0,Anclar al origen del busto en la vitrina
+seleccion/04B/frame_008.png,04B,35500,35700,28,28,150,0,Anclar al origen del busto en la vitrina
+seleccion/04C/frame_004.png,04C,35700,35800,28,28,,0,Anclar al busto. Seguir desplazamiento de salida del juego
+seleccion/04C/frame_005.png,04C,35800,35900,28,28,,0,Anclar al busto. Seguir desplazamiento de salida del juego
+seleccion/04C/frame_006.png,04C,35900,36000,28,28,,0,Anclar al busto. Seguir desplazamiento de salida del juego
+seleccion/04C/frame_007.png,04C,36000,36100,28,28,,0,Anclar al busto. Seguir desplazamiento de salida del juego
+seleccion/04C/frame_008.png,04C,36100,37400,28,28,,0,Anclar al busto. Seguir desplazamiento de salida del juego
+seleccion/05B/frame_000.png,05B,52600,53000,0,0,154,45,Cabo de precinto aparte. Mantener gesto de rodillas hasta soltarlo. Enlazar con rescate
+seleccion/05B/frame_001.png,05B,53000,53180,0,0,154,45,Cabo de precinto aparte. Mantener gesto de rodillas hasta soltarlo. Enlazar con rescate
+seleccion/05B/frame_002.png,05B,53180,53360,0,0,154,46,Cabo de precinto aparte. Mantener gesto de rodillas hasta soltarlo. Enlazar con rescate
+seleccion/05B/frame_003.png,05B,53360,53540,0,0,154,46,Cabo de precinto aparte. Mantener gesto de rodillas hasta soltarlo. Enlazar con rescate
+seleccion/05B/frame_004.png,05B,53540,53690,0,0,154,46,Cabo de precinto aparte. Mantener gesto de rodillas hasta soltarlo. Enlazar con rescate
+seleccion/05B/frame_005.png,05B,53690,53830,0,0,154,46,Cabo de precinto aparte. Mantener gesto de rodillas hasta soltarlo. Enlazar con rescate
+seleccion/05B/frame_006.png,05B,53830,54820,0,0,154,46,Cabo de precinto aparte. Mantener gesto de rodillas hasta soltarlo. Enlazar con rescate
+seleccion/05B/frame_007.png,05B,54820,55050,0,0,154,46,Cabo de precinto aparte. Mantener gesto de rodillas hasta soltarlo. Enlazar con rescate
+seleccion/05B/frame_008.png,05B,55050,56000,0,0,154,46,Cabo de precinto aparte. Mantener gesto de rodillas hasta soltarlo. Enlazar con rescate
+seleccion/06B/frame_000.png,06B,56900,57100,34,57,171,104,Ancla inicial propuesta. Corregir luz. Ajustar al contacto y retirar tras el marco
+seleccion/06B/frame_001.png,06B,57100,57250,34,57,171,104,Ancla inicial propuesta. Corregir luz. Ajustar al contacto y retirar tras el marco
+seleccion/06B/frame_002.png,06B,57250,57400,34,57,171,104,Ancla inicial propuesta. Corregir luz. Ajustar al contacto y retirar tras el marco
+seleccion/06B/frame_003.png,06B,57400,57550,34,57,171,104,Ancla inicial propuesta. Corregir luz. Ajustar al contacto y retirar tras el marco
+seleccion/06B/frame_004.png,06B,57550,57700,34,57,171,104,Ancla inicial propuesta. Corregir luz. Ajustar al contacto y retirar tras el marco
+seleccion/06B/frame_005.png,06B,57700,57850,34,57,171,104,Ancla inicial propuesta. Corregir luz. Ajustar al contacto y retirar tras el marco
+seleccion/06B/frame_006.png,06B,57850,59600,34,57,171,104,Ancla inicial propuesta. Corregir luz. Ajustar al contacto y retirar tras el marco
+seleccion/08B/frame_000.png,08B,84000,84167,0,0,138,28,Primer ciclo. Avance propuesto de 0 a 4 px. Repetir fase ((t-84)*0.9)%1 hasta 88 s
+seleccion/08B/frame_001.png,08B,84167,84322,0,0,138,28,Primer ciclo. Avance propuesto de 0 a 4 px. Repetir fase ((t-84)*0.9)%1 hasta 88 s
+seleccion/08B/frame_002.png,08B,84322,84500,0,0,138,28,Primer ciclo. Avance propuesto de 0 a 4 px. Repetir fase ((t-84)*0.9)%1 hasta 88 s
+seleccion/08B/frame_003.png,08B,84500,85111,0,0,138,28,Primer ciclo. Avance propuesto de 0 a 4 px. Repetir fase ((t-84)*0.9)%1 hasta 88 s
