@@ -103,7 +103,7 @@ Hecho el 2027-01-01 por comisión de Javi, del tren a la lista sellada. Cómo se
 
 - **Vagón Archivo.** Se llega con cualquiera de los dos finales de Brumalta, que cambian la charla del tren y se releen desde su cajón. Conversación y megafonía, literales de Javi; el precio sube solo, se completa con un toque y se guarda como texto.
 - **El puesto.** Control de paso que cuenta a los viajeros, campamento, sala de maletas, consigna, jefe de estación y su hija, café para descansar y objetos perdidos como tienda. Declarar una maleta como persona abre las escaleras y deja a un responsable, al que nombran el primero.
-- **El laberinto.** Seis bifurcaciones con enigma. Cada puerta equivocada acaba, por sorteo del código, en la entrada, en un combate o con la cordura a cero. Recargar no cambia la tirada.
+- **El laberinto.** Seis bifurcaciones con enigma. Cada puerta equivocada acaba en la entrada, en un combate o con la cordura a cero: se sortea en el momento, igual en todas, sin patrón (Javi, 2027-01-02). Recargar después no quita lo que haya salido.
 - **Combate.** Tres criaturas comunes, un jefe, el Protocolo «No contestes cuando te nombren», con etiqueta por agente, y una segunda invocación que comparte el límite de una por combate.
 - **Dos desenlaces**, y una lista con el siguiente destino sellado.
 - **Partidas.** El guardado separa lo compartido, la zona en curso y cada caso cerrado. Las de la versión 2 se migran solas.
@@ -159,7 +159,9 @@ Comisión del 2027-01-02, en tres entregas. Nada se publica hasta que Javi las r
 - **El trío, presente en blanco.** El cartel del tren de salida, cuatro comentarios al pasar, tres reacciones según quién firmó, el archivo y la familia, y dos charlas opcionales en el vagón. Cada hueco tiene su momento en `guion-trio.ts`, y lo que esté en blanco no para a nadie.
 - **Tiempos.** `npm run simular -- tiempos`, en papel; las cifras, en `diseno.md` §7.
 
-**Decide Javi:** qué cuesta no decidir por la familia. Ahora caduca el permiso y se pierde la casa del otro lado. Y si el castigo de la entrada devuelve al principio, como ahora, o a la sala del sector. Lo que cuesta cada uno está medido en `diseno.md`, al final de los números de la zona.
+**Decidido por Javi (2027-01-02):** no firmar por la familia cuesta lo que ya costaba: caduca el permiso y se pierde la casa del otro lado. Los castigos del laberinto son imprevisibles, cualquiera en cualquier encrucijada.
+
+**Decide Javi, jugando:** si el castigo de la entrada devuelve al principio, como ahora, o a la sala del sector. Lo que cuesta cada uno está medido en `diseno.md`, al final de los números de la zona.
 
 **De momento:** todo el texto de los vecinos, de la familia y de las tres salas, sus nombres, y el narrador. También lo que cura el té y cuántas rondas hay. Del jefe de estación y de su hija no hay frases nuevas. Las del trío están en blanco, con su sitio puesto, en `src/datos/guion-trio.ts`. La bolsa del equipaje acompañado, los letreros de las bocas y la palanca van por código. El torno desmontado es el torno abierto con un letrero.
 

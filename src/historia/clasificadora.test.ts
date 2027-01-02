@@ -1,5 +1,5 @@
 /** La segunda zona recorrida a pie, sin abrir el juego: los dos finales de Brumalta por los dos de aquí. */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { pistasDe } from '../datos/caso';
 import { CAMINO, FRENTE_ESCALERAS, TRAMOS } from '../datos/clasificadora';
 import { ENCUENTROS } from '../datos/encuentros';
@@ -9,6 +9,7 @@ import {
 import { CONTESTAN, REJA_TRASLADO } from '../datos/guion-ciudad';
 import { MAPAS } from '../datos/mapas';
 import { nombreDe } from '../datos/personajes';
+import { azar } from '../combate/bots';
 import { crearAnomalias } from '../combate/combatientes';
 import { anunciar } from '../combate/llamada';
 import { crearCombate } from '../combate/motor';
@@ -20,7 +21,7 @@ import {
   aplicarResultadoCombate, combatientesDesdePartida, empezarZona, invocacionesDe, partidaNueva, type Partida,
 } from '../progreso/progreso';
 import { TASA_CORDURA } from './clasificadora';
-import { CASTIGOS, oyeVoces } from './laberinto';
+import { CASTIGOS, oyeVoces, type Castigo } from './laberinto';
 import { alAlcance, cosasDe, rotulosDe } from './cosas';
 import { alLlegar, objetivo, trasCombate, type Opcion, type Suceso } from './historia';
 import { alcanzables, recargar, seguir, tocar } from './paseo';
@@ -266,37 +267,61 @@ describe('el laberinto', () => {
   });
 
   const mala = (n: number) => `puerta-${(ENIGMAS[n].buena ? 0 : 1) + 1}`;
-  const conSemilla = (p: Partida, semilla: number): Partida => ({ ...p, encuentros: { ...p.encuentros, semilla } });
   const cualFue = (p: Partida, s: Suceso): string => (s.despues?.tipo === 'combate' ? 'combate' : s.despues?.tipo === 'viaje' ? 'entrada'
     : s.partida.grupo.every((a) => a.cordura === 0) ? 'locura' : `?${p.mapa}`);
 
-  it('equivocarse trae uno de los tres castigos, al azar y más o menos por igual', () => {
-    const p = enPasillo(1);
-    const veces: Record<string, number> = {};
-    for (let i = 1; i <= 600; i++) {
-      const q = conSemilla(p, i * 7919);
-      const fue = cualFue(q, tocar(q, mala(1)));
-      veces[fue] = (veces[fue] ?? 0) + 1;
-    }
-    expect(Object.keys(veces).sort()).toEqual([...CASTIGOS].sort());
-    for (const n of Object.values(veces)) expect(n / 600).toBeGreaterThan(0.25);
+  // Hasta ahora la tirada salía de la partida guardada, y desde el mismo guardado el mismo fallo traía siempre lo
+  // mismo. Javi lo quiere imprevisible: se tira al fallar. Lo que se mantiene es que recargar después no lo quita.
+  it('en cualquier encrucijada y por cualquiera de sus puertas malas puede salir cualquiera de los tres, por igual', () => {
+    const rng = azar(2027);
+    ENIGMAS.forEach(({ puertas, buena: bien }, n) => {
+      const p = enPasillo(n);
+      puertas.forEach((_, i) => {
+        if (i === bien) return;
+        const veces = Object.fromEntries(CASTIGOS.map((c) => [c, 0]));
+        for (let k = 0; k < 600; k++) veces[cualFue(p, tocar(p, `puerta-${i + 1}`, rng))] += 1;
+        for (const c of CASTIGOS) expect(veces[c] / 600, `pasillo ${n + 1}, puerta ${i + 1}: ${c}`).toBeGreaterThan(0.25);
+      });
+    });
   });
 
-  it('recargar no cambia la suerte: la misma puerta trae lo mismo, y la siguiente vez, otra tirada', () => {
-    const p = enPasillo(0);
-    const [uno, dos] = [tocar(p, mala(0)), tocar(recargar(p), mala(0))];
-    expect(uno.partida).toEqual(dos.partida);
-    expect(uno.partida.encuentros.semilla).not.toBe(p.encuentros.semilla);
+  it('no hay patrón: lo que salió la vez anterior no dice lo que sale después', () => {
+    const rng = azar(6);
+    const p = enPasillo(2);
+    const salidas = Array.from({ length: 3000 }, () => cualFue(p, tocar(p, mala(2), rng)));
+    for (const antes of CASTIGOS) {
+      const siguientes = salidas.slice(1).filter((_, i) => salidas[i] === antes);
+      for (const c of CASTIGOS) expect(siguientes.filter((s) => s === c).length / siguientes.length, `${antes} y luego ${c}`).toBeCloseTo(1 / 3, 1);
+    }
   });
 
-  const conCastigo = (cual: string, n = 1): { antes: Partida; s: Suceso } => {
-    const base = enPasillo(n);
-    for (let i = 1; ; i++) {
-      const antes = conSemilla(base, i * 104729);
-      const s = tocar(antes, mala(n));
-      if (cualFue(antes, s) === cual) return { antes, s };
-    }
+  it('la partida guardada no lo decide, ni se gasta nada suyo: se tira en el momento', () => {
+    const p = recargar(enPasillo(0));
+    const suerte = vi.spyOn(Math, 'random');
+    try {
+      const salen = CASTIGOS.map((_, i) => {
+        suerte.mockReturnValue((i + 0.5) / CASTIGOS.length);
+        const s = tocar(p, mala(0));
+        expect(s.partida.encuentros).toEqual(p.encuentros);
+        return cualFue(p, s);
+      });
+      expect(salen).toEqual(CASTIGOS);
+    } finally { suerte.mockRestore(); }
+  });
+
+  const conCastigo = (cual: Castigo, n = 1): { antes: Partida; s: Suceso } => {
+    const antes = enPasillo(n);
+    const s = tocar(antes, mala(n), () => (CASTIGOS.indexOf(cual) + 0.5) / CASTIGOS.length);
+    expect(cualFue(antes, s)).toBe(cual);
+    return { antes, s };
   };
+
+  it('lo que sale queda apuntado antes de leerlo: recargar no lo quita', () => {
+    for (const cual of CASTIGOS) {
+      const { antes, s } = conCastigo(cual);
+      expect(recargar(s.partida), cual).not.toEqual(antes);
+    }
+  });
 
   // Desde la revisión 007 el laberinto empieza en la sala de recepción: «a la entrada» es ahí, y lo que
   // se hizo en cada sala sigue hecho. Lo que se pierde, en laberinto.test.ts.

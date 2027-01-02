@@ -22,6 +22,7 @@ import { resolve } from 'node:path';
 import { MAPAS, esSolidoEn } from '../src/datos/mapas';
 import { CONVERSACION_TREN } from '../src/datos/guion';
 import { cosasDe, sePisa } from '../src/historia/cosas';
+import { CLAVE_GUARDADO } from '../src/progreso/guardado';
 import { empezarZona, partidaNueva } from '../src/progreso/progreso';
 import { abrir, chromiumDePlaywright, comoTexto, es, identidad, opcion, servir } from './navegador.mjs';
 
@@ -701,6 +702,28 @@ async function sectores(navegador, url, postura) {
   await pulsa(g);
   await g.hasta((s) => s.menu.abierto, 'el montacargas');
   await g.pagina.waitForTimeout(PAUSA);
+  // Fallar de verdad, siempre desde el mismo guardado y ante la misma puerta: no puede salir siempre lo mismo,
+  // y lo que salga ya está guardado sin haber leído nada.
+  const ante = junto(enSala('laberinto-3', ['laberinto-3']), 'puerta-1');
+  const fallo = await movil(navegador, url, ante, postura);
+  await fallo.sitio({ escena: 'mapa', mapa: 'laberinto-3', fase: 'archivo' });
+  await fallo.pagina.waitForTimeout(600);
+  const salen = await fallo.en((s, clave) => {
+    const antes = s.partida;
+    return Array.from({ length: 60 }, () => {
+      s.accion();
+      const { zona, compartido } = JSON.parse(localStorage.getItem(clave));
+      const cual = zona.mapa !== antes.mapa ? 'entrada' : zona.marcas.some((x) => x.startsWith('colado-')) ? 'combate'
+        : compartido.grupo.every((x) => x.cordura === 0) ? 'locura' : 'nada';
+      s.dialogo = null;
+      s.mostrarCajaDialogo(false);
+      s.guardar(antes);
+      return cual;
+    });
+  }, CLAVE_GUARDADO);
+  igual([...new Set(salen)].sort(), ['combate', 'entrada', 'locura'], `${postura}: lo que sale al fallar 60 veces`);
+  await fallo.cerrar();
+
   await g.foto('montacargas');
   await botonDe(g, postura)('Cintas transportadoras', 'Sector 2 de 3');
   await g.sitio({ escena: 'mapa', mapa: 'sector-cintas', fase: 'archivo' });

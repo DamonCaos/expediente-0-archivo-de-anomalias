@@ -239,7 +239,7 @@ export function medir(ruta: Ruta, ritmo: Ritmo, semilla: number, estilo: Estilo 
     const { mapa } = p;
     ir(id);
     if (p.mapa !== mapa) throw new Error(`derrota camino de ${id}`);
-    contar(interactuar(p, id)!, respuestas);
+    contar(interactuar(p, id, false, rng)!, respuestas);
   };
   const seguir = (...ids: string[]) => ids.forEach((id) => tocar(id));
   /** Todo lo que haya en este sitio que aún no se haya leído, de lo más cercano a lo más lejano. */

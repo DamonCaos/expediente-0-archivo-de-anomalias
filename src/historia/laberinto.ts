@@ -14,10 +14,9 @@ import { PERSONAJES, nombreDe } from '../datos/personajes';
 import { FRENTE_SECTOR, SECTORES, type IdSector } from '../datos/sectores';
 import { TUMORES, type ZonaTumores } from '../datos/tumores';
 import type { Casilla } from '../mapa/tipos';
-import { tirar } from '../mapa/tumores';
 import { RONDAS_TE, beberTe, rondasBebidas, type Partida } from '../progreso/progreso';
 import { ABIERTO, BASCULA, casillaTramo, conMaletas, idPuerta, maletasDe, type Maletas, type MapaLaberinto } from './cosas-laberinto';
-import { apuntar, conMarca, conPista, decir, dejarlo, en, guardar, sinMarca, viajar, type Hacer, type Linea, type Opcion, type Suceso } from './pasos';
+import { apuntar, conMarca, conPista, decir, dejarlo, en, guardar, sinMarca, viajar, type Contexto, type Hacer, type Linea, type Opcion, type Suceso } from './pasos';
 
 type Sitio = typeof CAMINO[number];
 const esSector = (id: string): id is IdSector => (SECTORES as readonly string[]).includes(id);
@@ -60,10 +59,11 @@ const montacargas = (aqui: IdSector): Hacer => ({ partida }) => ({
 });
 
 /** Desde el puesto, habiendo bajado ya: a recepción andando o, si se ha llegado más lejos, hasta allí. */
-export function bajarAlLaberinto(partida: Partida): Omit<Suceso, 'nombre'> {
+export function bajarAlLaberinto(c: Contexto): Omit<Suceso, 'nombre'> {
+  const { partida } = c;
   const hasta = paradas(partida);
   const { entrada } = MAPAS[SECTORES[0]];
-  if (hasta.length === 1) return viajar(SECTORES[0], entrada)({ partida, enAgua: false });
+  if (hasta.length === 1) return viajar(SECTORES[0], entrada)(c);
   return {
     partida, lineas: [],
     despues: {
@@ -75,7 +75,12 @@ export function bajarAlLaberinto(partida: Partida): Omit<Suceso, 'nombre'> {
 
 // ---------- Las puertas que no eran ----------
 
-/** Una puerta que no era acaba en una de estas tres. Lo decide el azar de la partida, no quien juega. */
+/**
+ * Una puerta que no era acaba en una de estas tres. Se tira al abrirla, cada
+ * vez de nuevo y por igual: ni el pasillo, ni la puerta, ni lo que saliera
+ * antes, ni la partida guardada dicen cuál toca. Lo que salga queda apuntado
+ * antes de leerlo, así que recargar después no lo quita.
+ */
 export type Castigo = 'entrada' | 'combate' | 'locura';
 export const CASTIGOS: Castigo[] = ['entrada', 'combate', 'locura'];
 const COLAS = ['pasillo-maletas', 'pasillo-tickets', 'pasillo-cola'];
@@ -98,15 +103,12 @@ export function volverAEntrar(p: Partida, tramo: number, hasta: Regreso = REGRES
   return en({ ...p, marcas: p.marcas.filter((m) => !SECTORES.some((id) => m === sube(id))) }, SECTORES[0], MAPAS[SECTORES[0]].entrada);
 }
 
-function castigar(previa: Partida, tramo: number): Omit<Suceso, 'nombre'> {
-  const [cual, uno] = tirar(previa.encuentros);
-  const [quienes, dos] = tirar(uno);
-  // Con la tirada va gastada la suerte: recargar no saca otra cosa.
-  const partida: Partida = { ...previa, encuentros: dos };
-  switch (CASTIGOS[Math.floor(cual * CASTIGOS.length)]) {
+function castigar({ partida, azar }: Contexto, tramo: number): Omit<Suceso, 'nombre'> {
+  const uno = <T>(de: T[]): T => de[Math.floor(azar() * de.length)];
+  switch (uno(CASTIGOS)) {
     case 'entrada': return { partida: volverAEntrar(partida, tramo), lineas: LABERINTO.entrada, despues: { tipo: 'viaje' } };
     case 'combate': {
-      const encuentro = COLAS[Math.floor(quienes * COLAS.length)];
+      const encuentro = uno(COLAS);
       return { partida: conMarca(partida, colado(encuentro)), lineas: LABERINTO.combate, despues: { tipo: 'combate', encuentro } };
     }
     default: return { partida: { ...partida, grupo: partida.grupo.map((a) => ({ ...a, cordura: 0 })) }, lineas: LABERINTO.locura };
@@ -117,7 +119,7 @@ const bifurcacion = (n: number): Record<string, Hacer> => ({
   salida: atras(TRAMOS[n]),
   letrero: decir([ENIGMAS[n].enigma]),
   ...Object.fromEntries(ENIGMAS[n].puertas.map((_, i): [string, Hacer] => [idPuerta(i),
-    i === ENIGMAS[n].buena ? adelante(TRAMOS[n], n === TRAMOS.length - 1 ? [LABERINTO.llega] : []) : (c) => castigar(c.partida, n)])),
+    i === ENIGMAS[n].buena ? adelante(TRAMOS[n], n === TRAMOS.length - 1 ? [LABERINTO.llega] : []) : (c) => castigar(c, n)])),
 });
 
 /** ¿Sigue alguien oyendo lo que no hay? Mientras no se cure, en cualquier sitio de la zona. */

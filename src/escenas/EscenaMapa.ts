@@ -965,9 +965,7 @@ export class EscenaMapa extends Phaser.Scene {
   /** Lo que ha pasado manda desde ya; y si aún se está en este mapa, se ve. */
   private guardar(partida: Partida): void {
     const enTunel = partida.marcas.includes('billete-1') && !this.partida.marcas.includes('billete-1');
-    // Los pasos los cuenta la escena; un castigo también gasta del mismo azar.
-    const { semilla } = partida.encuentros;
-    if (semilla !== this.partida.encuentros.semilla) this.cuenta = { ...this.cuenta, semilla };
+    // Los pasos los cuenta la escena.
     sesion.guardar({ ...partida, encuentros: this.cuenta });
     // Con el primer billete en la mano, ni el revisor se ha ido al fondo ni
     // hay que decir que vuelve a pedirlo: eso, al salir del túnel.

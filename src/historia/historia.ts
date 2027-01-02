@@ -179,13 +179,13 @@ const enteros = (partida: Partida): Partida => ({
  * el canal? Con la partida que devuelve ya se puede guardar: leer lo que
  * dice es aparte.
  */
-export function interactuar(partida: Partida, id: string, enAgua = false): Suceso | null {
+export function interactuar(partida: Partida, id: string, enAgua = false, azar: () => number = Math.random): Suceso | null {
   const cosa = cosasDe(partida).find((c) => c.id === id);
   if (!cosa) return null;
   if (cosa.encuentro) {
     return { partida, nombre: cosa.nombre, lineas: [], despues: { tipo: 'combate', encuentro: cosa.encuentro } };
   }
-  const suceso = TODO[partida.mapa][id]?.({ partida, enAgua });
+  const suceso = TODO[partida.mapa][id]?.({ partida, enAgua, azar });
   return suceso ? { nombre: cosa.nombre, ...suceso } : null;
 }
 

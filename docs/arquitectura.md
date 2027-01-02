@@ -75,7 +75,7 @@ El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa): `npm r
 
 **El laberinto** va igual, en `laberinto.ts` y `cosas-laberinto.ts`, con sus tres salas en `src/datos/sectores.ts` y lo que se lee en `guion-laberinto.ts`. El orden entero es una lista, `CAMINO` (`src/datos/clasificadora.ts`): de ahí salen el «adelante» y el «atrás» de cada sitio. Lo que abre cada sala es una marca (`ABIERTO`) y no se pide dos veces. Las maletas de las cintas son una sola marca, `cintas-XY`. Hasta dónde se vuelve al fallar lo dice `REGRESO`, y `npm run simular -- regreso` mide lo que cuesta cada opción.
 
-**El azar del laberinto** sale de la semilla de la partida, la misma que cuenta los encuentros, y se gasta antes de leer nada: recargar tras una puerta equivocada no cambia el castigo. Las puertas, sus rótulos y cuál es la buena son datos (`ENIGMAS`, en `guion-clasificadora.ts`).
+**El azar del laberinto** se tira en el momento de fallar (`azar`, en el `Contexto` de `pasos.ts`; en el juego, `Math.random`), no sale de la partida guardada: cualquiera de los tres castigos puede tocar en cualquier puerta, y el mismo fallo desde el mismo guardado no trae lo mismo. La escena guarda el resultado antes de contarlo, así que recargar después no lo quita. Las pruebas y las simulaciones pasan su propio `azar` para repetirse. Las puertas, sus rótulos y cuál es la buena son datos (`ENIGMAS`, en `guion-clasificadora.ts`).
 
 **La megafonía** es un Protocolo con `anuncia`: `anunciar()` (`src/combate/llamada.ts`) elige a quién nombra y qué le pide entre las órdenes que de verdad puede dar, y el motor solo compara. La etiqueta de cada agente va en el estado del combate y no se guarda en la partida; quién firmó en consigna, sí (`responsable`).
 

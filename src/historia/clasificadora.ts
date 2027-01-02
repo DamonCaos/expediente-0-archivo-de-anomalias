@@ -120,9 +120,9 @@ const torno: Hacer = ({ partida }) => {
 
 const TARJETAS = ['familia-1987', 'familia-manana', 'familia-pendiente'];
 /** Entre las tres tarjetas cuentan lo que lleva esperando esta gente. */
-const tarjeta = (id: string, lineas: string[]): Hacer => segun(({ partida }) => {
-  const leida = conMarca(partida, id);
-  return TARJETAS.every((t) => leida.marcas.includes(t)) ? apuntar('familias', lineas)({ partida: leida, enAgua: false }) : { partida: leida, lineas };
+const tarjeta = (id: string, lineas: string[]): Hacer => segun((c) => {
+  const leida = conMarca(c.partida, id);
+  return TARJETAS.every((t) => leida.marcas.includes(t)) ? apuntar('familias', lineas)({ ...c, partida: leida }) : { partida: leida, lineas };
 }, (fin) => DESPUES_PUESTO[fin].familia);
 
 const escaleras: Hacer = (c) => {
@@ -133,7 +133,7 @@ const escaleras: Hacer = (c) => {
   // Sin desviar a Varela no se baja. Las partidas que ya habían abierto la reja, sí: no se les pide dos veces.
   if (trasladoPendiente(partida) || !resueltos.includes('escaleras')) return { partida, lineas: REJA_TRASLADO };
   if (!pistas.includes('reclamar') || !pistas.includes('tazas')) return { partida, lineas: BAJADA.faltaOir };
-  if (partida.fase === 'archivo') return bajarAlLaberinto(partida);
+  if (partida.fase === 'archivo') return bajarAlLaberinto(c);
   return viajar('sector-recepcion', MAPAS['sector-recepcion'].entrada, [...BAJADA.abre, ...CONTESTAN, ...ESCENAS_TRIO.contestan])(
     { ...c, partida: { ...partida, fase: 'archivo' } });
 };

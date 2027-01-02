@@ -63,7 +63,8 @@ export interface Suceso {
   despues?: Despues;
 }
 
-export type Contexto = { partida: Partida; enAgua: boolean };
+/** `azar`: un número de 0 a 1 cada vez que se pide, para lo que se decide en el momento de tocarlo. */
+export type Contexto = { partida: Partida; enAgua: boolean; azar: () => number };
 export type Hacer = (c: Contexto) => Omit<Suceso, 'nombre'> & { nombre?: string };
 
 export const conMarca = (p: Partida, marca: string): Partida =>

@@ -32,11 +32,11 @@ export const alcanzables = (partida: Partida) => {
   return cosasDe(partida).filter((c) => pisadas.some((p) => alAlcance(p, c)));
 };
 
-/** Va andando hasta esa cosa y la toca. Falla si no se llega. */
-export function tocar(partida: Partida, id: string): Suceso {
+/** Va andando hasta esa cosa y la toca. Falla si no se llega. Con `azar`, lo que se sortee sale de ahí. */
+export function tocar(partida: Partida, id: string, azar?: () => number): Suceso {
   const cerca = alcanzables(partida).map((c) => c.id);
   expect(cerca, `${id} en ${partida.mapa}`).toContain(id);
-  return interactuar(partida, id)!;
+  return interactuar(partida, id, false, azar)!;
 }
 export const seguir = (partida: Partida, ...ids: string[]): Partida => ids.reduce((p, id) => tocar(p, id).partida, partida);
 
