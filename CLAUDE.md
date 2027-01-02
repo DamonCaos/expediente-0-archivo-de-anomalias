@@ -1,6 +1,6 @@
 # Expediente 0 · Archivo de anomalías — Lore y reglas de trabajo
 
-**Revisión 006 · 2027-01-01 · La Clasificadora: informe de Luci incorporado**
+**Revisión 007 · 2027-01-02 · Ampliación de La Clasificadora e intro en desarrollo**
 
 > **LECTURA OBLIGATORIA.** Claude: lee este archivo completo antes de tocar
 > código, datos, diálogos o documentación de este proyecto, en cada sesión
@@ -265,7 +265,7 @@ tren, a validar por Javi.
 
 Arte y licencias: PixelLab Tier 1 pagado por Javi el 2026-12-31, uso
 comercial permitido, créditos en `public/assets/CREDITOS-ARTE.md`; solo
-PNG necesarios en el repo, nunca los ZIP. Starter Village de TheTogi en
+PNG necesarios en `public/assets/`; los ZIP fuente solo en `assets-source/pixellab/` por acto y zona, nunca en la build ni servidos al jugador. Starter Village de TheTogi en
 selección curada como parte del juego jugable, no redistribuir suelto.
 Packs sin licencia confirmada no entran en el repo público.
 
@@ -514,7 +514,7 @@ sellado antes de que decidan ir. Alguien o algo les está preparando la ruta.
 Al salir de la ciudad, una línea del expediente del tren ya no dice lo mismo
 que al entrar; no se explica, solo se puede leer y comparar: primera prueba
 jugable de que los documentos derivados de PEC se pueden alterar, sin contar
-quién ni cómo. Duración estimada: unos 38 minutos obligatorios más
+quién ni cómo. Duración estimada en la 006: unos 38 minutos obligatorios más
 opcionales.
 
 **Bestiario y fotografía — propuesta pendiente**: encuentro excepcional «El
@@ -572,13 +572,191 @@ prueba Javi jugando antes de tocar nada.
 - Excepción documentada: si el grupo ya posee las seis armas posibles, el
   Relojero eliminado suelta un tónico en vez de arma garantizada.
 
+
+### Ampliación de La Clasificadora — revisión 007, diseño para validar
+
+Javi completó la zona en unos 10 minutos conociendo el diseño. Dirección
+suya: ampliar con contenido jugable, más presencia del trío, humor negro más
+gamberro y fenómenos más extraños. Objetivo de diseño para probar, no canon
+cerrado: 35-40 minutos principales y alrededor de una hora explorando todo.
+La intro va fuera de esta cuenta. No rellenar con trayectos vacíos, pausas,
+encuentros forzados, lecturas obligatorias ni más PV. Tiempos de referencia:
+tren y andén 3+2, campamento 5+8, calle industrial 4+5, sala y consigna
+6+4, incidente intermedio 5, mazmorra 12+5, jefe y regreso 5; total 40
+principal y 64 con desvíos.
+
+Implementado y comprobado en `41f1b48`: zona completa jugable desde ambos
+cierres de Brumalta, 612/612 tests, cuatro combinaciones viables. Claude
+corrige en paralelo incidencias de la 006; no dar por resueltos fallos de
+megafonía, precio, Varela o cajones sin comprobarlos. Lo siguiente es diseño,
+no implementado ni autorizado a Claude hasta que Javi revise la ficha.
+
+**Puesto como ciudad habitada.** Plano de conexiones con instancias donde
+ayuden a orientarse. Cada lugar: entrada, salida, acción, pista, cambio al
+resolver y atajo de vuelta.
+- Vagón Archivo y andén: conversaciones de Javi, permiso premium, maleta
+  para estrenar al Relojero, conteo 4 viajeros o 0 viajeros y 3 bultos.
+- Campamento: tarjetas 1987, 1994 y «mañana» de otra familia, no deducir de
+  ahí esperas ajenas. Vecinos con oficios y rutinas: quien vive de la cola,
+  quien sabotea su turno, quien intenta largarse hoy. Cada conversación
+  revela una regla, cambia una decisión o merece la pena por sí misma.
+- Calle industrial: muelles, almacenes, ventanillas y cinta que atraviesa
+  paredes; desde arriba se ve adónde van los bultos antes de manipular las
+  cintas abajo. Conecta con el café, atajo tras la primera visita.
+- Café y objetos perdidos: descanso, tienda y tazas. Jefe e hija quieren
+  cosas distintas; hablar con cada uno aporta una pista usable.
+- Sala de maletas y consigna: maleta de Fluxor fecha mañana ensayando su
+  nombre, bulto que respira, maleta sin identificar. Investigar una maleta
+  no es elegir su categoría legal. Declaración correcta gratuita; error se
+  corrige con cordura o combate; firmante registrado hasta primera llamada
+  válida. Uso libre de tazas nunca cierra la ruta principal.
+
+**Misión secundaria: La familia que no quiso pasar.** Dirección de Javi a
+desarrollar. Familia esperando 27 años, casa entre tiendas, dos hijos
+nacidos ahí, abuelos enterrados. Al aprobarse el permiso, PEC solo reconoce
+a los de la solicitud original: los abuelos muertos pueden pasar, los hijos
+vivos no. PEC propone facturar a los hijos como equipaje acompañado. Reírse
+primero, arrepentirse al descubrir cómo se transporta ese equipaje. Hijos
+con criterio propio, no maletas intercambiables.
+Recorrido propuesto: familia volviendo a levantar la casa desmontada, dos
+sillas ante el torno con urnas y billete con goma, torno que se abre para la
+primera urna y voz PEC «Le veo mucho mejor»; investigar solicitud contra
+pasajeros y hablar con cada hijo por separado; seguir un bulto a la calle
+industrial y leer aviso de equipaje acompañado, pista también sin gastar
+tazas; salida retorcida propuesta por Luci: duplicados por deterioro del
+titular, hijos como duplicados de los abuelos, tarjeta «abuelo de sí mismo»,
+coste de identidad administrativa visible antes de confirmar; volver tras el
+jefe a ver familia o vivienda, cambio visible del mundo.
+Impreso PEC de tono, pendiente de Javi: «Se permite facturar familiares
+directos sin coste adicional. Por favor, retire las pilas de los audífonos.
+Si durante el trayecto oye «mamá», compruebe que ha cerrado bien la
+cremallera.»
+Matriz borrador a corregir: facturar conociendo riesgo, contener deja hijos
+localizados en maletas y padres quedándose a oírlos, eliminar los libera
+entre la multitud; duplicados con consentimiento, cruzan con nombres de
+abuelos y ni eliminar deshace el trámite civil; rechazar y quedarse, al
+contener desmontan el torno bloqueado y abren primera salida vecinal, al
+eliminar cruzan juntos con sus nombres y dejan sillas libres; no descubrirla,
+el campamento sigue sin atribuir decisión al jugador. Esperar no puede
+salvar a todos gratis: coste anticipable, por ejemplo perder derecho a
+recuperar vivienda al otro lado si caduca el permiso, o un hijo que decide
+quedarse por razones propias. Sin temporizador real ni castigo por explorar.
+Especificar aceptación de cada hijo, desacuerdo entre ellos, vuelta a la
+misión y guardado. Sin invocación extra, premios duplicados, condición del
+final principal ni requisito secreto del 100 %.
+
+**Incidente intermedio: la cinta de devoluciones.** Varela es el viajero del
+torno; el jefe de estación es el padre de la chica de las tazas; personas
+distintas. En Varela se ven dos órdenes cumplidas, incluida la acción exacta
+de la segunda. Al declarar, PEC retira equipaje «sin actividad», la hija
+golpea una taza y la maleta de Varela responde, el lector marca «VACÍA»,
+otra responde tras la pared y luego decenas: se entiende el tamaño de lo de
+abajo. La hija identifica el ritmo, el jugador rastrea la cinta y desvía el
+bulto a depósito localizable, respuesta también visual en asa o etiqueta,
+error con otro intento, completable sin audio y sin pista de tazas. Varela
+queda al alcance de la hija, no liberado antes de la decisión final. Combate
+de las escaleras integrado aquí, sin otra pelea tutorial; huir, recargar o
+encuentro sin megafonía conservan al responsable de la 006.
+
+**Cuaderno de escenas del trío, líneas en blanco para Javi.** No inventar
+relaciones ni revelaciones.
+1. Campamento, tienda con buzón y número de portal. Pregunta: ¿quién se da
+   cuenta de que aquí ha nacido una generación y quién quita hierro?
+2. Maleta de Fluxor, voz que ensaya su nombre y se equivoca siempre igual.
+   Pregunta: ¿qué reconoce Fluxor que los demás no han oído?
+3. Antes de bajar, la hija enseña cuántas maletas contestan. Pregunta:
+   ¿quién quiere volver arriba y qué se lo impide?
+4. Primera llamada en el laberinto, la megafonía conoce a uno del grupo.
+   Pregunta: ¿cómo reacciona un compañero cuando le toca al otro?
+5. Antes del Burocrático máximo, coste de ambas vías conocido. Pregunta:
+   ¿qué está dispuesto a dejar dentro cada uno?
+6. Tren de salida, destino sellado antes de decidirlo. Pregunta: ¿quién
+   intenta una broma y por qué esta vez no funciona?
+Además, a definir momento e intención: cuatro comentarios ambientales que
+no paren la marcha ni tapen órdenes, tres reacciones condicionales según
+firmante, archivo, cordura o familia, y dos conversaciones opcionales en el
+tren. Ningún disparador opcional es única fuente de pista necesaria.
+
+**Laberinto en tres sectores.** Identidad de los seis enigmas y tres
+castigos conservada; estructura y dificultad separadas, dificultad la decide
+Javi jugando.
+- Recepción y clasificación: investigar etiquetas, elegir qué circula sin
+  ser identificado; puerta sin nombre y maleta de mañana.
+- Cintas transportadoras: cambiar recorrido de una maleta, ver dónde
+  reaparece, usar mecanismo desde otro punto; taza que responde y expediente
+  familiar pendiente.
+- Depósito de personas: orientarse entre voces a otros, detectar
+  autorización imposible; permiso premium y salida sin sello.
+Primera acción aprovecha desviar a Varela con una complicación nueva. Plano
+por sector con entrada, acción central, hallazgo opcional, atajo y salida.
+Sala segura con tazas recupera cordura con límite definido, relación con el
+café y salida sin consumibles; ruta comprensible en locura. Castigos vuelta
+a entrada, combate y cordura; sorteo del juego, recargar no lo cambia; no
+decidir aún regreso a sector o mazmorra entera, presentar coste de ambas.
+Aclarar maleta que practica nombre frente a la de Fluxor, distancia entre
+«cuánto» y «pendiente» en el cuarto enigma, y pista del sello encontrable
+antes del jefe en el sexto. Enemigos existentes, jefe único, pódcast solo en
+sus ataques, encuentros por distancia respetando zonas seguras.
+
+**Continuidad.** Un Protocolo por combate, agente, acción y objetivo exactos,
+primera infracción etiqueta individual, segunda obediencia en siguiente
+llamada válida archivo una ronda completa, desobedecer limpia su marca,
+primer aviso permite rectificar. «Parar el reloj» y «Devolver al remitente»
+comparten barra y límite; tras contener ya se prueba la devolución en
+almacenes antes del tren. Contener: padre e hija se marchan y alguien sigue
+golpeando una taza. Eliminar: archivados vuelven, hija presta su voz, padre
+corre a abrazarla, ella dice «Papá», silencio conservado y puesta en escena
+coherente con la narración. Lista de destinos sellada y tres iniciales se
+mantienen; modificación literal del expediente necesita aprobación separada.
+No revelar significado del cero ni origen de la filtración. Partidas antiguas
+compatibles, incluidas consigna cruzada, puerta alcanzada o caso cerrado, sin
+repetir firma, tutorial ni premios.
+
+**Humor y anomalías.** Inquietud de expediente de contención propio, sin
+importar expedientes, entidades, numeración, clases, emblemas ni frases de
+SCP. Tres detalles ambientales a proponer con imagen imposible, regla
+comprobable, consecuencia humana y beneficio o lavado de manos de PEC; uno
+sin explicación y otro deducible útil. Ejemplo de tono abierto: máquina que
+imprime números de turno en las uñas, hombre que se las muerde hasta sangrar
+y enseña la otra mano, van por el anular, distintivo verde PEC celebrando
+seis toneladas de papel ahorradas. Mala leche contra PEC y quien cobra por
+el desastre; tacos cuando pertenecen al personaje; silencio tras perder a un
+familiar.
+
+**Intro «Gracias por su colaboración», en desarrollo y aparte.** Apertura no
+jugable de propaganda de Progreso Equivalente Cerebral, pixel art, unos 90
+segundos, saltable desde el principio. Contexto Tierra, anomalías y función
+pública de PEC, contraste resultados oficiales y lo que vemos, por qué
+desertaron los tres y por qué intentan llegar antes que PEC, final Brumalta
+6:66 y título, enlace sin repetir conversación inicial del tren. Sin Ronald
+ni secretos de campaña. Distinguir primera contención histórica, Anomalía
+001 y título. PEC propaganda es Progreso Equivalente Cerebral; en estación,
+Puesto Electrónico de Clasificación. Guion, incidentes y estadística
+abiertos a Javi; juego comprensible si se omite. No copiar guion entero aquí,
+no publicarlo como definitivo ni encargarlo aún a Claude.
+
+**Cierre y medición.** Comprobar cuatro cruces Brumalta por puesto con
+secundaria descubierta, omitida o a medias, mapa donde se ve cada
+consecuencia, y distinguir comprobado de simulación en papel. Probar primero
+con arte existente; después PixelLab imprescindible, reutilizable y
+prescindible por separado, sin dar por disponibles generaciones ni gastar
+sin autorización de Javi. Criterio futuras zonas importantes a contrastar con
+20 horas al 100 %: secundaria jugable, acontecimiento intermedio y mecánica
+propia, sin plantilla idéntica en seis continentes. Medir con partida de
+Javi, otra sin conocer solución y otra explorando, separando historia,
+conversación, exploración, combates y repeticiones; escena que solo suma
+minutos se recorta.
+
 ## Decisiones abiertas de Javi
 
 - Qué designa el cero de Expediente 0 y quién redactó el expediente del tren.
 - Cuánto sabe Crawly y qué le impide hablar. No bloquea el avance.
 - Secretos de Fluxor y Pristel, relaciones del grupo, voces restantes.
 - Clasificadora: voces del jefe y la hija provisionales de Muse hasta que
-  Javi las reescriba.
+  Javi las reescriba. Ampliación 007 en diseño: líneas del trío en seis
+  escenas, texto e incidentes de la intro, coste de esperar en la familia,
+  regreso del laberinto a sector o mazmorra, y autorización a Claude tras
+  revisar ficha y terminar correcciones 006.
 - Fotografía excepcional: aprobar o no, y su probabilidad.
 - Textos provisionales y números del Relojero: validación jugando.
 
