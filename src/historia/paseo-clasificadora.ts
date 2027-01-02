@@ -11,6 +11,7 @@ import { TRAMOS } from '../datos/clasificadora';
 import { ENCUENTROS } from '../datos/encuentros';
 import { BUENA, CINTA } from '../datos/guion-ciudad';
 import { ENIGMAS } from '../datos/guion-clasificadora';
+import { ANTES_DE_DECIDIR, SALIDAS, type Decision } from '../datos/guion-familia';
 import { AUTORIZACION_IMPOSIBLE, DEPOSITO, ETIQUETA_BUENA, RECEPCION } from '../datos/guion-laberinto';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { SECTORES, type IdSector } from '../datos/sectores';
@@ -93,7 +94,10 @@ export const desviado = (p: Partida): Partida =>
 export const conPalanca = (fin?: Desenlace, como: Parameters<typeof pelear>[2] = 'contenida') =>
   llegar(pelearCon(aLaCinta(alPie(fin)), 'escaleras', 'escaleras', como));
 export const alPie = (fin?: Desenlace) => seguir(conLlave(fin), 'jefe', 'hija');
-export const abajo = (fin?: Desenlace): Partida => llegar(seguir(desviado(conPalanca(fin)), 'escaleras'));
+/** Lo que se haga de más en el puesto, con Varela ya a salvo, antes de bajar. */
+export type DeMas = (p: Partida) => Partida;
+const nada: DeMas = (p) => p;
+export const abajo = (fin?: Desenlace, deMas = nada): Partida => llegar(seguir(deMas(desviado(conPalanca(fin))), 'escaleras'));
 export const buena = (n: number) => `puerta-${ENIGMAS[n].buena + 1}`;
 /** Las palancas que llevan a la báscula la maleta que contesta, por el camino más corto. */
 export const PALANCAS = ['este', 'oeste', 'este', 'oeste', 'este'].map((lado) => `palanca-${lado}`);
@@ -106,16 +110,35 @@ export const ABRIR: Record<IdSector, (p: Partida) => Partida> = {
 const SALIDA_SECTOR: Record<IdSector, string> = { 'sector-recepcion': 'arco', 'sector-cintas': 'compuerta', 'sector-deposito': 'control' };
 export const cruzar = (p: Partida, id: IdSector): Partida => llegar(seguir(ABRIR[id](p), SALIDA_SECTOR[id]));
 /** En la sala de ese sector, recién llegado. */
-export const enSector = (id: IdSector, fin?: Desenlace): Partida => {
+export const enSector = (id: IdSector, fin?: Desenlace, deMas = nada): Partida => {
   const n = SECTORES.indexOf(id);
-  return n ? llegar(seguir(enPasillo(2 * n - 1, fin), buena(2 * n - 1))) : abajo(fin);
+  return n ? llegar(seguir(enPasillo(2 * n - 1, fin, deMas), buena(2 * n - 1))) : abajo(fin, deMas);
 };
 /** Ante esa bifurcación, de 0 a 5. */
-export const enPasillo = (n: number, fin?: Desenlace): Partida =>
-  (n % 2 ? llegar(seguir(enPasillo(n - 1, fin), buena(n - 1))) : cruzar(enSector(SECTORES[n / 2], fin), SECTORES[n / 2]));
-export const anteElJefe = (fin?: Desenlace): Partida => llegar(seguir(enPasillo(TRAMOS.length - 1, fin), buena(TRAMOS.length - 1)));
-export const resolver = (ruta: Desenlace, fin: Desenlace): Partida => {
-  const p = anteElJefe(ruta);
+export const enPasillo = (n: number, fin?: Desenlace, deMas = nada): Partida =>
+  (n % 2 ? llegar(seguir(enPasillo(n - 1, fin, deMas), buena(n - 1))) : cruzar(enSector(SECTORES[n / 2], fin, deMas), SECTORES[n / 2]));
+export const anteElJefe = (fin?: Desenlace, deMas = nada): Partida =>
+  llegar(seguir(enPasillo(TRAMOS.length - 1, fin, deMas), buena(TRAMOS.length - 1)));
+
+// ---------- La familia Ibarra ----------
+
+/** Visto lo del torno, leída la solicitud y oídos los dos, cada uno por su lado; y de vuelta al puesto. */
+export const conLosIbarra: DeMas = (p) =>
+  seguir(llegar(seguir(leido(p, 'padre'), 'campamento')), 'madre', 'solicitud', 'hija-pequena', 'hijo', 'salida');
+/** Con el aviso del equipaje leído, que es lo que hace falta para facturar a nadie. */
+export const conAviso: DeMas = (p) => {
+  const albaranes = p.marcas.includes('albaranes') ? p : seguir(llegar(seguir(p, 'campamento')), 'con-prisa', 'salida');
+  return seguir(albaranes, 'muelles', 'aviso-equipaje', 'salida');
+};
+/** Lo anterior y la firma. Queda en el puesto. */
+export const firmarPor = (d: Decision): DeMas => (p) => {
+  const casa = seguir(conAviso(conLosIbarra(p)), 'campamento');
+  const firma = elegir(tocar(casa, 'madre'), SALIDAS[d].texto, ANTES_DE_DECIDIR.firmar);
+  return seguir(recargar(leerTodo(firma, firma.partida).partida), 'salida');
+};
+
+export const resolver = (ruta: Desenlace, fin: Desenlace, deMas = nada): Partida => {
+  const p = anteElJefe(ruta, deMas);
   expect(elegir(tocar(p, 'jefe-zona'), 'Acercarse').despues).toEqual({ tipo: 'combate', encuentro: 'burocratico-maximo' });
   return pelear(p, 'burocratico-maximo', fin === 'contencion' ? 'contenida' : 'eliminada');
 };

@@ -3,12 +3,14 @@
  * Qué pasa al tocarlo está en clasificadora.ts.
  */
 import { ESCALERAS, PUERTA_MALETAS, TORNO } from '../datos/clasificadora';
+import { SALIDA_VECINAL } from '../datos/guion-familia';
 import type { Casilla, IdMapa } from '../mapa/tipos';
 import type { Partida } from '../progreso/progreso';
 import { anomalia, cosa, en, type Cosa } from './cosa';
 import {
   COSAS_CIUDAD, PASO_CAMPAMENTO, PORTON, PUERTA_COCINA, VUELTA_GUARDA, padreEnElTorno, type MapaCiudad,
 } from './cosas-ciudad';
+import { ibarraEn, salidaVecinal } from './cosas-familia';
 import { COSAS_LABERINTO, type MapaLaberinto } from './cosas-laberinto';
 import { yaEn } from './tipos';
 
@@ -27,16 +29,19 @@ const vagon = (p: Partida): Cosa[] => {
   const puerta = cosa('puerta', 'puerta', 'Puerta del vagón', 'Abrir', [26, 4]);
   const cajon = cosa('cajon-relojero', 'mueble', fin === 'contencion' ? 'Cajón del Relojero' : 'Cajón del Relojero · histórico', 'Abrir', [18, 2],
     { pendiente: p.fase === 'llegada' && !p.marcas.includes('cajon') });
+  // Para quien quiera quedarse un rato: no dan nada ni hacen falta.
+  const ventanilla = cosa('ventanilla', 'mueble', 'Ventanilla', 'Mirar', [14, 2]);
+  const asiento = cosa('asiento', 'mueble', 'Un asiento libre', 'Sentarse', [12, 5]);
   if (yaEn(p, 'salida')) {
     return [
-      puerta, cajon,
+      puerta, cajon, ventanilla, asiento,
       cosa('cajon-clasificadora', 'mueble', p.desenlace === 'contencion' ? 'Cajón de la Clasificadora' : 'Cajón de la Clasificadora · histórico', 'Abrir', [22, 5]),
       cosa('expediente', 'nota', 'Parte de salida en vuestro asiento', 'Leer', [7, 5], { dibujo: 'expediente', pendiente: true }),
     ];
   }
   // Nadie la ha visto subir: está ahí cuando vuelve la luz.
   const hay = p.marcas.includes('parada') && !p.resueltos.includes('maleta-ajena');
-  return [puerta, cajon, ...(hay ? [anomalia('maleta-ajena', [24, 3])] : [])];
+  return [puerta, cajon, ventanilla, ...(hay ? [anomalia('maleta-ajena', [24, 3])] : [])];
 };
 
 const puesto = (p: Partida): Cosa[] => {
@@ -58,10 +63,11 @@ const puesto = (p: Partida): Cosa[] => {
         { dibujo: 'hija-del-jefe', miradas: ['down', 'left'], pendiente: falta('tazas') }),
     ];
   return [
-    cosa('torno', 'mueble', 'Torno del control', fin === 'contencion' && cerrado ? 'Saltar' : 'Pasar', en(TORNO),
-      { dibujo: cerrado ? 'torno-cerrado' : 'torno-abierto', bloquea: cerrado || undefined, pendiente: cerrado }),
+    salidaVecinal(p) ? cosa('torno', 'mueble', 'Salida vecinal', 'Pasar', en(TORNO), { dibujo: 'torno-abierto', bloquea: cerrado || undefined, pendiente: cerrado })
+      : cosa('torno', 'mueble', 'Torno del control', fin === 'contencion' && cerrado ? 'Saltar' : 'Pasar', en(TORNO),
+        { dibujo: cerrado ? 'torno-cerrado' : 'torno-abierto', bloquea: cerrado || undefined, pendiente: cerrado }),
     ...gente,
-    ...padreEnElTorno(p),
+    ...padreEnElTorno(p), ...ibarraEn(p, 'puesto'),
     // En el andén hasta que PEC se la lleva; desviada, en la terraza, a la vista de la hija.
     ...(marca('torno') && (!marca('retirada') || marca('traslado') || fin)
       ? [cosa('varela', 'mueble', 'Maleta del señor Varela', 'Mirar', marca('traslado') ? [29, 14] : [22, 17],
@@ -84,6 +90,12 @@ const puesto = (p: Partida): Cosa[] => {
   ];
 };
 
+/** Con la madre al pie del montón, lo que se toca es a ella. */
+const montonOIbarra = (p: Partida): Cosa[] => {
+  const suyos = ibarraEn(p, 'maletas');
+  return suyos.some((c) => c.id === 'madre') ? suyos : [...suyos, cosa('monton', 'mueble', 'Montaña de maletas', 'Mirar', [10, 5])];
+};
+
 export const COSAS_CLASIFICADORA: Record<MapaZona2, (p: Partida) => Cosa[]> = {
   vagon,
   puesto,
@@ -93,7 +105,7 @@ export const COSAS_CLASIFICADORA: Record<MapaZona2, (p: Partida) => Cosa[]> = {
     cosa('maleta-respira', 'mueble', 'Maleta que respira', 'Mirar', [7, 9]),
     cosa('maleta-practica', 'mueble', 'Maleta que habla', 'Escuchar', [11, 7]),
     cosa('maleta-fluxor', 'mueble', 'Maleta con etiqueta', 'Leer', [7, 7], { pendiente: !p.desenlace && !p.pistas.includes('manana') }),
-    cosa('monton', 'mueble', 'Montaña de maletas', 'Mirar', [10, 5]),
+    ...montonOIbarra(p),
   ],
   ...COSAS_LABERINTO,
   clasificadora: () => [
@@ -110,4 +122,5 @@ export const rotulosClasificadora = (p: Partida): { texto: string; x: number; y:
   { texto: 'CLASIFICACIÓN', x: 19.3, y: 1.8 },
   { texto: p.desenlace === 'contencion' ? 'SIN CLASIFICAR' : p.desenlace ? 'PASO ABIERTO'
     : p.casos.brumalta!.desenlace === 'contencion' ? 'VIAJEROS: 4' : 'BULTOS: 3', x: 18.5, y: 17.1 },
+  ...(salidaVecinal(p) ? [{ texto: SALIDA_VECINAL.rotulo, x: 18.5, y: 20.2 }] : []),
 ]);

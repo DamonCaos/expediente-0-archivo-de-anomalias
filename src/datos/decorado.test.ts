@@ -12,6 +12,7 @@ import { OBJETOS_MAPA } from '../arte/objetos';
 import { LAMINAS_SALA } from '../arte/salas';
 import { cosasDe, sePisa } from '../historia/cosas';
 import { piezasDe } from '../historia/cosas-ciudad';
+import { DECISIONES, marcaDe } from '../historia/cosas-familia';
 import { ZONAS } from './zonas';
 import { partidaNueva } from '../progreso/progreso';
 
@@ -72,6 +73,8 @@ const PASOS = [
   { marcas: ['parada', 'torno', 'llave', 'retirada'], resueltos: [] },
   { marcas: ['parada', 'torno', 'llave', 'retirada', 'urnas'], resueltos: ['escaleras'] },
   { marcas: ['parada', 'torno', 'llave', 'retirada', 'urnas', 'traslado', 'cocina'], resueltos: ['escaleras'] },
+  // Y lo que se firme por los Ibarra.
+  ...DECISIONES.map((d) => ({ marcas: ['parada', 'torno', 'llave', 'retirada', 'urnas', 'traslado', 'cocina', marcaDe(d)], resueltos: ['escaleras'] })),
 ];
 const FINALES = [['investigacion', null], ['archivo', null], ['resuelta', 'contencion'], ['resuelta', 'eliminacion']] as const;
 const partidas = PASOS.flatMap((paso) => FINALES.flatMap(([fase, desenlace]) => Object.values(ZONAS)

@@ -9,15 +9,18 @@ import {
   MEGAFONIA, MEGAFONIA_LLEGADA, PUESTO, TREN_ESPERA, VAGON, type IdMaleta,
 } from '../datos/guion-clasificadora';
 import { CONTESTAN, REJA_TRASLADO, SIEMPRE_IGUAL, VARELA_A_SALVO } from '../datos/guion-ciudad';
-import { ESCENAS_TRIO } from '../datos/guion-trio';
+import { SALIDA_VECINAL } from '../datos/guion-familia';
+import { CHARLAS_TREN, ESCENAS_TRIO, REACCIONES, type CharlaTren } from '../datos/guion-trio';
 import { MAPAS } from '../datos/mapas';
 import { PERSONAJES, nombreDe } from '../datos/personajes';
 import { registrarClave, type Partida } from '../progreso/progreso';
 import { HACER_CIUDAD, alCampamento, alLlegarCiudad, objetivoTraslado, porLaCocina, porton, retirar, urnas } from './ciudad';
 import { faltaRetirada, trasladoPendiente } from './cosas-ciudad';
 import { JEFE_ZONA2, type MapaZona2 } from './cosas-clasificadora';
-import { HACER_LABERINTO, alLlegarLaberinto, bajarAlLaberinto, objetivoLaberinto, sinCola } from './laberinto';
-import { apuntar, conMarca, conPista, decir, dejarlo, en, segun, sinMarca, viajar, type Hacer, type Linea, type Opcion, type Suceso } from './pasos';
+import { estadoDe, salidaVecinal } from './cosas-familia';
+import { HACER_IBARRA, ibarra } from './familia';
+import { HACER_LABERINTO, alLlegarLaberinto, bajarAlLaberinto, firmanteDe, objetivoLaberinto, sinCola } from './laberinto';
+import { apuntar, conMarca, conPista, conReaccion, decir, dejarlo, en, segun, sinMarca, viajar, type Hacer, type Linea, type Opcion, type Suceso } from './pasos';
 
 // ---------- La consigna ----------
 
@@ -103,7 +106,8 @@ const consigna: Hacer = ({ partida }) => {
 const torno: Hacer = ({ partida }) => {
   const fin = partida.desenlace;
   if (fin) {
-    const { torno: cruza, tornoDespues } = DESPUES_PUESTO[fin];
+    const { torno: cruza, tornoDespues } = salidaVecinal(partida)
+      ? { torno: SALIDA_VECINAL.cruza, tornoDespues: SALIDA_VECINAL.despues } : DESPUES_PUESTO[fin];
     return partida.marcas.includes('paso') ? { partida, lineas: [tornoDespues] } : { partida: conMarca(partida, 'paso'), lineas: cruza };
   }
   const ruta = partida.casos.brumalta!.desenlace;
@@ -169,7 +173,7 @@ const cajon: Hacer = ({ partida }) => {
 const cajonZona: Hacer = ({ partida }) => {
   const fin = partida.desenlace!;
   return {
-    partida, lineas: VAGON.cajonZona[fin],
+    ...conReaccion(partida, 'archivo', VAGON.cajonZona[fin], REACCIONES.archivo[fin]),
     ...(fin === 'eliminacion' && {
       despues: {
         tipo: 'pregunta', titulo: 'Cajón de la Clasificadora', texto: VAGON.releerZona,
@@ -195,6 +199,14 @@ const tren: Hacer = ({ partida }) => (partida.marcas.includes('lista')
   ? { partida: { ...en(partida, 'vagon', { tileX: 22, tileY: 4 }), fase: 'salida' }, lineas: TREN_ESPERA.sube, despues: { tipo: 'viaje' } }
   : { partida, lineas: TREN_ESPERA.faltaLista });
 
+/** Un rato de tren, si se busca: lo que se ve y, la primera vez, lo que hablen. */
+const charla = (id: CharlaTren, lineas: (p: Partida) => string[]): Hacer => ({ partida }) =>
+  conReaccion(partida, `charla-${id}`, lineas(partida), CHARLAS_TREN[id]);
+
+/** Varela, a salvo en la terraza. La primera vez, lo que le digan al que firmó por él. */
+const varelaASalvo: Hacer = ({ partida }) =>
+  conReaccion(partida, 'firmante', VARELA_A_SALVO, REACCIONES.firmante[firmanteDe(partida) ?? '']);
+
 /** La primera vez, además, el hueco del trío. Lo que se apunta es lo de siempre. */
 const maletaFluxor: Hacer = (c) => apuntar('manana', [
   ...MALETAS.fluxor, SIEMPRE_IGUAL, ...(c.partida.pistas.includes('manana') ? [] : ESCENAS_TRIO.nombre),
@@ -204,6 +216,8 @@ export const HACER_CLASIFICADORA: Record<MapaZona2, Record<string, Hacer>> = {
   vagon: {
     puerta: puertaVagon, 'cajon-relojero': cajon,
     'cajon-clasificadora': cajonZona,
+    ventanilla: charla('ventanilla', (p) => (p.fase === 'llegada' ? VAGON.ventanilla.parado : VAGON.ventanilla.andando)),
+    asiento: charla('asiento', () => VAGON.asiento),
     expediente: ({ partida }) => ({ partida: { ...partida, fase: 'cerrada' }, lineas: [], despues: { tipo: 'expediente', zona: 'clasificadora' } }),
   },
   puesto: {
@@ -212,9 +226,10 @@ export const HACER_CLASIFICADORA: Record<MapaZona2, Record<string, Hacer>> = {
     'maleta-jefe': decir(PUESTO.maletaJefe),
     hija: segun(apuntar('tazas', [...PUESTO.hija, ...PUESTO.hijaAltavoz]), () => [DESPUES_PUESTO.hija, DESPUES_PUESTO.altavoces]),
     tazas: segun(decir(PUESTO.tazas), () => ['En la barra hay marcas redondas de dos tazas. Ya no están las tazas.']),
-    varela: segun(({ partida }) => ({ partida, lineas: partida.marcas.includes('traslado') ? VARELA_A_SALVO : PUESTO.maletaVarela }),
+    varela: segun((c) => (c.partida.marcas.includes('traslado') ? varelaASalvo(c) : { partida: c.partida, lineas: PUESTO.maletaVarela }),
       (fin) => DESPUES_PUESTO[fin].varela),
-    padre: urnas,
+    ...HACER_IBARRA('madre', 'hijo', 'hija-pequena', 'maletas-hijos', 'sillas-libres'),
+    padre: (c) => (estadoDe(c.partida) ? ibarra('padre')(c) : urnas(c)),
     campamento: alCampamento, muelles: porton, cocina: porLaCocina,
     cafe: ({ partida }) => ({ partida, lineas: [], despues: { tipo: 'posada' } }),
     objetos: ({ partida }) => ({ partida, lineas: [], despues: { tipo: 'tienda' } }),
@@ -236,6 +251,7 @@ export const HACER_CLASIFICADORA: Record<MapaZona2, Record<string, Hacer>> = {
     'maleta-respira': segun(decir(MALETAS.respira), (fin) => [DESPUES_PUESTO[fin].maletas]),
     'maleta-practica': segun(decir(MALETAS.practica), (fin) => [DESPUES_PUESTO[fin].maletas]),
     'maleta-fluxor': segun(maletaFluxor, (fin) => [DESPUES_PUESTO[fin].fluxor]),
+    ...HACER_IBARRA('madre', 'maleta-bruno', 'maleta-alma'),
   },
   ...HACER_LABERINTO,
   clasificadora: { salida: viajar('laberinto-6', { tileX: 10, tileY: 5 }), 'jefe-zona': umbral },
@@ -251,6 +267,10 @@ export function alLlegarClasificadora(partida: Partida): Suceso | null {
     const sigue: Suceso = { partida: parada, nombre: MEGAFONIA, lineas: MEGAFONIA_LLEGADA, alLeer: conPista(conMarca(parada, 'megafonia'), 'premium') };
     if (marcas.includes('parada')) return sigue;
     return { partida, nombre: 'Vagón Archivo', lineas: CONVERSACION_VAGON[partida.casos.brumalta!.desenlace], despues: { tipo: 'paron', sigue } };
+  }
+  // En el tren de salida, lo que ya estaba decidido antes de subir. No se para nada: el parte sigue en el asiento.
+  if (mapa === 'vagon' && fase === 'salida' && !marcas.includes('reservado')) {
+    return { partida, nombre: 'Vagón Archivo', lineas: [...VAGON.reservado, ...ESCENAS_TRIO.billete], alLeer: conMarca(partida, 'reservado') };
   }
   if (mapa === 'puesto' && !desenlace && !marcas.includes('informe')) {
     return { partida, nombre: 'Andén', lineas: [INFORME_SALE, ...AL_BAJAR], alLeer: conMarca(partida, 'informe') };

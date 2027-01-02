@@ -105,36 +105,37 @@ export const FAMILIA_IBARRA = {
     vuelta: [
       madre('Mis suegros pueden pasar. Llevan once años muertos. Mis hijos están vivos y no constan.'),
       madre('Hay una salida, dicen. Facturarlos. Me han dado el impreso y lo he dejado donde no lo vea.'),
-      madre('Así que volvemos a montar la casa. Era más fácil desmontarla: entonces sabíamos para qué.'),
+      madre('Mientras tanto, volvemos a montar la casa. Era más fácil desmontarla: entonces sabíamos para qué.'),
     ],
   },
   padre: [
     padre('Solo había que esperar. Eso me dijo mi padre, y yo se lo he dicho a los míos.'),
     padre('No le he dicho al niño que el torno le abrió a su abuelo.'),
   ],
-  /** Cada hijo, por separado, y cada uno con lo suyo. */
+  /** Cada hijo, por separado, y cada uno con lo suyo: él quiere irse y ella se niega, como los llama su dibujo. */
   hijo: {
     antes: [
-      hijo('Tengo catorce años y nunca he estado en un sitio sin cola. A lo mejor no me gusta.'),
-      hijo('Sé leer un impreso del revés, mientras lo rellenan. Aquí eso es un oficio.'),
+      hijo('Tengo catorce años y nunca he estado en un sitio sin cola. Me lo imagino muy ancho.'),
+      hijo('Sé leer un impreso del revés, mientras lo rellenan. Aquí eso es un oficio. Allí, a lo mejor, solo es leer.'),
     ],
     vuelta: [
       hijo('He leído el nuestro del revés. Cuatro nombres. Busqué el mío por si lo habían escrito mal.'),
-      hijo('Mi madre quiere que crucemos todos y mi padre, que no nos separen. Nadie ha preguntado si yo quiero cruzar.'),
+      hijo('Yo quiero pasar. Como sea. A mi madre no se lo digáis así. Decidle que me lo estoy pensando.'),
     ],
   },
   hija: {
     antes: [
-      hija('Yo me he despedido de la farola, de la olla y del señor que tacha. Del torno, no.'),
-      hija('Al otro lado hay un sitio donde la gente no está en fila. Mi madre lo vio una vez.'),
+      hija('Están todos despidiéndose de cosas. Yo no me despido de nada, porque no me voy.'),
+      hija('Nací al lado de la olla. Si esto es un sitio de paso, que pasen los demás.'),
     ],
     vuelta: [
-      hija('Han venido a medirnos. Yo quepo en la de mano, con las rodillas así.'),
-      hija('Bruno no cabe. Él dice que se queda, pero lo dice bajito, para que no se lo apunten.'),
+      hija('Han venido a medirnos. Yo quepo en la de mano, con las rodillas así. Al de la cinta métrica le he mordido.'),
+      hija('Bruno no cabe. Dice que sí, que él se dobla. Nadie tiene tantas ganas de irse como Bruno.'),
     ],
   },
   solicitud: [
     'SOLICITUD DE PASO. Titulares: Anselmo Ibarra, Remedios Ibarra, Tomás Ibarra, Nieves Ibarra. APROBADA.',
+    'Vivienda asignada al otro lado: dos habitaciones. Se reserva mientras el permiso esté en vigor.',
     'Al pie: «El permiso ampara a las personas que figuren en la solicitud, con independencia de su estado».',
     'Alguien ha escrito dos nombres más, a lápiz: Bruno y Alma. Los han borrado con una goma muy limpia.',
   ],
@@ -144,7 +145,7 @@ export const FAMILIA_IBARRA = {
   tumbasVuelta: [
     'Dos cruces: Anselmo y Remedios. La tierra está removida, y las urnas, encima, esperando a que alguien decida.',
   ],
-  /** Después del jefe, mientras la decisión no exista: nadie ha decidido nada por ellos. */
+  /** Después del jefe, si el grupo no llegó a enterarse de lo suyo: nadie ha decidido nada por ellos. */
   despues: {
     contencion: { padre: [padre('El torno está bloqueado para todos. Por una vez, nos tratan igual.')], madre: [madre('La casa vuelve a estar en pie. He puesto la mesa.')] },
     eliminacion: { padre: [padre('El torno está abierto y no pregunta. Llevo un rato mirándolo, por si se arrepiente.')], madre: [madre('Veintisiete años, y hoy la prisa la tengo yo.')] },

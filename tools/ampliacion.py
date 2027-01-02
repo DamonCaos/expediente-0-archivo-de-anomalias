@@ -93,6 +93,19 @@ def casa_sin_sillas(lamina):
     return limpia
 
 
+def sin_urnas(sillas):
+    """Las mismas dos sillas, vacías: lo que tapaban las urnas es respaldo, hueco y asiento. Ya a su tamaño."""
+    libres = sillas.copy()
+    # De cada una: por dónde iba la urna, el montante que sigue por detrás y dónde empieza el asiento.
+    for x0, x1, montante in ((7, 14, (10, 11)), (27, 34, (29, 30))):
+        for x in range(x0, x1):
+            for y in range(8, 15):
+                libres.putpixel((x, y), sillas.getpixel((x, 7)) if x in montante else (0, 0, 0, 0))
+            for y in range(15, 18):
+                libres.putpixel((x, y), sillas.getpixel((x, 18)))
+    return libres
+
+
 def familia(lamina, objeto):
     casa = casa_sin_sillas(lamina)
     entera = silueta(casa, CASA)
@@ -102,7 +115,9 @@ def familia(lamina, objeto):
                                    (193, 158), (190, 158), (177, 150), (177, 161), (136, 161), (136, 149), (78, 143), (78, 105), (92, 105)]), TALLA_CASA),
             'clasificadora/casa-a-medias')
     guardar(encoger(silueta(casa, [(156, 10), (160, 10), (160, 46), (87, 80), (87, 41)]), TALLA_CASA), 'clasificadora/tejado-suelto')
-    guardar(encoger(silueta(objeto('Dos_sillas_cocina'), [(0, 0), (95, 0), (95, 95), (0, 95)]), TALLA_CASA), 'clasificadora/sillas-urnas')
+    sillas = encoger(silueta(objeto('Dos_sillas_cocina'), [(0, 0), (95, 0), (95, 95), (0, 95)]), TALLA_CASA)
+    guardar(sillas, 'clasificadora/sillas-urnas')
+    guardar(sin_urnas(sillas), 'clasificadora/sillas-libres')
 
 
 # Los bultos de la cinta, por el orden en que van: lo que ocupan en la lámina. El que no lleva nombre no se usa suelto.

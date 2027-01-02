@@ -63,6 +63,16 @@ export const AL_BAJAR: Frase[] = [
 export const INFORME_SALE = 'Crawly saca el informe del siguiente archivo. En la portada pone: LA CLASIFICADORA.';
 
 export const VAGON = {
+  /** Provisional, del narrador. Lo que haga el trío con esto, en guion-trio.ts. */
+  ventanilla: {
+    parado: ['Por la ventanilla se ve una cola. Da la vuelta a un edificio, sale por el otro lado y sigue. Nadie mira el tren.'],
+    andando: ['Por la ventanilla no se ve nada. Lleva un rato sin verse nada, a bastante velocidad.'],
+  },
+  asiento: ['Os sentáis. Es la primera silla en todo el día en la que nadie os pide un papel.'],
+  reservado: [
+    'El tren coge velocidad. En los asientos de enfrente hay un cartel: «RESERVADO. DESTINO 3. TRES PLAZAS».',
+    'Lleva el mismo sello que la lista. La tinta está seca. Vosotros acabáis de subir.',
+  ],
   cajonContencion: [
     'El cajón del Relojero. En cuanto lo abrís, el tictac se para. La carpeta pesa como un reloj de pared.',
     'Si se le llama, acude: una vez por combate, con la barra de invocación llena.',

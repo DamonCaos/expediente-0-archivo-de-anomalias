@@ -19,6 +19,7 @@ import { PISTAS } from '../datos/caso';
 import { ZONAS } from '../datos/zonas';
 import * as GUION from '../datos/guion';
 import * as CIUDAD from '../datos/guion-ciudad';
+import * as FAMILIA from '../datos/guion-familia';
 import * as ZONA2 from '../datos/guion-clasificadora';
 import type { Frase } from '../datos/guion';
 
@@ -150,7 +151,7 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
     // En la segunda zona hay intervenciones enteras de Javi y de Muse que no
     // se parten: piden tres, y la caja crece. Lo del narrador sigue en dos.
     const dichas = new Set(Object.values(ZONA2).flatMap(frasesDe).map((f) => f.texto));
-    for (const linea of [...textosDe({ ...ZONA2 }), ...textosDe({ ...CIUDAD })]) {
+    for (const linea of [...textosDe({ ...ZONA2 }), ...textosDe({ ...CIUDAD }), ...textosDe({ ...FAMILIA })]) {
       expect(lineasDialogo(linea, vistaDe(0, 0)), linea).toBeLessThanOrEqual(dichas.has(linea) ? 3 : 2);
     }
     const [normal, alta] = [cajaDialogo(vistaDe(0, 0)), cajaDialogo(vistaDe(0, 0), 3)];
@@ -162,11 +163,22 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
   it('las preguntas del puesto caben en dos líneas: la tercera quedaba debajo de los botones', () => {
     const { BAJADA, CONSIGNA, VAGON } = ZONA2;
     const preguntas = [CIUDAD.CINTA.queBulto, CIUDAD.CINTA.queBoca, BAJADA.elegir, CONSIGNA.pregunta, CONSIGNA.quienFirma, CONSIGNA.rectificar, VAGON.releer,
+      FAMILIA.ANTES_DE_DECIDIR.texto, ...Object.values(FAMILIA.SALIDAS).map((s) => s.coste[0]),
       ...Object.values(CONSIGNA.maletas).map((m) => CONSIGNA.queEs(m.texto))];
     for (const texto of preguntas) {
       const puesto = ajustarTexto(texto, PANEL_CONTENIDO_ANCHO, 10, 3);
       expect(puesto.split('\n').length, texto).toBeLessThanOrEqual(2);
       expect(puesto.replace(/\n/g, ' ')).toBe(texto);
+    }
+  });
+
+  it('en cada respuesta de los Ibarra se lee entero lo que cuesta o lo que falta', () => {
+    const { aunNo, firmar, noFirmar } = FAMILIA.ANTES_DE_DECIDIR;
+    const celdas = [[aunNo.texto, aunNo.detalle], [firmar, 'No se deshace'], [noFirmar, 'Volver a pensarlo'],
+      ...Object.values(FAMILIA.SALIDAS).flatMap(({ texto, detalle, falta }) => [[texto, detalle], [texto, falta ?? detalle]])];
+    for (const [titulo, detalle] of celdas) {
+      const celda = textoCeldaPueblo(titulo, detalle);
+      expect([celda.titulo, celda.detalle.replace(/\n/g, ' ')]).toEqual([titulo, detalle]);
     }
   });
 

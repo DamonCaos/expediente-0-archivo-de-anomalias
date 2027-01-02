@@ -1,6 +1,8 @@
 /** El campamento, los muelles y la cinta: el traslado de Varela, la familia Ibarra y lo que pasa con las partidas de antes. */
 import { describe, expect, it } from 'vitest';
-import { ESCENAS_TRIO, type EscenaTrio } from '../datos/guion-trio';
+import { AL_PASAR, CHARLAS_TREN, ESCENAS_TRIO, REACCIONES, type AlPasar, type EscenaTrio } from '../datos/guion-trio';
+import { ANTES_DE_DECIDIR, SALIDAS } from '../datos/guion-familia';
+import * as FAMILIA from '../datos/guion-familia';
 import * as CIUDAD from '../datos/guion-ciudad';
 import { HIJA, JEFE, MEGAFONIA } from '../datos/guion-clasificadora';
 import { MAPAS } from '../datos/mapas';
@@ -10,9 +12,11 @@ import type { Partida } from '../progreso/progreso';
 import { alAlcance, cosasDe, sePisa } from './cosas';
 import { cintaEnMarcha, faltaRetirada, piezasDe, trasladoPendiente } from './cosas-ciudad';
 import { alLlegar, objetivo } from './historia';
-import { alcanzables, recargar, seguir, tocar } from './paseo';
+import { alPasar, yaDicho } from './al-pasar';
+import { alcanzables, andar, recargar, seguir, tocar } from './paseo';
 import {
-  RUTAS, aLaCinta, abajo, alPie, conLlave, conPalanca, desviado, elegir, leerTodo, leido, llegar, pelearCon, resolver, trasElTorno,
+  RUTAS, aLaCinta, abajo, alPie, conLlave, conLosIbarra, conPalanca, desviado, elegir, enElVagon, enSector, leerTodo, leido, llegar, pelearCon,
+  resolver, trasElTorno,
 } from './paseo-clasificadora';
 
 const { BUENA, CINTA, FAMILIA_IBARRA, IBARRA, MUELLES, RETIRADA, VECINOS_COLA } = CIUDAD;
@@ -206,15 +210,13 @@ describe('las voces', () => {
     ? 'quien' in v ? [(v as { quien: string }).quien] : Object.values(v).flatMap(quienes) : []);
 
   it('en los textos provisionales no hablan ni el trío, ni el jefe de estación, ni su hija', () => {
-    const voces = new Set(quienes({ ...CIUDAD }));
+    const voces = new Set(quienes({ ...CIUDAD, ...FAMILIA }));
     expect([...voces].sort()).toEqual([MEGAFONIA, ...Object.values(IBARRA), ...Object.values(VECINOS_COLA)].sort());
     for (const quien of [JEFE, HIJA, ...PERSONAJES.flatMap((p) => [p.id, p.nombre])]) expect(voces.has(quien), quien).toBe(false);
   });
 
   it('en las escenas del trío solo habla el trío', () => {
-    for (const [id, frases] of Object.entries(ESCENAS_TRIO)) {
-      for (const f of frases) expect(PERSONAJES.map((p) => p.id), id).toContain(f.quien);
-    }
+    for (const f of quienes({ ESCENAS_TRIO, AL_PASAR, REACCIONES, CHARLAS_TREN })) expect(PERSONAJES.map((p) => p.id)).toContain(f);
   });
 
   it('cada hueco está en su sitio: lo que escriba Javi sale una vez, al final de lo que se ve', () => {
@@ -231,6 +233,68 @@ describe('las voces', () => {
     expect(conFrase('nombre', () => tocar(maletas, 'maleta-fluxor').lineas)).toContain(marca);
     expect(conFrase('nombre', () => tocar(seguir(maletas, 'maleta-fluxor'), 'maleta-fluxor').lineas)).not.toContain(marca);
     expect(conFrase('contestan', () => tocar(listo, 'escaleras').lineas.slice(-1))).toEqual([marca]);
+    const subir = (p: Partida) => seguir(p, 'torno', 'maleta-iniciales', 'tren');
+    const tren = subir(llegar(resolver('contencion', 'eliminacion')));
+    expect(conFrase('billete', () => alLlegar(tren)!.lineas.slice(-1))).toEqual([marca]);
+    expect(alLlegar(llegar(tren))).toBeNull();
+    // Una partida de antes, ya en el tren de salida, también lo ve; y el parte sigue en su asiento.
+    expect(hay(recargar(llegar(tren)), 'expediente')?.pendiente).toBe(true);
+  });
+
+  it('lo que cambia según lo que haya pasado sale detrás de lo de siempre, una vez, y sin frases no deja rastro', () => {
+    const [a, b] = ['(prueba)', '(otra)'].map((texto) => ({ quien: 'pristel', texto }));
+    /** Lo que se lee con frases puestas en un hueco, la primera vez y la segunda. */
+    const dosVeces = (frases: unknown[], leer: (p: Partida) => { partida: Partida; lineas: unknown[] }, p: Partida) => {
+      expect(leer(p).partida.marcas.filter((m) => m.startsWith('dicho-'))).toEqual([]);
+      frases.push(a);
+      try {
+        const primera = leer(p);
+        return [primera.lineas, leer(recargar(primera.partida)).lineas].map((l) => l.includes(a));
+      } finally { frases.pop(); }
+    };
+    const listo = desviado(conPalanca());
+    // A Varela se le ve a salvo por primera vez una sola vez; y solo cuenta quien firmó.
+    expect(dosVeces(REACCIONES.firmante.crawly, (p) => tocar(p, 'varela'), listo)).toEqual([true, false]);
+    expect(dosVeces(REACCIONES.firmante.fluxor, (p) => tocar(p, 'varela'), listo)).toEqual([false, false]);
+    const vagon = (fin: 'contencion' | 'eliminacion') => llegar(seguir(llegar(resolver('contencion', fin)), 'torno', 'maleta-iniciales', 'tren'));
+    expect(dosVeces(REACCIONES.archivo.contencion, (p) => tocar(p, 'cajon-clasificadora'), vagon('contencion'))).toEqual([true, false]);
+    expect(dosVeces(REACCIONES.archivo.contencion, (p) => tocar(p, 'cajon-clasificadora'), vagon('eliminacion'))).toEqual([false, false]);
+    for (const id of ['ventanilla', 'asiento'] as const) {
+      expect(dosVeces(CHARLAS_TREN[id], (p) => tocar(p, id), vagon('contencion')), id).toEqual([true, false]);
+    }
+    expect(tocar(llegar(enElVagon()), 'ventanilla').lineas).not.toEqual(tocar(vagon('contencion'), 'ventanilla').lineas);
+    // La de la familia, al acabar de firmar, y cada firma tiene la suya.
+    const casa = seguir(conLosIbarra(listo), 'campamento');
+    REACCIONES.familia.quedarse.push(b);
+    try {
+      const firma = (d: 'quedarse' | 'duplicados') => elegir(tocar(casa, 'madre'), SALIDAS[d].texto, ANTES_DE_DECIDIR.firmar).lineas;
+      expect([firma('quedarse'), firma('duplicados')].map((l) => l.includes(b))).toEqual([true, false]);
+    } finally { REACCIONES.familia.quedarse.pop(); }
+  });
+
+  it('los comentarios al pasar saltan en su sitio, una vez, sin nada delante que haga falta leer', () => {
+    const frase = { quien: 'crawly', texto: '(de paso)' };
+    const momento: Record<AlPasar, Partida> = {
+      hoguera: llegar(seguir(trasElTorno(), 'campamento')),
+      bocas: seguir(trasElTorno(), 'campamento', 'con-prisa', 'salida', 'muelles'),
+      cintas: enSector('sector-cintas'),
+      vuelta: seguir(llegar(resolver('contencion', 'contencion')), 'torno'),
+    };
+    expect(Object.keys(momento)).toEqual(Object.keys(AL_PASAR));
+    for (const [id, p] of Object.entries(momento) as [AlPasar, Partida][]) {
+      const por = andar(p);
+      expect(por.map((c) => alPasar(p, c)).filter(Boolean), `${id}, sin frases`).toEqual([]);
+      AL_PASAR[id].push(frase);
+      try {
+        const donde = por.filter((c) => alPasar(p, c) === id);
+        expect(donde.length, id).toBeGreaterThan(0);
+        expect(donde.length, id).toBeLessThan(por.length);
+        const dicho = recargar(yaDicho(p, id));
+        expect(por.map((c) => alPasar(dicho, c)).filter(Boolean)).toEqual([]);
+        // Ni en otro mapa, ni antes de hora.
+        expect(alPasar(desviado(conPalanca()), donde[0])).toBeNull();
+      } finally { AL_PASAR[id].pop(); }
+    }
   });
 });
 

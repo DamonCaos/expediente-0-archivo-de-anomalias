@@ -37,8 +37,8 @@ export type Despues =
   | { tipo: 'paron'; sigue: Suceso }
   /** Nadie dice nada durante un rato. Después, lo que siga. */
   | { tipo: 'silencio'; milisegundos: number; mira: Casilla; sigue: Suceso }
-  /** Hay que elegir. Con telón, lo que se ve detrás. */
-  | { tipo: 'pregunta'; titulo: string; texto: string; opciones: Opcion[]; telon?: NombreTelon }
+  /** Hay que elegir. Con telón, lo que se ve detrás. `sinVuelta`: se empieza en la que lo deja, que una E de más no decida. */
+  | { tipo: 'pregunta'; titulo: string; texto: string; opciones: Opcion[]; telon?: NombreTelon; sinVuelta?: true }
   /** El agua acaba de cambiar de nivel. */
   | { tipo: 'agua' }
   /** El reloj de pie espera cuerda. */
@@ -82,6 +82,10 @@ const APUNTADO = 'Apuntado en Grupo › El caso.';
 export const apuntar = (pista: string, lineas: Linea[]): Hacer => ({ partida }) => ({
   partida: conPista(partida, pista), lineas: partida.pistas.includes(pista) ? lineas : [...lineas, APUNTADO],
 });
+/** Lo que se lee y, la primera vez, lo que diga el trío detrás. Sin frases no se apunta: cuando las haya, saldrán. */
+export const conReaccion = (partida: Partida, id: string, lineas: Linea[], frases: Frase[] = []): { partida: Partida; lineas: Linea[] } =>
+  (!frases.length || partida.marcas.includes(`dicho-${id}`) ? { partida, lineas }
+    : { partida: conMarca(partida, `dicho-${id}`), lineas: [...lineas, ...frases] });
 /** Una cosa antes de resolver la zona y otra después. */
 export const segun = (antes: Hacer, despues: (fin: Desenlace) => Linea[]): Hacer => (c) =>
   (c.partida.desenlace ? { partida: c.partida, lineas: despues(c.partida.desenlace) } : antes(c));

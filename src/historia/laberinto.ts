@@ -267,6 +267,9 @@ export const trasSalirAlPaso = (p: Partida): Partida => (esSector(p.mapa) ? conM
 
 const LLEGA: Record<IdSector, string> = { 'sector-recepcion': RECEPCION.llega, 'sector-cintas': CINTAS.llega, 'sector-deposito': DEPOSITO.llega };
 
+/** Quien firmó por Varela. Las partidas de antes no lo apuntaban. */
+export const firmanteDe = ({ marcas }: Partida): string | null => PERSONAJES.find((a) => marcas.includes(`firma-${a.id}`))?.id ?? null;
+
 export function alLlegarLaberinto(partida: Partida): Suceso | null {
   const { mapa, marcas } = partida;
   const n = (TRAMOS as readonly string[]).indexOf(mapa);
@@ -278,8 +281,8 @@ export function alLlegarLaberinto(partida: Partida): Suceso | null {
   if (!esSector(mapa)) return null;
   const con = mapa === SECTORES[0] ? partida : conMarca(partida, sube(mapa));
   // La primera vez que se baja, el altavoz llama a quien firmó.
-  const firmante = PERSONAJES.find((a) => marcas.includes(`firma-${a.id}`));
-  const llamada = marcas.includes('llamada') ? [] : [...LLAMADA(firmante ? nombreDe(firmante.id) : null), ...ESCENAS_TRIO.llamada];
+  const firmante = firmanteDe(partida);
+  const llamada = marcas.includes('llamada') ? [] : [...LLAMADA(firmante && nombreDe(firmante)), ...ESCENAS_TRIO.llamada];
   const lineas = [...llamada, ...(marcas.includes(mapa) ? [] : [LLEGA[mapa]])];
   if (!lineas.length) return con === partida ? null : { partida: con, nombre: '', lineas };
   return { partida: con, nombre: MAPAS[mapa].nombre, lineas, alLeer: conMarca(conMarca(con, 'llamada'), mapa) };

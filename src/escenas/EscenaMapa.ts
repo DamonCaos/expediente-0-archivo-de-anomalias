@@ -15,10 +15,13 @@ import { ALTURA_CINTA, EN_LA_CINTA } from '../datos/ciudad';
 import { RESPIRAN } from '../datos/clasificadora';
 import { DIBUJOS, TORRE_SIN_AGUJAS, type Puesto } from '../datos/decorado';
 import { ANTESALA, TREN } from '../datos/guion';
+import { AL_PASAR } from '../datos/guion-trio';
+import type { Frase } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
 import { nombreDe } from '../datos/personajes';
 import { porPulsacion } from '../entrada/teclado';
 import { aguaBaja } from '../historia/agua';
+import { alPasar, loQueDura, yaDicho } from '../historia/al-pasar';
 import { oyeVoces, tumoresEn } from '../historia/laberinto';
 import { cintaEnMarcha, piezasDe } from '../historia/cosas-ciudad';
 import { cosasDe, horaTorre, rotulosDe, sePisa, type Cosa } from '../historia/cosas';
@@ -122,6 +125,8 @@ export class EscenaMapa extends Phaser.Scene {
   private aviso!: Phaser.GameObjects.Text;
   /** Señala a quién del grupo le toca hablar. */
   private habla!: Phaser.GameObjects.Text;
+  /** Lo que comentan de paso, sin parar: lo que queda por decir, quién habla y cuánto le queda al globo, en ms. */
+  private dePaso: { frases: Frase[]; quien: number; rato: number; globo: Phaser.GameObjects.Text } | null = null;
   private vista!: Vista;
   /** Interfaz aparte del mapa: ni se desplaza ni aumenta con él. */
   private camaraInterfaz!: Phaser.Cameras.Scene2D.Camera;
@@ -151,6 +156,7 @@ export class EscenaMapa extends Phaser.Scene {
 
   init(): void {
     this.dialogo = null;
+    this.dePaso = null;
     this.cifras = null;
     this.lamina = null;
     this.fichas = new Map();
@@ -347,6 +353,7 @@ export class EscenaMapa extends Phaser.Scene {
     if (!this.libre) {
       this.antes = this.enCasillas();
       this.lider.body.setVelocity(0, 0);
+      this.callarDePaso();
       return;
     }
     let dx = 0;
@@ -370,7 +377,39 @@ export class EscenaMapa extends Phaser.Scene {
     const cercana = this.cosaCercana();
     for (const f of this.fichas.values()) if (f.vecino) this.atenderVecino(f, delta, f === cercana);
     this.mostrarAviso(cercana);
+    this.comentar(delta);
     this.contarPasos(cercana !== null);
+  }
+
+  /** Lo que el trío dice de paso: sobre la cabeza de quien habla y sin parar a nadie. Una vez, y si se abre otra cosa, se calla. */
+  private comentar(delta: number): void {
+    const { dePaso } = this;
+    if (dePaso) {
+      dePaso.rato -= delta;
+      if (dePaso.rato > 0) return;
+      this.callarDePaso();
+      if (dePaso.frases.length) this.decirDePaso(dePaso.frases);
+      return;
+    }
+    const { x, y } = this.enCasillas();
+    const id = alPasar(this.partida, { tileX: Math.floor(x), tileY: Math.floor(y) });
+    if (!id) return;
+    this.guardar(yaDicho(this.partida, id));
+    this.decirDePaso(AL_PASAR[id]);
+  }
+
+  private decirDePaso([{ quien, texto }, ...frases]: Frase[]): void {
+    const globo = this.add.text(0, 0, texto, {
+      fontFamily: 'monospace', fontSize: '8px', color: '#14100c', backgroundColor: '#e8e3d3ee', padding: { x: 4, y: 2 },
+      wordWrap: { width: 150 }, align: 'center',
+    }).setOrigin(0.5, 1).setDepth(PROFUNDIDAD_ROTULO);
+    this.camaraInterfaz.ignore(globo);
+    this.dePaso = { frases, quien: GRUPO_MAPA.indexOf(quien), rato: loQueDura(texto), globo };
+  }
+
+  private callarDePaso(): void {
+    this.dePaso?.globo.destroy();
+    this.dePaso = null;
   }
 
   /**
@@ -418,6 +457,10 @@ export class EscenaMapa extends Phaser.Scene {
       mirarA(s, this.miradas[i], this.marchas[i].andado, ahora + i * 400);
       s.setPosition(alPixel(p.x, aumento), alPixel(p.y, aumento)).setDepth(p.y);
     });
+    if (this.dePaso) {
+      const { x, y } = this.grupo[this.dePaso.quien];
+      this.dePaso.globo.setPosition(Math.round(x), Math.round(y) - 26);
+    }
     this.farol.setPosition(this.grupo[0].x, this.grupo[0].y - 6);
     for (const { vecino, mira, x } of this.fichas.values()) if (vecino) mirarA(vecino, mira, 0, ahora + x * 10);
     if (!this.siguiendo) return;
@@ -723,11 +766,11 @@ export class EscenaMapa extends Phaser.Scene {
   }
 
   /** Elegir entre lo que ofrece un suceso. Lo que pasa al elegir es otro suceso. */
-  private preguntar({ titulo, texto, opciones, telon }: Extract<Despues, { tipo: 'pregunta' }>): void {
+  private preguntar({ titulo, texto, opciones, telon, sinVuelta }: Extract<Despues, { tipo: 'pregunta' }>): void {
     this.menu.mostrar(titulo, texto, opciones.map((o) => ({
       texto: o.texto, detalle: o.detalle, activo: o.activo ?? true, cancela: o.cancela,
       accion: () => { this.menu.cerrar(); if (o.hacer) this.contar(o.hacer()); },
-    })), { telon });
+    })), { telon, inicio: sinVuelta && 'cancelar' });
   }
 
   /** El tren se para en seco: sacudida, las luces titubean y queda la de aviso. */

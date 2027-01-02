@@ -2,12 +2,13 @@
  * Qué hay en el campamento, en los muelles y en la cinta, según por dónde va
  * la partida. Qué pasa al tocarlo está en ciudad.ts.
  */
-import { ALTURA_CINTA, FRENTE_PALANCA, HUELLA_CASA, SOLAR } from '../datos/ciudad';
+import { ALTURA_CINTA, FRENTE_PALANCA } from '../datos/ciudad';
 import type { Puesto } from '../datos/decorado';
 import { CINTA, IBARRA, VECINOS_COLA, type IdBoca, type IdBulto } from '../datos/guion-ciudad';
 import type { Casilla, IdMapa } from '../mapa/tipos';
 import type { Partida } from '../progreso/progreso';
 import { anomalia, cosa, type Cosa } from './cosa';
+import { estadoDe, ibarraEn, ibarraPendiente, piezasIbarra } from './cosas-familia';
 
 export type MapaCiudad = 'campamento' | 'muelles' | 'cinta';
 type Estado = Pick<Partida, 'marcas' | 'resueltos' | 'desenlace'>;
@@ -25,18 +26,12 @@ export const cintaEnMarcha = (p: Estado): boolean => !p.desenlace && !(trasladoP
 
 // ---------- Lo que pone la historia y no se toca ----------
 
-/** La casa de los Ibarra: a medio montar hasta que se resuelva lo de la zona. Y las dos sillas, ante el torno. */
-export function piezasDe({ mapa, marcas, desenlace }: Pick<Partida, 'mapa' | 'marcas' | 'desenlace'>): Puesto[] {
-  const [x, y] = SOLAR;
-  if (mapa === 'campamento') {
-    return desenlace ? [['casa-familia', x, y]] : [['casa-a-medias', x, y], ['tejado-suelto', x + HUELLA_CASA[0], y]];
-  }
-  return mapa === 'puesto' && !desenlace && !marcas.includes('urnas') ? [['sillas-urnas', 15, 18]] : [];
-}
+/** De momento, solo lo de los Ibarra: su casa y las dos sillas del torno. */
+export const piezasDe = (p: Pick<Partida, 'mapa' | 'marcas' | 'desenlace'>): Puesto[] => piezasIbarra(p);
 
 /** El padre, mientras está ante el torno con las urnas. */
 export const padreEnElTorno = (p: Partida): Cosa[] => (p.desenlace || p.marcas.includes('urnas') ? []
-  : [cosa('padre', 'vecino', IBARRA.padre, 'Hablar', [14, 18], { dibujo: 'padre', miradas: ['right', 'right', 'down'], pendiente: true })]);
+  : [cosa('padre', 'vecino', IBARRA.padre, 'Hablar', [13, 18], { dibujo: 'padre', miradas: ['right', 'right', 'down'], pendiente: true })]);
 
 // ---------- Por sitios ----------
 
@@ -62,12 +57,17 @@ const campamento = (p: Partida): Cosa[] => {
     cosa('familia-pendiente', 'nota', 'Tarjeta de turno', 'Leer', [30, 17], { dibujo: 'nota', pendiente: falta('familias') && !marca('familia-pendiente') }),
     cosa('buzon', 'mueble', 'Tienda número 14', 'Mirar', [26, 8], { pendiente: !fin && !marca('buzon') }),
 
-    cosa('madre', 'vecino', IBARRA.madre, 'Hablar', [19, 9], { dibujo: 'madre', miradas: ['up', 'down', 'up', 'left'] }),
-    ...(vuelta ? [cosa('padre', 'vecino', IBARRA.padre, 'Hablar', [16, 7], { dibujo: 'padre', miradas: ['right', 'down'] })] : []),
-    cosa('hijo', 'vecino', IBARRA.hijo, 'Hablar', [23, 12], { dibujo: 'hijo', miradas: ['down', 'left', 'down'] }),
-    cosa('hija-pequena', 'vecino', IBARRA.hija, 'Hablar', [18, 14], { dibujo: 'hija-pequena', miradas: ['right', 'up', 'left'] }),
-    cosa('solicitud', 'nota', 'Solicitud de paso', 'Leer', [22, 9], { dibujo: 'nota', pendiente: falta('solicitud') }),
-    cosa('tumbas', 'mueble', 'Dos cruces', 'Mirar', [25, 16]),
+    ...(estadoDe(p) ? ibarraEn(p, 'campamento') : [
+      cosa('madre', 'vecino', IBARRA.madre, 'Hablar', [19, 9],
+        { dibujo: 'madre', miradas: ['up', 'down', 'up', 'left'], pendiente: ibarraPendiente(p) }),
+      ...(vuelta ? [cosa('padre', 'vecino', IBARRA.padre, 'Hablar', [16, 7], { dibujo: 'padre', miradas: ['right', 'down'] })] : []),
+      cosa('hijo', 'vecino', IBARRA.hijo, 'Hablar', [23, 12],
+        { dibujo: 'hijo', miradas: ['down', 'left', 'down'], pendiente: ibarraPendiente(p) && !marca('ibarra-impreso') }),
+      cosa('hija-pequena', 'vecino', IBARRA.hija, 'Hablar', [18, 14],
+        { dibujo: 'hija-pequena', miradas: ['right', 'up', 'left'], pendiente: ibarraPendiente(p) && !marca('oida-hija') }),
+      cosa('solicitud', 'nota', 'Solicitud de paso', 'Leer', [22, 9], { dibujo: 'nota', pendiente: falta('solicitud') }),
+      cosa('tumbas', 'mueble', 'Dos cruces', 'Mirar', [25, 16]),
+    ]),
   ];
 };
 

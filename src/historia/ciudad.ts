@@ -13,6 +13,7 @@ import type { Partida } from '../progreso/progreso';
 import {
   FRENTE_CAMPAMENTO, FRENTE_COCINA, FRENTE_PORTON, GUARDA, trasladoPendiente, type MapaCiudad,
 } from './cosas-ciudad';
+import { HACER_IBARRA } from './familia';
 import { apuntar, conMarca, conPista, decir, dejarlo, segun, viajar, type Hacer, type Linea, type Opcion, type Suceso } from './pasos';
 
 /** La maleta de Varela espera en el andén, a la sombra de la valla. */
@@ -45,9 +46,6 @@ const buzon: Hacer = segun(({ partida }) => ({
 
 /** La escena del torno: el padre, los abuelos y la puerta que solo se abre a uno de los tres. */
 export const urnas: Hacer = ({ partida }) => ({ partida, lineas: FAMILIA_IBARRA.urnas, alLeer: conMarca(partida, 'urnas') });
-
-const ibarra = (quien: 'madre' | 'hijo' | 'hija'): Hacer => ({ partida }) =>
-  ({ partida, lineas: FAMILIA_IBARRA[quien][partida.marcas.includes('urnas') ? 'vuelta' : 'antes'] });
 
 // ---------- La cinta ----------
 
@@ -100,11 +98,7 @@ export const HACER_CIUDAD: Record<MapaCiudad, Record<string, Hacer>> = {
     cola: segun(decir(CAMPAMENTO.cola), (fin) => DESPUES_CAMPAMENTO[fin].cola),
     olla: decir(CAMPAMENTO.olla),
     buzon,
-    madre: segun(ibarra('madre'), (fin) => FAMILIA_IBARRA.despues[fin].madre),
-    padre: segun(decir(FAMILIA_IBARRA.padre), (fin) => FAMILIA_IBARRA.despues[fin].padre),
-    hijo: ibarra('hijo'), 'hija-pequena': ibarra('hija'),
-    solicitud: apuntar('solicitud', FAMILIA_IBARRA.solicitud),
-    tumbas: ({ partida }) => ({ partida, lineas: partida.marcas.includes('urnas') ? FAMILIA_IBARRA.tumbasVuelta : FAMILIA_IBARRA.tumbas }),
+    ...HACER_IBARRA('madre', 'padre', 'hijo', 'hija-pequena', 'solicitud', 'tumbas', 'solar', 'postal'),
   },
   muelles: {
     salida: viajar('puesto', FRENTE_PORTON),
