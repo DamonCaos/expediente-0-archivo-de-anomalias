@@ -38,8 +38,8 @@ export const CONVERSACION_VAGON: Record<Desenlace, Frase[]> = {
   ],
 };
 
-/** El permiso premium. Es texto y no un número: con tantas cifras, JavaScript pierde las últimas. */
-export const PRECIO_PREMIUM = '38 148 264 294 719 471 947 294 666 281 937 253 726 382 462 648 264 628 476 615 552 939 293 626 392 836 263 monedas';
+/** El permiso premium: sus 80 cifras, y de aquí sale todo lo que se ve. Es texto: como número, JavaScript pierde las últimas. */
+export const PRECIO_PREMIUM = '38148264294719471947294666281937253726382462648264628476615552939293626392836263';
 
 /** La bienvenida por megafonía. De Javi, tal cual; el precio, de Luci, aprobado por Javi. */
 export const MEGAFONIA_LLEGADA: Frase[] = [
@@ -47,8 +47,8 @@ export const MEGAFONIA_LLEGADA: Frase[] = [
   fluxor('Todo es PEC?'),
   megafonia('Estan a punto de dejar brumalta, si todo está en orden, claro. Recuerden que serán clasificados debidamente para continuar su viaje, si todo está en orden, claro.'),
   megafonia('Recuerden que si todo está bien quiere decir que estará sujeto a las premisas estrictas de PEC.'),
-  megafonia('También pueden pagar el permiso premium por el módico precio de…'),
-  { ...megafonia(PRECIO_PREMIUM), cifras: true },
+  { ...megafonia('También pueden pagar el permiso premium por el módico precio de…'), corte: 'permiso premium' },
+  { ...megafonia(PRECIO_PREMIUM), cifras: 'monedas.' },
   megafonia('Así podrá pasar por cualquier puesto y/o frontera libremente, porque abogamos por la libertad, obviamente.'),
   megafonia('IVA no incluido.'),
 ];

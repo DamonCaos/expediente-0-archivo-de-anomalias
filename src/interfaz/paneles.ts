@@ -45,9 +45,16 @@ export function cajaDialogo(vista: Vista, lineas = 2): { x: number; y: number; a
   return { x: ANCHO_LIENZO / 2 - ancho / 2, y: vista.aba - 6 - alto, ancho, alto };
 }
 
-/** En cuántas líneas se parte un diálogo a 11 px. Con una letra de margen: Phaser cuenta también el espacio que queda al final. */
-export const lineasDialogo = (texto: string, vista: Vista): number =>
-  partirEnLineas(texto, caracteresQueCaben(cajaDialogo(vista).ancho - MARGEN_DIALOGO, 11) - 1).length;
+/**
+ * En cuántas líneas se parte un diálogo a 11 px, contando los saltos que ya
+ * traiga. Con una letra de margen: Phaser cuenta también el espacio que queda al final.
+ */
+export const lineasDialogo = (texto: string, vista: Vista): number => texto.split('\n')
+  .reduce((n, linea) => n + partirEnLineas(linea, caracteresQueCaben(cajaDialogo(vista).ancho - MARGEN_DIALOGO, 11) - 1).length, 0);
+
+/** El mismo texto, partido detrás de `corte` si en esa pantalla no cabe en una línea. */
+export const conCorte = (texto: string, corte: string, vista: Vista): string =>
+  (lineasDialogo(texto, vista) > 1 ? texto.replace(`${corte} `, `${corte}\n`) : texto);
 
 /** Ancho estimado de un texto monospace: 0,6 × tamaño por carácter. */
 export function anchoEstimado(texto: string, tamanoFuente: number): number {

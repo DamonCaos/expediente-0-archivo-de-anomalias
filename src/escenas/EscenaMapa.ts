@@ -25,8 +25,8 @@ import {
   alLlegar, darCuerda, interactuar, objetivo, subirAlTren, volverALaPosada,
   type Cuerda, type Despues, type Linea, type Suceso,
 } from '../historia/historia';
-import { cifrasEn } from '../interfaz/cifras';
-import { MARGEN_DIALOGO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, cajaDialogo, lineasDialogo, unaLinea } from '../interfaz/paneles';
+import { cifrasEn, cifrasQuietas } from '../interfaz/cifras';
+import { MARGEN_DIALOGO, PROFUNDIDAD_HUD, PROFUNDIDAD_PANEL, cajaDialogo, conCorte, lineasDialogo, unaLinea } from '../interfaz/paneles';
 import { alternarPantallaCompleta, esTactil, puedePantallaCompleta } from '../interfaz/pantalla';
 import { limitesCamara, zoomMapa, type Vista } from '../interfaz/vista';
 import { direccion8De, type Direccion8 } from '../mapa/direccion';
@@ -110,7 +110,7 @@ export class EscenaMapa extends Phaser.Scene {
   private textoDialogo!: Phaser.GameObjects.Text;
   private textoNombre!: Phaser.GameObjects.Text;
   /** Un número que se está escribiendo solo, y lo que lleva. */
-  private cifras: { texto: string; rato: number } | null = null;
+  private cifras: { rato: number } | null = null;
   private rarezas!: Rarezas;
   private aviso!: Phaser.GameObjects.Text;
   /** Señala a quién del grupo le toca hablar. */
@@ -584,8 +584,7 @@ export class EscenaMapa extends Phaser.Scene {
     const linea = lineas[indice];
     const frase = typeof linea === 'string' ? null : linea;
     this.textoNombre.setText(frase ? nombreDe(frase.quien) : nombre);
-    this.cifras = frase?.cifras ? { texto: frase.texto, rato: 0 } : null;
-    this.textoDialogo.setText(this.cifras ? cifrasEn(frase!.texto, 0).texto : frase ? frase.texto : linea as string);
+    this.cifras = frase?.cifras ? { rato: 0 } : null;
     this.colocarCajaDialogo();
     const quien = this.grupo[GRUPO_MAPA.indexOf(frase?.quien ?? '')];
     this.habla.setVisible(Boolean(quien));
@@ -595,9 +594,16 @@ export class EscenaMapa extends Phaser.Scene {
   private escribirCifras(delta: number): void {
     if (!this.cifras) return;
     this.cifras.rato += delta;
-    const { texto, entero } = cifrasEn(this.cifras.texto, this.cifras.rato);
-    this.textoDialogo.setText(texto);
-    if (entero) this.cifras = null;
+    this.textoDialogo.setText(this.textoLinea());
+    if (cifrasQuietas(this.cifras.rato)) this.cifras = null;
+  }
+
+  /** Lo que se lee ahora en la caja, compuesto para esta pantalla; `entera`, cuando se haya escrito del todo. */
+  private textoLinea(entera = false): string {
+    const linea = this.dialogo?.lineas[this.dialogo.indice] ?? '';
+    if (typeof linea === 'string') return linea;
+    if (linea.cifras) return cifrasEn(linea.texto, linea.cifras, entera || !this.cifras ? Infinity : this.cifras.rato).texto;
+    return linea.corte ? conCorte(linea.texto, linea.corte, this.vista) : linea.texto;
   }
 
   private pasarLinea(): void {
@@ -842,12 +848,11 @@ export class EscenaMapa extends Phaser.Scene {
 
   private colocarCajaDialogo(): void {
     // Del tamaño de lo que se está leyendo, entero desde el principio aunque se escriba solo.
-    const linea = this.dialogo?.lineas[this.dialogo.indice] ?? '';
-    const { x, y, ancho, alto } = cajaDialogo(this.vista, lineasDialogo(typeof linea === 'string' ? linea : linea.texto, this.vista));
+    const { x, y, ancho, alto } = cajaDialogo(this.vista, lineasDialogo(this.textoLinea(true), this.vista));
     const [fondo, nombre, texto, seguir] = this.cajaObjetos;
     (fondo as Phaser.GameObjects.Rectangle).setPosition(x + ancho / 2, y + alto / 2).setSize(ancho, alto);
     nombre.setPosition(x + 12, y + 6);
-    (texto as Phaser.GameObjects.Text).setPosition(x + 12, y + 22).setWordWrapWidth(ancho - MARGEN_DIALOGO);
+    (texto as Phaser.GameObjects.Text).setPosition(x + 12, y + 22).setWordWrapWidth(ancho - MARGEN_DIALOGO).setText(this.textoLinea());
     seguir.setPosition(x + ancho - 16, y + alto - 12);
     this.lamina?.setPosition(240, y - LAMINA.alto / 2 - 10);
   }

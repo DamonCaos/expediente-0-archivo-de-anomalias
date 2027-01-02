@@ -22,8 +22,10 @@ export const CRAWLY_NI_CON_UN_PALO = '¿Qué cojones? No toco eso ni con un palo
 export interface Frase {
   quien: string;
   texto: string;
-  /** Un número que se va escribiendo solo (src/interfaz/cifras.ts). Un toque lo completa. */
-  cifras?: true;
+  /** El texto es una cifra que se escribe sola (src/interfaz/cifras.ts) y acaba en esto. Un toque la completa. */
+  cifras?: string;
+  /** Si no cabe en una línea, se parte detrás de estas palabras y no donde caiga. */
+  corte?: string;
 }
 
 /**
