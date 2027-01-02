@@ -4,8 +4,11 @@
  * Abre lo compilado en Chromium dos veces, una con WebGL y otra con él
  * apagado, y recorre los sitios del juego con partidas preparadas. No guarda
  * imágenes de referencia: compara un renderizador con el otro, por zonas, y
- * exige que se distingan cosas y que ningún sitio sea otro repetido. Así un cambio de arte no la rompe, y un velo
- * que lo tapa todo, sí (pasó en Canvas 2D hasta el 2026-12-31).
+ * exige que se distingan cosas, que ningún sitio sea otro repetido y que cada
+ * uno sea el que dice: su escena y, según cuál, su mapa o su encuentro y su
+ * fase. Así un cambio de arte no la rompe, y un velo que lo tapa todo, sí (pasó
+ * en Canvas 2D hasta el 2026-12-31). Si no se llega a tiempo, falla. Lo último
+ * abre a propósito una sala por otra: si eso no se rechaza, tampoco vale.
  *
  *   --dist carpeta       otra compilación (por defecto, dist)
  *   --capturas carpeta   deja las imágenes ahí
@@ -13,18 +16,12 @@
  * Necesita Playwright con su Chromium; no es dependencia del proyecto.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import { preview } from 'vite';
 import { MAPAS, esSolidoEn } from '../src/datos/mapas';
 import { cosasDe } from '../src/historia/cosas';
-import { CLAVE_GUARDADO, serializarPartida } from '../src/progreso/guardado';
 import { empezarZona, partidaNueva } from '../src/progreso/progreso';
+import { abrir, chromiumDePlaywright, comoTexto, es, identidad, opcion, servir } from './navegador.mjs';
 
-const opcion = (nombre) => {
-  const i = process.argv.indexOf(`--${nombre}`);
-  return i < 0 ? undefined : process.argv[i + 1];
-};
 const dist = resolve(opcion('dist') ?? 'dist');
 const capturas = opcion('capturas');
 
@@ -48,23 +45,30 @@ const enPuesto = (mapa, mas = {}) => ({
 });
 const jefeZona = cosasDe(enPuesto('clasificadora')).find((c) => c.id === 'jefe-zona');
 
-/** Cada sitio: la partida con la que se entra y cuántas veces se pulsa E dentro. */
+const enMapa = (mapa, fase) => ({ escena: 'mapa', mapa, fase });
+const TITULO = { escena: 'arranque' };
+/** Cada sitio: la partida con la que se entra, dónde hay que acabar y cuántas veces se pulsa E dentro. */
 const SITIOS = {
-  titulo: { partida: null },
-  tren: { partida: partidaNueva() },
-  brumalta: { partida: en('brumalta') },
-  recepcion: { partida: en('recepcion') },
-  deposito: { partida: en('deposito') },
-  antesala: { partida: en('antesala') },
-  combate: { partida: en('recepcion', { posicion: alLado('recepcion', anomalia) }), pulsa: 1 },
-  regreso: { partida: en('brumalta', { ...despues, marcas: [...VISTO, 'despues'] }), otraVez: 'brumalta' },
-  vagon: { partida: { ...otra, marcas: ['parada', 'megafonia'] } },
-  puesto: { partida: enPuesto('puesto', { fase: 'investigacion' }) },
-  maletas: { partida: enPuesto('maletas', { fase: 'investigacion' }) },
-  laberinto: { partida: enPuesto('laberinto-1') },
-  maquina: { partida: enPuesto('clasificadora') },
-  jefe: { partida: enPuesto('clasificadora', { posicion: alLado('clasificadora', jefeZona) }), pulsa: 6 },
+  titulo: { partida: null, es: TITULO },
+  tren: { partida: partidaNueva(), es: enMapa('tren', 'llegada') },
+  brumalta: { partida: en('brumalta'), es: enMapa('brumalta', 'archivo') },
+  recepcion: { partida: en('recepcion'), es: enMapa('recepcion', 'archivo') },
+  deposito: { partida: en('deposito'), es: enMapa('deposito', 'archivo') },
+  antesala: { partida: en('antesala'), es: enMapa('antesala', 'archivo') },
+  combate: { partida: en('recepcion', { posicion: alLado('recepcion', anomalia) }), pulsa: 1, es: { escena: 'combate', encuentro: 'recepcion', fase: 'archivo' } },
+  regreso: { partida: en('brumalta', { ...despues, marcas: [...VISTO, 'despues'] }), otraVez: 'brumalta', es: enMapa('brumalta', 'resuelta') },
+  vagon: { partida: { ...otra, marcas: ['parada', 'megafonia'] }, es: enMapa('vagon', 'llegada') },
+  puesto: { partida: enPuesto('puesto', { fase: 'investigacion' }), es: enMapa('puesto', 'investigacion') },
+  maletas: { partida: enPuesto('maletas', { fase: 'investigacion' }), es: enMapa('maletas', 'investigacion') },
+  laberinto: { partida: enPuesto('laberinto-1'), es: enMapa('laberinto-1', 'archivo') },
+  maquina: { partida: enPuesto('clasificadora'), es: enMapa('clasificadora', 'archivo') },
+  jefe: {
+    partida: enPuesto('clasificadora', { posicion: alLado('clasificadora', jefeZona) }), pulsa: 6,
+    es: { escena: 'combate', encuentro: 'burocratico-maximo', fase: 'archivo' },
+  },
 };
+/** El depósito haciéndose pasar por la recepción: se verá igual con los dos motores, y tiene que rechazarse. */
+const EQUIVOCADA = { partida: en('deposito'), es: enMapa('recepcion', 'archivo'), paciencia: 4000 };
 
 const COLUMNAS = 32;
 const FILAS = 18;
@@ -101,84 +105,83 @@ async function mirar(pagina) {
   return { imagen, luz };
 }
 
-/** Espera a que haya algo que ver, quieto y que no sea lo de antes: cargar tarda lo que tarda. */
-async function asentado(pagina, antes) {
-  const fin = Date.now() + PACIENCIA;
+/**
+ * Espera a estar en el sitio y a que haya algo que ver, quieto y que no sea lo
+ * de antes: cargar tarda lo que tarda. Si se acaba la paciencia, `falta` dice qué.
+ */
+async function asentado(pagina, esperada, antes, paciencia = PACIENCIA) {
+  const fin = Date.now() + paciencia;
   let vista = await mirar(pagina);
-  while (Date.now() < fin) {
+  let falta = '';
+  do {
     await pagina.waitForTimeout(250);
     const otraVista = await mirar(pagina);
+    const donde = await identidad(pagina);
     const quieta = diferencia(vista.luz, otraVista.luz) <= QUIETO;
     vista = otraVista;
-    if (quieta && contraste(vista.luz) >= CONTRASTE_MINIMO && !(antes && diferencia(antes.luz, vista.luz) < DISTINTOS)) break;
-  }
-  return vista;
+    falta = !es(donde, esperada) ? `se esperaba ${comoTexto(esperada)} y es ${comoTexto(donde)}`
+      : !quieta ? 'no se está quieto'
+        : contraste(vista.luz) < CONTRASTE_MINIMO ? 'no se distingue nada'
+          : antes && diferencia(antes.luz, vista.luz) < DISTINTOS ? 'sigue viéndose lo de antes' : '';
+  } while (falta && Date.now() < fin);
+  return { ...vista, falta };
 }
 
-/** Playwright, esté instalado en el proyecto o en la máquina. */
-function chromiumDePlaywright() {
-  try {
-    return createRequire(import.meta.url)('playwright').chromium;
-  } catch {
-    console.error('Falta Playwright: npm i --no-save playwright && npx playwright install chromium');
-    process.exit(2);
+/** Entra en un sitio y espera a que lo sea. */
+async function visitar(navegador, url, { partida, pulsa = 0, es: esperada, paciencia }) {
+  const pagina = await abrir(navegador, url, partida, { viewport: { width: 960, height: 540 } });
+  let vista = await asentado(pagina, TITULO);
+  for (let i = partida ? -1 : 0; i < pulsa && !vista.falta; i++) {
+    await pagina.keyboard.press('e', { delay: 60 });
+    // Entre frase y frase basta con esperar; al final se mira a dónde se ha llegado.
+    if (i > -1 && i < pulsa - 1) await pagina.waitForTimeout(450);
+    else vista = await asentado(pagina, i < pulsa - 1 ? {} : esperada, vista, paciencia);
   }
+  // Un lienzo solo da el contexto con el que nació: es lo que Phaser usa de verdad.
+  const motor = await pagina.evaluate(() => (document.querySelector('canvas').getContext('2d') ? 'Canvas 2D' : 'WebGL'));
+  await pagina.close();
+  return { ...vista, motor };
 }
 
-/** Recorre los sitios con un navegador y devuelve la luz de cada zona de cada uno. */
+/** Recorre los sitios con un navegador y devuelve lo que se ve en cada uno. */
 async function recorrer(chromium, url, sinWebgl) {
   const navegador = await chromium.launch({ args: sinWebgl ? ['--disable-webgl', '--disable-webgl2', '--disable-3d-apis'] : [] });
-  const luces = {};
-  let motor = '';
-  for (const [sitio, { partida, pulsa = 0 }] of Object.entries(SITIOS)) {
-    const pagina = await navegador.newPage({ viewport: { width: 960, height: 540 } });
-    if (partida) {
-      await pagina.addInitScript(([clave, texto]) => localStorage.setItem(clave, texto), [CLAVE_GUARDADO, serializarPartida(partida)]);
-    }
-    await pagina.goto(url);
-    await pagina.waitForSelector('canvas');
-    let vista = await asentado(pagina);
-    for (let i = partida ? -1 : 0; i < pulsa; i++) {
-      await pagina.keyboard.press('e', { delay: 60 });
-      // Entre frase y frase basta con esperar; al final se mira a dónde se ha llegado.
-      if (i > -1 && i < pulsa - 1) await pagina.waitForTimeout(450);
-      else vista = await asentado(pagina, vista);
-    }
-    // Un lienzo solo da el contexto con el que nació: es lo que Phaser usa de verdad.
-    motor = await pagina.evaluate(() => (document.querySelector('canvas').getContext('2d') ? 'Canvas 2D' : 'WebGL'));
-    if (capturas) {
-      mkdirSync(capturas, { recursive: true });
-      writeFileSync(resolve(capturas, `${sinWebgl ? 'canvas' : 'webgl'}-${sitio}.png`), vista.imagen);
-    }
-    luces[sitio] = vista.luz;
-    await pagina.close();
+  const vistas = {};
+  for (const [sitio, datos] of [...Object.entries(SITIOS), ['equivocada', EQUIVOCADA]]) {
+    vistas[sitio] = await visitar(navegador, url, datos);
+    if (!capturas) continue;
+    mkdirSync(capturas, { recursive: true });
+    writeFileSync(resolve(capturas, `${sinWebgl ? 'canvas' : 'webgl'}-${sitio}.png`), vistas[sitio].imagen);
   }
   await navegador.close();
-  return { motor, luces };
+  return vistas;
 }
 
 const chromium = chromiumDePlaywright();
-const servidor = await preview({ base: './', build: { outDir: dist }, preview: { port: 0, open: false }, logLevel: 'error' });
-const { port } = servidor.httpServer.address();
-const url = `http://localhost:${port}/`;
+const { url, cerrar } = await servir(dist);
 const [con, sin] = await Promise.all([recorrer(chromium, url, false), recorrer(chromium, url, true)]);
-servidor.httpServer.close();
+cerrar();
 
 let fallos = 0;
 const exige = (bien, que) => { if (!bien) { fallos++; console.log(`  FALLA: ${que}`); } };
-console.log(`Con WebGL, Phaser usa ${con.motor}; sin él, ${sin.motor}.`);
-exige(con.motor === 'WebGL', 'aquí Chromium no da WebGL y no hay con qué comparar');
-exige(sin.motor === 'Canvas 2D', 'WebGL no se ha apagado');
+console.log(`Con WebGL, Phaser usa ${con.titulo.motor}; sin él, ${sin.titulo.motor}.`);
+exige(con.titulo.motor === 'WebGL', 'aquí Chromium no da WebGL y no hay con qué comparar');
+exige(sin.titulo.motor === 'Canvas 2D', 'WebGL no se ha apagado');
+const iguales = (a, b) => parecido(a, b) >= PARECIDO_MINIMO && diferencia(a, b) <= DIFERENCIA_MAXIMA;
 for (const sitio of Object.keys(SITIOS)) {
-  const [a, b] = [con.luces[sitio], sin.luces[sitio]];
+  const [a, b] = [con[sitio].luz, sin[sitio].luz];
   const cuanta = diferencia(a, b);
   console.log(`${sitio.padEnd(10)} contraste ${contraste(a).toFixed(0)} y ${contraste(b).toFixed(0)}, parecido ${parecido(a, b).toFixed(3)}, diferencia ${cuanta.toFixed(1)}`);
   exige(Math.min(contraste(a), contraste(b)) >= CONTRASTE_MINIMO, `${sitio}: no se distingue nada`);
-  exige(parecido(a, b) >= PARECIDO_MINIMO && cuanta <= DIFERENCIA_MAXIMA, `${sitio}: no se ve lo mismo en los dos`);
+  exige(iguales(a, b), `${sitio}: no se ve lo mismo en los dos`);
+  for (const [motor, { falta }] of [['WebGL', con[sitio]], ['Canvas 2D', sin[sitio]]]) exige(!falta, `${sitio}, en ${motor}: ${falta}`);
 }
+const [malaCon, malaSin] = [con.equivocada, sin.equivocada];
+console.log(`La sala equivocada: ${iguales(malaCon.luz, malaSin.luz) ? 'igual en los dos motores' : 'distinta'}; ${malaCon.falta || 'dada por buena'}.`);
+exige(iguales(malaCon.luz, malaSin.luz) && [malaCon, malaSin].every((v) => v.falta.startsWith('se esperaba')), 'una sala por otra se ha dado por buena');
 const sitios = Object.keys(SITIOS);
 for (const [i, uno] of sitios.entries()) {
-  for (const otro of sitios.slice(i + 1).filter((x) => SITIOS[x].otraVez !== uno)) exige(diferencia(con.luces[uno], con.luces[otro]) >= DISTINTOS, `${uno} y ${otro}: son la misma imagen`);
+  for (const otro of sitios.slice(i + 1).filter((x) => SITIOS[x].otraVez !== uno)) exige(diferencia(con[uno].luz, con[otro].luz) >= DISTINTOS, `${uno} y ${otro}: son la misma imagen`);
 }
 console.log(fallos ? `${fallos} fallos` : 'Se ve lo mismo en los dos.');
 process.exit(fallos ? 1 : 0);
