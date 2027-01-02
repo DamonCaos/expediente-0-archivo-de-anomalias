@@ -9,7 +9,7 @@ import { invocacionPorId } from '../datos/invocaciones';
 import { objetoPorId } from '../datos/objetos';
 import { nombreDe } from '../datos/personajes';
 import { buscar, enPie, puedeContestar, vivos } from './motor';
-import { ordenesLegales } from './ordenes';
+import { invocacionPedida, ordenesLegales } from './ordenes';
 import type { Combatiente, EstadoMotor, Llamada, Orden } from './tipos';
 
 /** Por debajo de esta parte de lo suyo, alguien está para que lo curen. */
@@ -34,11 +34,19 @@ function tienta(estado: EstadoMotor, { tipo, clave, objetivoId }: Orden): boolea
       : e.tipo === 'quitar-estados' && Object.keys(o.estados).length > 0));
 }
 
-/** ¿Sigue teniendo sentido lo que se pidió? */
-const vale = (estado: EstadoMotor, { agente, objetivoId }: Llamada): boolean => {
-  const [a, o] = [buscar(estado, agente), buscar(estado, objetivoId)];
-  return Boolean(a && puedeContestar(a) && o && enPie(o));
+/**
+ * ¿Se podría contestar todavía a lo que se pidió? La poción pudo gastarse con
+ * el tiempo parado, o los PM. Que ya no apetezca da igual: mientras se pueda, vale.
+ */
+const vale = (estado: EstadoMotor, { agente, tipo, clave, objetivoId }: Llamada): boolean => {
+  const a = buscar(estado, agente);
+  return Boolean(a && puedeContestar(a)) && ordenesLegales(estado, [], agente)
+    .some((o) => o.tipo === tipo && o.clave === clave && o.objetivoId === objetivoId);
 };
+
+/** La llamada que vuelve con el tiempo, si aún se puede contestar; si no, se queda sin terminar y ya habrá otra. */
+export const reanudar = (estado: EstadoMotor): EstadoMotor =>
+  (estado.llamada && !vale(estado, estado.llamada) ? { ...estado, llamada: null } : estado);
 
 /**
  * La llamada de esta ronda. Se puede pedir las veces que haga falta: solo la
@@ -65,22 +73,41 @@ export function anunciar(previo: EstadoMotor, rng: () => number = Math.random): 
 }
 
 /**
- * El estado tal como estará cuando se cumplan esas órdenes: con un jefe que
- * para el tiempo ya pedido, la llamada se congela antes de que nadie actúe.
+ * Qué se sabe de una pausa ya pedida, antes de que nadie actúe: `segura`, si
+ * va a acudir quien para el tiempo; `dudosa`, si quien llama oye voces y
+ * podría perder el turno. Solo mira: la tirada se hace al ejecutar.
+ */
+export function pausaPedida(estado: EstadoMotor, previas: Orden[]): 'segura' | 'dudosa' | null {
+  const orden = estado.congelada ? undefined : invocacionPedida(estado, previas);
+  if (!orden || !invocacionPorId(orden.clave)!.congela) return null;
+  return buscar(estado, orden.actorId)!.locura ? 'dudosa' : 'segura';
+}
+
+/**
+ * El estado con el que se elige: con una pausa segura ya pedida, la llamada
+ * se congela antes de que nadie actúe. Con una dudosa, el aviso se queda.
  */
 export const conPrevias = (estado: EstadoMotor, previas: Orden[]): EstadoMotor =>
-  (!estado.congelada && previas.some((o) => o.tipo === 'invocar' && invocacionPorId(o.clave)?.congela)
-    ? { ...estado, congelada: true } : estado);
+  (pausaPedida(estado, previas) === 'segura' ? { ...estado, congelada: true } : estado);
 
-/** Las dos líneas que se leen mientras se eligen órdenes: a quién nombran, y qué le piden y contra quién. */
-export function textoLlamada(estado: EstadoMotor): { quien: string; que: string } | null {
+/** Lo que pone la franja siempre: la llamada, o por qué no hay ninguna. */
+export function textoFranja(estado: EstadoMotor, previas: Orden[] = []): { quien: string; que: string } {
+  const texto = textoLlamada(conPrevias(estado, previas), pausaPedida(estado, previas) === 'dudosa');
+  if (texto) return texto;
+  // Entre que acaba una ronda y se oye la siguiente llamada, no es que no pueda contestar nadie.
+  return { quien: vivos(estado.grupo).some(puedeContestar) ? 'Megafonía: …' : 'Megafonía: nadie puede contestar', que: '' };
+}
+
+/** Las dos líneas de la llamada: a quién nombran, y qué le piden y contra quién. */
+export function textoLlamada(estado: EstadoMotor, dudosa = false): { quien: string; que: string } | null {
   const { llamada, etiquetados, congelada } = estado;
   if (!llamada || estado.resultado !== 'en-curso') return null;
   const etiqueta = etiquetados.includes(llamada.agente);
   const nombre = nombreDe(llamada.agente);
   const accion = ACCIONES[llamada.clave]?.nombre ?? objetoPorId(llamada.clave)!.nombre;
   return {
-    quien: congelada ? `Megafonía congelada · ${nombre}` : `Megafonía: ${nombre}${etiqueta ? ' · ETIQUETA PUESTA' : ''}`,
+    quien: congelada ? `Megafonía congelada · ${nombre}`
+      : `${dudosa ? '¿Congelada? ·' : 'Megafonía:'} ${nombre}${etiqueta ? ' · ETIQUETA PUESTA' : ''}`,
     que: `${accion} → ${buscar(estado, llamada.objetivoId)!.nombre}`,
   };
 }

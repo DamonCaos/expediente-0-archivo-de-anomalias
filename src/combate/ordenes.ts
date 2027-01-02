@@ -19,6 +19,10 @@ export function disponibles(estado: EstadoMotor, previas: Orden[], objetoId: str
   return Math.max(0, hay - previas.filter((o) => o.tipo === 'objeto' && o.clave === objetoId).length);
 }
 
+/** La invocación ya pedida esta ronda. Una que no se puede cumplir no cuenta: ni promete nada ni le quita el sitio a otra. */
+export const invocacionPedida = (estado: EstadoMotor, previas: Orden[]): Orden | undefined =>
+  previas.find((o) => o.tipo === 'invocar' && porQueNo(estado, o) === null);
+
 /** Todo lo que ese personaje puede ordenar ahora, con las órdenes ya dadas esta ronda. */
 export function ordenesLegales(estado: EstadoMotor, previas: Orden[], actorId: string): Orden[] {
   const actor = buscar(estado, actorId);
@@ -38,7 +42,7 @@ export function ordenesLegales(estado: EstadoMotor, previas: Orden[], actorId: s
     // Un sello por ronda: gasta la barra entera.
     ...(previas.some((o) => o.tipo === 'contener') ? []
       : contra({ actorId, tipo: 'contener', clave: 'contener' }, 'enemigo')),
-    ...(previas.some((o) => o.tipo === 'invocar') ? [] : estado.invocaciones)
+    ...(invocacionPedida(estado, previas) ? [] : estado.invocaciones)
       .flatMap((clave) => contra({ actorId, tipo: 'invocar', clave }, invocacionPorId(clave)!.objetivo)),
   ].filter((orden) => porQueNo(estado, orden) === null);
 }

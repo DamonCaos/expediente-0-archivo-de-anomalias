@@ -8,8 +8,9 @@ import { describe, expect, it } from 'vitest';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { azar } from './bots';
 import { crearAnomalias, grupoInicial } from './combatientes';
-import { estadoPersonaje, etiquetasEstado } from './interfaz';
-import { anunciar, conPrevias, textoLlamada } from './llamada';
+import { vistaDe } from '../interfaz/vista';
+import { anchoEstimado, cajaFranja, celdaInvocar, estadoPersonaje, etiquetasEstado } from './interfaz';
+import { anunciar, conPrevias, pausaPedida, reanudar, textoFranja, textoLlamada } from './llamada';
 import { avisaRuptura, buscar, cerrarRonda, crearCombate, ejecutarOrden, puedeContestar, rompeProtocolo } from './motor';
 import { ordenesLegales } from './ordenes';
 import type { EstadoMotor, Llamada, Orden } from './tipos';
@@ -249,5 +250,238 @@ describe('«Devolver al remitente»', () => {
     const fin = ejecutarOrden(e, golpe(e, 'atacar', 'fluxor'), fijo);
     expect([fin.estado.enemigos[0].pv, fin.estado.resultado, fin.estado.grupo[0].pv]).toEqual([0, 'victoria', e.grupo[0].pv]);
     expect(fin.mensajes.filter((m) => m.includes('remite'))).toHaveLength(1);
+  });
+});
+
+describe('La megafonía y el Relojero', () => {
+  const parar: Orden = { actorId: 'fluxor', tipo: 'invocar', clave: 'parar-el-reloj' };
+  const preparado = () => nombra(
+    combate(['burocratico-maximo'], { invocacionLlena: true }), { agente: 'pristel' }
+  );
+
+  it('un agente archivado no permite prometer una pausa', () => {
+    const e = preparado();
+    e.grupo[0].estados.archivado = 1;
+    const golpe = atacar('pristel', e.enemigos[0].id);
+    const previsto = conPrevias(e, [parar]);
+    const real = hacer(e, parar);
+    expect(real.congelada).toBe(false);
+    expect(hacer(real, golpe).etiquetados).toContain('pristel');
+    expect(avisaRuptura(previsto, golpe)).toBe(true);
+    expect(previsto.congelada).toBe(false);
+  });
+
+  it('con Fluxor disponible sí protege a Pristel', () => {
+    const e = preparado();
+    const golpe = atacar('pristel', e.enemigos[0].id);
+    const real = hacer(e, parar);
+    expect(real.congelada).toBe(true);
+    expect(hacer(real, golpe).etiquetados).not.toContain('pristel');
+  });
+
+  it('una llamada aplazada solo se recupera si la orden sigue siendo legal', () => {
+    const e = nombra(preparado(), {
+      agente: 'pristel', tipo: 'objeto', clave: 'pocion', objetivoId: 'fluxor'
+    });
+    e.grupo[0].pv = 2;
+    e.objetos[0].cantidad = 1;
+    const uso: Orden = { actorId: 'pristel', tipo: 'objeto', clave: 'pocion', objetivoId: 'fluxor' };
+    const tras = hacer(hacer(e, parar), uso);
+    const otra = anunciar(cerrarRonda(tras).estado, azar(7));
+    const l = otra.llamada!;
+    expect(ordenesLegales(otra, [], l.agente).some(o =>
+      o.tipo === l.tipo && o.clave === l.clave && o.objetivoId === l.objetivoId
+    )).toBe(true);
+  });
+
+  // ---- De aquí abajo, lo que amplía las tres de la auditoría. ----
+
+  const devolver: Orden = { ...parar, clave: 'devolver-al-remitente' };
+  /** Crawly también puede llamar: la invocación es de todos. */
+  const deCrawly = (orden: Orden): Orden => ({ ...orden, actorId: 'crawly' });
+  const puedeInvocar = (e: EstadoMotor, previas: Orden[], quien: string) =>
+    ordenesLegales(e, previas, quien).filter((o) => o.tipo === 'invocar').map((o) => o.clave);
+  const con = (e: EstadoMotor, id: string, cambio: Partial<EstadoMotor['grupo'][0]>): EstadoMotor =>
+    ({ ...e, grupo: e.grupo.map((c) => (c.id === id ? { ...c, ...cambio } : c)) });
+
+  it('quien va a perder el turno no puede reservar la invocación, y los demás sí', () => {
+    for (const estado of ['archivado', 'tramite', 'detenido'] as const) {
+      const e = con(preparado(), 'fluxor', { estados: { [estado]: 1 } });
+      expect(puedeInvocar(e, [], 'fluxor'), estado).toEqual([]);
+      expect(celdaInvocar(e, [], 'fluxor'), estado).toMatchObject({ detalle: 'pierde el turno', activo: false });
+      // El resto de su turno, como siempre: puede pedirlo, aunque luego se pierda.
+      expect(ordenesLegales(e, [], 'fluxor').map((o) => o.clave)).toEqual(expect.arrayContaining(['atacar', 'defender', 'pocion', 'huir']));
+      expect(puedeInvocar(e, [], 'crawly')).toEqual(['parar-el-reloj', 'devolver-al-remitente']);
+      // Ni aunque esa orden llegue por otro lado le quita el sitio a nadie.
+      for (const imposible of [parar, devolver]) {
+        expect(puedeInvocar(e, [imposible], 'crawly'), estado).toEqual(['parar-el-reloj', 'devolver-al-remitente']);
+        expect(celdaInvocar(e, [imposible], 'crawly')!.activo).toBe(true);
+        expect([pausaPedida(e, [imposible]), textoFranja(e, [imposible])]).toEqual([null, textoLlamada(e)]);
+      }
+      const otra = hacer(hacer(e, devolver), deCrawly(devolver));
+      expect([otra.devolucion, otra.invocada, otra.invocacion]).toEqual([true, 'devolver-al-remitente', 0]);
+    }
+  });
+
+  it('la pausa que pide otro con la primera imposible delante protege de verdad', () => {
+    const e = con(preparado(), 'fluxor', { estados: { archivado: 1 } });
+    const golpe = atacar('pristel', e.enemigos[0].id);
+    expect(avisaRuptura(conPrevias(e, [parar, deCrawly(parar)]), golpe)).toBe(false);
+    const real = hacer(hacer(e, parar), deCrawly(parar));
+    expect([real.congelada, hacer(real, golpe).etiquetados]).toEqual([true, []]);
+  });
+
+  it('sin barra, o con un jefe ya gastado, tampoco se promete nada', () => {
+    for (const e of [{ ...preparado(), invocacion: 99 }, { ...preparado(), invocada: 'devolver-al-remitente' }, { ...preparado(), invocaciones: [] }]) {
+      const golpe = atacar('pristel', e.enemigos[0].id);
+      expect(avisaRuptura(conPrevias(e, [parar]), golpe)).toBe(true);
+      expect(hacer(e, parar).congelada).toBe(false);
+    }
+  });
+
+  it('si quien llama oye voces, el aviso se queda hasta que se vea; las dos salidas de la tirada', () => {
+    const e = { ...con(preparado(), 'fluxor', { locura: true }), etiquetados: ['pristel'] };
+    const golpe = atacar('pristel', e.enemigos[0].id);
+    // Puede intentarlo, y se le dice que puede fallar.
+    expect(celdaInvocar(e, [], 'fluxor')).toEqual({ texto: '★ INVOCAR', detalle: 'puede fallar: LOCURA', activo: true });
+    const previsto = conPrevias(e, [parar]);
+    expect([pausaPedida(e, [parar]), previsto.congelada, avisaRuptura(previsto, golpe)]).toEqual(['dudosa', false, true]);
+    expect(textoFranja(e, [parar])).toEqual({ quien: '¿Congelada? · Pristel · ETIQUETA PUESTA', que: 'Atacar → Burocrático máximo' });
+    // Nadie más puede pedir otra encima: es una por ronda, salga o no.
+    expect(puedeInvocar(e, [parar], 'crawly')).toEqual([]);
+
+    const pierde = ejecutarOrden(e, parar, () => 0).estado;
+    expect([pierde.congelada, pierde.invocada, pierde.invocacion]).toEqual([false, null, 100]);
+    expect(textoFranja(pierde).quien).toBe('Megafonía: Pristel · ETIQUETA PUESTA');
+    // El aviso tenía razón: se contesta, y la segunda marca va al archivo.
+    expect(hacer(pierde, golpe)).toMatchObject({ etiquetados: [], rupturas: 1, contencion: 0 });
+
+    const sale = hacer(e, parar);
+    expect([sale.congelada, sale.invocada]).toEqual([true, 'parar-el-reloj']);
+    expect(textoFranja(sale).quien).toBe('Megafonía congelada · Pristel');
+    expect(hacer(sale, golpe)).toMatchObject({ etiquetados: ['pristel'], rupturas: 0 });
+  });
+
+  it('mirar no gasta azar: la tirada es una, y al ejecutar', () => {
+    const e = con(preparado(), 'fluxor', { locura: true });
+    const sinAzar = Math.random;
+    Math.random = () => { throw new Error('el menú ha tirado los dados'); };
+    try {
+      pausaPedida(e, [parar]);
+      textoFranja(e, [parar]);
+      avisaRuptura(conPrevias(e, [parar]), atacar('pristel', e.enemigos[0].id));
+      celdaInvocar(e, [parar], 'crawly');
+      puedeInvocar(e, [parar], 'crawly');
+    } finally { Math.random = sinAzar; }
+    let tiradas = 0;
+    const actua = ejecutarOrden(e, parar, () => { tiradas++; return 0.999; });
+    expect([tiradas, actua.estado.congelada]).toEqual([1, true]);
+  });
+
+  it('volver atrás en el menú devuelve la franja y los avisos, y deja pedirla a otro', () => {
+    const e = { ...preparado(), etiquetados: ['pristel'] };
+    const golpe = atacar('pristel', e.enemigos[0].id);
+    const antes = textoFranja(e, []);
+    const ordenes = [parar];
+    expect([textoFranja(e, ordenes).quien, avisaRuptura(conPrevias(e, ordenes), golpe)]).toEqual(['Megafonía congelada · Pristel', false]);
+    expect(celdaInvocar(e, ordenes, 'crawly')).toMatchObject({ detalle: 'ya llama Fluxor', activo: false });
+    ordenes.pop();
+    expect([textoFranja(e, ordenes), avisaRuptura(conPrevias(e, ordenes), golpe)]).toEqual([antes, true]);
+    expect(celdaInvocar(e, ordenes, 'crawly')!.activo).toBe(true);
+    // Y nada de esto ha tocado el combate.
+    expect(e).toEqual({ ...preparado(), etiquetados: ['pristel'] });
+  });
+
+  it('con el tiempo parado las marcas de todos se quedan como estaban, y sigue siendo una invocación por combate', () => {
+    let e: EstadoMotor = { ...preparado(), etiquetados: ['fluxor', 'pristel'] };
+    e = hacer(e, parar);
+    for (const p of ['pristel', 'crawly']) e = hacer(e, atacar(p, e.enemigos[0].id));
+    expect([e.etiquetados, e.rupturas]).toEqual([['fluxor', 'pristel'], 0]);
+    e = { ...cerrarRonda(e).estado, invocacion: 100 };
+    expect([e.etiquetados, e.congelada]).toEqual([['fluxor', 'pristel'], false]);
+    for (const p of ['fluxor', 'pristel', 'crawly']) {
+      expect(puedeInvocar(e, [], p)).toEqual([]);
+      expect(celdaInvocar(e, [], p)).toMatchObject({ detalle: 'uno por combate', activo: false });
+    }
+  });
+
+  it('el último en pie, archivado, no puede llamar; al salir de la maleta, sí', () => {
+    let e: EstadoMotor = { ...preparado(), etiquetados: ['fluxor'] };
+    e = nombra({ ...e, grupo: e.grupo.map((c) => (c.id === 'fluxor' ? c : { ...c, pv: 0 })) }, { agente: 'fluxor' });
+    e = cerrarRonda(hacer(e, atacar('fluxor', e.enemigos[0].id))).estado;
+    e = anunciar({ ...e, invocacion: 100 }, azar(1));
+    expect([e.resultado, e.llamada, puedeInvocar(e, [], 'fluxor')]).toEqual(['en-curso', null, []]);
+    expect(textoFranja(e).quien).toBe('Megafonía: nadie puede contestar');
+    e = hacer(e, parar);
+    expect([e.congelada, e.invocada, e.invocacion]).toEqual([false, null, 100]);
+    e = anunciar(cerrarRonda(e).estado, azar(1));
+    expect([e.llamada!.agente, puedeInvocar(e, [], 'fluxor')]).toEqual(['fluxor', ['parar-el-reloj', 'devolver-al-remitente']]);
+    expect(conPrevias(e, [parar]).congelada && hacer(e, parar).congelada).toBe(true);
+  });
+
+  /** Una ronda parada en la que pasa eso, y la llamada que se oye después. */
+  const trasPausa = (e: EstadoMotor, ...hechos: Orden[]): EstadoMotor =>
+    cerrarRonda(hechos.reduce(hacer, hacer(e, parar))).estado;
+
+  it('el último PM, gastado con el tiempo parado: la llamada de la magia ya no vuelve', () => {
+    const chispazo = ordenesLegales(preparado(), [], 'crawly').find((o) => o.tipo === 'magia' && o.objetivoId)!;
+    const pedida = nombra(preparado(), { agente: 'crawly', tipo: chispazo.tipo, clave: chispazo.clave, objetivoId: chispazo.objetivoId });
+    const coste = pedida.grupo[2].pm - hacer(pedida, chispazo).grupo[2].pm;
+    const llega = (pm: number) => anunciar(trasPausa(con(pedida, 'crawly', { pm }), chispazo), azar(7)).llamada!;
+    expect(coste).toBeGreaterThan(0);
+    expect(llega(coste * 2)).toEqual({ ...pedida.llamada, ronda: 2 });
+    for (let s = 1; s < 60; s++) {
+      const e = anunciar(trasPausa(con(pedida, 'crawly', { pm: coste }), chispazo), azar(s));
+      expect(ordenesLegales(e, [], e.llamada!.agente)).toContainEqual(
+        expect.objectContaining({ tipo: e.llamada!.tipo, clave: e.llamada!.clave, objetivoId: e.llamada!.objetivoId }),
+      );
+    }
+  });
+
+  it('sin voz no se puede repetir una magia; con voz, sí', () => {
+    const magia = ordenesLegales(preparado(), [], 'crawly').find((o) => o.tipo === 'magia' && o.objetivoId)!;
+    const e = trasPausa(nombra(preparado(), { agente: 'crawly', tipo: 'magia', clave: magia.clave, objetivoId: magia.objetivoId }));
+    expect(reanudar(e)).toBe(e);
+    const mudo = con(e, 'crawly', { estados: { mudez: 2 } });
+    expect([reanudar(mudo).llamada, textoFranja(reanudar(mudo)).quien]).toEqual([null, 'Megafonía: …']);
+    expect(anunciar(reanudar(mudo), azar(3))).toEqual(anunciar(mudo, azar(3)));
+  });
+
+  it('si todavía se puede, es la misma aunque ya no apetezca', () => {
+    const pedida = nombra(preparado(), { agente: 'pristel', tipo: 'objeto', clave: 'pocion', objetivoId: 'fluxor' });
+    const uso: Orden = { actorId: 'pristel', tipo: 'objeto', clave: 'pocion', objetivoId: 'fluxor' };
+    // Queda otra poción, y Fluxor ya está entero: no tienta, pero se puede.
+    const e = trasPausa(con(pedida, 'fluxor', { pv: pedida.grupo[0].pvMax - 1 }), uso);
+    expect([e.objetos[0].cantidad, e.grupo[0].pv]).toEqual([2, e.grupo[0].pvMax]);
+    expect(anunciar(e, azar(7)).llamada).toEqual({ ...pedida.llamada, ronda: 2 });
+  });
+
+  it('al rehacerla se decide una sola vez, no se cobra dos veces al responsable ni se castiga lo hecho', () => {
+    const pocion = { agente: 'pristel', tipo: 'objeto', clave: 'pocion', objetivoId: 'fluxor' } as const;
+    const e0 = { ...nombra(con(preparado(), 'fluxor', { pv: 2 }), pocion), responsable: null, etiquetados: ['pristel'], contencion: 40 };
+    e0.objetos = [{ ...e0.objetos[0], cantidad: 1 }];
+    const tras = trasPausa(e0, { actorId: 'pristel', tipo: 'objeto', clave: 'pocion', objetivoId: 'fluxor' });
+    const nombrados = new Set<string>();
+    for (let s = 1; s < 80; s++) {
+      const e = anunciar(tras, azar(s));
+      expect([e.responsable, e.etiquetados, e.rupturas]).toEqual([null, ['pristel'], 0]);
+      expect(e.contencion).toBe(tras.contencion);
+      // Preguntar otra vez mientras se elige no la cambia.
+      expect(anunciar(e, azar(s + 1000))).toBe(e);
+      nombrados.add(e.llamada!.agente);
+    }
+    expect([...nombrados].sort()).toEqual(['crawly', 'fluxor', 'pristel']);
+    // A quien aún no se ha nombrado por la maleta, sí le toca.
+    expect(anunciar({ ...tras, responsable: 'crawly' }, azar(1))).toMatchObject({ responsable: null, llamada: { agente: 'crawly' } });
+  });
+
+  it('lo más largo que puede decir la franja cabe antes del botón del Parte', () => {
+    const e = { ...con(preparado(), 'fluxor', { locura: true }), etiquetados: ['pristel'] };
+    for (const vista of [vistaDe(390, 844), vistaDe(844, 390)]) {
+      for (const clave of ['fluxor', 'pristel', 'crawly']) {
+        const { quien } = textoFranja(nombra({ ...e, etiquetados: [clave] }, { agente: clave }), [parar]);
+        expect(anchoEstimado(quien, 10), quien).toBeLessThan(cajaFranja(vista).ancho - 12);
+      }
+    }
   });
 });

@@ -9,7 +9,7 @@ import { crearAnomalias } from '../combate/combatientes';
 import {
   UMBRAL_SELLADO, afinidadConocida, arenaDe, avisaRuptura, avisoRebobinado, buscar, cerrarRonda, crearCombate, debilitada, ejecutarOrden, enPie, vivos,
 } from '../combate/motor';
-import { anunciar, conPrevias, textoLlamada } from '../combate/llamada';
+import { anunciar, conPrevias, reanudar, textoFranja, textoLlamada } from '../combate/llamada';
 import { disponibles, ordenesLegales, planificarRonda } from '../combate/ordenes';
 import { esNoticia, paginasParte, ultimasLineas, type Apunte } from '../combate/parte';
 import type { Combatiente, Encuentro, EstadoMotor, Orden } from '../combate/tipos';
@@ -493,11 +493,11 @@ export class EscenaCombate extends Phaser.Scene {
     this.apuntes.push({ ronda, texto: `${quien}. ${que}.` });
   }
 
-  /** A quién nombran y qué le piden, tal como estará cuando se cumplan las órdenes ya dadas. */
+  /** A quién nombran y qué le piden: al elegir, contando con lo ya pedido; al resolver, lo que de verdad ha pasado. */
   private pintarFranja(): void {
-    const llamada = textoLlamada(this.conOrdenes());
-    this.franja?.quien.setText(llamada?.quien ?? 'Megafonía: nadie puede contestar');
-    this.franja?.que.setText(llamada?.que ?? '');
+    const { quien, que } = textoFranja(this.estado, this.ordenes);
+    this.franja?.quien.setText(quien);
+    this.franja?.que.setText(que);
   }
 
   /** Cada llamada nueva entra con un guiño: sin sonido también se nota que ha cambiado. */
@@ -822,7 +822,7 @@ export class EscenaCombate extends Phaser.Scene {
   }
 
   private opcionInvocar(actor: Combatiente): ItemMenu[] {
-    const celda = celdaInvocar(this.estado, this.ordenes);
+    const celda = celdaInvocar(this.estado, this.ordenes, actor.id);
     return celda ? [{ ...celda, destaca: true, alElegir: () => this.submenuInvocar(actor) }] : [];
   }
 
@@ -924,7 +924,11 @@ export class EscenaCombate extends Phaser.Scene {
   private async ejecutarRonda(): Promise<void> {
     this.ocupado = true;
     const racha: string[] = [];
-    for (const orden of planificarRonda(this.estado, this.ordenes)) {
+    const turnos = planificarRonda(this.estado, this.ordenes);
+    // Desde aquí manda lo que pase, no lo que se pidió: la franja vuelve al estado de verdad.
+    this.ordenes = [];
+    this.pintarFranja();
+    for (const orden of turnos) {
       if (this.estado.resultado !== 'en-curso') break;
       const actor = buscar(this.estado, orden.actorId);
       if (!actor || !enPie(actor)) continue;
@@ -969,7 +973,7 @@ export class EscenaCombate extends Phaser.Scene {
     const { estado, mensajes, deshecha, vueltas } = cerrarRonda(this.estado);
     // La arena que cae se cuenta de pasada; que se dé la vuelta, no.
     const noticia = deshecha || vueltas.length > 0 || esNoticia(this.estado, estado);
-    this.estado = estado;
+    this.estado = reanudar(estado);
     this.refrescar();
     if (deshecha) {
       this.cameras.main.flash(260, 120, 90, 160);

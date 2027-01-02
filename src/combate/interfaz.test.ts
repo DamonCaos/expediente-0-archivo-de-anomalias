@@ -10,6 +10,7 @@ import { INVOCACIONES } from '../datos/invocaciones';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { crearAnomalias, grupoInicial } from './combatientes';
 import { crearCombate } from './motor';
+import type { Combatiente } from './tipos';
 
 /** Lienzos de pantallas de verdad: lo mínimo, móviles apaisados, tableta y móvil de pie. */
 const LIENZOS: [string, number, number][] = [
@@ -189,14 +190,14 @@ describe('invocar en pantalla', () => {
   });
 
   it('sin jefe contenido no hay celda ni cambia Contener; con él, las dos dicen qué falta', () => {
-    expect(celdaInvocar(combate([]), [])).toBeNull();
+    expect(celdaInvocar(combate([]), [], 'fluxor')).toBeNull();
     expect(celdaContener(combate([]), [], 'fluxor')).toEqual({ texto: 'Contener · barra al 0%', activo: false });
     const e = combate(['parar-el-reloj']);
     expect(celdaContener(e, [], 'fluxor')).toEqual({ texto: 'Contener', detalle: 'barra al 0%', activo: false });
-    expect(celdaInvocar({ ...e, invocacion: 45 }, [])).toEqual({ texto: 'Invocar', detalle: 'barra al 45%', activo: false });
-    expect(celdaInvocar({ ...e, invocacion: 100 }, [])).toEqual({ texto: '★ INVOCAR', detalle: 'El Relojero', activo: true });
+    expect(celdaInvocar({ ...e, invocacion: 45 }, [], 'fluxor')).toEqual({ texto: 'Invocar', detalle: 'barra al 45%', activo: false });
+    expect(celdaInvocar({ ...e, invocacion: 100 }, [], 'fluxor')).toEqual({ texto: '★ INVOCAR', detalle: 'El Relojero', activo: true });
     // Con los dos, cuántos: a quién, se elige en el menú siguiente.
-    expect(celdaInvocar({ ...combate(['parar-el-reloj', 'devolver-al-remitente']), invocacion: 100 }, [])!.detalle).toBe('2 jefes');
+    expect(celdaInvocar({ ...combate(['parar-el-reloj', 'devolver-al-remitente']), invocacion: 100 }, [], 'fluxor')!.detalle).toBe('2 jefes');
   });
 
   it('todo lo que pueden decir cabe en su celda más estrecha y en la barra', () => {
@@ -204,10 +205,12 @@ describe('invocar en pantalla', () => {
     const e = { ...combate(), contencion: 100, invocacion: 100 };
     const floja = { ...e, enemigos: e.enemigos.map((x) => ({ ...x, pv: 1 })) };
     const pedida = (tipo: 'contener' | 'invocar') => [{ actorId: 'pristel', tipo, clave: INVOCACIONES[0].id }];
+    const con = (cambio: Partial<Combatiente>) => ({ ...e, grupo: e.grupo.map((c) => (c.id === 'crawly' ? { ...c, ...cambio } : c)) });
     const textos = [
       celdaContener(combate(), [], 'fluxor'), celdaContener(e, [], 'fluxor'), celdaContener(floja, [], 'fluxor'),
       celdaContener(floja, pedida('contener'), 'crawly'),
-      celdaInvocar(combate(), []), celdaInvocar(e, []), celdaInvocar({ ...e, invocada: 'x' }, []), celdaInvocar(e, pedida('invocar')),
+      celdaInvocar(combate(), [], 'crawly'), celdaInvocar(e, [], 'crawly'), celdaInvocar({ ...e, invocada: 'x' }, [], 'crawly'),
+      celdaInvocar(e, pedida('invocar'), 'crawly'), celdaInvocar(con({ locura: true }), [], 'crawly'), celdaInvocar(con({ estados: { archivado: 1 } }), [], 'crawly'),
       ...INVOCACIONES.map((i) => ({ texto: jefeDe(i.id), detalle: i.breve })),
     ].flatMap((c) => [c!.texto, c!.detalle!]);
     for (const t of textos) expect(t.length, t).toBeLessThanOrEqual(cabe);

@@ -507,6 +507,8 @@ export function porQueNo(
       if (sinDestino('enemigo')) return `${nombre} prepara el sello, pero ya no hay a quién sellar.`;
       return debilitada(objetivo!) ? null : `${objetivo!.nombre} aún tiene demasiada fuerza: el sello no agarra.`;
     case 'invocar': {
+      // Con el turno perdido de antemano, la llamada se perdería con él: que llame otro.
+      if (paron(actor)) return `${nombre} va a perder el turno: no llegaría a llamar.`;
       const invocacion = estado.invocaciones.includes(orden.clave) && invocacionPorId(orden.clave);
       if (!invocacion) return `${nombre} llama y no acude nadie.`;
       if (estado.invocada) return 'Ya ha acudido un jefe: uno por combate.';

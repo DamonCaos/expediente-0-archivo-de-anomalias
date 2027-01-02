@@ -11,9 +11,9 @@ import { ALTO_LIENZO, ANCHO_LIENZO, type Vista } from '../interfaz/vista';
 import { nombreExpediente } from '../datos/anomalias';
 import { BILLETE_PICADO, ESTADOS, ETIQUETA, LISTA_ESTADOS } from '../datos/estados';
 import { invocacionPorId } from '../datos/invocaciones';
-import { buscar, debilitada } from './motor';
-import { ordenesLegales } from './ordenes';
-import type { Combatiente, EstadoMotor, Orden, TipoOrden } from './tipos';
+import { buscar, debilitada, puedeContestar } from './motor';
+import { invocacionPedida, ordenesLegales } from './ordenes';
+import type { Combatiente, EstadoMotor, Orden } from './tipos';
 
 /** Más no caben en el campo ni en el menú de objetivos (6 celdas con «Volver»). */
 export const MAX_ANOMALIAS = 4;
@@ -206,9 +206,8 @@ export function detalleAnomalia(c: Combatiente, afinidad?: number): string {
 /** Lo que se lee en una celda del menú, y si se puede elegir. */
 export interface TextoCelda { texto: string; detalle?: string; activo: boolean }
 
-/** Quién del grupo ha pedido ya algo que solo se hace una vez por ronda. */
-const yaLoPide = (estado: EstadoMotor, previas: Orden[], tipo: TipoOrden): string | undefined =>
-  buscar(estado, previas.find((o) => o.tipo === tipo)?.actorId)?.nombre;
+/** Quién del grupo ha pedido ya lo que solo se hace una vez por ronda. */
+const quienPide = (estado: EstadoMotor, orden?: Orden): string | undefined => buscar(estado, orden?.actorId)?.nombre;
 
 /**
  * Contener, siempre a la vista: cuando no se puede, dice qué falta. Ocupa la
@@ -216,7 +215,7 @@ const yaLoPide = (estado: EstadoMotor, previas: Orden[], tipo: TipoOrden): strin
  */
 export function celdaContener(estado: EstadoMotor, previas: Orden[], actorId: string): TextoCelda {
   const media = estado.invocaciones.length > 0;
-  const otro = yaLoPide(estado, previas, 'contener');
+  const otro = quienPide(estado, previas.find((o) => o.tipo === 'contener'));
   const falta = otro ? `ya lo hace ${otro}` : estado.contencion < 100 ? `barra al ${estado.contencion}%`
     : ordenesLegales(estado, previas, actorId).some((o) => o.tipo === 'contener') ? null
       : media ? 'bájale más la vida' : 'baja su vida hasta la marca';
@@ -226,12 +225,15 @@ export function celdaContener(estado: EstadoMotor, previas: Orden[], actorId: st
 }
 
 /** Invocar, igual: a quién o, si no se puede, por qué. Sin jefes contenidos, no hay celda. */
-export function celdaInvocar(estado: EstadoMotor, previas: Orden[]): TextoCelda | null {
+export function celdaInvocar(estado: EstadoMotor, previas: Orden[], actorId: string): TextoCelda | null {
   const { invocaciones, invocacion, invocada } = estado;
   if (!invocaciones.length) return null;
-  const otro = yaLoPide(estado, previas, 'invocar');
-  const falta = invocada ? 'uno por combate' : otro ? `ya llama ${otro}` : invocacion < 100 ? `barra al ${invocacion}%` : null;
-  const quien = invocaciones.length > 1 ? `${invocaciones.length} jefes` : jefeDe(invocaciones[0]);
+  const actor = buscar(estado, actorId)!;
+  const otro = quienPide(estado, invocacionPedida(estado, previas));
+  const falta = invocada ? 'uno por combate' : otro ? `ya llama ${otro}` : invocacion < 100 ? `barra al ${invocacion}%`
+    : puedeContestar(actor) ? null : 'pierde el turno';
+  // Oyendo voces se le puede ir el turno, y con él la llamada.
+  const quien = actor.locura ? 'puede fallar: LOCURA' : invocaciones.length > 1 ? `${invocaciones.length} jefes` : jefeDe(invocaciones[0]);
   return { texto: falta ? 'Invocar' : '★ INVOCAR', detalle: falta ?? quien, activo: !falta };
 }
 
