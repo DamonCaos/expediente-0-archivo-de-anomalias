@@ -39,7 +39,7 @@ export class MenusMapa {
     private escena: Phaser.Scene,
     private menu: MenuPanel,
     private guardar: (partida: Partida) => void,
-    private salir: (escena: 'arranque' | 'mapa') => void,
+    private salir: (escena: 'arranque' | 'intro') => void,
   ) {}
 
   private get partida(): Partida { return sesion.partida; }
@@ -360,7 +360,7 @@ export class MenusMapa {
         texto: 'Sí, empezar de cero', activo: true,
         accion: () => {
           sesion.empezarDeCero();
-          this.salir('mapa');
+          this.salir('intro');
         },
       },
       { texto: 'No, conservar', activo: true, cancela: true, accion: () => this.abrirPartida() },

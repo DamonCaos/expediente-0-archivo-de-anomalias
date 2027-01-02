@@ -33,6 +33,12 @@ export async function alternarPantallaCompleta(): Promise<void> {
   }
 }
 
+/** ¿Está el aviso de girar tapando el juego? */
+export const avisoGirarAbierto = (): boolean => {
+  const aviso = document.getElementById('girar');
+  return aviso !== null && getComputedStyle(aviso).display !== 'none';
+};
+
 /**
  * Aviso de girar. Cuándo se ve lo decide el CSS de index.html; aquí solo
  * van los botones.

@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { EscenaArranque } from './escenas/EscenaArranque';
 import { EscenaExpediente } from './escenas/EscenaExpediente';
+import { EscenaIntro } from './escenas/EscenaIntro';
 import { EscenaMapa } from './escenas/EscenaMapa';
 import { EscenaCombate } from './escenas/EscenaCombate';
 import { prepararAvisoGirar } from './interfaz/pantalla';
@@ -33,7 +34,7 @@ const config: Phaser.Types.Core.GameConfig = {
     // a 60 pasos fijos, en una pantalla de 120 Hz la mitad no avanzaban.
     arcade: { debug: false, customUpdate: true, fixedStep: false },
   },
-  scene: [EscenaArranque, EscenaMapa, EscenaCombate, EscenaExpediente],
+  scene: [EscenaArranque, EscenaIntro, EscenaMapa, EscenaCombate, EscenaExpediente],
 };
 
 prepararAvisoGirar();

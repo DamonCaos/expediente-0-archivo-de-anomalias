@@ -101,7 +101,7 @@ export class EscenaArranque extends Phaser.Scene {
 
   private empezar(): void {
     sesion.empezarDeCero();
-    this.scene.start('mapa');
+    this.scene.start('intro');
   }
 
   /** Nadie borra una partida, y menos una terminada, con dos pulsaciones seguidas. */
