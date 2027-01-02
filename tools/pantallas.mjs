@@ -5,8 +5,10 @@
  * 844 × 390, llega a cada momento tocando y comprueba el texto que Phaser ha
  * pintado: la orden más larga de la megafonía con la etiqueta puesta, lo que
  * promete «Parar el reloj» según quién lo pida, y el precio del permiso
- * premium, y lo que queda en el cajón de quien se eliminó. Deja una captura de cada cosa. Es un navegador que imita un móvil:
- * no sustituye a probarlo en uno.
+ * premium, y lo que queda en el cajón de quien se eliminó. También, que la
+ * apertura se salta desde el primer fotograma y acaba en la conversación del
+ * tren. Deja una captura de cada cosa. Es un navegador que imita un móvil: no
+ * sustituye a probarlo en uno.
  *
  *   --dist carpeta       otra compilación (por defecto, dist)
  *   --capturas carpeta   dónde dejar las imágenes (por defecto, capturas)
@@ -15,6 +17,7 @@
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MAPAS, esSolidoEn } from '../src/datos/mapas';
+import { CONVERSACION_TREN } from '../src/datos/guion';
 import { cosasDe } from '../src/historia/cosas';
 import { empezarZona, partidaNueva } from '../src/progreso/progreso';
 import { abrir, chromiumDePlaywright, comoTexto, es, identidad, opcion, servir } from './navegador.mjs';
@@ -53,7 +56,7 @@ const exige = (bien, que) => { pruebas++; if (!bien) { fallos++; console.log(`  
 const igual = (real, esperado, que) => exige(JSON.stringify(real) === JSON.stringify(esperado), `${que}: se esperaba ${JSON.stringify(esperado)} y es ${JSON.stringify(real)}`);
 
 /** Un móvil con el juego abierto. */
-async function movil(navegador, url, partida, postura) {
+async function movil(navegador, url, partida, postura, antes = async () => {}) {
   const viewport = PANTALLAS[postura];
   const pagina = await abrir(navegador, url, partida, { viewport, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
   const errores = [];
@@ -83,7 +86,7 @@ async function movil(navegador, url, partida, postura) {
       const centro = { x: (await pagina.viewportSize()).width / 2, y: (await pagina.viewportSize()).height / 2 };
       const { x, y } = punto ? await m.en((s, p) => {
         const caja = s.game.canvas.getBoundingClientRect();
-        const camara = s.camaraInterfaz ?? s.cameras.main;
+        const camara = s.camaraInterfaz ?? s.interfaz ?? s.cameras.main;
         const z = caja.width / s.scale.width;
         return { x: caja.x + (p.x - camara.scrollX) * z, y: caja.y + (p.y - camara.scrollY) * z };
       }, punto) : centro;
@@ -96,8 +99,82 @@ async function movil(navegador, url, partida, postura) {
   const seguir = pagina.locator('#girar-seguir');
   if (await seguir.isVisible()) await seguir.tap();
   await pagina.waitForTimeout(200);
+  await antes(pagina);
   await pagina.keyboard.press('e', { delay: 60 });
   return m;
+}
+
+// ---------- La apertura ----------
+
+/** Un instante de cada escena, para las capturas. */
+const ESCENAS = { consulta: 2.6, gato: 7, calcetin: 10.4, mirador: 14.5, empresa: 24, lema: 27, vitrina: 31, saludo: 35, empleo: 41, ciudadanos: 45, anomalia: 46.8, clausula: 50, rescate: 57.7, exagentes: 62, comida: 69, gracias: 73.5, billete: 77.5, portada: 81, manana: 86, titulo: 89 };
+const TREN = { escena: 'mapa', mapa: 'tren', fase: 'llegada' };
+
+/** La conversación de siempre, desde el principio y letra por letra. */
+async function conversacionDelTren(m, que) {
+  await m.sitio(TREN);
+  await m.hasta((s) => s.dialogo, 'la conversación del tren');
+  for (const [i, { texto }] of CONVERSACION_TREN.entries()) {
+    const real = await m.en(leido);
+    igual(real.replace(/\s+/g, ' '), texto.replace(/\s+/g, ' '), `${que}: la frase ${i + 1} del tren`);
+    await m.toca();
+    await m.hasta((s, antes) => s.textoDialogo.text !== antes || !s.dialogo, 'la frase siguiente', real);
+  }
+}
+
+async function apertura(navegador, url, postura) {
+  const quieta = (m) => m.en((s) => ({ lista: s.lista, segundos: s.segundos, x: s.saltar.fondo.x, y: s.saltar.fondo.y }));
+  // Sin que haya llegado ni una imagen, «Saltar» ya está y funciona, aunque el dedo dé dos toques.
+  let soltar;
+  const espera = new Promise((listo) => { soltar = listo; });
+  const m = await movil(navegador, url, null, postura, async (pagina) => {
+    await pagina.route('**/assets/intro/*.png', async (ruta) => { await espera; await ruta.continue().catch(() => {}); });
+  });
+  await m.sitio({ escena: 'intro' });
+  const boton = await quieta(m);
+  igual([boton.lista, boton.segundos], [false, 0], `${postura}: aún cargando`);
+  await m.foto('intro-cargando');
+  await m.toca(boton);
+  await m.toca();
+  soltar();
+  await conversacionDelTren(m, `${postura}, saltándola`);
+  await m.cerrar();
+
+  // Entera: cada escena y, al final, sola, el mismo tren.
+  const e = await movil(navegador, url, null, postura);
+  await e.sitio({ escena: 'intro' });
+  await e.hasta((s) => s.segundos > 0.2, 'que empiece');
+  for (const [nombre, segundo] of Object.entries(ESCENAS)) {
+    await e.en((s, t) => new Promise((listo) => {
+      s.andar ??= s.update;
+      s.update = () => {};
+      s.segundos = t;
+      s.pintar();
+      requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(listo)));
+    }), segundo);
+    await e.foto(`intro-${nombre}`);
+  }
+  await e.toca();
+  igual((await identidad(e.pagina)).escena, 'intro', `${postura}: un toque fuera de «Saltar» no la quita`);
+  await e.en((s) => { s.update = s.andar; });
+  await conversacionDelTren(e, `${postura}, vista entera`);
+
+  // Con partida, continuar no la repite; empezar otra, sí.
+  await e.pagina.reload();
+  await e.sitio({ escena: 'arranque' });
+  await e.en((s) => { s.scene.get('intro').events.once('start', () => { window.salioLaIntro = true; }); });
+  await e.pagina.waitForTimeout(200);
+  await e.pagina.keyboard.press('e', { delay: 60 });
+  await e.sitio(TREN);
+  igual(await e.pagina.evaluate(() => Boolean(window.salioLaIntro)), false, `${postura}: continuar enseña la apertura`);
+  await e.pagina.reload();
+  await e.sitio({ escena: 'arranque' });
+  await e.pagina.waitForTimeout(200);
+  for (const tecla of ['ArrowDown', 'e', 'ArrowUp', 'e']) { await e.pagina.keyboard.press(tecla, { delay: 60 }); await e.pagina.waitForTimeout(120); }
+  await e.sitio({ escena: 'intro' });
+  await e.pagina.keyboard.press('Escape', { delay: 60 });
+  await e.sitio(TREN);
+  await e.cerrar();
 }
 
 // ---------- El permiso premium ----------
@@ -390,6 +467,7 @@ const { url, cerrar } = await servir(dist);
 await Promise.all(Object.keys(PANTALLAS).map(async (postura) => {
   const navegador = await chromium.launch();
   for (const [que, hacer] of Object.entries({
+    'la apertura': () => apertura(navegador, url, postura),
     'el precio premium': () => precio(navegador, url, postura),
     'la orden larga': () => ordenLarga(navegador, url, postura),
     'el cajón del hueco': () => cajones(navegador, url, postura),

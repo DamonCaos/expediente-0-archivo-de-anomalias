@@ -50,6 +50,10 @@ const TITULO = { escena: 'arranque' };
 /** Cada sitio: la partida con la que se entra, dónde hay que acabar y cuántas veces se pulsa E dentro. */
 const SITIOS = {
   titulo: { partida: null, es: TITULO },
+  // La apertura no para quieta: se mira parada en tres segundos suyos.
+  consulta: { partida: null, pulsa: 1, segundo: 2.6, es: { escena: 'intro' } },
+  familia: { partida: null, pulsa: 1, segundo: 46.5, es: { escena: 'intro' } },
+  plaza: { partida: null, pulsa: 1, segundo: 86, es: { escena: 'intro' } },
   tren: { partida: partidaNueva(), es: enMapa('tren', 'llegada') },
   brumalta: { partida: en('brumalta'), es: enMapa('brumalta', 'archivo') },
   recepcion: { partida: en('recepcion'), es: enMapa('recepcion', 'archivo') },
@@ -127,12 +131,24 @@ async function asentado(pagina, esperada, antes, paciencia = PACIENCIA) {
   return { ...vista, falta };
 }
 
+/** La apertura, cuando haya cargado, parada en un segundo suyo. */
+async function parar(pagina, segundo) {
+  await pagina.waitForFunction(() => window.juegoDePrueba.scene.getScene('intro').lista, null, { timeout: PACIENCIA });
+  await pagina.evaluate((t) => {
+    const intro = window.juegoDePrueba.scene.getScene('intro');
+    intro.update = () => {};
+    intro.segundos = t;
+    intro.pintar();
+  }, segundo);
+}
+
 /** Entra en un sitio y espera a que lo sea. */
-async function visitar(navegador, url, { partida, pulsa = 0, es: esperada, paciencia }) {
+async function visitar(navegador, url, { partida, pulsa = 0, segundo, es: esperada, paciencia }) {
   const pagina = await abrir(navegador, url, partida, { viewport: { width: 960, height: 540 } });
   let vista = await asentado(pagina, TITULO);
   for (let i = partida ? -1 : 0; i < pulsa && !vista.falta; i++) {
     await pagina.keyboard.press('e', { delay: 60 });
+    if (segundo !== undefined) await parar(pagina, segundo);
     // Entre frase y frase basta con esperar; al final se mira a dónde se ha llegado.
     if (i > -1 && i < pulsa - 1) await pagina.waitForTimeout(450);
     else vista = await asentado(pagina, i < pulsa - 1 ? {} : esperada, vista, paciencia);

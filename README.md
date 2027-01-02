@@ -30,6 +30,7 @@ RPG por turnos estilo años 90/00 (Final Fantasy VI, Wild Arms) de terror cósmi
 - 🏁 **Demo cerrada (2027-01-01):** Brumalta entera, de tren a tren, con entornos propios, un solo dibujo del grupo para el mapa, los retratos y el combate, y dos poderes que se aprenden conteniendo: *Marea de tinta*, del Archivero, y *Precinto*, de los dos Sellos.
 - 🧷 **Provisional, para validar por Javi:** los textos de Brumalta (menos la conversación del tren, que es suya), la forma de la mazmorra, los números del Relojero y lo que cambia en Brumalta con cada desenlace. Lista en `docs/hoja-de-ruta.md`, hito 5.
 - 🧳 **La Clasificadora, segunda zona (2027-01-01), pendiente de que Javi la juegue:** al cerrar Brumalta, el título ofrece «Continuar el viaje» con el mismo grupo, equipo y dinero. Vagón Archivo, puesto fronterizo con su tienda y su café, sala de maletas, un laberinto de enigmas, tres criaturas comunes, un jefe, dos desenlaces y un Protocolo nuevo, «No contestes cuando te nombren». Las partidas de antes siguen valiendo. Qué es provisional: `docs/hoja-de-ruta.md`, hito 7.
+- 📼 **Apertura (2027-01-02), pendiente de que Javi la vea:** «Gracias por su colaboración», noventa segundos con guion de Javi al empezar una partida. Se salta desde el primer fotograma, se entiende sin sonido y acaba en la conversación del tren. Continuar no la repite.
 - ❌ Aún sin sonido ni música.
 - 🌐 Demo pública en GitHub Pages con despliegue automático desde `main` (workflow incluido): https://damoncaos.github.io/expediente-0-archivo-de-anomalias/
 
@@ -44,7 +45,7 @@ npm test         # tests de la lógica pura (Vitest)
 npm run build    # comprobación de tipos + build de producción
 npm run simular  # las dos zonas peleadas por bots, con semillas fijas (balance)
 npm run visual   # ¿se ve igual con y sin WebGL? (tras el build; pide Playwright)
-npm run pantallas # la segunda zona en un móvil emulado, de pie y tumbado, con capturas (igual)
+npm run pantallas # la apertura y la segunda zona en un móvil emulado, de pie y tumbado, con capturas (igual)
 ```
 
 ## Estructura
@@ -52,7 +53,7 @@ npm run pantallas # la segunda zona en un móvil emulado, de pie y tumbado, con 
 ```
 docs/            diseño, arquitectura y hoja de ruta
 src/main.ts      configuración de Phaser y arranque
-src/escenas/     escenas de Phaser (arranque, mapa, combate, expediente final)
+src/escenas/     escenas de Phaser (arranque, apertura, mapa, combate, expediente final)
 src/datos/       contenido como datos puros (mapas, guion, pistas, acciones, anomalías, protocolos, encuentros, qué sale en cada zona)
 src/historia/    por dónde va la historia y qué pasa al tocar cada cosa (puro, con tests)
 src/combate/     motor de combate puro, sin Phaser, testeable

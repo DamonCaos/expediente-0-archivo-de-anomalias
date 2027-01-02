@@ -124,6 +124,19 @@ Hecho el 2027-01-01 por comisión de Javi, del tren a la lista sellada. Cómo se
 **Propuesta pendiente de Javi, sin hacer:** el abrazo. El texto lo pone por encima de la barra del café y los dos sprites están en la calle. Con lo que ya hay: durante el silencio, la cámara en la puerta del café, sin nadie en la calle, y los dos salen a donde están ahora al acabar los altavoces. Mismos textos y mismos tiempos.
 **Hecho cuando:** Javi la termina por los dos caminos y da por buena la dificultad del laberinto.
 
+## Apertura — «Gracias por su colaboración» (hecha, pendiente de Javi)
+
+Hecha el 2027-01-02 con el guion de Javi, sin cambiarle una letra. Noventa segundos, de la consulta del dentista al título, y de ahí a la conversación del tren, que no se ha tocado.
+
+- Se salta desde el primer fotograma, también mientras carga, y el toque que la salta no se come la primera frase del tren.
+- Se entiende sin sonido: todo lo que se dice está escrito. La aclaración ocupa toda la pantalla más de cinco segundos y la frase de Brumalta, cuatro.
+- Se adapta al móvil tumbado y de pie, con la letra a tamaño de pantalla.
+- Solo sale al empezar una partida. Continuar y releer no la enseñan.
+
+**De momento:** los movimientos de cámara y de las manos, hechos con las piezas del paquete; la familia del portal son la madre y la hija.
+
+**Falta:** el sonido (la voz de la locutora y el traqueteo antes de la imagen), verla en un móvil de verdad y cronometrar a alguien leyéndola.
+
 ## Después de Brumalta
 
 El juego crece por actos y zonas, sin rehacer la arquitectura: cada zona nueva añade pueblo/mazmorra, anomalías con su clase (Archivable / Sellada / Sin expediente) y reglas de protocolo nuevas. Los personajes los escribe Javi.

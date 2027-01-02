@@ -23,6 +23,12 @@ que debe (el objetivo son 30-45 minutos).
 Andar: flechas o WASD, o el pulgar por la izquierda. Actuar: E o el botón.
 Escape vuelve atrás. En combate, R abre el Parte.
 
+**La apertura.** Sale al empezar una partida, sea la primera o tras borrar la que
+hubiera; dura un minuto y medio. «Saltar» está siempre arriba a la derecha y valen
+también E, Intro, espacio y Escape. Verla una vez sin sonido y preguntar qué es
+PEC, qué les pasa a los vecinos del portal y quiénes son los tres del tren. Al
+volver a entrar con «Continuar» no sale.
+
 **Hasta la puerta del Relojero, igual en las dos vías**
 
 1. Tren: leer la conversación; el revisor la corta y pica el billete. Tras el
