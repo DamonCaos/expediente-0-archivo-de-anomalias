@@ -64,7 +64,7 @@ export const INFORME_SALE = 'Crawly saca el informe del siguiente archivo. En la
 
 export const VAGON = {
   cajonContencion: [
-    'El cajón del Relojero. La carpeta pesa como un reloj de pared y por dentro sigue sonando.',
+    'El cajón del Relojero. En cuanto lo abrís, el tictac se para. La carpeta pesa como un reloj de pared.',
     'Si se le llama, acude: una vez por combate, con la barra de invocación llena.',
   ],
   cajonEliminacion: [
@@ -76,8 +76,12 @@ export const VAGON = {
   bajar: ['La puerta se abre sola. Fuera huele a cinta de goma y a café.'],
   cajonZona: {
     contencion: ['La carpeta de la Clasificadora. Está ordenada por dentro, y cada vez que la abrís, de otra manera.'],
-    eliminacion: ['La carpeta de la Clasificadora está vacía. En la pestaña, a lápiz: «Hueco».'],
+    eliminacion: [
+      'La carpeta de la Clasificadora está vacía. En la pestaña, a lápiz: «Hueco».',
+      'Detrás hay un informe, con un sello: HISTÓRICO. Todas las maletas, abiertas. El paso, también. De aquí no acude nadie.',
+    ],
   },
+  releerZona: 'El informe es la copia del parte de salida.',
   puertaSalida: ['El tren no para hasta el siguiente destino. El de la lista.'],
 };
 
@@ -101,7 +105,8 @@ export const PUESTO = {
     'El señor Varela levanta la mano. De la muñeca le brota una etiqueta, con su cordel y todo.',
     'Una chica con delantal salta el mostrador del café, corre hasta él y tira del brazo hacia abajo.',
     megafonia('Gracias. Señor Varela, tenga la amabilidad de pasar.'),
-    'Él contesta «sí, soy yo». Y ya no hay ningún señor Varela: hay dos maletas. La grande respira.',
+    'Él dice «sí, soy yo» y da un paso al frente, como le han pedido.',
+    'No llega a dar el segundo. Ya no hay ningún señor Varela: hay dos maletas. La grande respira.',
     hija('Si vais a bajar, no contestéis cuando os nombren. Ni por educación. La educación aquí te archiva.'),
     'Protocolo aprendido: «No contestes cuando te nombren». El torno cede.',
   ],

@@ -638,7 +638,9 @@ export class EscenaMapa extends Phaser.Scene {
         break;
       }
       case 'expediente': {
-        const datos: DatosExpediente = { zona: d.zona, recienLeido: d.zona === this.partida.zona, volver: d.zona === this.partida.zona ? 'arranque' : 'mapa' };
+        // La hoja del asiento cierra la zona. Sacada de un cajón solo se consulta, y se sigue donde se estaba.
+        const cierra = d.zona === this.partida.zona && this.partida.fase === 'cerrada';
+        const datos: DatosExpediente = { zona: d.zona, recienLeido: cierra, volver: cierra ? 'arranque' : 'mapa' };
         this.apuntarSitio();
         this.cambiarDeSitio(() => this.scene.start('expediente', datos));
         break;

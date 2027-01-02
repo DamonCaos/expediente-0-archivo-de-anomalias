@@ -207,6 +207,23 @@ const cajon: Hacer = ({ partida }) => {
   };
 };
 
+/** Contenida, su carpeta. Eliminada, el hueco y el informe: se lee y se deja, que no da nada. */
+const cajonZona: Hacer = ({ partida }) => {
+  const fin = partida.desenlace!;
+  return {
+    partida, lineas: VAGON.cajonZona[fin],
+    ...(fin === 'eliminacion' && {
+      despues: {
+        tipo: 'pregunta', titulo: 'Cajón de la Clasificadora', texto: VAGON.releerZona,
+        opciones: [
+          { texto: 'Leer el informe', detalle: 'Cómo acabó el puesto', hacer: () => ({ partida, nombre: '', lineas: [], despues: { tipo: 'expediente', zona: 'clasificadora' } }) },
+          dejarlo('Cerrar el cajón'),
+        ],
+      },
+    }),
+  };
+};
+
 const puertaVagon: Hacer = (c) => {
   const { partida } = c;
   if (partida.desenlace) return { partida, lineas: VAGON.puertaSalida };
@@ -223,7 +240,7 @@ const tren: Hacer = ({ partida }) => (partida.marcas.includes('lista')
 export const HACER_CLASIFICADORA: Record<MapaZona2, Record<string, Hacer>> = {
   vagon: {
     puerta: puertaVagon, 'cajon-relojero': cajon,
-    'cajon-clasificadora': ({ partida }) => ({ partida, lineas: VAGON.cajonZona[partida.desenlace!] }),
+    'cajon-clasificadora': cajonZona,
     expediente: ({ partida }) => ({ partida: { ...partida, fase: 'cerrada' }, lineas: [], despues: { tipo: 'expediente', zona: 'clasificadora' } }),
   },
   puesto: {

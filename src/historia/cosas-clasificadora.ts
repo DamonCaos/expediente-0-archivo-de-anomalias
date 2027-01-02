@@ -38,7 +38,7 @@ const vagon = (p: Partida): Cosa[] => {
   if (yaEn(p, 'salida')) {
     return [
       puerta, cajon,
-      cosa('cajon-clasificadora', 'mueble', 'Cajón de la Clasificadora', 'Abrir', [22, 5]),
+      cosa('cajon-clasificadora', 'mueble', p.desenlace === 'contencion' ? 'Cajón de la Clasificadora' : 'Cajón de la Clasificadora · histórico', 'Abrir', [22, 5]),
       cosa('expediente', 'nota', 'Parte de salida en vuestro asiento', 'Leer', [7, 5], { dibujo: 'expediente', pendiente: true }),
     ];
   }

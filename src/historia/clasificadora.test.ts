@@ -150,6 +150,14 @@ describe('el vagón Archivo', () => {
     expect(alLlegar(recargar(partida))).toBeNull();
   });
 
+  it('a Varela lo archiva hacer lo que le piden: levanta la mano, da el paso, y entonces desaparece', () => {
+    const lineas = tocar(enElPuesto(), 'torno').lineas.map((l) => (typeof l === 'string' ? l : l.texto));
+    const en = (trozo: string) => lineas.findIndex((l) => l.includes(trozo));
+    const orden = ['levantar la mano', 'le brota una etiqueta', 'tira del brazo', 'amabilidad de pasar', 'da un paso al frente', 'Ya no hay ningún señor Varela', 'no contestéis cuando os nombren'].map(en);
+    expect(orden).not.toContain(-1);
+    expect(orden).toEqual([...orden].sort((a, b) => a - b));
+  });
+
   it('el cajón recuerda el caso sin regalar nada, y desde él se relee Brumalta', () => {
     for (const fin of RUTAS) {
       const p = llegar(enElVagon(fin));
@@ -159,7 +167,11 @@ describe('el vagón Archivo', () => {
       // Solo quien lo contuvo puede llamarlo.
       expect(invocacionesDe(s.partida).map((i) => i.id)).toEqual(fin === 'contencion' ? ['parar-el-reloj'] : []);
     }
-    expect(tocar(llegar(enElVagon('contencion')), 'cajon-relojero').lineas).not.toEqual(tocar(llegar(enElVagon('eliminacion')), 'cajon-relojero').lineas);
+    const [contenido, eliminado] = RUTAS.map((fin) => tocar(llegar(enElVagon(fin)), 'cajon-relojero').lineas.join(' '));
+    // El tictac se para al abrirlo, y se lee. Del eliminado no sale ninguno.
+    expect(contenido).toMatch(/el tictac se para/);
+    expect(eliminado).toMatch(/HISTÓRICO/);
+    expect(eliminado).not.toMatch(/tictac/);
   });
 
   it('antes de la primera llamada hay una pelea sin megafonía, con la invocación ya llena', () => {
@@ -405,7 +417,20 @@ describe('los dos finales, vengan de donde vengan', () => {
 
       // En el vagón, los dos cajones, el de antes y el de ahora, y la hoja.
       expect(elegir(tocar(p, 'cajon-relojero'), 'Releer el expediente').despues).toEqual({ tipo: 'expediente', zona: 'brumalta' });
-      expect(tocar(p, 'cajon-clasificadora').lineas.join()).toMatch(fin === 'contencion' ? /ordenada/ : /vacía/);
+      const deZona = tocar(p, 'cajon-clasificadora');
+      expect(deZona.partida).toBe(p);
+      if (fin === 'contencion') {
+        expect([deZona.lineas.join(), deZona.despues]).toEqual([expect.stringMatching(/ordenada/), undefined]);
+      } else {
+        // El hueco, el informe histórico y en qué quedó el puesto. Ni carpeta, ni botín, ni nadie que acuda.
+        expect(deZona.lineas.join()).toMatch(/«Hueco».*HISTÓRICO.*maletas, abiertas\. El paso, también/);
+        const lee = elegir(deZona, 'Leer el informe');
+        expect(lee.despues).toEqual({ tipo: 'expediente', zona: 'clasificadora' });
+        // Consultarlo no cierra la zona ni cambia nada: la hoja del asiento sigue esperando.
+        expect(lee.partida).toBe(p);
+        expect(p.expedientes['burocratico-maximo']).toBeUndefined();
+        expect(invocacionesDe(p).map((i) => i.id)).not.toContain('devolver-al-remitente');
+      }
       const hoja = tocar(p, 'expediente');
       expect(hoja.despues).toEqual({ tipo: 'expediente', zona: 'clasificadora' });
       p = recargar(hoja.partida);
