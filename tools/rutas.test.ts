@@ -26,7 +26,7 @@ import { tocar } from '../src/historia/paseo';
 import { tumoresEn } from '../src/historia/laberinto';
 import { PALANCAS, enSector } from '../src/historia/paseo-clasificadora';
 import type { Desenlace } from '../src/historia/tipos';
-import { opcionesTitulo } from '../src/interfaz/titulo';
+import { alContinuar } from '../src/interfaz/titulo';
 import type { Casilla } from '../src/mapa/tipos';
 import { alLlegarA, andar, formacionesPara } from '../src/mapa/tumores';
 import { leerPartida, serializarPartida } from '../src/progreso/guardado';
@@ -191,7 +191,7 @@ describe('Relojero × Clasificadora, desde una partida v2 y con combates de verd
     v.toca('expediente');
     expect(v.p).toMatchObject({ fase: 'cerrada', dinero: v.cuentas, inventario, responsable: null });
     expect([dinero, poderes().length]).toEqual([v.cuentas, deBrumalta.length + (contenida ? 1 : 0)]);
-    expect(opcionesTitulo(v.p, true, null).map((o) => o.texto)).toEqual(['Releer Brumalta', 'Releer La Clasificadora', 'Partida nueva']);
+    expect(alContinuar(v.p)).toEqual({ a: 'expediente', zona: 'clasificadora' });
   });
 
   it('«Devolver al remitente» se estrena antes de embarcar: la barra se carga peleando y la Maleta mímico se come su mordisco', () => {

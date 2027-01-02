@@ -55,7 +55,7 @@ Hecho el 2026-12-30, de tren a tren:
 - **Archivo inundado:** recepción, depósito con dos compuertas que mueven el agua a la vista, y antesala con un reloj de pie que enseña la pauta. Dos combates visibles, armarios, y un desagüe que hace de atajo. Huir deja volver a intentarlo; caer lleva a la posada sin perder lo hecho, y sin monedas hay una silla junto al fuego.
 - **El Relojero:** deshace la ronda cada tres, avisando antes. Contenerlo o eliminarlo cambia Brumalta y se explica en la puerta, antes de lo irreversible.
 - **Invocar al Relojero** (2026-12-31): contenido, acude una vez por combate y ninguna anomalía actúa en esa ronda; eliminado, paga entero y deja un arma. Se usa en lo que sale por el pueblo e irá con el grupo a la zona siguiente. Otro jefe contenido se añade con una entrada de datos.
-- **Cierre:** tren de vuelta, el expediente del propio grupo y fin de la demo. Se relee desde el título; empezar otra pregunta antes.
+- **Cierre:** tren de vuelta, el expediente del propio grupo y fin de la demo. Se relee en el vagón Archivo; empezar otra pregunta antes.
 
 **Estabilización (2026-12-31), tras una auditoría independiente:**
 

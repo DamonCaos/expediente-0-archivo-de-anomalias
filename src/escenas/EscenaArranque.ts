@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { entrarPantallaCompleta, esTactil } from '../interfaz/pantalla';
-import { opcionesTitulo, resumenPartida, type OpcionTitulo } from '../interfaz/titulo';
+import { alContinuar, opcionesTitulo, resumenPartida, type OpcionTitulo } from '../interfaz/titulo';
 import type { Vista } from '../interfaz/vista';
 import { TEXTO_BORRAR, sesion } from '../progreso/guardado';
 import { cargarArte, crearAnimaciones } from '../arte/cargar';
@@ -11,7 +11,7 @@ import type { DatosExpediente } from './EscenaExpediente';
 import { MenuPanel } from './menu';
 import { alCambiarTamano, vistaDeEscena } from './vistaEscena';
 
-/** Título: continuar, empezar o releer cómo acabó. Aquí se carga el arte. */
+/** Título: continuar o empezar. Aquí se carga el arte. */
 export class EscenaArranque extends Phaser.Scene {
   private menu!: MenuPanel;
   private opciones: OpcionTitulo[] = [];
@@ -46,7 +46,7 @@ export class EscenaArranque extends Phaser.Scene {
     rotulo(120, '«Lo que está archivado, no puede tocarte.»', 11, '#c9a86a');
     rotulo(vista.aba - 11, 'Personajes y entornos: PixelLab · Árboles y objetos: TheTogi (Starter Village)', 8, '#9aa5b5');
 
-    this.opciones = opcionesTitulo(sesion.partida, sesion.hayPartida, sesion.problema);
+    this.opciones = opcionesTitulo(sesion.hayPartida, sesion.problema);
     rotulo(146, resumenPartida(sesion.partida, sesion.hayPartida, sesion.problema), 10,
       sesion.problema ? '#ffc46b' : '#e8e3d3');
     if (sesion.soloEnSesion && !sesion.problema) {
@@ -56,7 +56,7 @@ export class EscenaArranque extends Phaser.Scene {
     this.menu = new MenuPanel(this, () => vista);
     this.cursor = 0;
     this.botones = this.opciones.map((opcion, i) => {
-      const y = (this.opciones.length > 2 ? 172 : 178) + i * (this.opciones.length > 2 ? 31 : 34);
+      const y = 178 + i * 34;
       const fondo = this.add.rectangle(240, y, 220, 28, 0x1a2130, 0.95).setInteractive({ useHandCursor: true });
       const texto = this.add.text(240, y, opcion.texto, { fontFamily: 'monospace', fontSize: '13px' }).setOrigin(0.5);
       let tocado = false;
@@ -89,14 +89,16 @@ export class EscenaArranque extends Phaser.Scene {
   }
 
   private elegir(i: number): void {
-    const opcion = this.opciones[i];
-    if (opcion.id === 'continuar') this.scene.start('mapa');
-    else if (opcion.id === 'releer') this.scene.start('expediente', { zona: opcion.zona } satisfies DatosExpediente);
-    else if (opcion.id === 'viaje') {
-      sesion.guardar(empezarZona(sesion.partida, opcion.zona));
-      this.scene.start('mapa');
-    } else if (!sesion.hayPartida && !sesion.problema) this.empezar();
+    if (this.opciones[i].id === 'continuar') this.continuar();
+    else if (!sesion.hayPartida && !sesion.problema) this.empezar();
     else this.confirmarNueva();
+  }
+
+  private continuar(): void {
+    const sigue = alContinuar(sesion.partida);
+    if (sigue.a === 'expediente') { this.scene.start('expediente', { zona: sigue.zona } satisfies DatosExpediente); return; }
+    if (sigue.a === 'viaje') sesion.guardar(empezarZona(sesion.partida, sigue.zona));
+    this.scene.start('mapa');
   }
 
   private empezar(): void {

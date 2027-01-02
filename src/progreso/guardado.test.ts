@@ -7,7 +7,7 @@ import { cosasDe, sePisa } from '../historia/cosas';
 import { alLlegar, interactuar, objetivo } from '../historia/historia';
 import { TUMORES } from '../datos/tumores';
 import { empezarCuenta } from '../mapa/tumores';
-import { opcionesTitulo, resumenPartida } from '../interfaz/titulo';
+import { alContinuar, opcionesTitulo, resumenPartida } from '../interfaz/titulo';
 import {
   CLAVE_APARTADA, CLAVE_GUARDADO, Sesion, VERSION_GUARDADO, leerPartida, serializarPartida, type Almacen,
 } from './guardado';
@@ -143,7 +143,7 @@ describe('partida de sesión', () => {
     sesion.guardar(registrarClave(enBrumalta(), 'clave-silencio'));
     const otra = new Sesion(disco.abrir);
     expect(otra.hayPartida).toBe(true);
-    expect(opcionesTitulo(otra.partida, otra.hayPartida, otra.problema).map((o) => o.texto)).toEqual(['Continuar', 'Partida nueva']);
+    expect(opcionesTitulo(otra.hayPartida, otra.problema).map((o) => o.texto)).toEqual(['Continuar', 'Nueva partida']);
   });
 });
 
@@ -155,7 +155,7 @@ describe('lo que no se sabe leer no se pisa', () => {
     const disco = almacen(texto);
     const sesion = new Sesion(disco.abrir);
     expect([sesion.problema, sesion.hayPartida]).toEqual([que, false]);
-    expect(opcionesTitulo(sesion.partida, false, sesion.problema).map((o) => o.id)).toEqual(['nueva']);
+    expect(opcionesTitulo(false, sesion.problema).map((o) => o.id)).toEqual(['nueva']);
     expect(resumenPartida(sesion.partida, false, sesion.problema)).toContain('No se toca');
     sesion.guardar({ ...sesion.partida, dinero: 1 });
     expect(disco.datos.get(CLAVE_GUARDADO)).toBe(texto);
@@ -214,8 +214,8 @@ describe('leer una partida', () => {
     expect(leidaYa).toEqual(cerrada);
     // Y una vez escrita a la manera de ahora, lo mismo.
     expect(leida(serializarPartida(leidaYa))).toEqual(cerrada);
-    // Su final se puede releer, y además se puede seguir viaje.
-    expect(opcionesTitulo(leidaYa, true, null).map((o) => o.texto)).toEqual(['Continuar el viaje', 'Releer Brumalta', 'Partida nueva']);
+    // «Continuar» sigue viaje.
+    expect(alContinuar(leidaYa)).toEqual({ a: 'viaje', zona: 'clasificadora' });
   });
 
   it('en disco va por partes: lo del grupo, la zona que se juega y las que ya están cerradas', () => {
@@ -389,10 +389,14 @@ describe('datos corruptos', () => {
 });
 
 describe('título', () => {
-  it('sin nada guardado, empieza; con la demo terminada, enseña cómo acabó', () => {
-    expect(opcionesTitulo(partidaNueva(), false, null).map((o) => o.texto)).toEqual(['Empezar']);
+  it('sin nada guardado, empieza; con algo, continúa o empieza otra, y nada más', () => {
+    expect(opcionesTitulo(false, null).map((o) => o.texto)).toEqual(['Nueva partida']);
+    expect(resumenPartida(partidaNueva(), false, null)).toBe('');
+    expect(opcionesTitulo(true, null).map((o) => o.texto)).toEqual(['Continuar', 'Nueva partida']);
+    expect(opcionesTitulo(true, 'ilegible').map((o) => o.texto)).toEqual(['Nueva partida']);
+    expect(alContinuar(enBrumalta())).toEqual({ a: 'mapa' });
     const cerrada: Partida = { ...partidaNueva(), fase: 'cerrada', desenlace: 'contencion', segundos: 3900 };
-    expect(opcionesTitulo(cerrada, true, null).slice(0, 2).map((o) => o.texto)).toEqual(['Continuar el viaje', 'Releer Brumalta']);
+    expect(alContinuar(cerrada)).toEqual({ a: 'viaje', zona: 'clasificadora' });
     expect(resumenPartida(cerrada, true, null)).toBe('Brumalta: zona terminada · 1 h 5 min');
     expect(resumenPartida({ ...enBrumalta(), segundos: 125 }, true, null)).toBe('Brumalta · Nv 1/1/1 · 2 min');
   });

@@ -16,7 +16,7 @@ import { crearCombate } from '../combate/motor';
 import type { EstadoMotor } from '../combate/tipos';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { SECTORES, type IdSector } from '../datos/sectores';
-import { opcionesTitulo } from '../interfaz/titulo';
+import { alContinuar } from '../interfaz/titulo';
 import {
   aplicarResultadoCombate, combatientesDesdePartida, empezarZona, invocacionesDe, partidaNueva, type Partida,
 } from '../progreso/progreso';
@@ -42,7 +42,7 @@ describe('el vagón Archivo', () => {
       // Sin acabar Brumalta no se sube, y volver a pulsar no repite nada.
       expect(empezarZona({ ...antes, fase: 'salida' }, 'clasificadora').zona).toBe('brumalta');
       expect(empezarZona(p, 'clasificadora')).toBe(p);
-      expect(opcionesTitulo(p, true, null).map((o) => o.texto)).toEqual(['Continuar', 'Releer Brumalta', 'Partida nueva']);
+      expect(alContinuar(p)).toEqual({ a: 'mapa' });
     }
   });
 
@@ -422,8 +422,8 @@ describe('los dos finales, vengan de donde vengan', () => {
       expect(hoja.despues).toEqual({ tipo: 'expediente', zona: 'clasificadora' });
       p = recargar(hoja.partida);
       expect([p.fase, p.dinero]).toEqual(['cerrada', monedas]);
-      // No hay zona siguiente todavía: no se ofrece seguir viaje, y los dos finales se releen.
-      expect(opcionesTitulo(p, true, null).map((o) => o.texto)).toEqual(['Releer Brumalta', 'Releer La Clasificadora', 'Partida nueva']);
+      // No hay zona siguiente todavía: «Continuar» abre la hoja con la que se cerró esta.
+      expect(alContinuar(p)).toEqual({ a: 'expediente', zona: 'clasificadora' });
     });
   }
 

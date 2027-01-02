@@ -203,6 +203,26 @@ async function apertura(navegador, url, postura) {
   await e.cerrar();
 }
 
+/** El menú principal: seguir y empezar, nada más, y a dónde lleva «Continuar» según lo que haya guardado. */
+async function titulo(navegador, url, postura) {
+  const enZona2 = { ...vagon, fase: 'cerrada', desenlace: 'contencion' };
+  for (const [que, partida, textos, destino] of [
+    ['sin partida', null, ['Nueva partida'], { escena: 'intro' }],
+    ['a medias', { ...partidaNueva(7), mapa: 'brumalta', fase: 'investigacion', posicion: { ...MAPAS.brumalta.entrada } }, ['Continuar', 'Nueva partida'], { escena: 'mapa', mapa: 'brumalta' }],
+    ['con Brumalta cerrada', cerrada, ['Continuar', 'Nueva partida'], { escena: 'mapa', mapa: 'vagon', fase: 'llegada' }],
+    ['con las dos zonas cerradas', enZona2, ['Continuar', 'Nueva partida'], { escena: 'expediente' }],
+  ]) {
+    let vistos;
+    const m = await movil(navegador, url, partida, postura, async (pagina) => {
+      vistos = await pagina.evaluate(() => window.juegoDePrueba.scene.getScenes(true).at(-1).botones.map((b) => b.texto.text));
+      await pagina.screenshot({ path: resolve(capturas, `${postura}-titulo-${que.replaceAll(' ', '-')}.png`) });
+    });
+    igual(vistos, textos, `${postura}: los botones del título, ${que}`);
+    await m.sitio(destino);
+    await m.cerrar();
+  }
+}
+
 /** Con el brazo del vigilante a medio caer y con el título a punto: se salta igual, y a la segunda vez también. */
 async function aperturaAMedias(navegador, url, postura) {
   const m = await movil(navegador, url, null, postura);
@@ -908,6 +928,7 @@ const { url, cerrar } = await servir(dist);
 await Promise.all(Object.keys(PANTALLAS).map(async (postura) => {
   const navegador = await chromium.launch();
   for (const [que, hacer] of Object.entries({
+    'el título': () => titulo(navegador, url, postura),
     'la apertura': () => apertura(navegador, url, postura),
     'la apertura a medias': () => aperturaAMedias(navegador, url, postura),
     'el precio premium': () => precio(navegador, url, postura),

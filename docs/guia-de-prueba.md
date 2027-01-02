@@ -78,7 +78,8 @@ y recargar.
 ## 3. La Clasificadora, con destripes
 
 Hace falta una partida con Brumalta cerrada, también de las de antes: en el título,
-«Continuar el viaje». Lo conseguido se conserva y el final de Brumalta se puede releer.
+«Continuar». Lo conseguido se conserva y el final de Brumalta se puede releer en su
+cajón del vagón Archivo.
 
 1. Vagón: leer la conversación, que cambia con el final de Brumalta. En la megafonía,
    tocar mientras sube el precio lo completa y no lo pasa: hace falta otro toque. Recargar

@@ -1,29 +1,23 @@
 /** Qué ofrece el título según lo que haya guardado. Puro, con tests. */
 import { MAPAS } from '../datos/mapas';
-import { ORDEN_ZONAS, ZONAS } from '../datos/zonas';
+import { ZONAS } from '../datos/zonas';
 import type { IdZona } from '../mapa/tipos';
 import type { Problema } from '../progreso/guardado';
 import { zonaSiguiente, type Partida } from '../progreso/progreso';
 
-export type OpcionTitulo =
-  | { id: 'continuar' | 'nueva'; texto: string }
-  /** Cerrada una zona, subir al tren hacia la siguiente. */
-  | { id: 'viaje'; texto: string; zona: IdZona }
-  /** Releer cómo acabó una zona cerrada. */
-  | { id: 'releer'; texto: string; zona: IdZona };
+export interface OpcionTitulo { id: 'continuar' | 'nueva'; texto: string }
 
-/** Las zonas que ya se han cerrado: su final se puede releer siempre. */
-const cerradas = (p: Partida): IdZona[] => ORDEN_ZONAS.filter((z) => p.casos[z] || (p.zona === z && p.fase === 'cerrada'));
+/** Seguir y empezar, y nada más (2027-01-02, lo pide Javi). Los finales se releen en el vagón Archivo. */
+export function opcionesTitulo(hayPartida: boolean, problema: Problema | null): OpcionTitulo[] {
+  const nueva: OpcionTitulo = { id: 'nueva', texto: 'Nueva partida' };
+  return problema || !hayPartida ? [nueva] : [{ id: 'continuar', texto: 'Continuar' }, nueva];
+}
 
-export function opcionesTitulo(partida: Partida, hayPartida: boolean, problema: Problema | null): OpcionTitulo[] {
-  if (problema || !hayPartida) return [{ id: 'nueva', texto: problema ? 'Partida nueva' : 'Empezar' }];
+/** A dónde lleva «Continuar»: a donde se estaba, a la zona siguiente o, si no queda ninguna, a la hoja de la última. */
+export function alContinuar(partida: Partida): { a: 'mapa' } | { a: 'viaje' | 'expediente'; zona: IdZona } {
+  if (partida.fase !== 'cerrada') return { a: 'mapa' };
   const sigue = zonaSiguiente(partida);
-  return [
-    ...(sigue ? [{ id: 'viaje' as const, texto: 'Continuar el viaje', zona: sigue }] : []),
-    ...(partida.fase === 'cerrada' ? [] : [{ id: 'continuar' as const, texto: 'Continuar' }]),
-    ...cerradas(partida).map((zona) => ({ id: 'releer' as const, texto: `Releer ${ZONAS[zona].nombre}`, zona })),
-    { id: 'nueva', texto: 'Partida nueva' },
-  ];
+  return sigue ? { a: 'viaje', zona: sigue } : { a: 'expediente', zona: partida.zona };
 }
 
 export const tiempoJugado = (segundos: number): string => {
@@ -35,7 +29,7 @@ export const tiempoJugado = (segundos: number): string => {
 export function resumenPartida(partida: Partida, hayPartida: boolean, problema: Problema | null): string {
   if (problema === 'futura') return 'La partida guardada es de una versión más nueva del juego.\nNo se toca: abre esa versión, o empieza otra.';
   if (problema === 'ilegible') return 'Hay una partida guardada que no se puede leer.\nNo se toca hasta que empieces otra.';
-  if (!hayPartida) return 'Empieza en Brumalta, primera zona del acto I';
+  if (!hayPartida) return '';
   if (partida.fase === 'cerrada') return `${ZONAS[partida.zona].nombre}: zona terminada · ${tiempoJugado(partida.segundos)}`;
   return `${MAPAS[partida.mapa].nombre} · Nv ${partida.grupo.map((p) => p.nivel).join('/')} · ${tiempoJugado(partida.segundos)}`;
 }
