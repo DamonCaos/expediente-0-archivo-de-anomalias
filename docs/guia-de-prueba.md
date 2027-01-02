@@ -82,8 +82,8 @@ Hace falta una partida con Brumalta cerrada, también de las de antes: en el tí
 4. Escaleras: primer combate con megafonía. Arriba sale a quién nombra y qué le pide; ⚠ marca
    lo que sería contestar. Contestar una vez a propósito (sale la etiqueta), callar a la siguiente (se cae)
    y contestar dos seguidas (falta una ronda entera). Con El Relojero contenido y la barra llena,
-   pedir «Parar el reloj»: pone «Megafonía congelada» solo si quien llama va a actuar. Con
-   él archivado no se puede pedir; si oye voces, la franja lo pregunta. Huir aquí una vez: quien
+   pedir «Parar el reloj»: pone «Megafonía congelada» solo si quien llama va a actuar. Si
+   está archivado no puede pedirlo; si oye voces, la franja sale con interrogación. Huir aquí una vez: quien
    guarda la reja sigue delante y se le puede volver a tocar.
 5. Laberinto: las respuestas no van aquí, a propósito. Lo que interesa es cuánto cuesta, cuándo
    deja de tener gracia y qué puerta pareció injusta. Si todos oyen voces, café o tónico.
