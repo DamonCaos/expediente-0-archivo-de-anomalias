@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { LOCUTORA } from '../datos/guion-intro';
 import { porPulsacion } from '../entrada/teclado';
 import {
-  DURACION, IMAGENES_INTRO, afectados, cuerpoBase, cuerpoPegado, encuadrar, textosEn, verEn,
+  DURACION, IMAGENES_INTRO, TOMAS, afectados, cuerpoBase, cuerpoPegado, encuadrar, textosEn, verEn,
   type Encuadre, type Mancha, type Pieza, type TextoIntro,
 } from '../interfaz/intro';
 import { avisoGirarAbierto } from '../interfaz/pantalla';
@@ -72,7 +72,10 @@ export class EscenaIntro extends Phaser.Scene {
     this.load.once('loaderror', () => this.acabar());
     this.load.once('complete', () => { if (!this.acabando) this.lista = true; });
     for (const imagen of IMAGENES_INTRO) {
-      if (!this.textures.exists(clave(imagen))) this.load.image(clave(imagen), `assets/intro/${imagen}.png`);
+      if (this.textures.exists(clave(imagen))) continue;
+      const [ruta, pose] = [`assets/intro/${imagen}.png`, TOMAS[imagen]];
+      if (pose) this.load.spritesheet(clave(imagen), ruta, { frameWidth: pose.ancho, frameHeight: pose.alto });
+      else this.load.image(clave(imagen), ruta);
     }
     this.load.start();
     // Solo hacían falta aquí.
@@ -100,8 +103,8 @@ export class EscenaIntro extends Phaser.Scene {
         this.interfaz.ignore(this.imagenes[i]);
       }
       const [ox, oy] = p.eje ?? [0, 0];
-      this.imagenes[i].setTexture(clave(p.imagen)).setOrigin(ox, oy).setPosition(p.x, p.y).setAngle(p.giro ?? 0)
-        .setScale(p.ex ?? 1, p.ey ?? 1).setFlipX(p.reves ?? false).setAlpha(p.alfa ?? 1).setVisible(true);
+      this.imagenes[i].setTexture(clave(p.imagen), p.pose).setOrigin(ox, oy).setPosition(p.x, p.y).setAngle(p.giro ?? 0)
+        .setScale(p.ex ?? 1, p.ey ?? 1).setAlpha(p.alfa ?? 1).setVisible(true);
     });
     for (const sobra of this.imagenes.slice(piezas.length)) sobra.setVisible(false);
     this.tinta.clear();

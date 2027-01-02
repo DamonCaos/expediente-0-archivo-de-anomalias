@@ -1,16 +1,20 @@
 """
 Prepara las láminas de la intro: del ZIP de PixelLab a los PNG del juego.
 
-    python3 tools/intro.py <Expediente_0_Intro_..._proyecto_completo.zip>
+    python3 tools/intro.py               # rehace public/assets/intro/ y quita lo que sobre
+    python3 tools/intro.py --comprobar   # no toca nada: falla si lo que hay no es lo que sale
 
 Lo mismo que entornos.py y clasificadora.py: saca solo lo que se usa, a su tamaño
-y con nombres claros, a public/assets/intro/. El ZIP no se sube a la web. Varias
+y con nombres claros, a public/assets/intro/. Las fuentes, el ZIP y las series de
+movimiento-v03, están en assets-source/ y no se suben a la web. Lo que se mueve,
+en hojas de poses, lo monta intro_tomas.py. Varias
 láminas del paquete no cuentan lo que dice el guion: de ellas se aprovechan trozos
 y el plano se monta aquí, con los personajes sueltos. Los textos no van dibujados:
 los escribe el juego. Medidas y nombres, los de src/interfaz/intro.ts. Necesita Pillow.
 """
 import math
 import sys
+import tempfile
 import zipfile
 from math import cos, sin
 from pathlib import Path
@@ -18,11 +22,15 @@ from pathlib import Path
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 from entornos import abrir
+import intro_tomas as t
+from intro_tomas import con_paleta, en_lienzo, hoja, pegar, poligono, recortar
 from sprites import al_triple, con_su_ropa, encoger
 from gestos import sin_motas
 
 DESTINO = Path(__file__).resolve().parent.parent / 'public/assets/intro'
 RAIZ = Path(__file__).resolve().parent.parent / 'public/assets'
+FUENTES = Path(__file__).resolve().parent.parent / 'assets-source/pixellab/intro-gracias-por-su-colaboracion'
+HECHAS = set()
 # Todos los planos miden esto: lo importante, hacia el centro, que de pie se recorta por los lados.
 PLANO = (344, 140)
 NEGRO = (0, 0, 0, 255)
@@ -31,12 +39,15 @@ NEGRO = (0, 0, 0, 255)
 def guardar(imagen, nombre):
     DESTINO.mkdir(parents=True, exist_ok=True)
     ruta = DESTINO / f'{nombre}.png'
-    imagen.save(ruta, optimize=True)
+    con_paleta(imagen).save(ruta, optimize=True)
+    HECHAS.add(nombre)
     print(f'{nombre}: {imagen.width}×{imagen.height}, {ruta.stat().st_size // 1024 + 1} KB')
 
 
-def hoja(ancho, alto, color=(0, 0, 0, 0)):
-    return Image.new('RGBA', (ancho, alto), color)
+def guardar_toma(poses, nombre):
+    """Una hoja por toma. Las medidas de cada pose, las de TOMAS en src/interfaz/intro.ts."""
+    guardar(t.tira(poses), nombre)
+    print(f'    {len(poses)} poses de {poses[0].width}×{poses[0].height}')
 
 
 def figura(paquete, quien, rumbo='south'):
@@ -45,18 +56,6 @@ def figura(paquete, quien, rumbo='south'):
     assert len(nombres) == 1, (quien, rumbo, nombres)
     with paquete.open(nombres[0]) as f:
         return Image.open(f).convert('RGBA')
-
-
-def poligono(tamano, puntos):
-    mascara = Image.new('L', tamano, 0)
-    ImageDraw.Draw(mascara).polygon(puntos, fill=255)
-    return mascara
-
-
-def recortar(imagen, mascara):
-    salida = imagen.copy()
-    salida.putalpha(ImageChops.multiply(imagen.getchannel('A'), mascara))
-    return salida
 
 
 def perfilada(pieza, hondo=4):
@@ -107,7 +106,6 @@ def muro(ancho, alto, base, junta, brillo, fila=37, ladrillo=61, desde=0):
 
 PIEL = (205, 146, 112)
 ENCIA = (20, 8, 20)
-HUECO = (172, 92)  # El centro de la boca, en la lámina.
 
 
 def boca(paquete):
@@ -139,8 +137,8 @@ def boca(paquete):
     return recortar(entera, fuera)
 
 
-def cara(con):
-    """La piel de alrededor, con la luz de la lámpara en medio, y lo que se ponga encima."""
+def cara():
+    """La piel de alrededor, con la luz de la lámpara en medio."""
     c = hoja(344, 192, (*mezcla(PIEL, (40, 20, 30), 0.62), 255))
     d = ImageDraw.Draw(c)
     for n in range(7):
@@ -154,7 +152,6 @@ def cara(con):
             d.ellipse((x - 21, y - 14, x + 21, y + 16), fill=(18, 14, 20, 255))
             d.arc((x - 15, y - 9, x + 15, y + 11), 200, 330, fill=(70, 46, 48, 255))
     d.arc((120, 148, 224, 184), 20, 160, fill=(*mezcla(PIEL, (90, 40, 40), 0.5), 255), width=2)
-    c.alpha_composite(con, (HUECO[0] - con.width // 2, 8 + (160 - con.height) // 2))
     return c
 
 
@@ -234,7 +231,7 @@ def patio(lado):
 
 
 def espejito(lado, mango):
-    """El espejo de dentista, con su patio dentro."""
+    """El espejo de dentista: la montura, el patio que se ve dentro y dónde va el centro."""
     e = hoja(lado + 8 + mango[0], lado + 8 + mango[1])
     d = ImageDraw.Draw(e)
     c, r = lado / 2 + 4, lado / 2 + 3
@@ -244,9 +241,9 @@ def espejito(lado, mango):
     d.line((*a, *b), fill=(176, 190, 200, 255), width=grueso)
     d.ellipse((c - r, c - r, c + r, c + r), fill=(40, 44, 58, 255))
     d.ellipse((c - r + 1, c - r + 1, c + r - 1, c + r - 1), fill=(196, 208, 216, 255))
-    e.alpha_composite(patio(lado), (4, 4))
-    d.arc((c - r + 6, c - r + 6, c + r - 6, c + r - 6), 195, 250, fill=(236, 244, 250, 255), width=max(1, lado // 50))
-    return e
+    dentro = patio(lado)
+    ImageDraw.Draw(dentro).arc((c - r + 2, c - r + 2, c + r - 10, c + r - 10), 195, 250, fill=(236, 244, 250, 255), width=max(1, lado // 50))
+    return e, dentro, (4 + lado // 2, 4 + lado // 2)
 
 
 def espejo():
@@ -262,12 +259,14 @@ def espejo():
         d.line((x, 26, x, 60), fill=(170, 186, 178, 255), width=2)
     for x in (-6, 350):
         d.rounded_rectangle((x - 20, 14, x + 20, 104), radius=14, fill=(206, 218, 200, 255))
-    e.alpha_composite(espejito(112, (40, 40)).crop((0, 0, 160, 138)), (112, 2))
+    montura, dentro, _ = espejito(112, (40, 40))
+    montura.alpha_composite(dentro, (4, 4))
+    e.alpha_composite(montura.crop((0, 0, 160, 138)), (112, 2))
     return e
 
 
-def balcon(paquete, calcetin):
-    """El segundo B, de cerca: el señor, los geranios, el tendedero y el alféizar que da a la lengua."""
+def balcon(calcetin):
+    """El segundo B, de cerca: el tendedero y el alféizar que da a la lengua. Los barrotes van aparte, por delante del señor."""
     b = hoja(*PLANO, (176, 142, 104, 255))
     d = ImageDraw.Draw(b)
     oscuro, claro = (104, 74, 54, 255), (214, 196, 164, 255)
@@ -284,11 +283,12 @@ def balcon(paquete, calcetin):
     d.line((150, 27, 150, 50), fill=(226, 192, 120, 255))
     d.rectangle((118, 96, 182, 101), fill=claro)
     d.line((118, 102, 182, 102), fill=oscuro)
-    b.alpha_composite(figura(paquete, 'Vecino_calzoncillos'), (126, 50))
-    for x in (*range(119, 138, 6), *range(163, 183, 6)):
-        d.line((x, 78, x, 96), fill=(40, 36, 46, 255))
-    d.line((119, 77, 137, 77), fill=(40, 36, 46, 255))
-    d.line((163, 77, 181, 77), fill=(40, 36, 46, 255))
+    barrotes = hoja(63, 20)  # En (119, 77).
+    db = ImageDraw.Draw(barrotes)
+    for x in (*range(0, 19, 6), *range(44, 63, 6)):
+        db.line((x, 1, x, 19), fill=(40, 36, 46, 255))
+    db.line((0, 0, 18, 0), fill=(40, 36, 46, 255))
+    db.line((44, 0, 62, 0), fill=(40, 36, 46, 255))
     d.rectangle((208, 46, 244, 86), fill=(72, 70, 96, 255), outline=oscuro, width=2)  # Y el alféizar del gato.
     d.line((226, 46, 226, 86), fill=oscuro)
     d.rectangle((200, 87, 254, 92), fill=claro)
@@ -303,7 +303,7 @@ def balcon(paquete, calcetin):
     d.ellipse((-60, 108, 404, 220), fill=(92, 38, 52, 255))  # La lengua.
     d.ellipse((-56, 111, 400, 220), fill=(150, 74, 84, 255))
     d.ellipse((60, 115, 290, 160), fill=(168, 88, 98, 255))
-    return b
+    return b, barrotes
 
 
 def calcetin_de(paquete):
@@ -317,49 +317,30 @@ def calcetin_de(paquete):
     return salida.crop(salida.getbbox())
 
 
-def gato_de(paquete):
-    """El gato naranja de la lámina: lo suyo y su contorno, sin lo que tenía detrás."""
-    lamina = abrir(paquete, 'Intro_1_consulta_dentista_Mari_boca_patio_vecinos.png').crop((60, 130, 102, 182))
-    def es(x, y, blanco):
-        if not (0 <= x < lamina.width and 0 <= y < lamina.height):
-            return False
-        r, g, b, _ = lamina.getpixel((x, y))
-        return min(r, g, b) > 190 if blanco else r > 150 and 60 < g < 190 and b < 90
-    naranja = {(x, y) for x in range(lamina.width) for y in range(lamina.height) if es(x, y, False)}
-    blanco = {(x, y) for x in range(lamina.width) for y in range(lamina.height) if es(x, y, True)
-              and any((x + i, y + j) in naranja for i in range(-6, 7) for j in range(-6, 7))}
-    def suyo(x, y):
-        return (x, y) in naranja or (x, y) in blanco
-    gato = lamina.copy()
-    for x in range(gato.width):
-        for y in range(gato.height):
-            cerca = sum(suyo(x + i, y + j) for i in range(-2, 3) for j in range(-2, 3))
-            if not suyo(x, y) and cerca < 4:
-                gato.putpixel((x, y), (0, 0, 0, 0))
-    return gato.crop(gato.getbbox())
-
-
-def consulta(paquete):
+def consulta(paquete, tomas):
     abierta = boca(paquete)
-    guardar(cara(abierta), 'boca-abierta')
-    guardar(cara(cerrada(abierta)), 'boca-cerrada')
-    mano, calcetin = guante(paquete), calcetin_de(paquete)
-    # La mano y su espejo, en una pieza; y al retirarlo, con el calcetín colgado.
-    def instrumental(con):
-        pieza = hoja(230, 230)
-        d = ImageDraw.Draw(pieza)  # El resto del brazo, hasta donde haga falta.
-        d.polygon([(98, 106), (118, 92), (230, 190), (230, 230), (180, 230)], fill=(176, 186, 198, 255), outline=(28, 30, 40, 255))
-        d.line((118, 120, 200, 222), fill=(140, 150, 166, 255), width=2)
-        pieza.alpha_composite(espejito(42, (44, 40)), (4, 4))
-        if con:
-            pieza.alpha_composite(calcetin, (14, 42))
-        pieza.alpha_composite(mano.crop((9, 0, 70, 82)).transpose(Image.FLIP_LEFT_RIGHT), (60, 38))
-        return pieza.crop(pieza.getbbox())
-    guardar(instrumental(False), 'espejito')
-    guardar(instrumental(True), 'espejito-calcetin')
-    guardar(espejo(), 'espejo')
-    guardar(balcon(paquete, encoger(calcetin, 0.5)), 'balcon')
-    guardar(gato_de(paquete), 'gato')
+    guardar(cara(), 'cara')
+    guardar_toma([en_lienzo(b, 188, 160, 94 - b.width // 2, (160 - b.height) // 2) for b in (abierta, t.casi_cerrada(abierta), cerrada(abierta))], 'boca')
+    guardar(t.mandibula(abierta), 'mandibula')
+    mano, calcetin = guante(paquete).crop((9, 0, 70, 82)).transpose(Image.FLIP_LEFT_RIGHT), calcetin_de(paquete)
+    # El brazo, hasta donde haga falta: la mano gira en la muñeca, y él no.
+    brazo = hoja(230, 230)
+    d = ImageDraw.Draw(brazo)
+    d.polygon([(98, 106), (118, 92), (230, 190), (230, 230), (180, 230)], fill=(176, 186, 198, 255), outline=(28, 30, 40, 255))
+    d.line((118, 120, 200, 222), fill=(140, 150, 166, 255), width=2)
+    guardar(brazo.crop((98, 92, 230, 230)), 'brazo-dentista')
+    guardar_toma(t.instrumental(mano, *espejito(42, (44, 40))), 'espejito')
+    # De lo que cuelga, la pinza; la tela es la de la serie.
+    pinza = hoja(40, 56)
+    pinza.alpha_composite(calcetin.crop((0, 0, 22, 14)), (9, 2))
+    guardar_toma(t.calcetin(tomas, pinza), 'calcetin')
+    fondo = espejo()
+    guardar(fondo, 'espejo')
+    balcon_, barrotes = balcon(encoger(calcetin, 0.5))
+    guardar(balcon_, 'balcon')
+    guardar(barrotes, 'barrotes')
+    guardar_toma(t.vecino(tomas), 'vecino')
+    guardar_toma(t.gato(tomas), 'gato')
 
 
 # ---------- 2. El mirador ----------
@@ -400,30 +381,8 @@ def iris():
     return c
 
 
-def parpado():
-    """Tan ancho como el horizonte, con sus pestañas."""
-    c = hoja(344, 150)
-    d = ImageDraw.Draw(c)
-    piel, pliegue, borde = (26, 22, 44), (40, 34, 62), (12, 10, 24)
-    def orilla(x, baja=0):
-        return 118 - ((x - 172) / 172) ** 2 * 44 + baja
-    for x in range(344):
-        d.line((x, 0, x, orilla(x)), fill=(*piel, 255))
-        d.line((x, orilla(x, -5), x, orilla(x)), fill=(*borde, 255))
-        for sube in (22, 23, 46, 78):
-            y = orilla(x, -sube - (x - 172) ** 2 // 2400)
-            if y > 0:
-                c.putpixel((x, round(y)), (*pliegue, 255))
-    for x in range(8, 344, 9):
-        y, lejos = orilla(x), (x - 172) / 172
-        for w in range(3):
-            d.line((x + w, y - 1, x + lejos * 22 + 1, y + 24 - abs(lejos) * 6), fill=(*borde, 255))
-    return c
-
-
-def mirador(paquete):
-    """La baranda y la pareja, de espaldas, con las montañas al fondo. Sin cielo."""
-    lamina = abrir(paquete, 'Intro_2_turistas_mirador_flash_estrellas_parpado_h.png')
+def mirador(lamina):
+    """La baranda, con las montañas al fondo. Sin cielo ni nadie."""
     m = hoja(*PLANO)
     d = ImageDraw.Draw(m)
     for color, alto, paso in (((24, 26, 58), 48, 41), ((18, 18, 40), 58, 67)):
@@ -432,20 +391,7 @@ def mirador(paquete):
     liso = lamina.crop((165, 116, 228, 192))
     for x in range(0, 344, 60):
         m.alpha_composite(liso.crop((0, 0, 60, 76)), (x, 64))
-    for quien, corre in (
-        ([(88, 192), (89, 175), (96, 169), (101, 168), (104, 150), (104, 130), (108, 121), (118, 117), (130, 118), (138, 124), (141, 133),
-          (150, 134), (152, 148), (156, 160), (160, 178), (161, 192)], 8),
-        ([(243, 117), (250, 112), (262, 112), (272, 114), (271, 104), (275, 93), (272, 88), (290, 85), (312, 85), (322, 90), (329, 98), (333, 110),
-          (332, 122), (326, 135), (326, 150), (344, 156), (344, 192), (229, 192), (231, 172), (236, 156), (240, 148), (242, 135)], -56),
-    ):
-        pegar(m, recortar(lamina, poligono(lamina.size, quien)), corre, -52)
     return m
-
-
-def pegar(sobre, pieza, x, y):
-    """Como alpha_composite, pero la pieza se puede salir por cualquier lado."""
-    caja = (max(0, -x), max(0, -y), min(pieza.width, sobre.width - x), min(pieza.height, sobre.height - y))
-    sobre.alpha_composite(pieza.crop(caja), (max(0, x), max(0, y)))
 
 
 def foto_arriba():
@@ -484,8 +430,11 @@ def foto_arriba():
 def mirador_entero(paquete):
     guardar(cielo(), 'cielo')
     guardar(iris(), 'iris')
-    guardar(parpado(), 'parpado')
-    guardar(mirador(paquete), 'mirador')
+    guardar_toma(t.parpados(), 'parpado')
+    lamina = abrir(paquete, 'Intro_2_turistas_mirador_flash_estrellas_parpado_h.png')
+    guardar(mirador(lamina), 'mirador')
+    guardar_toma(t.turista(lamina), 'turista')
+    guardar_toma(t.turista_ella(lamina), 'turista-ella')
     guardar(foto_arriba(), 'foto-arriba')
 
 
@@ -608,26 +557,32 @@ def solo_carne(imagen, caja, ademas=()):
     return salida
 
 
-def vitrina(paquete):
+def vitrina(paquete, tomas):
     lamina = abrir(paquete, 'Intro_4_mano_cortada_vitrina_anillo_boda_vigilante.png')
     fondo = muro(344, 192, (46, 48, 66), (24, 24, 38), (74, 84, 100), fila=37, ladrillo=58, desde=-16)
     caja = poligono(lamina.size, [(36, 0), (150, 0), (150, 25), (146, 28), (146, 135), (151, 138), (151, 192), (36, 192), (36, 138), (41, 134), (41, 28), (36, 25)])
     fondo.alpha_composite(recortar(lamina, caja))
     anillo = [(x, y) for x in range(95, 105) for y in range(92, 98) if lamina.getpixel((x, y))[2] > lamina.getpixel((x, y))[0] + 8]
     mano = solo_carne(lamina, (66, 66, 122, 139), anillo)
-    guardar(mano.crop((0, 0, 56, 71)), 'mano-anillo')
     d = ImageDraw.Draw(fondo)
     for x in range(mano.width):
         for y in range(mano.height):
             if any(0 <= x + i < mano.width and 0 <= y + j < mano.height and mano.getpixel((x + i, y + j))[3] for i in (-1, 0, 1) for j in (-1, 0, 1)):
                 fondo.putpixel((66 + x, 66 + y), lamina.getpixel((119, 66 + y)))
-    d.ellipse((75, 127, 108, 140), fill=(88, 110, 130, 255), outline=(150, 190, 206, 255))
-    d.ellipse((81, 129, 102, 137), fill=(40, 42, 62, 255))
+    # El pedestal, alto: tumbado el móvil, lo que pasa más abajo lo tapa la caja de lo que se dice.
+    d.ellipse((75, 127, 108, 140), fill=(70, 88, 106, 255), outline=(150, 190, 206, 255))
+    d.rectangle((75, 117, 108, 133), fill=(70, 88, 106, 255))
+    d.rectangle((75, 117, 80, 134), fill=(88, 110, 130, 255))
+    d.rectangle((101, 117, 108, 134), fill=(54, 68, 86, 255))
+    for x in (75, 108):
+        d.line((x, 117, x, 133), fill=(150, 190, 206, 255))
+    d.ellipse((75, 111, 108, 124), fill=(88, 110, 130, 255), outline=(150, 190, 206, 255))
+    d.ellipse((81, 113, 102, 121), fill=(40, 42, 62, 255))
     # El reloj de fichar: con una tarjeta, hasta ella cumple horario.
-    d.rectangle((111, 110, 121, 131), fill=(58, 52, 50, 255), outline=NEGRO)
-    d.ellipse((113, 112, 119, 118), fill=(226, 222, 200, 255))
-    d.line((116, 115, 116, 113), fill=NEGRO)
-    d.line((113, 122, 119, 122), fill=NEGRO)
+    d.rectangle((111, 94, 121, 115), fill=(58, 52, 50, 255), outline=NEGRO)
+    d.ellipse((113, 96, 119, 102), fill=(226, 222, 200, 255))
+    d.line((116, 99, 116, 97), fill=NEGRO)
+    d.line((113, 106, 119, 106), fill=NEGRO)
     guardar(fondo.crop((0, TECHO, 344, TECHO + 140)), 'vitrina')
     cartel = hoja(118, 36, (236, 226, 196, 255))
     dc = ImageDraw.Draw(cartel)
@@ -642,21 +597,16 @@ def vitrina(paquete):
     dt.rectangle((0, 0, 7, 12), outline=(110, 84, 50, 255))
     for y in (3, 5, 7, 9):
         dt.line((2, y, 5, y), fill=(150, 122, 84, 255))
-    guardar(tarjeta, 'tarjeta')
+    guardar(tarjeta.crop((0, 0, 8, 7)), 'tarjeta')  # Lo que asoma del reloj de fichar.
 
     cuerpo = [(222, 21), (231, 13), (240, 12), (250, 14), (274, 25), (279, 30), (274, 36), (271, 37), (271, 48), (268, 57), (271, 66), (294, 74), (302, 82),
               (307, 98), (314, 124), (316, 133), (314, 144), (311, 145), (311, 192), (225, 192), (227, 166), (222, 166), (221, 140), (229, 136), (226, 104)]
-    brazo = [(226, 104), (209, 108), (200, 111), (189, 110), (180, 102), (178, 97), (180, 93), (175, 75), (168, 63), (159, 51), (159, 46), (163, 38), (168, 33),
-             (182, 34), (184, 45), (187, 53), (190, 49), (196, 48), (196, 52), (194, 61), (190, 70), (197, 80), (203, 81), (226, 69)]
     cara_ = [(239, 67), (231, 57), (230, 49), (222, 47), (226, 39), (228, 30)]
     reloj = lamina.crop((296, 158, 310, 172))
-    def con_reloj(imagen, x, y):
-        correa = ImageDraw.Draw(imagen)
-        correa.line((x - 3, y + 8, x + 15, y + 3), fill=(24, 26, 34, 255), width=4)
-        esfera = Image.new('L', reloj.size, 0)
-        ImageDraw.Draw(esfera).ellipse((3, 1, 13, 11), fill=255)
-        imagen.alpha_composite(recortar(reloj, esfera), (x - 1, y))
-        return imagen
+    esfera = Image.new('L', reloj.size, 0)
+    ImageDraw.Draw(esfera).ellipse((3, 1, 13, 11), fill=255)
+    esfera = recortar(reloj, esfera)
+    guardar_toma(t.mano_anillo(tomas, tarjeta, t.correas(esfera)), 'mano-anillo')
     def guardia(puntos):
         suelta = perfilada(recortar(lamina, poligono(lamina.size, puntos).filter(ImageFilter.MaxFilter(7))), 7)
         if puntos == cuerpo + cara_:  # El hombro que tapaba el brazo.
@@ -665,28 +615,14 @@ def vitrina(paquete):
             entero.alpha_composite(suelta)
             return entero
         return suelta
-    saluda = con_reloj(guardia(cuerpo + brazo + cara_), 178, 71)
-    guardar(saluda.crop((156, TECHO, 320, TECHO + 140)), 'vigilante-saluda')
-    nueva = solo_carne(lamina, (156, 32, 200, 92))
-    nueva = con_reloj(nueva, 22, 39)
-    # Con ganas: los dedos, hacia el reloj.
-    guardar(nueva.crop(nueva.getbbox()), 'mano-reloj')
+    suelta = solo_carne(lamina, (156, 32, 200, 92))
+    guardar_toma(t.mano_reloj(suelta.crop(suelta.getbbox()), esfera), 'mano-reloj')
     # Con el brazo quieto: el otro, del revés. Así lleva el reloj donde tiene que ser.
     brazo_izq = [(281, 74), (294, 72), (302, 82), (307, 98), (314, 124), (317, 133), (315, 145), (311, 145), (311, 192), (288, 192), (291, 166), (290, 146), (289, 126), (284, 110)]
     colgado = guardia(brazo_izq).crop((280, 70, 320, 192)).transpose(Image.FLIP_LEFT_RIGHT)
     quieto = guardia(cuerpo + cara_)
     quieto.alpha_composite(colgado, (200, 70))
-    guardar(quieto.crop((156, TECHO, 320, TECHO + 140)), 'vigilante')
-    manga = guardia(cuerpo + cara_)
-    dm = ImageDraw.Draw(manga)
-    dm.polygon([(226, 70), (236, 72), (233, 92), (230, 104), (228, 122), (211, 125), (209, 108), (214, 84)], fill=(66, 76, 98, 255), outline=NEGRO)
-    dm.polygon([(227, 74), (232, 76), (229, 94), (224, 118), (219, 119), (222, 96)], fill=(50, 58, 80, 255))
-    dm.line((214, 92, 223, 100), fill=(40, 44, 64, 255))
-    dm.line((212, 106, 220, 111), fill=(40, 44, 64, 255))
-    dm.polygon([(209, 113), (229, 110), (230, 126), (210, 129)], fill=(76, 88, 112, 255), outline=NEGRO)
-    dm.ellipse((210, 122, 230, 133), fill=(76, 88, 112, 255), outline=NEGRO)
-    dm.ellipse((213, 124, 227, 131), fill=(8, 8, 14, 255))
-    guardar(manga.crop((156, TECHO, 320, TECHO + 140)), 'vigilante-manga')
+    guardar_toma(t.vigilante(tomas, quieto.crop((156, TECHO, 320, TECHO + 140))), 'vigilante')
 
 
 # ---------- 5 y 6. La familia y los tres ----------
@@ -695,8 +631,21 @@ SUELO = 104  # Donde pisa todo el mundo: por debajo va el texto.
 HUECO_PORTAL = (136, 36, 208, 100)
 
 
-def portal(abierto):
-    """La fachada de una casa cualquiera, de día. Cerrada o con el portal abierto de par en par."""
+PUERTA, VETA, CRISTAL, METAL = (136, 168, 178, 255), (88, 116, 130, 255), (206, 222, 224, 255), (226, 176, 74, 255)
+
+
+def portal_dentro():
+    """Lo que hay detrás de las puertas: la luz de la escalera, al fondo."""
+    x0, y0, x1, y1 = HUECO_PORTAL
+    c = hoja(x1 - x0 + 1, y1 - y0 + 1, (20, 16, 20, 255))
+    d = ImageDraw.Draw(c)
+    for n in range(6):
+        d.rectangle((12 + n * 3, 4 + n * 2, x1 - x0 - 12 - n * 3, y1 - y0), fill=(*mezcla((34, 26, 26), (122, 92, 62), n / 5), 255))
+    return c
+
+
+def portal():
+    """La fachada de una casa cualquiera, de día. El portal es un hueco: lo de dentro y las puertas van aparte."""
     c = hoja(*PLANO, (150, 92, 76, 255))
     d = ImageDraw.Draw(c)
     for n, y in enumerate(range(0, 90, 6)):
@@ -718,22 +667,7 @@ def portal(abierto):
     x0, y0, x1, y1 = HUECO_PORTAL
     d.rectangle((x0 - 7, y0 - 9, x1 + 7, y1), fill=piedra, outline=sombra)
     d.rectangle((x0 - 10, y0 - 12, x1 + 10, y0 - 7), fill=piedra, outline=sombra)
-    d.rectangle((x0, y0, x1, y1), fill=(20, 16, 20, 255))
-    puerta, veta = (136, 168, 178, 255), (88, 116, 130, 255)
-    medio = (x0 + x1) // 2
-    if abierto:
-        for n in range(6):  # Luz de escalera, al fondo.
-            d.rectangle((x0 + 12 + n * 3, y0 + 4 + n * 2, x1 - 12 - n * 3, y1), fill=(*mezcla((34, 26, 26), (122, 92, 62), n / 5), 255))
-        for a, b in ((x0, x0 + 9), (x1 - 9, x1)):  # Las hojas, de canto.
-            d.polygon([(a, y0), (b, y0 + 5) if a == x0 else (b, y0), (b, y1 - 4) if a == x0 else (b, y1), (a, y1) if a == x0 else (a, y1 - 4)]
-                      if a == x0 else [(a, y0 + 5), (b, y0), (b, y1), (a, y1 - 4)], fill=puerta, outline=veta)
-    else:
-        for a, b in ((x0 + 1, medio - 1), (medio + 1, x1 - 1)):
-            d.rectangle((a, y0 + 1, b, y1), fill=puerta, outline=veta)
-            d.rectangle((a + 5, y0 + 6, b - 5, y0 + 30), fill=(206, 222, 224, 255), outline=veta)
-            d.rectangle((a + 5, y0 + 37, b - 5, y1 - 7), outline=veta)
-        d.rectangle((medio - 5, y0 + 33, medio - 3, y0 + 39), fill=(226, 176, 74, 255))
-        d.rectangle((medio + 3, y0 + 33, medio + 5, y0 + 39), fill=(226, 176, 74, 255))
+    d.rectangle((x0, y0, x1, y1), fill=(0, 0, 0, 0))
     d.rectangle((x1 + 12, 58, x1 + 20, 72), fill=(190, 184, 172, 255), outline=sombra)  # Portero automático.
     for y in (61, 64, 67):
         d.line((x1 + 14, y, x1 + 18, y), fill=(70, 66, 64, 255))
@@ -747,18 +681,6 @@ def portal(abierto):
     d.rectangle((0, 124, 344, 128), fill=(186, 184, 182, 255))
     d.rectangle((0, 129, 344, 140), fill=(66, 66, 74, 255))
     return c
-
-
-def cinta(d, a, b, ancho=5):
-    """Cinta de precinto de un punto a otro, blanca y roja."""
-    largo = math.dist(a, b)
-    dx, dy = (b[0] - a[0]) / largo, (b[1] - a[1]) / largo
-    px, py = -dy * ancho / 2, dx * ancho / 2
-    for n in range(0, math.ceil(largo), 5):
-        m = min(largo, n + 5)
-        p, q = (a[0] + dx * n, a[1] + dy * n), (a[0] + dx * m, a[1] + dy * m)
-        d.polygon([(p[0] + px, p[1] + py), (q[0] + px, q[1] + py), (q[0] - px, q[1] - py), (p[0] - px, p[1] - py)],
-                  fill=(206, 50, 46, 255) if n // 5 % 2 else (238, 234, 224, 255))
 
 
 def de_espaldas(persona):
@@ -787,22 +709,6 @@ def mas_grande(imagen, talla):
     return encoger(al_triple(imagen), talla / 3)
 
 
-def madre_sola(madre_hija):
-    """La misma madre, sin nadie encima y con una mano hacia la de su hija."""
-    c = madre_hija.copy()
-    d = ImageDraw.Draw(c)
-    d.rectangle((0, 0, 47, 9), fill=(0, 0, 0, 0))
-    for x0, x1 in ((0, 16), (29, 47)):
-        d.rectangle((x0, 0, x1, 21), fill=(0, 0, 0, 0))
-    d.line((19, 9, 26, 9), fill=(18, 14, 18, 255))
-    abrigo, orilla, piel = (44, 46, 42, 255), (12, 12, 20, 255), (196, 126, 92, 255)
-    d.rectangle((13, 20, 17, 32), fill=abrigo, outline=orilla)
-    d.rectangle((14, 33, 16, 35), fill=piel, outline=orilla)
-    d.polygon([(28, 20), (30, 20), (38, 25), (36, 29), (28, 25)], fill=abrigo, outline=orilla)
-    d.rectangle((37, 26, 40, 29), fill=piel, outline=orilla)
-    return c
-
-
 def en_sombra(persona, filas):
     """De hombros para arriba, a oscuras: todavía no se les ve la cara."""
     c = persona.copy()
@@ -816,49 +722,23 @@ def en_sombra(persona, filas):
     return c
 
 
-def familia(paquete):
-    guardar(portal(False), 'portal')
-    guardar(portal(True), 'portal-abierto')
-    x0, y0, x1, y1 = HUECO_PORTAL
-    entera, cortada = hoja(*PLANO), hoja(*PLANO)
-    for imagen, entero in ((entera, True), (cortada, False)):
-        d = ImageDraw.Draw(imagen)
-        if entero:
-            cinta(d, (x0 - 8, y0 + 2), (x1 + 8, y0 + 34))
-            cinta(d, (x0 - 8, y0 + 34), (x1 + 8, y0 + 2))
-        else:
-            cinta(d, (x0 - 8, y0 + 2), (x0 - 1, y0 + 30))
-            cinta(d, (x0 - 8, y0 + 34), (x0 - 4, y0 + 58))
-            cinta(d, (x1 + 8, y0 + 34), (x1 + 3, y0 + 60))
-            cinta(d, (x1 + 8, y0 + 2), (x1 + 2, y0 + 28))
-    caja = (x0 - 14, y0 - 2, x1 + 14, y1 + 2)
-    guardar(entera.crop(caja), 'precinto')
-    guardar(cortada.crop(caja), 'precinto-cortado')
-    # El cabo que se ha quedado en la mano de la niña: a hombros, en el suelo y suelto.
-    for nombre, a, b in (('cabo-hombros', (38, 3), (3, 15)), ('cabo-mano', (30, 3), (3, 29)), ('cabo-suelto', (5, 3), (3, 44))):
-        tira = hoja(44, 48)
-        cinta(ImageDraw.Draw(tira), a, b, 4)
-        guardar(tira.crop(tira.getbbox()), nombre)
-    brazo = hoja(30, 9)  # Una manga de bata y una mano.
-    d = ImageDraw.Draw(brazo)
-    d.rectangle((0, 1, 22, 7), fill=(232, 236, 240, 255), outline=(24, 24, 34, 255))
-    d.line((2, 6, 21, 6), fill=(176, 188, 204, 255))
-    d.rectangle((22, 2, 28, 6), fill=(236, 184, 152, 255), outline=(24, 24, 34, 255))
-    guardar(brazo, 'brazo-bata')
-    baston = hoja(34, 30)
-    d = ImageDraw.Draw(baston)
-    d.line((1, 28, 32, 2), fill=(10, 10, 16, 255), width=4)
-    d.line((2, 27, 31, 3), fill=(70, 72, 86, 255))
-    d.ellipse((28, 0, 33, 5), fill=(190, 196, 210, 255), outline=(10, 10, 16, 255))
-    guardar(baston, 'baston')
-    madre = figura(paquete, 'Madre_portal')
-    guardar(mas_grande(madre, 1.25), 'madre-hija')
-    guardar(mas_grande(madre_sola(madre), 1.25), 'madre')
-    guardar(encoger(figura(paquete, 'Hija_portal'), 0.7), 'hija')
-    guardar(de_espaldas(figura(paquete, 'Empleado_PEC')), 'empleado')
-    for quien in ('Fluxor', 'Pristel', 'Crawly'):
-        vestido = con_su_ropa(figura(paquete, quien), quien.lower())
-        guardar(en_sombra(vestido, 18), f'{quien.lower()}-sombra')
+def familia(paquete, tomas):
+    guardar(portal_dentro(), 'portal-dentro')
+    guardar(portal(), 'portal')
+    guardar_toma(t.hojas(PUERTA, VETA, CRISTAL, METAL), 'hojas')
+    guardar_toma(t.familia(tomas), 'familia')
+    guardar_toma(t.cabo(), 'cabo')
+    guardar_toma(t.empleado(de_espaldas(figura(paquete, 'Empleado_PEC'))), 'empleado')
+    madre, hija = t.sueltas(tomas)
+    guardar_toma(madre, 'madre')
+    guardar_toma(hija, 'hija')
+    def a_oscuras(quien):
+        return en_sombra(con_su_ropa(figura(paquete, quien), quien.lower()), 18)
+    bombin = a_oscuras('Crawly')
+    guardar_toma(t.fluxor(a_oscuras('Fluxor')), 'fluxor-sombra')
+    guardar_toma(t.crawly(bombin), 'crawly-sombra')
+    guardar_toma(t.pristel(tomas, con_su_ropa, en_sombra), 'pristel-sombra')
+    guardar_toma(t.precinto(t.vara(bombin)), 'precinto')
 
 
 def busto(nombre, alto):
@@ -958,7 +838,7 @@ def tren(paquete):
         imagen.alpha_composite(carpeta, (132, 86))
         guardar(imagen.crop((0, 18, 344, 158)), nombre)
     mano = solo_carne(abrir(paquete, 'Intro_4_mano_cortada_vitrina_anillo_boda_vigilante.png'), (156, 32, 200, 92))
-    guardar(mano.crop(mano.getbbox()), 'mano')
+    guardar_toma(t.dedo(mano.crop(mano.getbbox())), 'mano')
 
     # Los tres, sentados, con la noche pasando por las ventanillas.
     azul, hueso, linea = (30, 40, 56, 255), (104, 110, 112, 255), (12, 16, 26, 255)
@@ -1010,9 +890,12 @@ def tren(paquete):
         d.ellipse((-3, y, 2, y + 3), fill=(0, 0, 0, 0), outline=(126, 110, 80, 255))
         d.ellipse((181, y, 186, y + 3), fill=(0, 0, 0, 0), outline=(126, 110, 80, 255))
     d.rectangle((7, 12, 176, 55), outline=(206, 190, 150, 255))
-    for x0, y0, x1, y1 in ((84, 0, 96, 24), (87, 4, 93, 19)):  # El clip.
-        d.rounded_rectangle((x0, y0, x1, y1), radius=4, outline=(70, 78, 92, 255), width=2)
-    guardar(billete, 'billete')
+    guardar_toma(t.billetes(billete), 'billete')
+    clip = hoja(13, 25)  # Por delante del billete, y no se va con él.
+    d = ImageDraw.Draw(clip)
+    for caja in ((0, 0, 12, 24), (3, 4, 9, 19)):
+        d.rounded_rectangle(caja, radius=4, outline=(70, 78, 92, 255), width=2)
+    guardar(clip, 'clip')
 
 
 # ---------- 8. La plaza ----------
@@ -1020,7 +903,7 @@ def tren(paquete):
 CIFRA = {'6': ['.####.', '######', '##....', '##....', '#####.', '######', '##..##', '##..##', '######', '.####.']}
 
 
-def plaza(paquete):
+def plaza(paquete, tomas):
     lamina = abrir(paquete, 'Intro_8_plaza_Brumalta_luto_panadera_bandeja_reloj.png')
     c = lamina.copy()
     d = ImageDraw.Draw(c)
@@ -1057,21 +940,42 @@ def plaza(paquete):
     def de_luto(r, g, b):
         luz = (r * 3 + g * 6 + b) / 2550
         return mezcla((14, 14, 22), (70, 70, 84), luz) if not (r > g + 14 and r > 110) else mezcla((r, g, b), (60, 62, 84), 0.35)
-    for n, quien in enumerate(('Mari', 'Viajero_tren', 'Oficinista_estatal', 'Hija_portal')):
+    # La que echa a andar, la de la serie, que ya viene de luto.
+    guardar_toma(t.luto(tomas), 'luto-1')
+    for n, quien in enumerate(('Viajero_tren', 'Oficinista_estatal', 'Hija_portal')):
         pieza = cambiada(figura(paquete, quien), de_luto)
-        guardar(encoger(pieza, 0.72) if quien == 'Hija_portal' else pieza, f'luto-{n + 1}')
+        guardar(encoger(pieza, 0.72) if quien == 'Hija_portal' else pieza, f'luto-{n + 2}')
+
+
+def preparar():
+    tomas = t.Tomas(FUENTES / 'movimiento-v03')
+    with zipfile.ZipFile(FUENTES / 'Expediente_0_Intro_Gracias_por_su_colaboracion_proyecto_completo.zip') as paquete:
+        consulta(paquete, tomas)
+        mirador_entero(paquete)
+        empresa(paquete)
+        vitrina(paquete, tomas)
+        familia(paquete, tomas)
+        fichas(paquete)
+        tren(paquete)
+        plaza(paquete, tomas)
 
 
 def main():
-    with zipfile.ZipFile(sys.argv[1]) as paquete:
-        consulta(paquete)
-        mirador_entero(paquete)
-        empresa(paquete)
-        vitrina(paquete)
-        familia(paquete)
-        fichas(paquete)
-        tren(paquete)
-        plaza(paquete)
+    """Lo prepara todo y quita lo que ya no salga de aquí. Con --comprobar no toca nada: dice si lo que hay es lo que sale."""
+    global DESTINO
+    juego = DESTINO
+    if sys.argv[1:] == ['--comprobar']:
+        with tempfile.TemporaryDirectory() as aparte:
+            DESTINO = Path(aparte)
+            preparar()
+            nuevos, hay = ({f.name: f.read_bytes() for f in carpeta.glob('*')} for carpeta in (DESTINO, juego))
+            distintos = sorted(n for n in nuevos.keys() | hay.keys() if nuevos.get(n) != hay.get(n))
+            sys.exit(f'No coinciden: {", ".join(distintos)}' if distintos else None)
+    preparar()
+    for sobra in juego.glob('*'):
+        if sobra.stem not in HECHAS:
+            print(f'{sobra.name}: ya no se usa, fuera')
+            sobra.unlink()
 
 
 if __name__ == '__main__':

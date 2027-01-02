@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { CONVERSACION_TREN } from '../datos/guion';
 import { INTRO } from '../datos/guion-intro';
 import {
-  ANCHO_PLANO, DURACION, IDS_PLANOS, IMAGENES_INTRO, TEXTOS, afectados, cuerpoBase, cuerpoPegado, encuadrar, enPantalla, renglones, textosEn, verEn,
+  ANCHO_PLANO, DURACION, IDS_PLANOS, IMAGENES_INTRO, TEXTOS, TOMAS, afectados, cuerpoBase, cuerpoPegado, encuadrar, enPantalla, renglones, textosEn, verEn,
 } from './intro';
 import { ALTO_LIENZO, ANCHO_LIENZO, vistaDe } from './vista';
 
+// Sin los tipos de Node en el proyecto, se pide por su nombre.
+const { readFileSync } = await import('node:fs' as string);
 const VENTANAS: [number, number][] = [[844, 390], [844, 300], [740, 360], [667, 375], [1024, 768], [1920, 1080], [2560, 1080], [390, 844], [360, 740], [768, 1024]];
 const vistas = VENTANAS.map(([ancho, alto]) => {
   const escala = Math.min(ancho / ANCHO_LIENZO, alto / ALTO_LIENZO);
@@ -93,6 +95,139 @@ describe('la apertura', () => {
   it('acaba donde empezaba el juego: la conversación del tren no se ha tocado', () => {
     expect(CONVERSACION_TREN).toHaveLength(9);
     expect(CONVERSACION_TREN[0]).toEqual({ quien: 'fluxor', texto: '¿Alguien puede repetirme qué hacemos aquí?' });
+  });
+});
+
+/** Lo que se ve en cada milisegundo, calculado una vez para todas las pruebas de abajo. */
+const MILESIMAS = Array.from({ length: DURACION * 1000 }, (_, ms) => ({ ms, ...verEn(ms / 1000) }));
+const poseDe = (ms: number, imagen: string): number | undefined => verEn(ms / 1000).cuadro.piezas.find((p) => p.imagen === imagen)?.pose;
+
+describe('lo que se mueve en la apertura', () => {
+  it('cada plano declara justo las imágenes que llega a enseñar, a la milésima', () => {
+    const salen = Object.fromEntries(IDS_PLANOS.map(({ id }) => [id, new Set<string>()]));
+    for (const { id, cuadro } of MILESIMAS) for (const p of cuadro.piezas) salen[id].add(p.imagen);
+    for (const { id, usa } of IDS_PLANOS) expect([...salen[id]].sort(), id).toEqual([...usa].sort());
+  });
+
+  it('las hojas miden lo que dice su toma, y de ninguna sobra ni falta una pose', () => {
+    const vistas = Object.fromEntries(Object.keys(TOMAS).map((imagen) => [imagen, new Set<number>()]));
+    for (const { ms, cuadro } of MILESIMAS) {
+      for (const { imagen, pose } of cuadro.piezas) {
+        expect(pose !== undefined, `${imagen} a los ${ms}`).toBe(imagen in TOMAS);
+        if (pose !== undefined) vistas[imagen].add(pose);
+      }
+    }
+    for (const [imagen, { ancho, alto, poses }] of Object.entries(TOMAS)) {
+      const png = readFileSync(`public/assets/intro/${imagen}.png`);
+      const [columnas, filas] = [png.readUInt32BE(16) / ancho, png.readUInt32BE(20) / alto];
+      expect(Number.isInteger(columnas) && Number.isInteger(filas), imagen).toBe(true);
+      expect(columnas * filas, imagen).toBeGreaterThanOrEqual(poses);
+      expect(columnas * (filas - 1), imagen).toBeLessThan(poses);
+      // Hay móviles que no pasan de ahí.
+      expect(Math.max(png.readUInt32BE(16), png.readUInt32BE(20)), imagen).toBeLessThanOrEqual(2048);
+      expect([...vistas[imagen]].sort((a, b) => a - b), imagen).toEqual(Array.from({ length: poses }, (_, n) => n));
+    }
+  });
+
+  it('cada pose entra en su milisegundo, ni uno antes, y aguanta al menos dos fotogramas', () => {
+    for (const [imagen, ms, pose] of [
+      ['vecino', 5950, 1], ['vecino', 6600, 5], ['gato', 7300, 1], ['gato', 8450, 4], ['gato', 8750, 7], ['calcetin', 10350, 6], ['calcetin', 10650, 8],
+      ['turista', 15050, 3], ['parpado', 16300, 1], ['mano-anillo', 29400, 2], ['vigilante', 34200, 4], ['vigilante', 35700, 13], ['vigilante', 35900, 15],
+      ['mano-reloj', 40300, 7], ['empleado', 43560, 5], ['familia', 53180, 2], ['familia', 53360, 3], ['familia', 55050, 10], ['cabo', 54700, 5],
+      ['precinto', 56450, 3], ['pristel-sombra', 57850, 9], ['mano', 74380, 2], ['billete', 78700, 3], ['luto-1', 84500, 3],
+    ] as const) {
+      expect(poseDe(ms, imagen), `${imagen} a los ${ms}`).toBe(pose);
+      expect(poseDe(ms - 1, imagen), `${imagen} a los ${ms - 1}`).not.toBe(pose);
+    }
+    const llevan = new Map<string, { pose?: number; desde: number }>();
+    for (const { ms, id, cuadro } of MILESIMAS) {
+      if (id === 'rebobina') continue;  // Ahí va todo deprisa, que de eso se trata.
+      for (const { imagen, pose } of cuadro.piezas) {
+        const clave = `${id} ${imagen}`;
+        const antes = llevan.get(clave);
+        if (antes?.pose === pose) continue;
+        if (antes) expect(ms - antes.desde, `${clave}, pose ${antes.pose}, a los ${ms}`).toBeGreaterThanOrEqual(33);
+        llevan.set(clave, { pose, desde: ms });
+      }
+    }
+  });
+
+  it('los dos destellos saltan en su milisegundo: la foto de la noche y la de la familia', () => {
+    const blanco = (ms: number) => Math.max(0, ...(verEn(ms / 1000).cuadro.manchas ?? []).filter((m) => m.color === 0xffffff && !m.caja).map((m) => m.alfa));
+    for (const ms of [15200, 43600]) {
+      expect(blanco(ms), `a los ${ms}`).toBeGreaterThanOrEqual(0.9);
+      expect(blanco(ms - 1), `a los ${ms - 1}`).toBe(0);
+    }
+  });
+
+  it('cada instante se basta solo: da igual en qué orden se pregunte', () => {
+    const revueltos = INSTANTES.map((t, n) => ({ t, orden: (n * 7919) % INSTANTES.length })).sort((a, b) => a.orden - b.orden);
+    const salteado = new Map(revueltos.map(({ t }) => [t, JSON.stringify([verEn(t), textosEn(t)])]));
+    for (const t of INSTANTES) expect(JSON.stringify([verEn(t), textosEn(t)])).toBe(salteado.get(t));
+  });
+
+  it('nadie está dos veces ni aparece o se esfuma en el aire', () => {
+    for (const { ms, id, cuadro } of MILESIMAS) {
+      const nombres = cuadro.piezas.map((p) => p.imagen).filter((n) => n !== 'poste');
+      expect(new Set(nombres).size, `${id} a los ${ms}`).toBe(nombres.length);
+      if (['rescate', 'rebobina', 'la-baja', 'vitrina', 'dos-manos'].includes(id)) expect(cuadro.piezas.every((p) => p.alfa === undefined), `${id} a los ${ms}`).toBe(true);
+    }
+  });
+
+  it('el gato apoya las patas en el alféizar hasta que salta, y se corta en el aire', () => {
+    const PATAS = [45, 45, 45, 46];
+    for (const { ms, id, cuadro } of MILESIMAS) {
+      if (id !== 'balcon') continue;
+      const gato = cuadro.piezas.find((p) => p.imagen === 'gato')!;
+      if (ms < 8450) expect(gato.y + PATAS[gato.pose!], `a los ${ms}`).toBe(87);
+    }
+    const ultimo = verEn(8.799).cuadro.piezas.find((p) => p.imagen === 'gato')!;
+    expect([ultimo.x + 16, ultimo.y + 51]).toEqual([159, 104]);
+  });
+
+  it('el reloj solo está en un sitio: en la muñeca o en la otra mano', () => {
+    for (const { ms, id, cuadro } of MILESIMAS) {
+      if (id !== 'dos-manos') continue;
+      const [puesto, cogido] = [cuadro.piezas.find((p) => p.imagen === 'mano-reloj')!.pose! < 7, cuadro.piezas.find((p) => p.imagen === 'mano-anillo')!.pose! > 18];
+      expect(puesto, `a los ${ms}`).toBe(!cogido);
+    }
+  });
+
+  it('rebobinar es lo mismo al revés, y se queda en la mano de Pristel', () => {
+    const piezas = (t: number) => verEn(t).cuadro.piezas;
+    expect(piezas(59.6)).toEqual(piezas(59.599));
+    for (let t = 59.6; t < 60.4; t += 0.01) expect(piezas(t), `a los ${t}`).toEqual(piezas(56 + Math.max(1.95, 3.6 - (t - 59.6) * 3.6)));
+    expect(piezas(60.399)).toEqual(piezas(57.95));
+  });
+
+  it('la familia es la misma de un plano a otro', () => {
+    const familia = (t: number) => verEn(t).cuadro.piezas.filter((p) => ['familia', 'precinto', 'cabo', 'empleado'].includes(p.imagen));
+    expect(familia(52.6)).toEqual(familia(47.399));
+    // Al ponerse de pie, cada una pasa a su propia capa, en el mismo sitio.
+    const [juntas] = verEn(55.999).cuadro.piezas.filter((p) => p.imagen === 'familia');
+    for (const quien of ['madre', 'hija']) expect(verEn(56).cuadro.piezas.find((p) => p.imagen === quien)).toEqual({ ...juntas, imagen: quien, pose: 0 });
+  });
+
+  it('en la plaza, el segundo paso no llega nunca: a la misma altura de cada vuelta, lo mismo', () => {
+    const vuelta = 1 / 0.9;
+    for (let t = 84.4; t < 85.5; t += 0.07) {
+      for (const n of [1, 2]) expect(verEn(t + n * vuelta).cuadro.piezas, `a los ${t}`).toEqual(verEn(t).cuadro.piezas);
+    }
+    // Solo se mueve una; los demás, quietos.
+    const quietos = new Set(MILESIMAS.filter((m) => m.id === 'plaza').map((m) => JSON.stringify(m.cuadro.piezas.filter((p) => p.imagen !== 'luto-1'))));
+    expect(quietos.size).toBe(1);
+  });
+
+  it('no queda rastro de los dibujos descartados', () => {
+    const preparacion = readFileSync('tools/intro_tomas.py', 'utf8') + readFileSync('tools/intro.py', 'utf8');
+    expect(preparacion).not.toMatch(/['"/]apoyo/);
+    const montaje = readFileSync('assets-source/pixellab/intro-gracias-por-su-colaboracion/movimiento-v03/montaje.csv', 'utf8');
+    const elegidos = Object.keys(import.meta.glob('/assets-source/pixellab/intro-gracias-por-su-colaboracion/movimiento-v03/seleccion/*/*.png')).map((f) => f.split('/').slice(-3).join('/'));
+    expect(elegidos).toHaveLength(67);
+    for (const fichero of elegidos) expect(montaje, fichero).toContain(fichero);
+    for (const fuera of ['01C/frame_003', '04C/frame_000', '04C/frame_001', '04C/frame_002', '04C/frame_003', '06B/frame_007', '08B/frame_004']) {
+      expect(elegidos.some((f) => f.includes(fuera)), fuera).toBe(false);
+    }
   });
 });
 

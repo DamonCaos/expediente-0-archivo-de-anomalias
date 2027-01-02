@@ -15,12 +15,16 @@ export const ANCHO_PLANO = 344;
 const ALTO_PLANO = 140;
 /** Hasta dónde llega lo que nadie tapa: debajo, apaisado, va el texto. */
 const SUELO = 104;
+/** Lo que baja la mandíbula de Mari cuando le piden un poquito más. */
+const ABRE = 6;
 
 // ---------- Lo que se ve ----------
 
 /** Una imagen de public/assets/intro, con su esquina en (x, y) del plano o, si lleva `eje`, ese punto suyo. */
 export interface Pieza {
   imagen: string;
+  /** Cuál de las poses de su hoja, si es una toma. */
+  pose?: number;
   x: number;
   y: number;
   alfa?: number;
@@ -28,7 +32,6 @@ export interface Pieza {
   eje?: [number, number];
   ex?: number;
   ey?: number;
-  reves?: boolean;
 }
 /** Un color liso, por encima de todas las piezas. Sin sitio, el plano entero. */
 export interface Mancha { color: number; alfa: number; caja?: [number, number, number, number]; borde?: boolean }
@@ -47,6 +50,8 @@ interface Plano {
   alto?: number;
   /** El aumento con el móvil de pie, si no es el triple. */
   dePie?: number;
+  /** Todo lo que puede llegar a salir: de aquí sale la lista de lo que se carga. */
+  usa: string[];
   /** Lo que se ve, `t` segundos después de empezar el plano. */
   ver: (t: number) => Cuadro;
 }
@@ -59,100 +64,223 @@ const va = (t: number, de: number, a: number, desde: number, hasta: number): num
 const golpe = (t: number, de: number, dura: number, n: number): number =>
   t < de || t > de + dura ? 0 : Math.round(Math.cos((t - de) * 60) * n * (1 - (t - de) / dura));
 const en = (imagen: string, x = 0, y = 0, mas: Partial<Pieza> = {}): Pieza => ({ imagen, x, y, ...mas });
+/** Una pose de una toma, con la esquina de su lienzo en (x, y). */
+const posa = (imagen: string, pose: number, x: number, y: number, mas: Partial<Pieza> = {}): Pieza => ({ imagen, pose, x: Math.round(x), y: Math.round(y), ...mas });
 const si = <T>(vale: boolean, ...cosas: T[]): T[] => vale ? cosas : [];
 const NEGRO = 0x05060a;
 const BLANCO = 0xffffff;
 
-/** La familia, el empleado y el portal. Los mismos números en los tres planos en los que salen. */
-const PORTAL = { precinto: [122, 34], familia: [142, 46], empleado: 92, cabo: [180, 36] } as const;
+// ---------- Lo que se mueve ----------
 
-/** De que alguien corta la cinta a que no queda nadie: va hacia delante y, luego, hacia atrás. */
+/**
+ * Las tomas: cada una, una hoja de poses del mismo tamaño que prepara
+ * tools/intro_tomas.py. Aquí, lo que mide una pose y cuántas hay.
+ */
+export const TOMAS: Record<string, { ancho: number; alto: number; poses: number }> = {
+  boca: { ancho: 188, alto: 160, poses: 3 },
+  espejito: { ancho: 160, alto: 160, poses: 5 },
+  calcetin: { ancho: 40, alto: 56, poses: 9 },
+  vecino: { ancho: 64, alto: 64, poses: 11 },
+  gato: { ancho: 96, alto: 64, poses: 8 },
+  parpado: { ancho: 344, alto: 124, poses: 10 },
+  turista: { ancho: 134, alto: 112, poses: 7 },
+  'turista-ella': { ancho: 84, alto: 82, poses: 3 },
+  'mano-anillo': { ancho: 150, alto: 100, poses: 23 },
+  'mano-reloj': { ancho: 90, alto: 76, poses: 10 },
+  vigilante: { ancho: 194, alto: 140, poses: 18 },
+  hojas: { ancho: 73, alto: 65, poses: 7 },
+  familia: { ancho: 52, alto: 61, poses: 11 },
+  cabo: { ancho: 52, alto: 68, poses: 15 },
+  empleado: { ancho: 64, alto: 52, poses: 8 },
+  madre: { ancho: 52, alto: 61, poses: 5 },
+  hija: { ancho: 52, alto: 61, poses: 5 },
+  'fluxor-sombra': { ancho: 60, alto: 48, poses: 5 },
+  'crawly-sombra': { ancho: 60, alto: 48, poses: 5 },
+  'pristel-sombra': { ancho: 68, alto: 68, poses: 10 },
+  precinto: { ancho: 112, alto: 78, poses: 9 },
+  mano: { ancho: 104, alto: 118, poses: 3 },
+  billete: { ancho: 184, alto: 74, poses: 6 },
+  'luto-1': { ancho: 48, alto: 72, poses: 4 },
+};
+
+/** Desde qué milisegundo de la intro, y qué pose. Cada una dura hasta que empieza la siguiente. */
+type Exposicion = readonly [ms: number, pose: number];
+const enMs = (t: number): number => Math.round(t * 1000);
+/** Las exposiciones de una toma: entran en milisegundos de la intro y aquí, una sola vez, pasan a los del plano que empieza en `de`. */
+function toma(de: number, ...exposiciones: Exposicion[]): (t: number) => number {
+  const tabla = exposiciones.map(([ms, pose]) => ({ desde: ms - enMs(de), pose })).reverse();
+  return (t) => (tabla.find(({ desde }) => desde <= enMs(t)) ?? tabla[tabla.length - 1]).pose;
+}
+/** Poses seguidas, todas igual de largas. */
+const seguidas = (ms: number, cada: number, ...poses: number[]): Exposicion[] => poses.map((pose, n) => [ms + n * cada, pose]);
+
+// 1. La consulta. El espejito entra inclinado y se endereza con la muñeca; el brazo solo lo acerca.
+const MUNECA = toma(0, [0, 0], [1150, 1], [1450, 2], [1750, 3], [2000, 4]);
+const BOCA = toma(8.8, [8800, 0], [8850, 1], [8900, 2]);
+const TELA = toma(9.65, [9650, 0], [9780, 1], [9910, 2], [10020, 3], [10120, 4], [10230, 5], [10350, 6], [10480, 7], [10650, 8]);
+/** La mano con su espejo. Por encima, lo que cuelgue de él. */
+const instrumento = (x: number, y: number, pose: number): Pieza[] => [
+  en('brazo-dentista', Math.round(x) + 98, Math.round(y) + 92), posa('espejito', pose, x - 26, y - 26),
+];
+const VECINO = toma(5.4, [5400, 0], [5950, 1], [6100, 2], [6250, 3], [6400, 4], [6600, 5], [6800, 6], ...seguidas(7000, 130, 7, 8, 7, 8, 7, 8, 7, 8),
+  [8040, 9], [8130, 10], [8230, 5]);
+const GATO = toma(5.4, [5400, 0], [7300, 1], [7650, 2], [8030, 3], [8450, 4], [8550, 5], [8650, 6], [8750, 7]);
+/** Dónde tiene las patas cada pose, en su lienzo; y a qué altura del alféizar las apoya, mientras las apoya. */
+const PATAS = [[31, 45], [29, 45], [33, 45], [35, 46], [27, 41], [19, 47], [19, 48], [16, 51]];
+const APOYO = [211, 210, 212, 213];
+function gato(t: number): Pieza {
+  const pose = GATO(t);
+  const vuelo = parte(t, 3.05, 3.4);
+  const [x, y] = vuelo ? [201 - 42 * vuelo, 87 + 17 * vuelo - 16 * Math.sin(Math.PI * vuelo)] : [APOYO[pose] ?? 201, 87];
+  return posa('gato', pose, x - PATAS[pose][0], y - PATAS[pose][1]);
+}
+
+// 2. El mirador.
+const FOTOGRAFO = toma(11, [11000, 0], [13500, 1], [13700, 2], [15050, 3], [15350, 2], [15900, 4], [16100, 5], [16500, 6]);
+const ELLA = toma(11, [11000, 0], [16150, 1], [16500, 2]);
+const PARPADO = toma(11, [15200, 0], [16300, 1], [16380, 2], [16470, 3], [16560, 4], [16670, 5], [16800, 6], [16930, 7], [17060, 8], [17190, 9]);
+
+// 4. La vitrina. La mano ficha, llama al que pasa y, luego, le echa una ídem.
+const FICHA = toma(29, [29000, 0], [29240, 1], [29400, 2], [29610, 3], [29750, 4], [29900, 5], [30350, 6], [30500, 7], [30700, 8], [30900, 9],
+  ...seguidas(32300, 90, 11, 12, 13, 12, 9, 11, 10, 11, 9, 12, 13, 12, 9, 11, 10, 11, 9, 12, 13, 12, 9, 11, 10, 11, 9, 12, 13, 12, 9, 11, 10, 11, 9, 12, 13, 12, 9));
+const GUARDIA = toma(29, [32200, 0], [33780, 1], [33930, 2], [34070, 3], [34200, 4], [34350, 5], [34500, 6], [34650, 7], [34800, 8], [34950, 9], [35100, 10], [35300, 11], [35500, 12],
+  [35700, 13], [35800, 14], [35900, 15], [36000, 16], [36100, 17]);
+/** La del reloj: lo intenta sola, dos veces, y no puede. Luego, con la correa tirante; y suelta. */
+const MANO_RELOJ = toma(37.4, [37400, 2], ...seguidas(37600, 70, 3, 4, 3, 1, 0, 1, 3, 4, 3, 2), ...seguidas(38550, 70, 1, 0, 1, 3, 4, 3, 1, 0, 2),
+  [39650, 5], [39850, 6], [40000, 5], [40150, 6], [40300, 7], [40420, 8], [40600, 9]);
+const AYUDA = toma(37.4, [37400, 9], [39150, 14], [39290, 15], [39430, 16], [39550, 17], [39650, 18], [40300, 19], [40450, 20], [40650, 21], [40900, 22], [41200, 21]);
+
+/** La familia y el portal: los mismos números en los tres planos en los que salen. */
+const PORTAL = { dentro: [136, 36], familia: [154, 45], cabo: [172, 34], precinto: [116, 30], empleado: [84, 64] } as const;
+const cerrado = (): Pieza[] => [en('portal-dentro', ...PORTAL.dentro), en('portal'), posa('hojas', 0, ...PORTAL.dentro)];
+// 5. Que se junten, el encuadre y el disparo.
+const RETRATISTA = toma(42, [42000, 0], ...seguidas(42350, 150, 1, 2, 1, 2), [42950, 0], [43100, 3], [43250, 4], [43560, 5], [44100, 4], [44350, 3], [44500, 0]);
+const BAJADA = toma(52.6, [52600, 0], [53000, 1], [53180, 2], [53360, 3], [53540, 4], [53690, 5], [53830, 6], [54330, 7], [54450, 8], [54740, 7], [54800, 6], [54880, 9], [55050, 10]);
+const CABO = toma(52.6, [52600, 0], [53000, 1], [53180, 2], [53360, 3], [53540, 4], [54700, 5], [54750, 6], [54810, 7], [54880, 8], [54960, 9], [55060, 10], [55180, 11], [55310, 12], [55460, 13], [55620, 14]);
+
+// 6. El rescate.
+const HOJAS = toma(56, [56000, 0], [56200, 1], [56470, 2], [56540, 3], [56620, 4], [56800, 5], [56880, 6]);
+const PRECINTO = toma(56, [56000, 0], [56240, 1], [56340, 2], [56450, 3], [56510, 4], [56590, 5], [56680, 6], [56780, 7], [56880, 8]);
+const FLUXOR = toma(56, [56000, 0], ...seguidas(56620, 80, 1, 2, 1), [56850, 3], [56930, 4]);
+const CRAWLY = toma(56, [56000, 0], ...seguidas(56620, 60, 1, 2), [56740, 3], [56860, 4]);
+const PRISTEL = toma(56, [56000, 0], [57050, 1], [57130, 2], [57210, 3], [57310, 4], [57410, 5], [57510, 6], [57620, 7], [57740, 8], [57850, 9], [58350, 7], [58450, 6], [58550, 5], [58650, 4], [58750, 3]);
+const SUSTO = toma(56, [56000, 0], [56470, 6], [56640, 7], [57250, 0]);
+/** Quien anda, un pie y otro; parado, los dos. */
+const anda = (t: number, de: number, a: number): number => t < de || t >= a ? 0 : 1 + Math.floor((enMs(t) - enMs(de)) / 120) % 2;
+
+/**
+ * De que el bastón parte la cinta a que no queda nadie: va hacia delante y, luego,
+ * hacia atrás. Nadie aparece de golpe: ya estaban dentro, y las puertas los tapaban.
+ * Quien entra, lo primero, sube el escalón; y a partir de ahí lo tapan el marco y los tres.
+ */
 function rescate(t: number): Pieza[] {
-  const abierto = t > 0.45;
-  const asoma = suave(parte(t, 0.5, 0.9));
-  const pasa = suave(parte(t, 0.9, 1.6));
-  const recogida = suave(parte(t, 1.9, 2.6));
+  const fuera = t >= 0.62;
+  const entra = t >= 1.05;
+  const cruza = t >= 2.25;
+  const [x, y] = PORTAL.familia;
+  const madre = posa('madre', anda(t, 0.75, 1.5) + (entra ? 2 : 0), x - va(t, 0.75, 1.05, 0, 15) - 38 * parte(t, 1.05, 1.5), y - va(t, 0.75, 0.95, 0, 4));
+  const hija = posa('hija', anda(t, 2.05, 3.35) + (cruza ? 2 : 0), x - 75 * parte(t, 2.2, 3.35), y - va(t, 2.05, 2.25, 0, 4));
+  const fluxor = posa('fluxor-sombra', FLUXOR(t), va(t, 0.62, 0.9, 151, 181), va(t, 0.62, 0.9, 54, 56));
+  const crawly = posa('crawly-sombra', CRAWLY(t), va(t, 0.62, 0.86, 135, 100), va(t, 0.62, 0.86, 54, 56));
+  const pristel = posa('pristel-sombra', PRISTEL(t), va(t, 1.05, 1.21, 149, 137), va(t, 1.05, 1.21, 42, 47));
   return [
-    en(abierto ? 'portal-abierto' : 'portal'),
-    ...si(!abierto, en('precinto', ...PORTAL.precinto)),
-    // La madre entra, y se pierde en lo oscuro, por detrás de ellos.
-    ...si(pasa < 1, en('madre', Math.round(entre(156, 142, pasa)), 46, { alfa: 1 - parte(pasa, 0.5, 1) })),
-    ...si(abierto,
-      en('fluxor-sombra', 180, SUELO - 48, { alfa: asoma }),
-      en('crawly-sombra', 116, SUELO - 48, { alfa: asoma }),
-      en('pristel-sombra', 147, SUELO - 49, { alfa: asoma }),
-      en('precinto-cortado', ...PORTAL.precinto),
-      en('baston', 122, 74, { alfa: asoma })),
-    ...si(recogida < 1, en('hija', Math.round(entre(192, 168, recogida)), SUELO - 32, { alfa: 1 - parte(recogida, 0.5, 1) })),
-    ...si(t > 1.2 && recogida < 0.9, en('brazo-bata', Math.round(va(t, 1.2, 1.7, 158, 172) - recogida * 18), 76)),
-    en('empleado', Math.round(va(t, 0.3, 1.2, PORTAL.empleado, 58)), SUELO - 36),
+    en('portal-dentro', ...PORTAL.dentro),
+    ...si(entra && t < 1.5, madre),
+    ...si(cruza && t < 3.35, hija),
+    ...si(!entra, pristel),
+    ...si(!fuera, crawly, fluxor),
+    en('portal'),
+    posa('hojas', HOJAS(t), ...PORTAL.dentro),
+    posa('cabo', 14, ...PORTAL.cabo),
+    posa('precinto', PRECINTO(t), ...PORTAL.precinto),
+    ...si(fuera, crawly, fluxor),
+    ...si(!entra, madre),
+    // Pristel sale por detrás de la niña; ya a su lado, la mano que le tiende va por delante.
+    ...si(entra && t < 1.25, pristel),
+    ...si(!cruza, hija),
+    ...si(t >= 1.25, pristel),
+    posa('empleado', SUSTO(t), va(t, 0.47, 1.25, PORTAL.empleado[0], 50), PORTAL.empleado[1]),
   ];
 }
+/** Lo que sigue a la vista cuando la madre ya ha entrado, que es hasta donde se rebobina. */
+const DEL_RESCATE = ['portal-dentro', 'hija', 'pristel-sombra', 'crawly-sombra', 'fluxor-sombra', 'portal', 'hojas', 'cabo', 'precinto', 'empleado'];
+
+// 7. El dedo: dónde cae la yema en su lienzo, el botón del televisor y la esquina del billete.
+const YEMA = [20, 6];
+const BOTON = [150, 47];
+const dedo = (pose: number, x: number, y: number): Pieza => posa('mano', pose, x - YEMA[0], y - YEMA[1]);
+const APRIETA = toma(71, [71000, 0], [74050, 1], [74380, 2], [74560, 1], [74750, 0]);
+const PAPEL = toma(76.2, [76200, 0], [78480, 1], [78600, 2], [78700, 3], [78770, 4], [78850, 5]);
+/** Lo que sube el papel por el medio, donde está escrito, al arquearse. */
+const ARCO = [0, 0, 0, 3, 5, 8];
+/** Dónde está el billete: con él van la mano y lo que pone. */
+function papel(t: number): { pose: number; x: number; y: number; sube: number } {
+  const pose = PAPEL(t - 76.2);
+  // Primero sale de debajo del clip, tirando hacia la mano; y ya suelto, se va con ella.
+  const tira = suave(parte(t, 78.7, 78.86));
+  const fuera = parte(t, 78.84, 79.1) ** 1.6;
+  return { pose, x: Math.round(tira * 9 + fuera * 250), y: Math.round(tira * 16 + fuera * 30), sube: ARCO[pose] };
+}
+
+// 8. Un paso y medio: antes del segundo, vuelta a empezar. Desde qué milisegundo, qué pose y cuánto ha
+// avanzado: lo justo para que el pie en el que se apoya no se mueva del sitio.
+const PASO = [[0, 0, 0], [167, 1, 0], [322, 2, 3], [500, 3, 4]];
+const CICLO = 1000 / 0.9;
 
 const PLANOS: Plano[] = [
   {
-    id: 'consulta', de: 0, alto: 192, dePie: 2,
+    id: 'consulta', de: 0, alto: 192, dePie: 2, usa: ['cara', 'boca', 'mandibula', 'brazo-dentista', 'espejito'],
     ver: (t) => ({
       piezas: [
-        en('boca-abierta'),
-        en('espejito', Math.round(va(t, 0.9, 2.1, 290, 146)), Math.round(va(t, 0.9, 2.1, 190, 62) + Math.sin(t * 3) * 1.5)),
+        en('cara'), posa('boca', 0, 78, 8), en('mandibula', 78, 75 + Math.round(va(t, 1, 2.1, 0, ABRE))),
+        ...instrumento(va(t, 0.9, 2.1, 285, 141), va(t, 0.9, 2.1, 185, 57) + (t < 3.2 ? Math.sin(t * 3) * 1.5 : 0), MUNECA(t)),
       ],
       // Se enciende la lámpara: a la segunda.
       manchas: [{ color: NEGRO, alfa: t < 0.45 ? 1 : t < 0.55 ? 0.35 : t < 0.7 ? 0.9 : 0 }],
       foco: [172, va(t, 3.3, 4.2, 90, 88)], acerca: va(t, 3.3, 4.2, 1, 3),
     }),
   },
-  { id: 'espejo', de: 4.2, ver: (t) => ({ piezas: [en('espejo')], foco: [172, 70], acerca: va(t, 0.5, 1.2, 1, 1.5) }) },
+  { id: 'espejo', de: 4.2, usa: ['espejo'], ver: () => ({ piezas: [en('espejo')], foco: [172, 70] }) },
   {
-    id: 'balcon', de: 5.4,
+    id: 'balcon', de: 5.4, usa: ['balcon', 'vecino', 'barrotes', 'gato'],
+    ver: (t) => ({ piezas: [en('balcon'), posa('vecino', VECINO(t), 118, 42), en('barrotes', 119, 77), gato(t)], foco: [176, 70] }),
+  },
+  {
+    id: 'cierra', de: 8.8, alto: 192, dePie: 2, usa: ['cara', 'boca', 'mandibula'],
     ver: (t) => {
-      const salto = parte(t, 3.05, 3.4);
-      const agacha = t > 1.4 ? Math.round(Math.abs(Math.sin(t * 7)) * 2) : 0;
+      const [boca, tiembla] = [BOCA(t), golpe(t, 0.1, 0.4, 4)];
       return {
-        piezas: [
-          en('balcon'),
-          en('gato', Math.round(214 - agacha - salto * 60), Math.round(50 + agacha / 2 - Math.sin(salto * Math.PI) * 14 + salto * 44), { reves: true }),
-        ],
-        foco: [176, 70],
+        piezas: [en('cara', 0, tiembla), posa('boca', boca, 78, 8 + tiembla), ...si(boca === 0, en('mandibula', 78, 75 + ABRE))],
+        manchas: [{ color: NEGRO, alfa: t > 0.7 ? 1 : 0 }], foco: [172, 90],
       };
     },
   },
   {
-    id: 'cierra', de: 8.8, alto: 192, dePie: 2,
-    ver: (t) => ({
-      piezas: [en(t < 0.1 ? 'boca-abierta' : 'boca-cerrada', 0, golpe(t, 0.1, 0.4, 4))],
-      manchas: [{ color: NEGRO, alfa: t > 0.7 ? 1 : 0 }], foco: [172, 90],
-    }),
-  },
-  {
-    id: 'calcetin', de: 9.65, alto: 192, dePie: 2,
-    ver: (t) => ({
-      piezas: [en('boca-cerrada'), en('espejito-calcetin', Math.round(va(t, 0, 0.5, 134, 128)), Math.round(va(t, 0, 0.5, 52, 36)), {
-        eje: [0, 0], giro: Math.sin(t * 5) * 2,
-      })],
-      foco: [172, 90],
-    }),
-  },
-  {
-    id: 'mirador', de: 11,
+    id: 'calcetin', de: 9.65, alto: 192, dePie: 2, usa: ['cara', 'boca', 'brazo-dentista', 'espejito', 'calcetin'],
     ver: (t) => {
-      const sube = suave(parte(t, 5.3, 6.5));
-      const mira = t > 4.25 && t < 7.4;
+      const [x, y] = [Math.round(va(t, 0, 0.5, 129, 123)), Math.round(va(t, 0, 0.5, 47, 31))];
+      return { piezas: [en('cara'), posa('boca', 2, 78, 8), ...instrumento(x, y, 4), posa('calcetin', TELA(t), x + 5, y + 40)], foco: [172, 90] };
+    },
+  },
+  {
+    id: 'mirador', de: 11, usa: ['cielo', 'iris', 'parpado', 'mirador', 'turista', 'turista-ella'],
+    ver: (t) => {
+      const mira = t >= 4.2 && t < 7.4;
       return {
         piezas: [
           en('cielo'),
           ...si(mira, en('iris', 0, -34, { alfa: 1 - parte(t, 6.5, 7.4) })),
-          ...si(t > 4.25 && sube < 1, en('parpado', 0, Math.round(entre(-30, -152, sube)))),
-          en('mirador'),
+          ...si(t >= 4.2 && t < 6.32, posa('parpado', PARPADO(t), 0, 0)),
+          en('mirador'), posa('turista-ella', ELLA(t), 92, 58), posa('turista', FOTOGRAFO(t), 170, 28),
         ],
         manchas: [{ color: BLANCO, alfa: t < 4.2 ? 0 : 0.95 * (1 - parte(t, 4.2, 4.6)) }],
         foco: [180, va(t, 0, 2.6, 20, 70)], acerca: va(t, 0, 2.6, 1.6, 1),
       };
     },
   },
-  { id: 'foto', de: 18.6, dePie: 2, ver: (t) => ({ piezas: [en('foto-arriba')], foco: [170, 70], acerca: va(t, 0.9, 2.1, 1, 1.25) }) },
+  { id: 'foto', de: 18.6, dePie: 2, usa: ['foto-arriba'], ver: (t) => ({ piezas: [en('foto-arriba')], foco: [170, 70], acerca: va(t, 0.9, 2.1, 1, 1.25) }) },
   {
-    id: 'sello', de: 20.9, dePie: 3,
+    id: 'sello', de: 20.9, dePie: 3, usa: ['sello', 'destello'],
     ver: (t) => {
       const talla = t < 0.35 ? va(t, 0, 0.35, 2.4, 1) : 1 + golpe(t, 0.35, 0.3, 1) * 0.05;
       const medio = { eje: [0.5, 0.5] as [number, number], ex: talla, ey: talla };
@@ -163,7 +291,7 @@ const PLANOS: Plano[] = [
     },
   },
   {
-    id: 'oficina', de: 22.2, dePie: 2,
+    id: 'oficina', de: 22.2, dePie: 2, usa: ['oficina'],
     ver: (t) => ({
       piezas: [en('oficina', 0, Math.floor(t * 9) % 4 === 0 ? 1 : 0)],
       // Película vieja: rayas que van y vienen.
@@ -173,89 +301,73 @@ const PLANOS: Plano[] = [
       foco: [va(t, 0, 2.6, 150, 190), 70],
     }),
   },
-  { id: 'costa', de: 24.8, ver: (t) => ({ piezas: [en('costa')], foco: [va(t, 0, 4.2, 96, 248), 70] }) },
+  { id: 'costa', de: 24.8, usa: ['costa'], ver: (t) => ({ piezas: [en('costa')], foco: [va(t, 0, 4.2, 96, 248), 70] }) },
   {
-    id: 'vitrina', de: 29,
+    id: 'vitrina', de: 29, usa: ['vitrina', 'tarjeta', 'mano-anillo', 'cartel', 'vigilante'],
     ver: (t) => {
-      const ficha = suave(parte(t, 0.4, 1)) - suave(parte(t, 1.3, 1.9));
-      const saluda = t > 3.3 && t < 7.2 ? Math.sin(t * 9) * 9 : 0;
       const x = t < 6.9 ? va(t, 3.2, 4.6, 350, 150) : va(t, 6.9, 8.4, 150, -170);
-      const quien = t > 6.7 ? 'vigilante-manga' : t > 5.2 ? 'vigilante-saluda' : 'vigilante';
       return {
         piezas: [
           en('vitrina'),
-          en('mano-anillo', 94, 129, { eje: [0.5, 1], giro: ficha * 20 + saluda }),
-          ...si(t < 1.35, en('tarjeta', Math.round(entre(92, 112, ficha)), Math.round(entre(52, 104, ficha)))),
+          ...si(t >= 0.9, en('tarjeta', 113, 91)),
+          posa('mano-anillo', FICHA(t), 24, 29),
           en('cartel', 35, 0),
-          ...si(t > 3.2, en(quien, Math.round(x), t > 6.9 ? Math.round(Math.abs(Math.sin(t * 8)) * 2) : 0)),
+          ...si(t > 3.2, posa('vigilante', GUARDIA(t), x - 30, t > 6.9 ? Math.abs(Math.sin(t * 8)) * 2 : 0)),
         ],
         foco: [va(t, 3.4, 4.8, 93, 226) - va(t, 7, 8.2, 0, 133), 70],
       };
     },
   },
   {
-    id: 'dos-manos', de: 37.4, dePie: 3,
-    ver: (t) => {
-      const ayuda = suave(parte(t, 1.9, 2.5));
-      return {
-        piezas: [
-          en('vitrina'),
-          en('mano-reloj', 128, 132, { eje: [0.72, 1], giro: -4 + Math.sin(t * (ayuda ? 4 : 11)) * 5 }),
-          en('mano-anillo', Math.round(entre(66, 74, ayuda)), 134, { eje: [0.5, 1], giro: entre(-10, 20, ayuda) + Math.sin(t * 8) * 3 * ayuda }),
-        ],
-        foco: [95, 96], acerca: 1.25,
-      };
-    },
+    id: 'dos-manos', de: 37.4, dePie: 3, usa: ['vitrina', 'tarjeta', 'mano-reloj', 'mano-anillo'],
+    ver: (t) => ({
+      piezas: [
+        en('vitrina'), en('tarjeta', 113, 91),
+        posa('mano-reloj', MANO_RELOJ(t), 84, 66),
+        posa('mano-anillo', AYUDA(t), va(t, 1.7, 2.2, -4, 4) - va(t, 2.9, 3.3, 0, 8), 50),
+      ],
+      foco: [95, 96], acerca: 1.25,
+    }),
   },
   {
-    id: 'familia', de: 42,
+    id: 'familia', de: 42, usa: ['portal-dentro', 'portal', 'hojas', 'precinto', 'cabo', 'familia', 'empleado'],
     ver: (t) => {
       const marca = t > 2.1;
-      const aprieta = t > 0.6 && t < 1.5 ? Math.round(Math.sin(t * 14) * 2) : 0;
+      const color = t > 3.2 ? 0xd8483e : 0xffe9a8;
       return {
         piezas: [
-          en('portal'),
-          ...si(t > 4.1, en('precinto', ...PORTAL.precinto)),
-          en('madre-hija', ...PORTAL.familia),
-          ...si(t > 4.1, en('cabo-hombros', ...PORTAL.cabo)),
-          en('empleado', PORTAL.empleado + aprieta, SUELO - 36),
+          ...cerrado(),
+          ...si(t > 4.1, posa('precinto', 0, ...PORTAL.precinto), posa('cabo', 0, ...PORTAL.cabo)),
+          posa('familia', 0, ...PORTAL.familia),
+          posa('empleado', RETRATISTA(t), ...PORTAL.empleado),
         ],
         manchas: [
           { color: BLANCO, alfa: t < 1.6 ? 0 : 0.9 * (1 - parte(t, 1.6, 2)) },
-          ...si<Mancha>(marca, { color: t > 3.2 ? 0xd8483e : 0xffe9a8, alfa: 1, borde: true, caja: [138, 42, 70, 66] },
-            { color: t > 3.2 ? 0xd8483e : 0xffe9a8, alfa: 1, caja: [138, 30, 70, 13] }),
+          ...si<Mancha>(marca, { color, alfa: 1, borde: true, caja: [138, 42, 70, 66] }, { color, alfa: 1, caja: [138, 30, 70, 13] }),
         ],
         foco: [172, 70],
       };
     },
   },
-  { id: 'clausula', de: 47.4, ver: () => ({ piezas: [], fondo: 0x16294a }) },
+  { id: 'clausula', de: 47.4, usa: [], ver: () => ({ piezas: [], fondo: 0x16294a }) },
   {
-    id: 'la-baja', de: 52.6,
-    ver: (t) => {
-      const suelo = suave(parte(t, 0.5, 1.1));
-      const suelta = t > 2.1;
-      return {
-        piezas: [
-          en('portal'),
-          en('precinto', ...PORTAL.precinto),
-          ...(t < 0.5 ? [en('madre-hija', ...PORTAL.familia), en('cabo-hombros', ...PORTAL.cabo)] : [
-            en('madre', Math.round(va(t, 1.2, 1.9, 142, 156)), 46),
-            en('hija', Math.round(entre(176, 190, suelo)), Math.round(entre(50, SUELO - 32, suelo))),
-            ...si(!suelta && suelo === 1, en('cabo-mano', 210, 55)),
-            ...si(suelta, en('cabo-suelto', 214, 55)),
-          ]),
-          en('empleado', PORTAL.empleado, SUELO - 36),
-        ],
-        foco: [172, 70],
-      };
-    },
-  },
-  { id: 'rescate', de: 56, ver: (t) => ({ piezas: rescate(t), foco: [164, 70] }) },
-  {
-    id: 'rebobina', de: 59.6,
+    id: 'la-baja', de: 52.6, usa: ['portal-dentro', 'portal', 'hojas', 'precinto', 'cabo', 'familia', 'empleado'],
     ver: (t) => ({
-      piezas: rescate(Math.max(1.95, 3.4 - t * 3.2)),
+      piezas: [
+        ...cerrado(),
+        posa('precinto', 0, ...PORTAL.precinto),
+        posa('cabo', CABO(t), ...PORTAL.cabo),
+        posa('familia', BAJADA(t), ...PORTAL.familia),
+        posa('empleado', 0, ...PORTAL.empleado),
+      ],
+      foco: [172, 70],
+    }),
+  },
+  { id: 'rescate', de: 56, usa: ['madre', ...DEL_RESCATE], ver: (t) => ({ piezas: rescate(t), foco: [164, 70] }) },
+  {
+    id: 'rebobina', de: 59.6, usa: DEL_RESCATE,
+    ver: (t) => ({
+      piezas: rescate(Math.max(1.95, 3.6 - t * 3.6)),
       manchas: [0, 1, 2, 3].map((n) => ({
         color: 0xdfe6ee, alfa: 0.4, caja: [0, (Math.floor(t * 16) * 23 + n * 37) % ALTO_PLANO, ANCHO_PLANO, 2 + n % 2 * 2],
       })),
@@ -263,7 +375,7 @@ const PLANOS: Plano[] = [
     }),
   },
   {
-    id: 'fichas', de: 60.4, dePie: 2,
+    id: 'fichas', de: 60.4, dePie: 2, usa: INTRO.nombres.flatMap((nombre) => ['ficha', 'comida'].map((cual) => `${cual}-${nombre.toLowerCase()}`)),
     ver: (t) => ({
       piezas: INTRO.nombres.flatMap((nombre, n) => {
         const cae = suave(parte(t, n * 0.18, n * 0.18 + 0.25));
@@ -278,23 +390,23 @@ const PLANOS: Plano[] = [
     }),
   },
   {
-    id: 'tele', de: 71, dePie: 3,
+    id: 'tele', de: 71, dePie: 3, usa: ['vagon-tele', 'vagon-tele-apagada', 'locutora-plano', 'mano'],
     ver: (t) => {
       const aleja = suave(parte(t, 1.1, 2.5));
-      const mano = suave(parte(t, 2.7, 3.3)) - suave(parte(t, 3.55, 4));
+      const llega = suave(parte(t, 2.7, 3.38)) - suave(parte(t, 3.56, 4));
       return {
         piezas: [
-          en(t < 3.4 ? 'vagon-tele' : 'vagon-tele-apagada'),
+          en(enMs(t) < 3400 ? 'vagon-tele' : 'vagon-tele-apagada'),
           // De cerca, su plano entero; al alejarse, ya es la de la pantalla.
           ...si(aleja < 0.3, en('locutora-plano', 128, 57, { eje: [0.5, 0.5], ex: 0.34, ey: 0.34, alfa: 1 - parte(aleja, 0.05, 0.3) })),
-          ...si(mano > 0, en('mano', Math.round(entre(230, 146, mano)), Math.round(entre(120, 30, mano)))),
+          ...si(llega > 0, dedo(APRIETA(t), entre(262, BOTON[0], llega), entre(150, BOTON[1], llega))),
         ],
         foco: [entre(128, 150, aleja), entre(57, 62, aleja)], acerca: 1 / entre(1 / 4.6, 1, aleja),
       };
     },
   },
   {
-    id: 'asientos', de: 75,
+    id: 'asientos', de: 75, usa: ['cielo', 'poste', 'asientos'],
     ver: (t) => ({
       piezas: [
         en('cielo', 0, -4),
@@ -305,57 +417,61 @@ const PLANOS: Plano[] = [
     }),
   },
   {
-    id: 'carpeta', de: 76.2, dePie: 2,
+    id: 'carpeta', de: 76.2, dePie: 2, usa: ['carpeta', 'foto-plaza', 'billete', 'clip', 'mano'],
     ver: (t) => {
-      const aparta = billeteApartado(t + 76.2);
-      const mano = suave(parte(t, 2.1, 2.5)) - parte(t, 2.95, 3.1);
+      const hoja = papel(t + 76.2);
+      const llega = suave(parte(t, 1.85, 2.15));
+      // Tantea el canto del papel hasta dar con la esquina; y ya no la suelta.
+      const busca = va(t, 2.12, 2.3, 0, 1);
+      const mano = t < 2.9 ? dedo(t < 2.3 ? 0 : 1, entre(330, entre(266, 258, busca), llega) + hoja.x, entre(160, entre(98, 78, busca), llega) + hoja.y) : null;
       return {
         piezas: [
           en('carpeta'),
           en('foto-plaza', 124, 12),
-          ...si(aparta < 1, en('billete', BILLETE.x + Math.round(aparta * 260), BILLETE.y + Math.round(aparta * 30))),
-          ...si(mano > 0, en('mano', Math.round(entre(300, 236, mano) + aparta * 200), Math.round(entre(130, 76, mano) + aparta * 30))),
+          ...si(t < 2.9, posa('billete', hoja.pose, BILLETE.x + hoja.x, BILLETE.y - 12 + hoja.y)),
+          en('clip', BILLETE.x + 84, BILLETE.y),
+          ...(mano && llega > 0 ? [mano] : []),
         ],
         foco: [172, va(t, 7.5, 7.8, 70, 50)], acerca: va(t, 7.5, 7.8, 1, 2.2),
       };
     },
   },
   {
-    id: 'plaza', de: 84,
+    id: 'plaza', de: 84, usa: ['plaza', 'luto-1', 'luto-2', 'luto-3', 'luto-4', 'panadera-bandeja'],
     ver: (t) => {
-      const paso = (t * 0.9) % 1;
+      const ms = enMs(t) % CICLO;
+      const [, pose, avanza] = PASO.filter(([desde]) => desde <= ms).pop()!;
       return {
         piezas: [
           en('plaza'),
           en('luto-2', 196, 46),
           en('luto-3', 219, 50),
           en('luto-4', 207, 68),
-          en('luto-1', 138 + Math.round(suave(parte(paso, 0.1, 0.6)) * 8), SUELO - 50 - (paso > 0.1 && paso < 0.6 ? 1 : 0)),
+          posa('luto-1', pose, 138 + avanza, 28),
           en('panadera-bandeja', 96, SUELO - 44),
         ],
         foco: [172, 70], acerca: va(t, 0, 0.35, 1.3, 1),
       };
     },
   },
-  { id: 'titulo', de: 88, ver: () => ({ piezas: [], fondo: 0x0b0e14 }) },
+  { id: 'titulo', de: 88, usa: [], ver: () => ({ piezas: [], fondo: 0x0b0e14 }) },
 ];
 
 /** El centro de cada ficha. */
 const FICHA_X = [104, 172, 240];
 const FICHA_Y = 62;
 const BILLETE = { x: 80, y: 66, ancho: 184 };
-/** Cuánto se ha llevado ya la mano el billete: con él se va lo que pone. */
-const billeteApartado = (t: number): number => suave(parte(t, 78.7, 79.1)) ** 1.5;
 
-export const IDS_PLANOS = PLANOS.map(({ id, de }) => ({ id, de }));
+export const IDS_PLANOS = PLANOS.map(({ id, de, usa }) => ({ id, de, usa }));
 
-/** Las imágenes que hacen falta: las que salen en algún momento. */
-export const IMAGENES_INTRO: string[] = [...new Set(['locutora', ...Array.from({ length: DURACION * 20 }, (_, n) => n / 20)
-  .flatMap((t) => verEn(t).cuadro.piezas.map((p) => p.imagen))])];
+/** Las imágenes que hacen falta: las que declara cada plano y el retrato de quien habla. */
+export const IMAGENES_INTRO: string[] = [...new Set(['locutora', ...PLANOS.flatMap((p) => p.usa)])];
 
 export function verEn(t: number): { id: string; alto: number; dePie: number; cuadro: Cuadro } {
   const plano = [...PLANOS].reverse().find((p) => p.de <= t) ?? PLANOS[0];
-  return { id: plano.id, alto: plano.alto ?? ALTO_PLANO, dePie: plano.dePie ?? 3, cuadro: plano.ver(t - plano.de) };
+  // Sin la morralla de la resta: 15,2 menos 11 no llegaba a 4,2, y el destello salía un fotograma tarde.
+  const dentro = Math.round((t - plano.de) * 1e6) / 1e6;
+  return { id: plano.id, alto: plano.alto ?? ALTO_PLANO, dePie: plano.dePie ?? 3, cuadro: plano.ver(dentro) };
 }
 
 // ---------- Lo que se lee ----------
@@ -409,9 +525,9 @@ export const TEXTOS: TextoIntro[] = [
 export function textosEn(t: number): TextoIntro[] {
   return TEXTOS.filter(({ de, a }) => t >= de && t < a).map((texto) => {
     if (texto.lineas[0] !== INTRO.billete) return texto;
-    const corre = billeteApartado(t);
+    const hoja = papel(t);
     const { sitio } = texto;
-    return { ...texto, sitio: { ...sitio!, x: sitio!.x + corre * 260, y: sitio!.y + corre * 30 } };
+    return { ...texto, sitio: { ...sitio!, x: sitio!.x + hoja.x, y: sitio!.y + hoja.y - hoja.sube } };
   });
 }
 
