@@ -2,20 +2,23 @@
  * Qué hay en cada sitio de la segunda zona, según por dónde va la partida.
  * Qué pasa al tocarlo está en clasificadora.ts.
  */
-import { ESCALERAS, FRENTE_ESCALERAS, PUERTA_MALETAS, TORNO, TRAMOS, type IdTramo } from '../datos/clasificadora';
+import { ESCALERAS, PUERTA_MALETAS, TORNO, TRAMOS, type IdTramo } from '../datos/clasificadora';
 import { ENIGMAS, LABERINTO } from '../datos/guion-clasificadora';
 import type { Casilla, IdMapa } from '../mapa/tipos';
 import type { Partida } from '../progreso/progreso';
 import { anomalia, cosa, en, type Cosa } from './cosa';
+import {
+  COSAS_CIUDAD, PASO_CAMPAMENTO, PORTON, PUERTA_COCINA, VUELTA_GUARDA, padreEnElTorno, type MapaCiudad,
+} from './cosas-ciudad';
 import { yaEn } from './tipos';
 
-export type MapaZona2 = 'vagon' | 'puesto' | 'maletas' | IdTramo | 'clasificadora';
+export type MapaZona2 = 'vagon' | 'puesto' | MapaCiudad | 'maletas' | IdTramo | 'clasificadora';
 export const JEFE_ZONA2 = 'burocratico-maximo';
 
 /** Dónde se queda el grupo tras cada combate fijo. */
 export const VUELTAS_CLASIFICADORA: Record<string, { mapa: IdMapa; casilla: Casilla }> = {
   'maleta-ajena': { mapa: 'vagon', casilla: { tileX: 20, tileY: 3 } },
-  escaleras: { mapa: 'puesto', casilla: FRENTE_ESCALERAS },
+  escaleras: VUELTA_GUARDA,
   [JEFE_ZONA2]: { mapa: 'clasificadora', casilla: { tileX: 10, tileY: 8 } },
 };
 
@@ -69,20 +72,22 @@ const puesto = (p: Partida): Cosa[] => {
     cosa('torno', 'mueble', 'Torno del control', fin === 'contencion' && cerrado ? 'Saltar' : 'Pasar', en(TORNO),
       { dibujo: cerrado ? 'torno-cerrado' : 'torno-abierto', bloquea: cerrado || undefined, pendiente: cerrado }),
     ...gente,
-    ...(marca('torno') ? [cosa('varela', 'mueble', 'Maleta del señor Varela', 'Mirar', [22, 17], { dibujo: fin === 'eliminacion' ? 'maleta-abierta' : 'maleta-parda' })] : []),
+    ...padreEnElTorno(p),
+    // En el andén hasta que PEC se la lleva; desviada, en la terraza, a la vista de la hija.
+    ...(marca('torno') && (!marca('retirada') || marca('traslado') || fin)
+      ? [cosa('varela', 'mueble', 'Maleta del señor Varela', 'Mirar', marca('traslado') ? [29, 14] : [22, 17],
+        { dibujo: fin === 'eliminacion' ? 'maleta-abierta' : 'maleta-parda', golpes: fin === 'eliminacion' ? undefined : [3, 1] })] : []),
     cosa('cafe', 'puerta', 'Café del puesto', 'Entrar', [30, 12], { rotulo: 'CAFÉ' }),
     cosa('tazas', 'mueble', 'Dos tazas', 'Golpear', [35, 13], { dibujo: fin ? 'mesa-sin-tazas' : 'mesa-tazas' }),
     cosa('objetos', 'puerta', 'Objetos perdidos', 'Entrar', [15, 11]),
     cosa('consigna', 'puerta', 'Consigna', 'Mirar', [8, 11], { pendiente: !fin && !marca('llave') }),
     cosa('cartel', 'nota', 'Cartel de la oficina PEC', 'Leer', [18, 11], { dibujo: 'nota', pendiente: falta('cartel') }),
     cosa('norma', 'nota', 'Norma de consigna', 'Leer', [5, 11], { dibujo: 'nota', pendiente: falta('norma') }),
-    cosa('familia-1987', 'nota', 'Tarjeta de turno', 'Leer', [7, 15], { dibujo: 'nota', pendiente: falta('familias') }),
-    cosa('familia-manana', 'nota', 'Tarjeta de turno', 'Leer', [14, 16], { dibujo: 'nota' }),
-    cosa('familia-pendiente', 'nota', 'Tarjeta de turno', 'Leer', [28, 15], { dibujo: 'nota' }),
+    cosa('campamento', 'puerta', 'El campamento', 'Ir', en(PASO_CAMPAMENTO), { rotulo: 'CAMPAMENTO', pendiente: falta('familias') }),
+    cosa('muelles', 'puerta', 'Ventanilla de los muelles', 'Entrar', en(PORTON), { rotulo: 'MUELLES' }),
+    ...(marca('cocina') ? [cosa('cocina', 'puerta', 'Cocina del café', 'Entrar', en(PUERTA_COCINA), { rotulo: 'COCINA' })] : []),
     cosa('puerta-maletas', 'puerta', 'Sala de maletas', 'Entrar', en(PUERTA_MALETAS), { pendiente: falta('manana') }),
-    // Quien guarda la reja está delante de la puerta: mientras siga ahí, lo que se toca es a él.
-    !fin && marca('reja') && !p.resueltos.includes('escaleras') ? anomalia('escaleras', [19, 7])
-      : cosa('escaleras', 'puerta', 'Escaleras de la máquina', fin ? 'Mirar' : 'Bajar', en(ESCALERAS)),
+    cosa('escaleras', 'puerta', 'Escaleras de la máquina', fin ? 'Mirar' : 'Bajar', en(ESCALERAS)),
     ...(fin ? [
       cosa('maleta-iniciales', 'mueble', 'Maleta con tres iniciales', 'Abrir', [14, 21], { dibujo: 'maleta-alta', pendiente: !marca('lista') }),
       cosa('tren', 'puerta', 'Tren nocturno', 'Subir', [9, 22], { pendiente: marca('lista') }),
@@ -93,11 +98,12 @@ const puesto = (p: Partida): Cosa[] => {
 export const COSAS_CLASIFICADORA: Record<MapaZona2, (p: Partida) => Cosa[]> = {
   vagon,
   puesto,
+  ...COSAS_CIUDAD,
   maletas: (p) => [
     cosa('salida', 'puerta', 'Vuelta al puesto', 'Salir', [10, 11]),
-    cosa('maleta-respira', 'mueble', 'Maleta que respira', 'Mirar', [8, 9]),
-    cosa('maleta-practica', 'mueble', 'Maleta que habla', 'Escuchar', [11, 8]),
-    cosa('maleta-fluxor', 'mueble', 'Maleta con etiqueta', 'Leer', [8, 7], { pendiente: !p.desenlace && !p.pistas.includes('manana') }),
+    cosa('maleta-respira', 'mueble', 'Maleta que respira', 'Mirar', [7, 9]),
+    cosa('maleta-practica', 'mueble', 'Maleta que habla', 'Escuchar', [11, 7]),
+    cosa('maleta-fluxor', 'mueble', 'Maleta con etiqueta', 'Leer', [7, 7], { pendiente: !p.desenlace && !p.pistas.includes('manana') }),
     cosa('monton', 'mueble', 'Montaña de maletas', 'Mirar', [10, 5]),
   ],
   ...Object.fromEntries(TRAMOS.map((id, n) => [id, () => tramo(n)])) as Record<IdTramo, () => Cosa[]>,
@@ -107,12 +113,12 @@ export const COSAS_CLASIFICADORA: Record<MapaZona2, (p: Partida) => Cosa[]> = {
   ],
 };
 
-/** Los letreros del puesto. En casillas. */
-export const rotulosClasificadora = (p: Partida): { texto: string; x: number; y: number }[] => [
+/** Los letreros del puesto, y el número de portal de la tienda con buzón. En casillas. */
+export const rotulosClasificadora = (p: Partida): { texto: string; x: number; y: number }[] => (p.mapa === 'campamento' ? [{ texto: '14', x: 28.2, y: 4.7 }] : [
   { texto: 'CONSIGNA', x: 8.5, y: 7.7 },
   { texto: 'OBJETOS PERDIDOS', x: 15.5, y: 7.7 },
   { texto: 'MALETAS', x: 24.5, y: 8 },
   { texto: 'CLASIFICACIÓN', x: 19.3, y: 1.8 },
   { texto: p.desenlace === 'contencion' ? 'SIN CLASIFICAR' : p.desenlace ? 'PASO ABIERTO'
     : p.casos.brumalta!.desenlace === 'contencion' ? 'VIAJEROS: 4' : 'BULTOS: 3', x: 18.5, y: 17.1 },
-];
+]);

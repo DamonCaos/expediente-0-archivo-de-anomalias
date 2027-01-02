@@ -8,7 +8,9 @@
  */
 import type { Casilla, Mapa } from '../mapa/tipos';
 import { SUELO_SOLIDO } from './brumalta';
-import { casillasDe, type Puesto } from './decorado';
+import { MAPAS_CIUDAD } from './ciudad';
+import { ocupadasPor, type Puesto } from './decorado';
+import { sala } from './salas';
 
 const fila = (dibujo: string, y: number, ...xs: number[]): Puesto[] => xs.map((x) => [dibujo, x, y]);
 
@@ -43,8 +45,10 @@ export const DECORADO_PUESTO: Puesto[] = [
   // Al norte, los almacenes y, por delante, la cinta que entra en la máquina.
   ['almacen', 2, 3], ['almacen', 9, 3], ['almacen', 23, 3], ['almacen', 30, 3],
   ...fila('cinta', 4, 2, 8, 14, 21, 27, 33), ...fila('cinta-maleta', 4, 5, 11, 24, 30),
-  ['maquina', 17, 5], ['barrel', 1, 4], ['crate', 36, 4],
-  ...fila('farola', 6, 4, 12, 26, 34),
+  ['maquina', 17, 5], ['barrel', 1, 4],
+  // Por el este, la cinta se mete en los muelles; la ventanilla es la única entrada.
+  ['ventanilla-vacia', 34, 5],
+  ...fila('farola', 6, 4, 12, 26, 32),
 
   // La consigna y su ventanilla de objetos perdidos; enfrente, la sala de maletas y el café.
   ['cajones', 3, 10], ['ventanilla', 7, 10], ['cajones', 10, 10], ['ventanilla-vacia', 14, 10],
@@ -53,12 +57,12 @@ export const DECORADO_PUESTO: Puesto[] = [
   ['papeles', 2, 10], ['papeles', 28, 11],
   ['farola', 21, 12], ['farola', 35, 11],
 
-  // Las familias que esperan turno.
-  ['tienda-campana', 2, 15], ['familia-derecha', 8, 14], ['tienda-campana', 11, 17], ['familia-frente', 4, 18],
-  ['tienda-campana', 30, 16], ['familia-izquierda', 25, 16],
-  ['barrel', 7, 17], ['crate', 9, 17], ['bench', 20, 15],
-  ['maleta-alta', 34, 17], ['maleta-sellos', 32, 18], ['maleta-roja', 28, 17], ['woodpile', 35, 15],
-  ['farola', 1, 17], ['farola', 16, 17], ['farola', 24, 17],
+  // Por la izquierda empieza el campamento; por la derecha, una familia que ya no cabía en él.
+  ['tienda-campana', 3, 16], ['tienda-campana', 10, 17], ['signpost', 2, 12],
+  ['tienda-campana', 30, 17], ['familia-izquierda', 25, 16],
+  ['barrel', 6, 17], ['crate', 7, 15], ['bench', 20, 15],
+  ['maleta-alta', 34, 17], ['maleta-sellos', 33, 15], ['maleta-roja', 27, 17], ['woodpile', 35, 15],
+  ['farola', 1, 17], ['farola', 16, 16], ['farola', 24, 17],
 
   // El control de la estación: la misma cinta, de lado a lado, con un torno en medio.
   ['crate', 1, 19], ['barrel', 2, 19],
@@ -70,8 +74,6 @@ export const DECORADO_PUESTO: Puesto[] = [
   ...[4, 8, 12, 16, 20].flatMap((y) => fila('tree_pine', y, 0, 37)),
   ...fila('tree_pine_large', 0, 1, 6, 13, 22, 28, 35), ...fila('tree_pine', 0, 3, 9, 15, 25, 32),
 ];
-
-const ocupadas = (decorado: Puesto[]): ReadonlySet<string> => new Set(decorado.flatMap(casillasDe).map(([x, y]) => `${x},${y}`));
 
 // ---------- Sitios ----------
 
@@ -89,10 +91,6 @@ export const FRENTE_MALETAS: Casilla = { tileX: 24, tileY: 14 };
 
 // ---------- Salas ----------
 
-const SOLIDO = new Set(['#']);
-/** Una lámina de 21 por 12 casillas, y por dónde se anda. */
-const sala = (id: Mapa['id'], nombre: string, entrada: Casilla, filas: string[]): Mapa =>
-  ({ id, nombre, filas, solido: SOLIDO, decorado: [], ocupadas: new Set(), ambiente: 'puesto', entrada });
 const MURO = '#'.repeat(21);
 
 const LIBRE_LABERINTO = [
@@ -116,15 +114,17 @@ const ENTRADA_TRAMO: Casilla = { tileX: 10, tileY: 9 };
 export const MAPAS_CLASIFICADORA = {
   puesto: {
     id: 'puesto', nombre: 'Puesto Electrónico de Clasificación', filas: SUELO_PUESTO, solido: SUELO_SOLIDO,
-    decorado: DECORADO_PUESTO, ocupadas: ocupadas(DECORADO_PUESTO), ambiente: 'noche', entrada: { tileX: 19, tileY: 17 },
+    decorado: DECORADO_PUESTO, ocupadas: ocupadasPor(DECORADO_PUESTO), ambiente: 'noche', entrada: { tileX: 19, tileY: 17 },
   } satisfies Mapa,
-  maletas: sala('maletas', 'Sala de maletas', { tileX: 9, tileY: 9 }, [
-    MURO, MURO, MURO, MURO, MURO, MURO,
+  ...MAPAS_CIUDAD,
+  maletas: sala('maletas', 'Sala de maletas', { tileX: 9, tileY: 8 }, [
+    MURO, MURO, MURO, MURO, MURO,
     '#########..##########',
-    '#########..##########',
-    '#########..##########',
-    '#########..##########',
-    '#########..##########',
+    '########...##########',
+    '########...##########',
+    '########...##########',
+    '########...##########',
+    '########....#########',
     MURO,
   ]),
   ...Object.fromEntries(TRAMOS.map((id, i) => [id, sala(id, `Clasificación · Pasillo ${i + 1}`, ENTRADA_TRAMO, LIBRE_LABERINTO)])) as
@@ -149,10 +149,10 @@ export const MAPAS_CLASIFICADORA = {
  * esquina y tamaño, en píxeles de la lámina, y lo que tarda cada uno, en ms.
  */
 export const RESPIRAN: { x: number; y: number; ancho: number; alto: number; tarda: number }[] = [
-  { x: 166, y: 49, ancho: 40, alto: 17, tarda: 3400 },
-  { x: 121, y: 49, ancho: 33, alto: 17, tarda: 2900 },
-  { x: 100, y: 125, ancho: 39, alto: 30, tarda: 2300 },
-  { x: 176, y: 125, ancho: 41, alto: 33, tarda: 3100 },
-  { x: 118, y: 91, ancho: 28, alto: 20, tarda: 2600 },
-  { x: 172, y: 90, ancho: 23, alto: 20, tarda: 3700 },
+  { x: 89, y: 132, ancho: 32, alto: 24, tarda: 2300 },
+  { x: 188, y: 114, ancho: 36, alto: 21, tarda: 3100 },
+  { x: 182, y: 97, ancho: 34, alto: 20, tarda: 3700 },
+  { x: 97, y: 99, ancho: 25, alto: 14, tarda: 2600 },
+  { x: 213, y: 62, ancho: 29, alto: 15, tarda: 3400 },
+  { x: 101, y: 65, ancho: 29, alto: 13, tarda: 2900 },
 ];

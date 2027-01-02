@@ -95,7 +95,8 @@ export const FIGURAS: Record<string, Figura> = {
 
 /** Quien anda por el mapa, y quien solo está: de estos no hay animación de caminar. */
 export const CAMINANTES = ['fluxor', 'pristel', 'crawly'];
-export const VECINOS = ['panadera', 'nino', 'revisor', 'tendera', 'posadero', 'jefe-de-estacion', 'hija-del-jefe'];
+export const VECINOS = ['panadera', 'nino', 'revisor', 'tendera', 'posadero', 'jefe-de-estacion', 'hija-del-jefe',
+  'padre', 'madre', 'hijo', 'hija-pequena', 'guarda-sitios', 'tacha-turnos', 'con-prisa'];
 /** Quien espera a la vista en una sala: en su sitio, de frente y con su reposo de combate. */
 export const AL_ACECHO = ['archivero', 'sello-viviente', 'maleta-mimico', 'burocratico-fentanilo', 'burocratico-maximo'];
 /** Una familia en su tienda de campaña, por el lado que se le ve: respira, y nada más. */

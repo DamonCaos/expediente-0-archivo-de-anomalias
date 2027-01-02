@@ -14,6 +14,7 @@ import { ordenesLegales, planificarRonda } from '../src/combate/ordenes';
 import type { EstadoMotor, Llamada, Orden } from '../src/combate/tipos';
 import { TRAMOS } from '../src/datos/clasificadora';
 import { ENCUENTROS } from '../src/datos/encuentros';
+import { BUENA, CINTA } from '../src/datos/guion-ciudad';
 import { ENIGMAS } from '../src/datos/guion-clasificadora';
 import { PROTOCOLOS } from '../src/datos/protocolos';
 import { TUMORES } from '../src/datos/tumores';
@@ -133,9 +134,14 @@ describe('Relojero × Clasificadora, desde una partida v2 y con combates de verd
     v.toca('jefe');
     v.toca('hija');
     v.descansa();
+    // PEC se ha llevado a Varela: los albaranes, los muelles, quien guarda la palanca y la boca buena.
+    for (const id of ['campamento', 'con-prisa', 'salida', 'muelles', 'boca-verde', 'bajada']) v.toca(id);
     expect(v.toca('escaleras')).toBe('escaleras');
     v.pelea('escaleras', estilo);
     expect([v.llamadas.escaleras!.agente, v.p.responsable]).toEqual(['crawly', null]);
+    v.toca('palanca', CINTA.bultos[BUENA.bulto].nombre, CINTA.bocas[BUENA.boca].nombre);
+    v.toca('cocina');
+    expect(v.p).toMatchObject({ mapa: 'puesto', marcas: expect.arrayContaining(['retirada', 'traslado']) });
 
     // Abajo, seis puertas y quien clasifica.
     v.descansa();

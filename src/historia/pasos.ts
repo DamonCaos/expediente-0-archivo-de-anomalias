@@ -5,6 +5,7 @@
 import type { Frase } from '../datos/guion';
 import type { Casilla, IdMapa, IdZona } from '../mapa/tipos';
 import { recoger, type Partida } from '../progreso/progreso';
+import type { Desenlace } from './tipos';
 
 /** Dibujos que acompañan a lo que se lee. */
 export type Lamina = 'billete-1' | 'billete-2' | 'dibujo';
@@ -73,6 +74,17 @@ export const en = (p: Partida, mapa: IdMapa, posicion: Casilla): Partida => ({ .
 
 export const viajar = (mapa: IdMapa, casilla: Casilla, lineas: Linea[] = []): Hacer => ({ partida }) =>
   ({ partida: en(partida, mapa, casilla), lineas, despues: { tipo: 'viaje' } });
+
+export const decir = (lineas: Linea[]): Hacer => ({ partida }) => ({ partida, lineas });
+const APUNTADO = 'Apuntado en Grupo › El caso.';
+/** Lo que se lee y, la primera vez, queda apuntado en el caso. */
+export const apuntar = (pista: string, lineas: Linea[]): Hacer => ({ partida }) => ({
+  partida: conPista(partida, pista), lineas: partida.pistas.includes(pista) ? lineas : [...lineas, APUNTADO],
+});
+/** Una cosa antes de resolver la zona y otra después. */
+export const segun = (antes: Hacer, despues: (fin: Desenlace) => Linea[]): Hacer => (c) =>
+  (c.partida.desenlace ? { partida: c.partida, lineas: despues(c.partida.desenlace) } : antes(c));
+export const dejarlo = (texto = 'Dejarlo'): Opcion => ({ texto, cancela: true });
 
 /** Un armario o una caja: se vacía una vez. */
 export const guardar = (marca: string, lineas: string[], vacio: string[], objetos: string[], monedas = 0): Hacer => ({ partida }) =>

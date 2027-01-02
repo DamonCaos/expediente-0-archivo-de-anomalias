@@ -78,7 +78,7 @@ export const ZONAS: Record<IdZona, Zona> = {
     },
   },
   clasificadora: {
-    id: 'clasificadora', nombre: 'La Clasificadora', tren: 'vagon', calle: 'puesto', libres: ['maletas'], dentro: [...TRAMOS, 'clasificadora'],
+    id: 'clasificadora', nombre: 'La Clasificadora', tren: 'vagon', calle: 'puesto', libres: ['campamento', 'muelles', 'cinta', 'maletas'], dentro: [...TRAMOS, 'clasificadora'],
     nivel: 5, jefe: 'burocratico-maximo', trasElJefe: FRENTE_ESCALERAS, despertar: DESPERTAR_PUESTO,
     despertais: 'Despertáis en el café del puesto, a media recuperación.',
     cobra: (monedas) => `En la cuenta hay ${monedas} monedas de tasas de custodia.`,

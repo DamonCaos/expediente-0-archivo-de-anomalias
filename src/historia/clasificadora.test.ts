@@ -4,8 +4,9 @@ import { pistasDe } from '../datos/caso';
 import { FRENTE_ESCALERAS, TRAMOS } from '../datos/clasificadora';
 import { ENCUENTROS } from '../datos/encuentros';
 import {
-  AL_BAJAR, CONVERSACION_VAGON, DESPUES_PUESTO, ENIGMAS, HIJA, MEGAFONIA_LLEGADA, PRECIO_PREMIUM,
+  AL_BAJAR, BAJADA, CONVERSACION_VAGON, DESPUES_PUESTO, ENIGMAS, HIJA, MEGAFONIA_LLEGADA, PRECIO_PREMIUM,
 } from '../datos/guion-clasificadora';
+import { CONTESTAN, REJA_TRASLADO } from '../datos/guion-ciudad';
 import { MAPAS } from '../datos/mapas';
 import { nombreDe } from '../datos/personajes';
 import { crearAnomalias } from '../combate/combatientes';
@@ -18,78 +19,14 @@ import {
   aplicarResultadoCombate, combatientesDesdePartida, empezarZona, invocacionesDe, partidaNueva, type Partida,
 } from '../progreso/progreso';
 import { CASTIGOS, TASA_CORDURA, oyeVoces } from './clasificadora';
-import { cosasDe, rotulosDe } from './cosas';
+import { alAlcance, cosasDe, rotulosDe } from './cosas';
 import { alLlegar, objetivo, trasCombate, type Opcion, type Suceso } from './historia';
 import { alcanzables, recargar, seguir, tocar } from './paseo';
+import {
+  RUTAS, abajo, aLaCinta, alPie, anteElJefe, buena, cerrada, conLlave, conPalanca, desviado, elegir, enElPuesto, enElVagon, leerTodo, llegar,
+  pelear, pelearCon, resolver, trasElTorno, leido,
+} from './paseo-clasificadora';
 import type { Desenlace } from './tipos';
-
-const RUTAS: Desenlace[] = ['contencion', 'eliminacion'];
-/** Brumalta cerrada, con lo que deja cada final. */
-const cerrada = (fin: Desenlace): Partida => {
-  const p = partidaNueva(7);
-  return {
-    ...p, fase: 'cerrada', mapa: 'tren', posicion: { tileX: 8, tileY: 4 }, desenlace: fin, pistas: ['reloj', 'pauta'],
-    resueltos: ['recepcion', 'deposito', 'relojero'], marcas: ['billete-1', 'billete-2'], dinero: 300, claves: ['clave-nunca-repitas'],
-    expedientes: fin === 'contencion' ? { archivero: 2, relojero: 1 } : { archivero: 1 },
-  };
-};
-const enElVagon = (fin: Desenlace = 'contencion') => empezarZona(cerrada(fin), 'clasificadora');
-
-/** Lo que se lee al aparecer, hasta el final, y cómo queda la partida. */
-function leerTodo(s: Suceso | null, partida: Partida): { partida: Partida; lineas: unknown[] } {
-  if (!s) return { partida, lineas: [] };
-  const despues = s.despues;
-  const queda = s.alLeer ?? s.partida;
-  const sigue = despues && 'sigue' in despues ? leerTodo(despues.sigue, queda) : { partida: queda, lineas: [] };
-  return { partida: sigue.partida, lineas: [...s.lineas, ...sigue.lineas] };
-}
-const llegar = (p: Partida) => leerTodo(alLlegar(p), p).partida;
-const leido = (p: Partida, id: string) => leerTodo(tocar(p, id), p).partida;
-
-/** Elige en una pregunta; falla si esa respuesta no está o va apagada. */
-function elegir(s: Suceso, ...textos: string[]): Suceso {
-  return textos.reduce((suceso, texto) => {
-    const { despues } = suceso;
-    if (despues?.tipo !== 'pregunta') throw new Error(`Nadie pregunta: ${texto}`);
-    const opcion = despues.opciones.find((o: Opcion) => o.texto === texto);
-    expect(opcion, `${texto} entre ${despues.opciones.map((o: Opcion) => o.texto)}`).toBeDefined();
-    expect(opcion!.activo ?? true, texto).toBe(true);
-    return opcion!.hacer!();
-  }, s);
-}
-/** Un combate de verdad, con su paga y su guardado, acabado como se diga. */
-function pelear(p: Partida, encuentro: string, fin: 'contenida' | 'eliminada' | 'derrota' | 'huida'): Partida {
-  const { anomalias, protocolo, nivelZona } = ENCUENTROS[encuentro];
-  let e: EstadoMotor = crearCombate(
-    combatientesDesdePartida(p), crearAnomalias(anomalias), p.inventario, PROTOCOLOS[protocolo], true, {}, invocacionesDe(p).map((i) => i.id),
-    { responsable: p.responsable },
-  );
-  e = anunciar(e, () => 0.3);
-  e.resultado = fin === 'derrota' || fin === 'huida' ? fin : 'victoria';
-  for (const x of e.enemigos) { if (fin === 'contenida') x.sellada = true; else if (fin === 'eliminada') x.pv = 0; }
-  if (fin === 'derrota') for (const c of e.grupo) c.pv = 0;
-  return recargar(trasCombate(aplicarResultadoCombate(p, e, nivelZona).partida, encuentro, e));
-}
-const pelearCon = (p: Partida, id: string, encuentro: string, fin: Parameters<typeof pelear>[2] = 'contenida'): Partida => {
-  const s = tocar(p, id);
-  expect(s.despues).toEqual({ tipo: 'combate', encuentro });
-  return pelear(s.partida, encuentro, fin);
-};
-
-const enElPuesto = (fin: Desenlace = 'contencion'): Partida =>
-  llegar(seguir(pelearCon(llegar(enElVagon(fin)), 'puerta', 'maleta-ajena'), 'puerta'));
-const trasElTorno = (fin?: Desenlace) => leido(enElPuesto(fin), 'torno');
-const conLlave = (fin?: Desenlace, quien = 'Crawly') =>
-  elegir(tocar(trasElTorno(fin), 'consigna'), 'Maleta parda', 'Una persona', quien).partida;
-const alPie = (fin?: Desenlace) => seguir(conLlave(fin), 'jefe', 'hija');
-const abajo = (fin?: Desenlace): Partida => llegar(seguir(pelearCon(alPie(fin), 'escaleras', 'escaleras'), 'escaleras'));
-const buena = (n: number) => `puerta-${ENIGMAS[n].buena + 1}`;
-const anteElJefe = (fin?: Desenlace): Partida => TRAMOS.reduce((p, _, n) => llegar(seguir(p, buena(n))), abajo(fin));
-const resolver = (ruta: Desenlace, fin: Desenlace): Partida => {
-  const p = anteElJefe(ruta);
-  expect(elegir(tocar(p, 'jefe-zona'), 'Acercarse').despues).toEqual({ tipo: 'combate', encuentro: 'burocratico-maximo' });
-  return pelear(p, 'burocratico-maximo', fin === 'contencion' ? 'contenida' : 'eliminada');
-};
 
 describe('el vagón Archivo', () => {
   it('se llega con lo del grupo, y Brumalta queda escrita con su final', () => {
@@ -150,15 +87,19 @@ describe('el vagón Archivo', () => {
     expect(alLlegar(recargar(partida))).toBeNull();
   });
 
-  it('si se pierde o se huye en la reja, quien la guarda sigue delante: se ve, no se pasa y se le puede volver a tocar', () => {
+  it('si se pierde o se huye en la palanca, quien la guarda sigue delante: se ve, no se pasa y se le puede volver a tocar', () => {
     for (const fin of ['derrota', 'huida'] as const) {
-      const p = pelearCon(alPie(), 'escaleras', 'escaleras', fin);
+      const caida = pelearCon(aLaCinta(alPie()), 'escaleras', 'escaleras', fin);
+      // Caer lleva al café; huir, a unos pasos de la palanca.
+      expect(caida.mapa).toBe(fin === 'derrota' ? 'puesto' : 'cinta');
+      const p = fin === 'derrota' ? seguir(caida, 'muelles', 'bajada') : caida;
       // La escena guarda cada cosa por su id: con dos iguales, la segunda no se dibujaba.
       const ids = cosasDe(p).map((c) => c.id);
       expect(new Set(ids).size).toBe(ids.length);
       expect(cosasDe(p).find((c) => c.id === 'escaleras')).toMatchObject({ tipo: 'anomalia', encuentro: 'escaleras', bloquea: true, dibujo: 'burocratico-fentanilo' });
       const ganada = pelearCon(p, 'escaleras', 'escaleras');
-      expect(cosasDe(ganada).find((c) => c.id === 'escaleras')).toMatchObject({ tipo: 'puerta', verbo: 'Bajar' });
+      const cosas = cosasDe(ganada).map((c) => c.id);
+      expect([cosas.includes('escaleras'), cosas.includes('palanca')]).toEqual([false, true]);
     }
   });
 
@@ -273,18 +214,24 @@ describe('el puesto y la consigna', () => {
     ));
     expect(primera.llamada!.agente).toBe('pristel');
     // Nombrado ya, aunque se huya no se le vuelve a cobrar.
-    p = pelear(seguir(p, 'jefe', 'hija', 'escaleras'), 'escaleras', 'huida');
+    p = pelearCon(aLaCinta(p), 'escaleras', 'escaleras', 'huida');
     expect(p.responsable).toBeNull();
   });
 
-  it('las escaleras piden la llave y haber oído a los dos', () => {
-    const p = conLlave();
-    expect(tocar(p, 'escaleras').despues).toBeUndefined();
-    expect(tocar(seguir(p, 'hija'), 'escaleras').despues).toBeUndefined();
-    expect(tocar(seguir(p, 'jefe', 'hija'), 'escaleras').despues).toEqual({ tipo: 'combate', encuentro: 'escaleras' });
-    const q = pelearCon(seguir(p, 'jefe', 'hija'), 'escaleras', 'escaleras', 'eliminada');
-    expect(q.posicion).toEqual(FRENTE_ESCALERAS);
-    expect(seguir(q, 'escaleras')).toMatchObject({ mapa: 'laberinto-1', fase: 'archivo' });
+  it('las escaleras piden la llave, haber dejado a Varela a salvo y haber oído a los dos', () => {
+    const noBaja = (p: Partida) => { const s = tocar(p, 'escaleras'); expect(s.despues).toBeUndefined(); return s.lineas; };
+    expect(noBaja(trasElTorno())).toEqual(BAJADA.cerrada);
+    expect(noBaja(seguir(conLlave(), 'jefe', 'hija'))).toEqual(REJA_TRASLADO);
+    // Ganar la pelea no basta: falta desviar la maleta.
+    expect(noBaja(seguir(conPalanca(), 'cocina'))).toEqual(REJA_TRASLADO);
+    const sinOir = desviado(llegar(pelearCon(aLaCinta(conLlave()), 'escaleras', 'escaleras', 'eliminada')));
+    expect(noBaja(sinOir)).toEqual(BAJADA.faltaOir);
+    expect(noBaja(seguir(sinOir, 'hija'))).toEqual(BAJADA.faltaOir);
+    const s = tocar(seguir(sinOir, 'hija', 'jefe'), 'escaleras');
+    expect(s.partida).toMatchObject({ mapa: 'laberinto-1', fase: 'archivo' });
+    // Antes de bajar se oye cuánta gente contesta; al volver a bajar, ya no.
+    expect(s.lineas).toEqual(expect.arrayContaining(CONTESTAN));
+    expect(tocar(seguir(llegar(s.partida), 'salida'), 'escaleras').lineas).toEqual([]);
   });
 
   it('antes de decidir se ha visto que el altavoz funciona, que las tazas oyen a los vivos y qué cuesta cada cosa', () => {
@@ -310,7 +257,7 @@ describe('el laberinto', () => {
   });
 
   it('el enigma se lee al llegar, una vez, y siempre se puede releer', () => {
-    const p = seguir(pelearCon(alPie(), 'escaleras', 'escaleras'), 'escaleras');
+    const p = seguir(desviado(conPalanca()), 'escaleras');
     expect(alLlegar(p)!.lineas).toEqual([ENIGMAS[0].enigma]);
     expect(alLlegar(recargar(llegar(p)))).toBeNull();
     expect(tocar(llegar(p), 'letrero').lineas).toEqual([ENIGMAS[0].enigma]);
@@ -481,9 +428,11 @@ describe('los dos finales, vengan de donde vengan', () => {
 describe('objetivos y caso de la zona', () => {
   it('siempre hay un siguiente paso, corto, y cambia al avanzar', () => {
     const fin = llegar(resolver('contencion', 'eliminacion'));
+    const sinOir = desviado(llegar(pelearCon(aLaCinta(conLlave()), 'escaleras', 'escaleras')));
     const pasos = [
       enElVagon(), llegar(enElVagon()), pelearCon(llegar(enElVagon()), 'puerta', 'maleta-ajena'), enElPuesto(), trasElTorno(), conLlave(),
-      seguir(conLlave(), 'jefe'), alPie(), pelearCon(alPie(), 'escaleras', 'escaleras'), abajo(), llegar(seguir(abajo(), buena(0))), anteElJefe(),
+      seguir(conLlave(), 'campamento', 'con-prisa', 'salida'), seguir(conLlave(), 'campamento', 'con-prisa', 'salida', 'muelles'), aLaCinta(conLlave()),
+      conPalanca(), sinOir, seguir(sinOir, 'jefe'), seguir(sinOir, 'jefe', 'hija'), abajo(), llegar(seguir(abajo(), buena(0))), anteElJefe(),
       fin, seguir(fin, 'torno'), seguir(fin, 'torno', 'maleta-iniciales'), seguir(fin, 'torno', 'maleta-iniciales', 'tren'),
     ].map(objetivo);
     expect(new Set(pasos).size).toBe(pasos.length);
@@ -491,23 +440,29 @@ describe('objetivos y caso de la zona', () => {
   });
 
   it('todas las pistas de la zona están en algún sitio', () => {
-    const p = seguir(
-      seguir(trasElTorno(), 'norma', 'cartel', 'jefe', 'hija', 'familia-1987', 'familia-manana', 'familia-pendiente', 'puerta-maletas'), 'maleta-fluxor',
-    );
+    const calle = seguir(conLlave(), 'norma', 'cartel', 'jefe', 'hija', 'puerta-maletas', 'maleta-fluxor', 'salida', 'campamento');
+    const p = seguir(calle, 'familia-1987', 'familia-manana', 'familia-pendiente', 'solicitud', 'con-prisa', 'salida', 'muelles', 'aviso-equipaje');
     expect(new Set(p.pistas)).toEqual(new Set(pistasDe('clasificadora').map((x) => x.id)));
   });
 
-  it('en la calle del puesto y en la sala de maletas se llega a todo, y todo responde', () => {
-    const p = alPie();
-    const maletas = seguir(p, 'puerta-maletas');
-    for (const q of [p, maletas]) {
-      const fuera = cosasDe(q).filter((c) => c.id !== 'tren').map((c) => c.id);
-      expect(alcanzables(q).map((c) => c.id)).toEqual(fuera);
-      for (const id of fuera) {
+  it('en la calle y en los sitios a los que se entra desde ella se llega a todo, y todo responde', () => {
+    const p = conPalanca();
+    const puesto = desviado(p);
+    const campamento = seguir(puesto, 'campamento');
+    const conUrnas = seguir(leido(puesto, 'padre'), 'campamento');
+    for (const q of [p, puesto, campamento, conUrnas, seguir(puesto, 'muelles'), seguir(puesto, 'cocina'), seguir(puesto, 'puerta-maletas')]) {
+      const hay = cosasDe(q).filter((c) => c.id !== 'tren').map((c) => c.id);
+      expect(new Set(hay).size, q.mapa).toBe(hay.length);
+      expect(alcanzables(q).map((c) => c.id), q.mapa).toEqual(hay);
+      for (const id of hay) {
         const s = tocar(q, id);
-        expect(s.lineas.length > 0 || s.despues !== undefined, id).toBe(true);
+        expect(s.lineas.length > 0 || s.despues !== undefined, `${q.mapa}: ${id}`).toBe(true);
       }
+      // De todos se vuelve al puesto, y al salir de cualquiera no hay nada al alcance que devuelva dentro.
+      if (q.mapa === 'puesto') continue;
+      const fuera = seguir(q, 'salida');
+      expect(['puesto', 'muelles']).toContain(fuera.mapa);
+      expect(cosasDe(fuera).filter((c) => alAlcance(fuera.posicion, c)).map((c) => c.id), q.mapa).toEqual([]);
     }
-    expect(seguir(maletas, 'salida').mapa).toBe('puesto');
   });
 });

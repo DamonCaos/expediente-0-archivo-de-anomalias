@@ -76,7 +76,22 @@ export const PISTAS: Pista[] = [
   {
     id: 'familias', zona: 'clasificadora', titulo: 'Tres tarjetas de turno', aLaVista: true,
     resumen: 'Clasificados en 1987, tienda de 1994, turno «mañana». En el estado pone lo único que es verdad: pendiente.',
-    donde: 'Las familias de las tiendas llevan la tarjeta colgada.',
+    donde: 'Las familias del campamento llevan la tarjeta colgada.',
+  },
+  {
+    id: 'ritmo', zona: 'clasificadora', titulo: 'El ritmo del señor Varela',
+    resumen: 'Tres golpes seguidos y uno suelto. El lector de PEC la dio por vacía y se la llevó por la cinta.',
+    donde: 'Detrás de las paredes contesta alguien.',
+  },
+  {
+    id: 'solicitud', zona: 'clasificadora', titulo: 'La solicitud de los Ibarra', aLaVista: true,
+    resumen: 'Cuatro nombres. Los abuelos murieron esperando y pueden pasar. Los hijos nacieron esperando y no constan.',
+    donde: 'En el campamento hay una casa a medio montar.',
+  },
+  {
+    id: 'equipaje', zona: 'clasificadora', titulo: 'Equipaje acompañado', aLaVista: true,
+    resumen: 'PEC deja facturar a los hijos sin coste. Pide quitar las pilas de los audífonos y cerrar bien la cremallera.',
+    donde: 'En la calle de los muelles hay un bulto sin nadie al lado.',
   },
   {
     id: 'premium', zona: 'clasificadora', titulo: 'El permiso premium', aLaVista: true,

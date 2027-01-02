@@ -64,13 +64,10 @@ def batallas(puesto, laberinto, paquete):
     guardar(otro_piso(de_pie.crop((0, 0, 192, 176)), (14, 12, 178, 50), 100), 'batalla/laberinto-vertical')
 
 
-def salas(puesto, laberinto, maletas):
-    """Las dos láminas de batalla y la sala de maletas son también sitios por los que se anda."""
+def salas(puesto, laberinto):
+    """Las dos láminas de batalla son también sitios por los que se anda. La de maletas sale de ampliacion.py."""
     guardar(laberinto.crop((MARGEN, 0, MARGEN + ANCHO_SALA, ALTO_SALA)), 'clasificadora/sala-laberinto')
     guardar(puesto.crop((MARGEN, 0, MARGEN + ANCHO_SALA, ALTO_SALA)), 'clasificadora/sala-maquina')
-    sala = maletas.crop((MARGEN, 0, MARGEN + ANCHO_SALA, ALTO_SALA))
-    # La montaña se cortaba con el borde de la lámina: por delante le pasa la cinta, con hueco para el pasillo.
-    guardar(sala, 'clasificadora/sala-maletas')
 
 
 CINTA = (224, 31, 272, 55)
@@ -126,7 +123,7 @@ def main():
         laberinto = sin_letrero(abrir(paquete, 'Fondo_batalla_Laberinto_burocratico_apaisado'))
         vista, maletas = abrir(paquete, 'images/Puesto_Clasificador_Electronico'), abrir(paquete, 'images/Sala_de_maletas_que_respiran')
         batallas(puesto, laberinto, paquete)
-        salas(puesto, laberinto, maletas)
+        salas(puesto, laberinto)
         piezas(puesto, laberinto, vista, maletas)
         # Escenas enteras, para verlas detrás de un menú.
         guardar(vista, 'telones/puesto')

@@ -10,8 +10,8 @@ Generados por Javi (DamonCaos) con **PixelLab** (https://www.pixellab.ai):
   de arena humano.
 - Vecinos: panadera, niño, revisor, tendera y posadero.
 - De La Clasificadora: Maleta mímico, Enjambre de tickets, Burocrático fentanilo
-  y Burocrático máximo; el jefe de estación, su hija y la familia de la tienda de
-  campaña.
+  y Burocrático máximo; el jefe de estación, su hija, la familia de la tienda de
+  campaña y los siete vecinos del campamento.
 
 Condiciones:
 
@@ -61,13 +61,16 @@ juego, recortados y a su tamaño con `tools/entornos.py`.
   mitad; y `suelo`, con la hierba y los adoquines del tileset y las losas del
   andén. La tierra es esa hierba en pardo.
 - `clasificadora/` — el puesto fronterizo y sus salas, preparado con
-  `tools/clasificadora.py`. Las tres `sala-` son láminas enteras, recortadas a 21
+  `tools/clasificadora.py`. Las `sala-` son láminas enteras, recortadas a 21
   por 12 casillas; lo demás son piezas sueltas sacadas de ellas y de la lámina del
   puesto: cintas, máquina, ventanillas, maletas y tienda de campaña. Dos retoques:
   el rótulo del laberinto traía letras inventadas y en su sitio sigue la tubería,
   y a los fondos de batalla del puesto y del laberinto, que eran más bajos que la
   pantalla, se les ha dado más pared repitiendo la suya. La maleta abierta va más
-  pequeña, para que sea la misma que estaba cerrada.
+  pequeña, para que sea la misma que estaba cerrada. Lo de la ampliación (tiendas,
+  caseta, casa desmontable, cuerdas, buzón, los bultos que pasan por la cinta y tres
+  salas más) sale de `tools/ampliacion.py`: piezas recortadas de sus láminas, y la
+  pared de la cinta, montada con trozos de la misma lámina para poder moverla.
 - `interiores/` — paredes, archivadores, mostrador, faroles, agua y tarima del
   vagón y del Archivo. Lo que venía en isométrico está enderezado, sin estirar:
   cada columna baja medio píxel más que la anterior. El reloj de la antesala

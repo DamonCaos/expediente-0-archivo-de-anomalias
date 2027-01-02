@@ -14,6 +14,10 @@ export interface Cosa extends Casilla {
   /** Qué se pinta: de figuras.ts, un vecino; de ESPECIES, una anomalía; si no, un objeto de src/arte/objetos.ts. */
   dibujo?: string;
   rotulo?: string;
+  /** Píxeles que el dibujo va por encima de su casilla: lo que está en alto, como encima de la cinta. */
+  alza?: number;
+  /** Contesta con el asa: los golpes de cada vez, y a empezar. `[3, 1]`, tres seguidos y uno suelto. */
+  golpes?: number[];
   /** Rutina de un vecino: hacia dónde mira, y lo que repite. */
   miradas?: Direccion8[];
   muletilla?: string;

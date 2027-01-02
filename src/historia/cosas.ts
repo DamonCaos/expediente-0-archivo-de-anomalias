@@ -13,6 +13,8 @@ import type { Casilla, IdMapa } from '../mapa/tipos';
 import type { Partida } from '../progreso/progreso';
 import { LEVANTE_ABIERTA, PONIENTE_CERRADA, aguaBaja } from './agua';
 import { anomalia, cosa, en, type Cosa } from './cosa';
+import { casillasDe } from '../datos/decorado';
+import { piezasDe } from './cosas-ciudad';
 import { COSAS_CLASIFICADORA, VUELTAS_CLASIFICADORA, rotulosClasificadora } from './cosas-clasificadora';
 import { yaEn } from './tipos';
 
@@ -107,7 +109,7 @@ const POR_MAPA: Record<IdMapa, (p: Partida) => Cosa[]> = {
 
 /** Letreros que no son de nadie. En casillas; la hora va bajo la esfera de la torre. */
 export function rotulosDe(partida: Partida): { texto: string; x: number; y: number; tipo?: 'hora' }[] {
-  if (partida.mapa === 'puesto') return rotulosClasificadora(partida);
+  if (partida.mapa === 'puesto' || partida.mapa === 'campamento') return rotulosClasificadora(partida);
   if (partida.mapa !== 'brumalta') return [];
   const { desenlace } = partida;
   const hora = horaTorre(partida);
@@ -130,6 +132,7 @@ export const cosasDe = (partida: Partida): Cosa[] => POR_MAPA[partida.mapa](part
 /** ¿Se puede pisar? Cuentan las paredes, el agua y lo que cierra el paso. */
 export function sePisa(partida: Partida, tileX: number, tileY: number, cosas = cosasDe(partida)): boolean {
   return !esSolidoEn(MAPAS[partida.mapa], tileX, tileY, aguaBaja(partida))
+    && !piezasDe(partida).some((pieza) => casillasDe(pieza).some(([x, y]) => x === tileX && y === tileY))
     && !cosas.some((c) => c.bloquea && c.tileX === tileX && c.tileY === tileY);
 }
 

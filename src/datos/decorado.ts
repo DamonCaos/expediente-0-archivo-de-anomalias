@@ -77,6 +77,14 @@ export const DIBUJOS: Record<string, Dibujo> = {
   'tienda-campana': delPuesto(72, [4, 2], { luces: [{ x: -18, y: -14, radio: 30, tiembla: true }] }),
   'maleta-roja': delPuesto(28, [1, 1]),
   'maleta-alta': delPuesto(41, [2, 1]), 'maleta-sellos': delPuesto(41, [2, 1]),
+  'tienda-parches': delPuesto(52, [3, 2]), 'tienda-remiendos': delPuesto(52, [3, 2]),
+  caseta: delPuesto(46, [3, 2], { luces: [{ x: 0, y: -14, radio: 26 }] }),
+  'tienda-buzon': delPuesto(70, [4, 2], { luces: [{ x: -16, y: -14, radio: 30, tiembla: true }] }),
+  'casa-a-medias': delPuesto(107, [6, 3], { luces: [{ x: -12, y: -14, radio: 34, tiembla: true }] }),
+  'casa-familia': delPuesto(107, [6, 3], { luces: [{ x: -12, y: -14, radio: 34, tiembla: true }, { x: 24, y: -40, radio: 22 }] }),
+  'tejado-suelto': delPuesto(46, [3, 2]), 'sillas-urnas': delPuesto(40, [2, 1]),
+  buzon: delPuesto(26, [1, 1]), 'cola-cuerda': delPuesto(96, [6, 1]), tendedero: delPuesto(47, [3, 1]),
+  olla: delPuesto(19, [1, 1], { luces: [{ x: 0, y: -4, radio: 30, tiembla: true }] }),
   'familia-frente': familia, 'familia-derecha': familia, 'familia-izquierda': familia,
 };
 
@@ -169,5 +177,9 @@ export function casillasDe([dibujo, tileX, tileY]: Puesto): [number, number][] {
   return Array.from({ length: ancho * fondo }, (_, i) => [tileX + (i % ancho), tileY - Math.floor(i / ancho)]);
 }
 
-/** «x,y» de todo el suelo ocupado. */
-export const OCUPADAS: ReadonlySet<string> = new Set(DECORADO.flatMap(casillasDe).map(([x, y]) => `${x},${y}`));
+/** Lo que pone la historia y no el mapa (piezasDe, en src/historia/cosas-ciudad.ts). */
+export const PIEZAS_HISTORIA = ['casa-a-medias', 'casa-familia', 'tejado-suelto', 'sillas-urnas'];
+
+/** «x,y» de todo el suelo que ocupa ese decorado. */
+export const ocupadasPor = (decorado: Puesto[]): ReadonlySet<string> => new Set(decorado.flatMap(casillasDe).map(([x, y]) => `${x},${y}`));
+export const OCUPADAS: ReadonlySet<string> = ocupadasPor(DECORADO);

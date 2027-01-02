@@ -18,6 +18,7 @@ import { CLAVES, MAPA_BRUMALTA, NPCS, TAM_TILE } from '../datos/brumalta';
 import { PISTAS } from '../datos/caso';
 import { ZONAS } from '../datos/zonas';
 import * as GUION from '../datos/guion';
+import * as CIUDAD from '../datos/guion-ciudad';
 import * as ZONA2 from '../datos/guion-clasificadora';
 import type { Frase } from '../datos/guion';
 
@@ -149,7 +150,7 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
     // En la segunda zona hay intervenciones enteras de Javi y de Muse que no
     // se parten: piden tres, y la caja crece. Lo del narrador sigue en dos.
     const dichas = new Set(Object.values(ZONA2).flatMap(frasesDe).map((f) => f.texto));
-    for (const linea of textosDe({ ...ZONA2 })) {
+    for (const linea of [...textosDe({ ...ZONA2 }), ...textosDe({ ...CIUDAD })]) {
       expect(lineasDialogo(linea, vistaDe(0, 0)), linea).toBeLessThanOrEqual(dichas.has(linea) ? 3 : 2);
     }
     const [normal, alta] = [cajaDialogo(vistaDe(0, 0)), cajaDialogo(vistaDe(0, 0), 3)];
@@ -160,7 +161,7 @@ describe('paneles del pueblo (playtest con capturas de Javi)', () => {
 
   it('las preguntas del puesto caben en dos líneas: la tercera quedaba debajo de los botones', () => {
     const { BAJADA, CONSIGNA, VAGON } = ZONA2;
-    const preguntas = [BAJADA.elegir, CONSIGNA.pregunta, CONSIGNA.quienFirma, CONSIGNA.rectificar, VAGON.releer,
+    const preguntas = [CIUDAD.CINTA.queBulto, CIUDAD.CINTA.queBoca, BAJADA.elegir, CONSIGNA.pregunta, CONSIGNA.quienFirma, CONSIGNA.rectificar, VAGON.releer,
       ...Object.values(CONSIGNA.maletas).map((m) => CONSIGNA.queEs(m.texto))];
     for (const texto of preguntas) {
       const puesto = ajustarTexto(texto, PANEL_CONTENIDO_ANCHO, 10, 3);

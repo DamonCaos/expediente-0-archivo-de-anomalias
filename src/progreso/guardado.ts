@@ -6,6 +6,7 @@
  */
 import { BRUMALTA_AL_LLEGAR, estadisticasDe, partidaNueva, type Partida, type PersonajeGuardado } from './progreso';
 import { ESPECIES } from '../datos/anomalias';
+import { casillasDe } from '../datos/decorado';
 import { ELEMENTOS } from '../datos/elementos';
 import { RANURAS, piezaInicial, piezaPorId, puedeLlevar, type RanuraEquipo } from '../datos/equipo';
 import { ENCUENTROS } from '../datos/encuentros';
@@ -16,6 +17,7 @@ import { personajePorId } from '../datos/personajes';
 import { ORDEN_ZONAS, ZONAS } from '../datos/zonas';
 import { FASES, yaEn, type Caso, type Desenlace, type Fase } from '../historia/tipos';
 import { aguaBaja } from '../historia/agua';
+import { piezasDe } from '../historia/cosas-ciudad';
 import type { IdZona } from '../mapa/tipos';
 import { leerCuenta } from '../mapa/tumores';
 
@@ -129,7 +131,9 @@ function leerLugar(datos: Crudo, zona: IdZona, fase: Fase, marcas: string[]): Pi
   const mapa = cabe ? datos.mapa! : sitios[0];
   const p = datos.posicion;
   const pisable = cabe && p && Number.isInteger(p.tileX) && Number.isInteger(p.tileY)
-    && !esSolidoEn(MAPAS[mapa], p.tileX, p.tileY, aguaBaja({ marcas }));
+    && !esSolidoEn(MAPAS[mapa], p.tileX, p.tileY, aguaBaja({ marcas }))
+    // Ni donde la historia ha puesto algo desde que se guardó.
+    && !piezasDe({ mapa, marcas, desenlace: datos.desenlace ?? null }).some((z) => casillasDe(z).some(([x, y]) => x === p.tileX && y === p.tileY));
   return { mapa, posicion: pisable ? { tileX: p.tileX, tileY: p.tileY } : { ...MAPAS[mapa].entrada } };
 }
 

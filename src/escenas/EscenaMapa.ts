@@ -7,12 +7,13 @@ import {
 import { LAMINA, pintarLamina } from '../arte/laminas';
 import { COLOR_FONDO, PROFUNDIDAD_ROTULO, pintarNoche, pintarPenumbra, ponerLuz } from '../arte/noche';
 import { crearObjetos } from '../arte/objetos';
-import { laminaDe } from '../arte/salas';
+import { LAMINA_SALA, laminaDe } from '../arte/salas';
 import { pintarSuelo, ruido } from '../arte/suelo';
 import { ESPECIES } from '../datos/anomalias';
 import { RADIO_INTERACCION, TAM_TILE } from '../datos/brumalta';
+import { ALTURA_CINTA, EN_LA_CINTA } from '../datos/ciudad';
 import { RESPIRAN } from '../datos/clasificadora';
-import { DIBUJOS, TORRE_SIN_AGUJAS } from '../datos/decorado';
+import { DIBUJOS, TORRE_SIN_AGUJAS, type Puesto } from '../datos/decorado';
 import { ANTESALA, TREN } from '../datos/guion';
 import { MAPAS } from '../datos/mapas';
 import { nombreDe } from '../datos/personajes';
@@ -20,6 +21,7 @@ import { TUMORES } from '../datos/tumores';
 import { porPulsacion } from '../entrada/teclado';
 import { aguaBaja } from '../historia/agua';
 import { oyeVoces } from '../historia/clasificadora';
+import { cintaEnMarcha, piezasDe } from '../historia/cosas-ciudad';
 import { cosasDe, horaTorre, rotulosDe, sePisa, type Cosa } from '../historia/cosas';
 import {
   alLlegar, darCuerda, interactuar, objetivo, subirAlTren, volverALaPosada,
@@ -59,6 +61,8 @@ const VUELTA_VECINO = 8000;
 const DURA_MULETILLA = 2600;
 /** Cada cuánto se apunta dónde está el grupo, si se ha movido. */
 const CADA_APUNTE = 2500;
+/** Lo que avanza la cinta, en píxeles por milisegundo. */
+const VELOCIDAD_CINTA = 0.022;
 const GRUPO_MAPA = ['fluxor', 'pristel', 'crawly'];
 const FONDO: Record<Mapa['ambiente'], number> = { noche: COLOR_FONDO, tren: 0x0a0a14, archivo: 0x070b14, puesto: 0x000000 };
 const centro = (tile: number): number => tile * TAM_TILE + TAM_TILE / 2;
@@ -100,6 +104,10 @@ export class EscenaMapa extends Phaser.Scene {
   /** Lo que va pasando por las ventanillas de un tren en marcha. */
   private pasando: Phaser.Tweens.Tween[] = [];
   private fichas = new Map<string, Ficha>();
+  /** Decorado que depende de la historia, y los bultos que van por la cinta. */
+  private piezas: { firma: string; objetos: Phaser.GameObjects.Image[] } = { firma: '[]', objetos: [] };
+  private bultos: Phaser.GameObjects.Image[] = [];
+  private cintaAnda = true;
   private teclas!: Record<string, Phaser.Input.Keyboard.Key>;
   /** Joystick y botón E. */
   private mandos: (Phaser.GameObjects.Arc | Phaser.GameObjects.Text)[] = [];
@@ -147,6 +155,9 @@ export class EscenaMapa extends Phaser.Scene {
     this.cifras = null;
     this.lamina = null;
     this.fichas = new Map();
+    this.piezas = { firma: '[]', objetos: [] };
+    this.bultos = [];
+    this.cintaAnda = true;
     this.grupo = [];
     this.siguiendo = true;
     this.anclados = [];
@@ -331,6 +342,7 @@ export class EscenaMapa extends Phaser.Scene {
   update(ahora: number, delta: number): void {
     this.contarTiempo(delta);
     this.moverAgua(delta);
+    this.pasarBultos(delta);
     this.escribirCifras(delta);
     if (oyeVoces(this.partida) && !this.ocupado) this.rarezas.oir(delta, this.lider, GRUPO_MAPA);
     if (!this.libre) {
@@ -446,7 +458,19 @@ export class EscenaMapa extends Phaser.Scene {
       }
     }
     for (const cosa of cosas) if (!this.fichas.has(cosa.id)) this.fichas.set(cosa.id, this.pintarCosa(cosa));
+    this.ponerPiezas();
+    if (this.mapa.id === 'cinta') this.moverCinta(cintaEnMarcha(this.partida));
     this.ponerParedes();
+  }
+
+  /** Lo que la historia pone y quita del decorado: la casa a medias, las sillas del torno. */
+  private ponerPiezas(): void {
+    const piezas = piezasDe(this.partida);
+    const ahora = JSON.stringify(piezas);
+    if (ahora === this.piezas.firma) return;
+    for (const o of this.piezas.objetos) o.destroy();
+    this.piezas = { firma: ahora, objetos: piezas.map((p) => this.pintarPieza(p)) };
+    this.camaraInterfaz.ignore(this.piezas.objetos);
   }
 
   private ponerParedes(): void {
@@ -505,6 +529,11 @@ export class EscenaMapa extends Phaser.Scene {
         if (cosa.dibujo) f.objetos.push(this.add.image(x, y + 8, cosa.dibujo).setOrigin(0.5, 1).setDepth(y - 8));
         break;
     }
+    if (cosa.alza) {
+      for (const o of f.objetos as Phaser.GameObjects.Image[]) o.y -= cosa.alza;
+      alturaMarca += cosa.alza;
+    }
+    if (cosa.golpes) this.contestar(f.objetos[0] as Phaser.GameObjects.Image, cosa.golpes);
     if (cosa.rotulo) f.objetos.push(this.rotulo(x, y - (cosa.tipo === 'mecanismo' ? 24 : 33), cosa.rotulo));
     if (cosa.pendiente !== undefined) {
       f.marca = this.add.image(x, y - alturaMarca, 'marca').setDepth(PROFUNDIDAD_ROTULO + 1).setVisible(cosa.pendiente);
@@ -512,6 +541,18 @@ export class EscenaMapa extends Phaser.Scene {
     }
     this.camaraInterfaz.ignore(this.children.list.slice(antes));
     return f;
+  }
+
+  /** Quien va dentro contesta con el asa: se ve el ritmo sin tener que oírlo. */
+  private contestar(maleta: Phaser.GameObjects.Image, golpes: number[]): void {
+    const { y } = maleta;
+    const salto = (pausa: number): Phaser.Types.Tweens.TweenBuilderConfig =>
+      ({ targets: maleta, y: y - 3, duration: 70, yoyo: true, hold: 40, ease: 'Quad.easeOut', completeDelay: pausa });
+    const cadena = this.tweens.chain({
+      targets: maleta, loop: -1, loopDelay: 1500,
+      tweens: golpes.flatMap((n) => Array.from({ length: n }, (_, i) => salto(i === n - 1 ? 620 : 70))),
+    });
+    maleta.once('destroy', () => cadena.destroy());
   }
 
   private cosaCercana(): Ficha | null {
@@ -958,12 +999,15 @@ export class EscenaMapa extends Phaser.Scene {
   // ---------- Pintar el sitio ----------
 
   private rotulo(x: number, y: number, texto: string, hora = false): Phaser.GameObjects.Text {
-    return this.add.text(x, y, texto, hora ? {
+    const rotulo = this.add.text(x, y, texto, hora ? {
       fontFamily: 'monospace', fontSize: '10px', fontStyle: 'bold', color: '#ffd98a',
       backgroundColor: '#0b0e14cc', padding: { x: 2, y: 0 },
     } : {
       fontFamily: 'monospace', fontSize: '8px', color: '#e8e3d3', backgroundColor: '#0b0e14aa', padding: { x: 3, y: 1 },
     }).setOrigin(0.5).setDepth(PROFUNDIDAD_ROTULO);
+    // Junto al borde se corre hacia dentro: fuera del mapa no se ve.
+    const ancho = MAPAS[this.partida.mapa].filas[0].length * TAM_TILE;
+    return rotulo.setX(Phaser.Math.Clamp(x, rotulo.width / 2 + 2, ancho - rotulo.width / 2 - 2));
   }
 
   /** Pinta una vez en un lienzo y lo guarda para las siguientes visitas. */
@@ -984,25 +1028,25 @@ export class EscenaMapa extends Phaser.Scene {
   private pintarPueblo(ancho: number, alto: number): void {
     this.add.image(0, 0, this.lienzo(`suelo-${this.mapa.id}`, ancho, alto, (ctx) =>
       pintarSuelo(ctx, this.lamina32('suelo-piezas'), this.mapa.filas, TAM_TILE))).setOrigin(0).setDepth(-1);
-    for (const [dibujo, tileX, tileY] of this.mapa.decorado) {
-      const { huella, eje, asoma = 0, tira } = DIBUJOS[dibujo];
-      const base = (tileY + 1) * TAM_TILE;
-      const x = (tileX + huella[0] / 2) * TAM_TILE;
-      if (eje === undefined) {
-        // Dos píxeles más abajo: lo que ocupa la sombra que ya trae el dibujo.
-        this.add.image(x, base + 2, texturaDe(dibujo)).setOrigin(0.5, 1).setScale(ESCALA_ARTE).setDepth(base - 2);
-        continue;
-      }
-      if (tira) { this.add.sprite(x - eje, base + asoma, dibujo).setOrigin(0, 1).setDepth(base - 2).play(dibujo); continue; }
-      const clave = dibujo === 'torre' && !horaTorre(this.partida) ? TORRE_SIN_AGUJAS : dibujo;
-      this.add.image(x - eje, base + asoma, clave).setOrigin(0, 1).setDepth(base - 2);
-    }
+    for (const puesto of this.mapa.decorado) this.pintarPieza(puesto);
+  }
+
+  private pintarPieza([dibujo, tileX, tileY]: Puesto): Phaser.GameObjects.Image {
+    const { huella, eje, asoma = 0, tira } = DIBUJOS[dibujo];
+    const base = (tileY + 1) * TAM_TILE;
+    const x = (tileX + huella[0] / 2) * TAM_TILE;
+    // Dos píxeles más abajo: lo que ocupa la sombra que ya trae el dibujo.
+    if (eje === undefined) return this.add.image(x, base + 2, texturaDe(dibujo)).setOrigin(0.5, 1).setScale(ESCALA_ARTE).setDepth(base - 2);
+    if (tira) return this.add.sprite(x - eje, base + asoma, dibujo).setOrigin(0, 1).setDepth(base - 2).play(dibujo);
+    const clave = dibujo === 'torre' && !horaTorre(this.partida) ? TORRE_SIN_AGUJAS : dibujo;
+    return this.add.image(x - eje, base + asoma, clave).setOrigin(0, 1).setDepth(base - 2);
   }
 
   /** Una sala de lámina entera. En la de maletas, lo del fondo respira. */
   private pintarLaminaSala(): void {
     const clave = laminaDe(this.mapa.id)!;
     this.add.image(0, 0, clave).setOrigin(0).setDepth(-4);
+    if (this.mapa.id === 'cinta') this.pintarCinta();
     if (this.mapa.id !== 'maletas') return;
     const textura = this.textures.get(clave);
     RESPIRAN.forEach(({ x, y, ancho, alto, tarda }, i) => {
@@ -1010,6 +1054,26 @@ export class EscenaMapa extends Phaser.Scene {
       const bulto = this.add.image(x + ancho / 2, y + alto, clave, `bulto-${i}`).setOrigin(0.5, 1).setDepth(-3);
       this.tweens.add({ targets: bulto, scaleY: 1 + 2 / alto, duration: tarda / 2, delay: i * 350, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
     });
+  }
+
+  /** La pared de la que salen los bultos y la pared en la que se meten. Entre las dos, los que van pasando. */
+  private pintarCinta(): void {
+    const ancho = LAMINA_SALA.ancho;
+    for (const x of [0, ancho - 28]) this.add.image(x, 0, 'muro-cinta').setOrigin(0).setDepth(-2).setFlipX(x > 0);
+    const paso = (ancho + 40) / EN_LA_CINTA.length;
+    this.bultos = EN_LA_CINTA.map((clave, i) => this.add.image(i * paso - 20, ALTURA_CINTA, clave).setOrigin(0.5, 1).setDepth(-3));
+  }
+
+  /** En marcha, pasan sin parar; quieta, los que había se han ido por la pared y quedan los que hay que mirar. */
+  private moverCinta(anda: boolean): void {
+    if (this.cintaAnda === anda) return;
+    this.cintaAnda = anda;
+    for (const b of this.bultos) b.setVisible(anda);
+  }
+
+  private pasarBultos(delta: number): void {
+    if (!this.cintaAnda) return;
+    for (const b of this.bultos) b.x = b.x > LAMINA_SALA.ancho + 20 ? b.x - LAMINA_SALA.ancho - 40 : b.x + delta * VELOCIDAD_CINTA;
   }
 
   /** Vagón o sala: suelo y paredes, muebles por filas y, si hay, el agua. */
@@ -1062,5 +1126,5 @@ const ALFA_AGUA = 0.88;
 const trenParado = (p: Partida): boolean => p.mapa === 'vagon' && p.fase === 'llegada' && p.marcas.includes('parada');
 
 /** Lo que obliga a volver a pintar una cosa: sitio, dibujo, rótulo y rutina. */
-const firma = ({ tileX, tileY, tipo, dibujo, rotulo, muletilla, miradas }: Cosa): string =>
-  JSON.stringify([tileX, tileY, tipo, dibujo, rotulo, muletilla, miradas]);
+const firma = ({ tileX, tileY, tipo, dibujo, rotulo, muletilla, miradas, alza, golpes }: Cosa): string =>
+  JSON.stringify([tileX, tileY, tipo, dibujo, rotulo, muletilla, miradas, alza, golpes]);

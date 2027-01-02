@@ -1,6 +1,7 @@
 /** Carga del arte y sus animaciones: el pueblo (Starter Village, de TheTogi) y las figuras de PixelLab. */
 import Phaser from 'phaser';
-import { DIBUJOS, TORRE_SIN_AGUJAS } from '../datos/decorado';
+import { DIBUJOS, PIEZAS_HISTORIA, TORRE_SIN_AGUJAS } from '../datos/decorado';
+import { EN_LA_CINTA } from '../datos/ciudad';
 import { MAPAS } from '../datos/mapas';
 import { PERSONAJES } from '../datos/personajes';
 import type { Direccion8 } from '../mapa/direccion';
@@ -17,10 +18,12 @@ export const ESCALA_ARTE = 0.5;
 const HASTA_LOS_PIES = 9;
 
 /** Los del decorado de todos los mapas, menos los que van con las figuras. */
-export const DIBUJOS_USADOS = [...new Set(Object.values(MAPAS).flatMap((m) => m.decorado.map(([dibujo]) => dibujo)))]
+export const DIBUJOS_USADOS = [...new Set([...Object.values(MAPAS).flatMap((m) => m.decorado.map(([dibujo]) => dibujo)), ...PIEZAS_HISTORIA])]
   .filter((dibujo) => !DIBUJOS[dibujo].tira);
 /** Piezas de PixelLab que no son decorado: están donde las pone la historia (cosas-clasificadora.ts). */
-export const SUELTOS = ['maleta-azul', 'maleta-parda', 'maleta-abierta', 'pantalla'];
+export const SUELTOS = ['maleta-azul', 'maleta-parda', 'maleta-abierta', 'pantalla', 'bulto-pardo'];
+/** Lo que solo pasa por la cinta, y la pared por la que entra y sale. */
+export const DE_LA_CINTA = [...new Set([...EN_LA_CINTA, 'muro-cinta'])];
 /** Lo que se oscurece el arte de día del paquete para que case con el de PixelLab, que ya es de noche. */
 const ANOCHECER = '#8290bc';
 /** Con qué textura se pinta cada cosa del pueblo. */
@@ -36,7 +39,7 @@ export function cargarArte(escena: Phaser.Scene): void {
   if (falta('suelo-piezas')) escena.load.image('suelo-piezas', `${nuevo}suelo.png`);
   if (falta(TORRE_SIN_AGUJAS)) escena.load.image(TORRE_SIN_AGUJAS, `${nuevo}${TORRE_SIN_AGUJAS}.png`);
   for (const dibujo of DIBUJOS_USADOS.filter(falta)) escena.load.image(dibujo, ficheroDe(dibujo));
-  for (const pieza of SUELTOS.filter(falta)) escena.load.image(pieza, `assets/entornos/clasificadora/${pieza}.png`);
+  for (const pieza of [...new Set([...SUELTOS, ...DE_LA_CINTA])].filter(falta)) escena.load.image(pieza, `assets/entornos/clasificadora/${pieza}.png`);
   for (const { clave, ruta } of LAMINAS_SALA) if (falta(clave)) escena.load.image(clave, ruta);
   for (const pieza of Object.keys(PIEZAS_INTERIOR) as PiezaInterior[]) {
     if (falta(claveInterior(pieza))) escena.load.image(claveInterior(pieza), `assets/entornos/interiores/${pieza}.png`);

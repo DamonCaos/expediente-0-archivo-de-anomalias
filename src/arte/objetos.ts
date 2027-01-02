@@ -36,6 +36,23 @@ const torno = (abierto: boolean) => (g: Lapiz) => {
   r(g, 0x14262c, 4, 16, 14, 3); r(g, 0x8f8a78, 4, 17, 14, 1);
 };
 
+/** Una bolsa blanda, con la cremallera de lado a lado: echada hasta arriba, o abierta y vacía. */
+const bolsa = (abierta: boolean) => (g: Lapiz) => {
+  r(g, 0x0c1018, 2, abierta ? 9 : 4, 30, abierta ? 9 : 14); r(g, 0x0c1018, 0, abierta ? 12 : 8, 34, abierta ? 5 : 8);
+  r(g, 0x35435f, 2, abierta ? 12 : 8, 30, abierta ? 5 : 8); r(g, 0x35435f, 4, abierta ? 10 : 5, 26, 3); r(g, 0x4c5f84, 5, abierta ? 10 : 5, 22, 1);
+  r(g, 0x232e45, 2, abierta ? 15 : 14, 30, 2);
+  if (abierta) { r(g, 0x0c1018, 8, 10, 18, 3); r(g, 0xc9a86a, 7, 13, 20, 1); return; }
+  for (let x = 5; x < 29; x += 2) r(g, 0xc9a86a, x, 9, 1, 1);
+  for (let x = 6; x < 29; x += 2) r(g, 0xa7a397, x, 10, 1, 1);
+  r(g, 0xe8e3d3, 29, 9, 2, 4); r(g, 0x8f8a78, 11, 2, 1, 4); r(g, 0x8f8a78, 22, 2, 1, 4); r(g, 0x8f8a78, 11, 1, 12, 1);
+};
+
+/** El letrero de una boca de la cinta: una flecha hacia abajo, del color de la boca. */
+const letreroBoca = (color: number) => (g: Lapiz) => {
+  r(g, 0x0c171c, 0, 0, 16, 18); r(g, 0x1b343a, 1, 1, 14, 16); r(g, color, 2, 2, 12, 2);
+  r(g, color, 7, 6, 2, 5); g.fillStyle(color); g.fillTriangle(4, 11, 12, 11, 8, 15);
+};
+
 export const OBJETOS_MAPA: Record<string, Dibujo> = {
   nota: { ancho: 14, alto: 15, pintar: (g) => { r(g, 0xe8e3d3, 2, 1, 10, 13); r(g, 0xc9a86a, 4, 4, 6, 1); r(g, 0xc9a86a, 4, 7, 6, 1); r(g, 0xc9a86a, 4, 10, 4, 1); } },
   /** Papel que flota: sin más. */
@@ -62,6 +79,19 @@ export const OBJETOS_MAPA: Record<string, Dibujo> = {
       r(g, 0x0c171c, 0, 0, 24, 34); r(g, 0x4f8f80, 1, 1, 22, 2); r(g, 0x2f5a58, 1, 3, 2, 31); r(g, 0x2f5a58, 21, 3, 2, 31);
       r(g, 0x1b343a, 4, 4, 16, 30); r(g, 0x26484c, 5, 5, 14, 28); r(g, 0x14262c, 7, 8, 10, 8); r(g, 0x0c171c, 8, 9, 8, 6);
       r(g, 0x1b343a, 7, 20, 10, 11); r(g, 0xc9a86a, 16, 18, 2, 3); r(g, 0x90784c, 16, 20, 2, 1);
+    },
+  },
+  'bolsa-cerrada': { ancho: 34, alto: 18, pintar: bolsa(false) },
+  'bolsa-abierta': { ancho: 34, alto: 18, pintar: bolsa(true) },
+  'boca-roja': { ancho: 16, alto: 18, pintar: letreroBoca(0xd0564a) },
+  'boca-azul': { ancho: 16, alto: 18, pintar: letreroBoca(0x5a8fd0) },
+  'boca-verde': { ancho: 16, alto: 18, pintar: letreroBoca(0x6fbf6a) },
+  /** La del desvío de la cinta: un pie, una ranura y tres luces. */
+  palanca: {
+    ancho: 18, alto: 30, pintar: (g) => {
+      r(g, 0x0c171c, 1, 12, 16, 18); r(g, 0x2f5a58, 2, 13, 14, 16); r(g, 0x14262c, 4, 15, 10, 4);
+      r(g, 0x0c171c, 8, 3, 3, 14); r(g, 0xa7a397, 9, 4, 1, 12); g.fillStyle(0x8a3935); g.fillCircle(9, 4, 3); r(g, 0xd0564a, 8, 2, 2, 1);
+      r(g, 0xd0564a, 4, 23, 2, 2); r(g, 0x5a8fd0, 8, 23, 2, 2); r(g, 0x6fbf6a, 12, 23, 2, 2);
     },
   },
   'mesa-tazas': { ancho: 24, alto: 21, pintar: mesa(true) },

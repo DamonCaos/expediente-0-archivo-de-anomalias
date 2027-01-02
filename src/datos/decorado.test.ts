@@ -3,13 +3,15 @@ import { describe, expect, it } from 'vitest';
 import { CLAVES, MAPA_BRUMALTA, NPCS, POSADA, TIENDA } from './brumalta';
 import { DECORADO, DIBUJOS, TORRE_SIN_AGUJAS, casillasDe } from './decorado';
 import { ESPECIES } from './anomalias';
+import { DECORADO_CAMPAMENTO } from './ciudad';
 import { DECORADO_PUESTO, MAPAS_CLASIFICADORA } from './clasificadora';
 import { PERSONAJES } from './personajes';
-import { DIBUJOS_USADOS, SUELTOS, ficheroDe } from '../arte/cargar';
+import { DE_LA_CINTA, DIBUJOS_USADOS, SUELTOS, ficheroDe } from '../arte/cargar';
 import { AL_ACECHO, VECINOS } from '../arte/figuras';
 import { OBJETOS_MAPA } from '../arte/objetos';
 import { LAMINAS_SALA } from '../arte/salas';
 import { cosasDe, sePisa } from '../historia/cosas';
+import { piezasDe } from '../historia/cosas-ciudad';
 import { ZONAS } from './zonas';
 import { partidaNueva } from '../progreso/progreso';
 
@@ -64,35 +66,42 @@ describe('decorado de Brumalta', () => {
 });
 
 // Todo lo que llega a haber en el juego, en cualquier momento de la partida.
-const momentos = (['investigacion', 'archivo', 'resuelta'] as const).flatMap((fase) =>
-  (Object.values(ZONAS)).flatMap(({ id, tren, calle, libres, dentro }) => [tren, calle, ...libres, ...dentro].flatMap((mapa) => cosasDe({
-    ...partidaNueva(), zona: id, fase, mapa,
-    // En la segunda se llega con Brumalta cerrada, y hay quien espera a que pase algo: el parón, el torno, la reja.
-    casos: id === 'brumalta' ? {} : { brumalta: { desenlace: 'contencion', pistas: [], resueltos: [], marcas: [] } }, marcas: ['parada', 'torno', 'reja'],
-  }))));
+// En la segunda hay quien espera a que pase algo: el parón, el torno, la firma, la pelea de la palanca y el desvío.
+const PASOS = [
+  { marcas: ['parada', 'torno'], resueltos: [] },
+  { marcas: ['parada', 'torno', 'llave', 'retirada'], resueltos: [] },
+  { marcas: ['parada', 'torno', 'llave', 'retirada', 'urnas'], resueltos: ['escaleras'] },
+  { marcas: ['parada', 'torno', 'llave', 'retirada', 'urnas', 'traslado', 'cocina'], resueltos: ['escaleras'] },
+];
+const FINALES = [['investigacion', null], ['archivo', null], ['resuelta', 'contencion'], ['resuelta', 'eliminacion']] as const;
+const partidas = PASOS.flatMap((paso) => FINALES.flatMap(([fase, desenlace]) => Object.values(ZONAS)
+  .flatMap(({ id, tren, calle, libres, dentro }) => [tren, calle, ...libres, ...dentro].map((mapa) => ({
+    ...partidaNueva(), ...paso, zona: id, fase, desenlace, mapa,
+    casos: id === 'brumalta' ? {} : { brumalta: { desenlace: 'contencion' as const, pistas: [], resueltos: [], marcas: [] } },
+  })))));
+const momentos = partidas.flatMap((p) => cosasDe(p));
 
 describe('decorado del puesto', () => {
   const CARPETA = '/public/assets/entornos/clasificadora/';
-  const cosas = (['contencion', 'eliminacion', null] as const).flatMap((desenlace) => cosasDe({
-    ...partidaNueva(), zona: 'clasificadora', mapa: 'puesto', fase: desenlace ? 'resuelta' : 'investigacion', desenlace, marcas: ['torno', 'reja'],
-    casos: { brumalta: { desenlace: 'contencion', pistas: [], resueltos: [], marcas: [] } },
-  }));
 
   it('todos los dibujos existen, y de los de PixelLab solo se publica lo que se usa', () => {
     for (const d of DIBUJOS_USADOS) expect(LAMINAS, d).toContain(`/public/${ficheroDe(d)}`);
     const decorado = DIBUJOS_USADOS.filter((d) => DIBUJOS[d].carpeta === 'clasificadora');
     // Lo que pone la historia, de cualquier mapa y momento, también se carga. A la maleta de Varela se le olvidó.
-    const puestas = [...new Set([...cosas, ...momentos].filter((c) => c.dibujo && !['vecino', 'anomalia'].includes(c.tipo)).map((c) => c.dibujo!))];
+    const puestas = [...new Set(momentos.filter((c) => c.dibujo && !['vecino', 'anomalia'].includes(c.tipo)).map((c) => c.dibujo!))];
     for (const d of puestas) expect([...Object.keys(OBJETOS_MAPA), ...DIBUJOS_USADOS, ...SUELTOS], d).toContain(d);
     for (const d of SUELTOS) expect(puestas, d).toContain(d);
     expect(LAMINAS.filter((l) => l.startsWith(CARPETA)).sort())
-      .toEqual([...new Set([...decorado, ...SUELTOS].map((d) => `${CARPETA}${d}.png`)), ...LAMINAS_SALA.map(({ ruta }) => `/public/${ruta}`)].sort());
+      .toEqual([...new Set([...decorado, ...SUELTOS, ...DE_LA_CINTA].map((d) => `${CARPETA}${d}.png`)), ...LAMINAS_SALA.map(({ ruta }) => `/public/${ruta}`)].sort());
   });
 
-  it('nada se apoya encima de otra cosa ni fuera del mapa, y a nada se le pisa el sitio', () => {
-    const { filas } = MAPAS_CLASIFICADORA.puesto;
+  it.each([['puesto', DECORADO_PUESTO], ['campamento', DECORADO_CAMPAMENTO]] as const)('en %s nada se apoya encima de otra cosa ni fuera del mapa, y a nada se le pisa el sitio', (id, decorado) => {
+    const { filas } = MAPAS_CLASIFICADORA[id];
+    for (const partida of partidas.filter((p) => p.mapa === id)) {
+    const cosas = cosasDe(partida);
     const vistas = new Map<string, string>();
-    for (const puesto of DECORADO_PUESTO) {
+    // También lo que pone la historia: la casa a medias, las sillas del torno.
+    for (const puesto of [...decorado, ...piezasDe(partida)]) {
       for (const [x, y] of casillasDe(puesto)) {
         expect(filas[y]?.[x], `${puesto} en ${x},${y}`).toBeDefined();
         expect(vistas.get(`${x},${y}`), `${puesto[0]} pisa en ${x},${y}`).toBeUndefined();
@@ -100,27 +109,23 @@ describe('decorado del puesto', () => {
       }
     }
     // La gente y lo suelto, en suelo libre. Lo que es una puerta va en su edificio.
-    for (const c of cosas.filter((x) => x.tipo === 'vecino' || x.tipo === 'anomalia' || (x.tipo === 'mueble' && x.id !== 'torno'))) {
+    for (const c of cosas.filter((x) => x.tipo === 'vecino' || x.tipo === 'nota' || x.tipo === 'anomalia' || (x.tipo === 'mueble' && x.dibujo && x.id !== 'torno'))) {
       expect(vistas.get(`${c.tileX},${c.tileY}`), c.id).toBeUndefined();
+    }
     }
   });
 });
 
 describe('reparto', () => {
   it('pegado a un vecino por cualquier lado, a quien se habla es a él y no a lo que tiene al lado', () => {
-    const momento = [['investigacion', null], ['archivo', null], ['resuelta', 'contencion'], ['resuelta', 'eliminacion']] as const;
-    for (const { id, tren, calle, libres, dentro } of Object.values(ZONAS)) for (const [fase, desenlace] of momento) {
-      for (const mapa of [tren, calle, ...libres, ...dentro]) {
-        const partida = { ...partidaNueva(), zona: id, fase, desenlace, mapa, marcas: ['parada', 'torno', 'reja'],
-          casos: id === 'brumalta' ? {} : { brumalta: { desenlace: 'contencion' as const, pistas: [], resueltos: [], marcas: [] } } };
-        const cosas = cosasDe(partida);
-        for (const v of cosas.filter((c) => c.tipo === 'vecino')) {
-          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-            const [x, y] = [v.tileX + dx, v.tileY + dy];
-            if (!sePisa(partida, x, y, cosas)) continue;
-            const estorban = cosas.filter((c) => c !== v && c.tipo !== 'vecino' && Math.hypot(c.tileX - x, c.tileY - y) <= 1);
-            expect.soft(estorban.map((c) => c.id), `${mapa} · ${desenlace ?? fase} · ${v.id} desde ${x},${y}`).toEqual([]);
-          }
+    for (const partida of partidas) {
+      const cosas = cosasDe(partida);
+      for (const v of cosas.filter((c) => c.tipo === 'vecino')) {
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const [x, y] = [v.tileX + dx, v.tileY + dy];
+          if (!sePisa(partida, x, y, cosas)) continue;
+          const estorban = cosas.filter((c) => c !== v && c.tipo !== 'vecino' && Math.hypot(c.tileX - x, c.tileY - y) <= 1);
+          expect.soft(estorban.map((c) => c.id), `${partida.mapa} · ${partida.desenlace ?? partida.fase} · ${v.id} desde ${x},${y}`).toEqual([]);
         }
       }
     }
