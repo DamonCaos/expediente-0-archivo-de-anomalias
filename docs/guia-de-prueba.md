@@ -87,7 +87,9 @@ Hace falta una partida con Brumalta cerrada, también de las de antes: en el tí
    fallar: se paga con cordura o peleando. Quien firme será el primer nombrado en la cinta.
 4. Al firmar se llevan a Varela. Por el oeste, el campamento: el de la maleta vacía da los
    albaranes, y conviene hablar con todos, también con la familia de la casa a medio montar
-   (el padre está antes ante el torno, con dos sillas). Por el nordeste, los muelles: los
+   (el padre está antes ante el torno, con dos sillas). Con los dos hijos oídos y la
+   solicitud leída, hablar con la madre: ¿se entiende lo que cuesta cada salida antes de
+   firmar? ¿Y lo que cuesta no firmar? Volver a verlos después del jefe. Por el nordeste, los muelles: los
    letreros de las tres bocas y la puerta oscura.
 5. Cinta: primer combate con megafonía. Arriba sale a quién nombra y qué le pide; ⚠ marca
    lo que sería contestar. Contestar una vez a propósito (sale la etiqueta), callar a la siguiente (se cae)

@@ -69,7 +69,8 @@ juego, recortados y a su tamaño con `tools/entornos.py`.
   pantalla, se les ha dado más pared repitiendo la suya. La maleta abierta va más
   pequeña, para que sea la misma que estaba cerrada. Lo de la ampliación (tiendas,
   caseta, casa desmontable, cuerdas, buzón, los bultos que pasan por la cinta, tres
-  salas más y las tres del laberinto por sectores) sale de `tools/ampliacion.py`: piezas recortadas de sus láminas, y la
+  salas más y las tres del laberinto por sectores) sale de `tools/ampliacion.py`: piezas recortadas de sus láminas, las dos
+  sillas del torno, también sin las urnas, y la
   pared de la cinta, montada con trozos de la misma lámina para poder moverla.
 - `interiores/` — paredes, archivadores, mostrador, faroles, agua y tarima del
   vagón y del Archivo. Lo que venía en isométrico está enderezado, sin estirar:

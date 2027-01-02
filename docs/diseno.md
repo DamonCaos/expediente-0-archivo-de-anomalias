@@ -204,6 +204,7 @@ Un puesto industrial en la frontera que clasifica a quien llega: viajero o bulto
 2. **El puesto.** El torno cuenta «VIAJEROS: 4» o «BULTOS: 3» según el final de Brumalta. Hay que oír a las dos partes, el jefe de estación y su hija, conseguir la llave de las escaleras en la consigna y poner a salvo al señor Varela.
 3. **La consigna.** Tres maletas y un impreso: cuál es y si es un objeto o una persona. Solo una contesta al golpear la taza. Equivocarse no cierra nada: se paga con 12 de cordura cada uno o discutiendo en ventanilla, que es un combate. Acertar cuesta un **responsable**: uno de los tres firma, y la megafonía le nombra el primero en el siguiente combate en que la haya.
 4. **El campamento.** La cola, que ya es un barrio: quien guarda sitios, quien tacha su turno, quien piensa irse por la cinta y una familia que lleva veintisiete años. Cada conversación cuenta una regla, una pista del laberinto o algo que solo pasa aquí.
+   - **La familia que no quiso pasar**, opcional. Con cada hijo oído por su lado y la solicitud leída, la madre pide un testigo. Tres salidas, y lo que cuesta cada una se lee antes de firmar: facturar a los hijos, pasar como duplicados de sus abuelos o quedarse. No firmar también cuesta: el permiso caduca cuando se para la máquina, no por tiempo. No da premio ni cambia el final.
 5. **El traslado.** Al firmar, PEC se lleva la maleta de Varela por la cinta. Con unos albaranes se entra en los muelles, y desde la calle se ve adónde da cada boca. Junto a la palanca espera el primer combate con megafonía. Después hay tres maletas iguales y una palanca: qué maleta y por qué boca. Se acierta con lo visto, y fallar solo hace que la maleta dé otra vuelta. El ritmo se oye, se ve en el asa y se lee. La cocina del café queda abierta como atajo.
 6. **El laberinto.** Tres sectores. Cada uno empieza en una sala donde hay algo que hacer y sigue con dos pasillos, cada cual con su enigma y sus dos o tres puertas. Las respuestas están en el puesto y en las salas.
    - **Recepción y clasificación.** Un arco lee a quien pasa. Hay que decidir con qué etiqueta cruza un baúl con el grupo detrás; disfrazarlo de objeto, que valió en los muelles, aquí no basta.
@@ -494,6 +495,23 @@ Los bots llegan enteros al jefe y no se equivocan. Cuánto desespera el laberint
 | Pasillos 5 y 6 | 7 y 8 puertas, 13 y 15 s | 1 y 2 puertas, 5 y 7 s |
 
 Volver al principio quita además las paradas del montacargas, que hay que ganar otra vez.
+
+**Cuánto puede durar** (`npm run simular -- tiempos`, 2027-01-02). Es una simulación en papel, no una partida: lo que se lee,
+se anda y se pelea sale del juego; a qué ritmo se lee (17 letras por segundo el normal) y cuánto se duda son suposiciones. No
+cuenta los menús de Grupo ni la apertura. Objetivo de la ficha: 35 a 40 minutos principales y alrededor de una hora con todo.
+
+| Minutos | Total | Historia | Conversación | Exploración | Decisiones | Combates | Repeticiones |
+|---|---|---|---|---|---|---|---|
+| Derecho, sabiéndosela | 15,8 | 4,0 | 1,6 | 1,6 | 0,8 | 7,9 | 0 |
+| Derecho, a ritmo normal | 31,5 | 8,8 | 3,6 | 1,8 | 4,5 | 12,7 | 0,1 |
+| Igual, fallando una vez cada cosa | 35,6 | 8,6 | 3,6 | 1,7 | 4,3 | 12,7 | 4,8 |
+| Derecho, leyendo despacio | 45,0 | 12,6 | 5,1 | 2,2 | 9,4 | 15,6 | 0,1 |
+| Con todos los desvíos, a ritmo normal | 60,7 | 16,5 | 7,3 | 4,4 | 5,9 | 26,5 | 0 |
+
+- **El único dato real:** la versión anterior a la ampliación llevó unos 10 minutos sabiéndosela. Las mismas cuentas le dan 9,0.
+- Quien va derecho a ritmo normal se queda corto, entre 30 y 33 minutos; fallando alguna cosa, entre 33 y 39. No se ha rellenado para llegar.
+- El campamento y los muelles son casi todo desvío: por ellos se pasa en un minuto si no se habla con nadie.
+- Con todos los desvíos, más de dos quintas partes son combates: cada paseo por el puesto trae los suyos.
 
 
 Lectura: contener es viable y cuesta dinero, no victorias. Por eso el umbral del

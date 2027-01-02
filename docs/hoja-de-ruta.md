@@ -124,7 +124,7 @@ Hecho el 2027-01-01 por comisión de Javi, del tren a la lista sellada. Cómo se
 **Propuesta pendiente de Javi, sin hacer:** el abrazo. El texto lo pone por encima de la barra del café y los dos sprites están en la calle. Con lo que ya hay: durante el silencio, la cámara en la puerta del café, sin nadie en la calle, y los dos salen a donde están ahora al acabar los altavoces. Mismos textos y mismos tiempos.
 **Hecho cuando:** Javi la termina por los dos caminos y da por buena la dificultad del laberinto.
 
-## Ampliación de La Clasificadora (en curso, pendiente de Javi)
+## Ampliación de La Clasificadora (hecha, pendiente de Javi)
 
 Comisión del 2027-01-02, en tres entregas. Nada se publica hasta que Javi las revise juntas.
 
@@ -132,7 +132,7 @@ Comisión del 2027-01-02, en tres entregas. Nada se publica hasta que Javi las r
 
 - **Tres sitios nuevos:** el campamento de la cola, la calle de los muelles y el pasillo de la cinta, con el café como atajo de vuelta.
 - **El traslado.** Firmar en la consigna tiene una consecuencia a la vista, y el primer combate con megafonía pasa de la reja a la palanca de la cinta. Mismos números y misma recompensa.
-- **La familia que no quiso pasar,** presente: sus escenas del torno y de la casa. Todavía no se decide nada sobre ellos.
+- **La familia que no quiso pasar,** presente: sus escenas del torno y de la casa.
 - **Partidas de antes.** Quien ya había firmado ve el traslado sin firmar otra vez; quien ya había ganado en la reja baja como antes.
 
 **Segunda, hecha: el laberinto en tres sectores.**
@@ -143,11 +143,27 @@ Comisión del 2027-01-02, en tres entregas. Nada se publica hasta que Javi las r
 - **Pistas más claras** para los enigmas cuarto y sexto, antes de llegar a ellos, y otra etiqueta para la maleta que practica su nombre.
 - **Partidas de antes.** Quien estaba en un pasillo sigue en él, y si vuelve atrás no se queda encerrado.
 
-**Decide Javi:** si el castigo de la entrada devuelve al principio, como ahora, o a la sala del sector. Lo que cuesta cada uno está medido en `diseno.md`, al final de los números de la zona.
+**Tercera, hecha: lo que se decide con la familia, guardado y tiempos.**
 
-**De momento:** todo el texto de los vecinos, de la familia y de las tres salas, sus nombres, y el narrador. También lo que cura el té y cuántas rondas hay. Del jefe de estación y de su hija no hay frases nuevas. Las del trío están en blanco, con su sitio puesto, en `src/datos/guion-trio.ts`. La bolsa del equipaje acompañado, los letreros de las bocas y la palanca van por código.
+- **Tres salidas,** cada una con su coste a la vista antes de firmar, y una cuarta que es no firmar. Cada hijo tiene su postura y no coinciden. Firmar no se deshace; recargar a mitad de la lectura la deja sin firmar.
+- **Dónde se ve.** Nada de esto da premio, sale en el objetivo ni cambia el final de la zona.
 
-**Falta:** lo que se decide con la familia y sus consecuencias; y medir tiempos con personas.
+  | | Antes del jefe | Tras contener | Tras eliminar |
+  |---|---|---|---|
+  | **Facturar a los hijos** | Dos maletas en la sala de maletas. Los padres, ante el torno abierto, sin pasar. La casa, a medias | La madre, con las dos maletas; el padre, en la terraza del café, de descanso | Los cuatro en el puesto, con dos maletas abiertas |
+  | **Pedir dos duplicados** | El solar vacío, las tarjetas clavadas, las urnas enterradas | El solar y una postal. El trámite sigue valiendo | El solar y otra postal. Ni así se deshace |
+  | **No pasar** | La casa entera, con tejado. El hijo, al final de la cola | El torno desmontado, «Salida vecinal»: se cruza sin saltar | Los cuatro en el andén, camino de cruzar. Dos sillas libres ante el torno |
+  | **No firmar** | La casa, a medias | La casa entera y el permiso caducado | Igual, con el torno abierto |
+  | **No enterarse** | El padre, ante el torno con dos sillas | Siguen en el campamento. Nadie le atribuye nada al grupo | Igual |
+
+- **El trío, presente en blanco.** El cartel del tren de salida, cuatro comentarios al pasar, tres reacciones según quién firmó, el archivo y la familia, y dos charlas opcionales en el vagón. Cada hueco tiene su momento en `guion-trio.ts`, y lo que esté en blanco no para a nadie.
+- **Tiempos.** `npm run simular -- tiempos`, en papel; las cifras, en `diseno.md` §7.
+
+**Decide Javi:** qué cuesta no decidir por la familia. Ahora caduca el permiso y se pierde la casa del otro lado. Y si el castigo de la entrada devuelve al principio, como ahora, o a la sala del sector. Lo que cuesta cada uno está medido en `diseno.md`, al final de los números de la zona.
+
+**De momento:** todo el texto de los vecinos, de la familia y de las tres salas, sus nombres, y el narrador. También lo que cura el té y cuántas rondas hay. Del jefe de estación y de su hija no hay frases nuevas. Las del trío están en blanco, con su sitio puesto, en `src/datos/guion-trio.ts`. La bolsa del equipaje acompañado, los letreros de las bocas y la palanca van por código. El torno desmontado es el torno abierto con un letrero.
+
+**Falta:** las frases del trío, y medir tiempos con personas.
 
 ## Apertura — «Gracias por su colaboración» (hecha, pendiente de Javi)
 
