@@ -53,8 +53,25 @@ const letreroBoca = (color: number) => (g: Lapiz) => {
   r(g, color, 7, 6, 2, 5); g.fillStyle(color); g.fillTriangle(4, 11, 12, 11, 8, 15);
 };
 
+/** Siluetas de cabeza y hombros, del derecho: `o`, los ojos. En el agua se pintan del revés. */
+const SILUETAS = {
+  nadie: ['...###...', '..#####..', '..#o#o#..', '..#####..', '...###...', '.#######.', '#########', '#########', '#########', '#########'],
+  // La mano, por encima del sombrero.
+  sombrero: [
+    '..#####..##', '..#####..##', '#########.#', '..#o#o#...#', '..#####...#', '...###...##', '.#########.', '##########.', '#########..', '#########..',
+  ],
+  menudo: ['..###..', '.#####.', '.#o#o#.', '.#####.', '..###..', '.#####.', '#######', '#######'],
+};
+const reflejos = (...quienes: (keyof typeof SILUETAS)[]) => (g: Lapiz) => quienes.forEach((quien, i) =>
+  [...SILUETAS[quien]].reverse().forEach((fila, y) => [...fila].forEach((punto, x) => {
+    if (punto !== '.') r(g, punto === 'o' ? 0xc4dbe8 : 0x101c33, i * 10 + x, y, 1, 1, punto === 'o' ? 0.9 : 0.85);
+  })));
+
 export const OBJETOS_MAPA: Record<string, Dibujo> = {
   nota: { ancho: 14, alto: 15, pintar: (g) => { r(g, 0xe8e3d3, 2, 1, 10, 13); r(g, 0xc9a86a, 4, 4, 6, 1); r(g, 0xc9a86a, 4, 7, 6, 1); r(g, 0xc9a86a, 4, 10, 4, 1); } },
+  'reflejo-uno': { ancho: 7, alto: 8, pintar: reflejos('menudo') },
+  'reflejo-fila': { ancho: 29, alto: 10, pintar: reflejos('nadie', 'nadie', 'nadie') },
+  'reflejo-fila-varela': { ancho: 31, alto: 10, pintar: reflejos('nadie', 'nadie', 'sombrero') },
   /** Papel que flota: sin más. */
   papel: { ancho: 8, alto: 6, pintar: (g) => { r(g, 0x8f8a78, 1, 1, 7, 5); r(g, 0xe0d9c4, 0, 0, 7, 5); r(g, 0xa9a48f, 1, 1, 4, 1); r(g, 0xa9a48f, 1, 3, 5, 1); } },
   // El mismo, a media luz, para los que van a la deriva detrás del combate.

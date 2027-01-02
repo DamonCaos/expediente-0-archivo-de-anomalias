@@ -40,6 +40,11 @@ export const DECORADO_CAMPAMENTO: Puesto[] = [
   ...fila('bush_green', 18, 4, 9, 16, 23, 30), ...fila('bush_round', 18, 6, 12, 19, 26),
 ];
 
+/** Cada cuánto late la cuerda de la cola, en milisegundos: con alguien cogido a ella y sin nadie. */
+export const PULSO = { cogida: 1150, suelta: 430 };
+/** Sus tres tramos entre postes, en píxeles de la pieza: dónde empieza cada uno y lo que mide. */
+export const TRAMOS_CUERDA: [number, number][] = [[8, 22], [37, 22], [66, 22]];
+
 /** El solar de la casa desmontable: la casa va en él, entera o a medias, según el día. */
 export const SOLAR: [number, number] = [17, 7];
 export const HUELLA_CASA: [number, number] = [6, 3];

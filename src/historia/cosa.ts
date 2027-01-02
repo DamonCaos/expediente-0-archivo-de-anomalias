@@ -18,6 +18,10 @@ export interface Cosa extends Casilla {
   alza?: number;
   /** Contesta con el asa: los golpes de cada vez, y a empezar. `[3, 1]`, tres seguidos y uno suelto. */
   golpes?: number[];
+  /** Lo que se ve en el agua de al lado, con su base en ese píxel del mapa. */
+  reflejo?: { dibujo: string; x: number; y: number };
+  /** Tiene pulso: cada cuántos milisegundos late. Recién soltada, late como si nadie la sujetara. */
+  pulso?: number;
   /** Rutina de un vecino: hacia dónde mira, y lo que repite. */
   miradas?: Direccion8[];
   muletilla?: string;

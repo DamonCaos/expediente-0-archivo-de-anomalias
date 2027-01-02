@@ -11,7 +11,7 @@ import { LAMINA_SALA, laminaDe } from '../arte/salas';
 import { pintarSuelo, ruido } from '../arte/suelo';
 import { ESPECIES } from '../datos/anomalias';
 import { RADIO_INTERACCION, TAM_TILE } from '../datos/brumalta';
-import { ALTURA_CINTA, EN_LA_CINTA } from '../datos/ciudad';
+import { ALTURA_CINTA, EN_LA_CINTA, PULSO, TRAMOS_CUERDA } from '../datos/ciudad';
 import { RESPIRAN } from '../datos/clasificadora';
 import { DIBUJOS, TORRE_SIN_AGUJAS, type Puesto } from '../datos/decorado';
 import { ANTESALA, TREN } from '../datos/guion';
@@ -60,6 +60,8 @@ const VELOCIDAD = 78;
 const FOTOGRAMA_MAX = 50;
 /** Lo que tarda un vecino en volver a lo mismo, y lo que dura su muletilla, en ms. */
 const VUELTA_VECINO = 8000;
+/** Lo que le dura el susto a la cuerda de la cola después de soltarla, en ms. */
+const TARDA_EN_CALMARSE = 6000;
 const DURA_MULETILLA = 2600;
 /** Cada cuánto se apunta dónde está el grupo, si se ha movido. */
 const CADA_APUNTE = 2500;
@@ -110,6 +112,8 @@ export class EscenaMapa extends Phaser.Scene {
   private piezas: { firma: string; objetos: Phaser.GameObjects.Image[] } = { firma: '[]', objetos: [] };
   private bultos: Phaser.GameObjects.Image[] = [];
   private cintaAnda = true;
+  /** La cuerda de la cola: sus tramos, por dónde va el latido y lo que le falta para calmarse. */
+  private pulso: { tramos: Phaser.GameObjects.Image[]; rato: number; suelta: number } = { tramos: [], rato: 0, suelta: 0 };
   private teclas!: Record<string, Phaser.Input.Keyboard.Key>;
   /** Joystick y botón E. */
   private mandos: (Phaser.GameObjects.Arc | Phaser.GameObjects.Text)[] = [];
@@ -163,6 +167,7 @@ export class EscenaMapa extends Phaser.Scene {
     this.piezas = { firma: '[]', objetos: [] };
     this.bultos = [];
     this.cintaAnda = true;
+    this.pulso = { tramos: [], rato: 0, suelta: 0 };
     this.grupo = [];
     this.siguiendo = true;
     this.anclados = [];
@@ -348,6 +353,7 @@ export class EscenaMapa extends Phaser.Scene {
     this.contarTiempo(delta);
     this.moverAgua(delta);
     this.pasarBultos(delta);
+    this.latir(delta);
     this.escribirCifras(delta);
     if (oyeVoces(this.partida) && !this.ocupado) this.rarezas.oir(delta, this.lider, GRUPO_MAPA);
     if (!this.libre) {
@@ -575,6 +581,13 @@ export class EscenaMapa extends Phaser.Scene {
       for (const o of f.objetos as Phaser.GameObjects.Image[]) o.y -= cosa.alza;
       alturaMarca += cosa.alza;
     }
+    if (cosa.reflejo) {
+      // En el agua, así que por debajo de todo el mundo; y el agua no está quieta.
+      const reflejo = this.add.image(cosa.reflejo.x, cosa.reflejo.y, cosa.reflejo.dibujo).setOrigin(0.5, 1).setDepth(-3);
+      this.tweens.add({ targets: reflejo, alpha: 0.7, duration: 1700, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+      f.objetos.push(reflejo);
+    }
+    if (cosa.pulso) f.objetos.push(...this.ponerPulso());
     if (cosa.golpes) this.contestar(f.objetos[0] as Phaser.GameObjects.Image, cosa.golpes);
     if (cosa.rotulo) f.objetos.push(this.rotulo(x, y - (cosa.tipo === 'mecanismo' ? 24 : 33), cosa.rotulo));
     if (cosa.pendiente !== undefined) {
@@ -595,6 +608,25 @@ export class EscenaMapa extends Phaser.Scene {
       tweens: golpes.flatMap((n) => Array.from({ length: n }, (_, i) => salto(i === n - 1 ? 620 : 70))),
     });
     maleta.once('destroy', () => cadena.destroy());
+  }
+
+  /** La cuerda de la cola, encima de sí misma y un píxel más abajo: por donde pasa el latido, se hincha. */
+  private ponerPulso(): Phaser.GameObjects.Image[] {
+    const cuerdas = this.mapa.decorado.filter(([dibujo]) => dibujo === 'cola-cuerda');
+    return this.pulso.tramos = cuerdas.flatMap((puesto) => TRAMOS_CUERDA.map(([x, ancho]) => {
+      const tramo = this.pintarPieza(puesto);
+      return tramo.setY(tramo.y + 1).setCrop(x, 0, ancho, tramo.height).setVisible(false);
+    }));
+  }
+
+  /** El latido va de un poste al siguiente. Mientras se lee está cogida; al soltarla se acelera un rato. */
+  private latir(delta: number): void {
+    const { pulso } = this;
+    const cada = this.fichas.get('cola')?.cosa.pulso;
+    if (!cada) return;
+    if (this.libre) pulso.suelta = Math.max(0, pulso.suelta - delta);
+    pulso.rato = (pulso.rato + delta) % (this.libre && pulso.suelta ? PULSO.suelta : cada);
+    pulso.tramos.forEach((tramo, i) => tramo.setVisible(pulso.rato >= i * 60 && pulso.rato < i * 60 + 120));
   }
 
   private cosaCercana(): Ficha | null {
@@ -633,6 +665,7 @@ export class EscenaMapa extends Phaser.Scene {
     const cercana = this.cosaCercana();
     if (!cercana) return;
     this.lider.body.setVelocity(0, 0);
+    if (cercana.cosa.pulso) this.pulso.suelta = TARDA_EN_CALMARSE;
     const suceso = interactuar(this.partida, cercana.cosa.id, this.alguienEnElAgua());
     if (suceso) this.contar(suceso);
   }
@@ -1178,5 +1211,5 @@ const ALFA_AGUA = 0.88;
 const trenParado = (p: Partida): boolean => p.mapa === 'vagon' && p.fase === 'llegada' && p.marcas.includes('parada');
 
 /** Lo que obliga a volver a pintar una cosa: sitio, dibujo, rótulo y rutina. */
-const firma = ({ tileX, tileY, tipo, dibujo, rotulo, muletilla, miradas, alza, golpes }: Cosa): string =>
-  JSON.stringify([tileX, tileY, tipo, dibujo, rotulo, muletilla, miradas, alza, golpes]);
+const firma = ({ tileX, tileY, tipo, dibujo, rotulo, muletilla, miradas, alza, golpes, reflejo }: Cosa): string =>
+  JSON.stringify([tileX, tileY, tipo, dibujo, rotulo, muletilla, miradas, alza, golpes, reflejo]);

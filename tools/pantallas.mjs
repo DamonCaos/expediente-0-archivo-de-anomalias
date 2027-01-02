@@ -602,6 +602,45 @@ const enSala = (mapa, marcas = []) => ({
   ...vagon, fase: 'archivo', mapa, posicion: { ...MAPAS[mapa].entrada }, resueltos: ['maleta-ajena', 'escaleras'],
   marcas: ['parada', 'megafonia', 'informe', 'torno', 'llave', 'llamada', 'firma-crawly', ...SALAS, ...marcas],
 });
+/** La cuerda con pulso y el charco que enseña a quien va dentro: se ven, no tapan a nadie y cambian cuando toca. */
+async function rarezas(navegador, url, postura) {
+  const marcas = ['parada', 'megafonia', 'informe', 'torno', 'llave', 'albaranes', 'porton', 'llegada-campamento', 'retirada'];
+  const a = await movil(navegador, url, junto(calle('campamento', { marcas }), 'cola'), postura);
+  await a.sitio({ escena: 'mapa', mapa: 'campamento', fase: 'investigacion' });
+  await a.pagina.waitForTimeout(600);
+  /** Cuántas veces empieza un latido en ese rato, contadas a mano: sin depender de a cuánto vaya el navegador. */
+  const latidos = (ms) => a.en((s, rato) => {
+    let n = 0;
+    for (let i = 0; i < rato; i += 10) { const antes = s.pulso.rato; s.latir(10); n += Number(s.pulso.rato < antes); }
+    return n;
+  }, ms);
+  const calma = await latidos(4600);
+  await a.pagina.keyboard.press('e', { delay: 60 });
+  exige((await leerHasta(a, LIBRE, 'la cuerda')).join().includes('Tiene pulso'), `${postura}: la cuerda no dice que tiene pulso`);
+  await a.hasta((s) => s.pulso.tramos.some((t) => t.visible), 'un latido a la vista');
+  await a.foto('cuerda');
+  const suelta = await latidos(4300);
+  exige(suelta > calma * 2, `${postura}: suelta late ${suelta} veces y cogida ${calma}`);
+  await latidos(6000);
+  igual(await latidos(4600), calma, `${postura}: al rato se calma`);
+  await a.cerrar();
+
+  const b = await movil(navegador, url, junto(calle('muelles', { marcas }), 'charco'), postura);
+  await b.sitio({ escena: 'mapa', mapa: 'muelles', fase: 'investigacion' });
+  await b.pagina.waitForTimeout(700);
+  const reflejos = (m) => m.en((s) => s.children.list.filter((o) => o.texture?.key.startsWith('reflejo')).map((o) => `${o.texture.key} ${o.depth}`).sort());
+  igual(await reflejos(b), ['reflejo-fila-varela -3', 'reflejo-uno -3'], `${postura}: los reflejos, en el suelo`);
+  await b.foto('charco');
+  await b.pagina.keyboard.press('e', { delay: 60 });
+  exige((await leerHasta(b, LIBRE, 'el charco')).join().includes('sombrero'), `${postura}: en el agua no se ve a quien va en la cinta`);
+  await b.cerrar();
+  const c = await movil(navegador, url, junto(calle('muelles', { marcas: [...marcas, 'traslado'], fase: 'resuelta', desenlace: 'eliminacion' }), 'charco'), postura);
+  await c.hasta((s) => s.mapa?.id === 'muelles', 'los muelles');
+  await c.pagina.waitForTimeout(500);
+  igual(await reflejos(c), [], `${postura}: ya no queda nadie en el agua`);
+  await c.cerrar();
+}
+
 const marcada = (m, marca) => m.en((s, x) => s.partida.marcas.includes(x), marca);
 
 async function sectores(navegador, url, postura) {
@@ -663,6 +702,28 @@ async function sectores(navegador, url, postura) {
   await d.foto('sector-compuerta');
   await d.cerrar();
 
+  // Fallar de verdad, siempre desde el mismo guardado y ante la misma puerta: no puede salir siempre lo mismo,
+  // y lo que salga ya está guardado sin haber leído nada.
+  const ante = junto(enSala('laberinto-3', ['laberinto-3']), 'puerta-1');
+  const fallo = await movil(navegador, url, ante, postura);
+  await fallo.sitio({ escena: 'mapa', mapa: 'laberinto-3', fase: 'archivo' });
+  await fallo.pagina.waitForTimeout(600);
+  const salen = await fallo.en((s, clave) => {
+    const antes = s.partida;
+    return Array.from({ length: 60 }, () => {
+      s.accion();
+      const { zona, compartido } = JSON.parse(localStorage.getItem(clave));
+      const cual = zona.mapa !== antes.mapa ? 'entrada' : zona.marcas.some((x) => x.startsWith('colado-')) ? 'combate'
+        : compartido.grupo.every((x) => x.cordura === 0) ? 'locura' : 'nada';
+      s.dialogo = null;
+      s.mostrarCajaDialogo(false);
+      s.guardar(antes);
+      return cual;
+    });
+  }, CLAVE_GUARDADO);
+  igual([...new Set(salen)].sort(), ['combate', 'entrada', 'locura'], `${postura}: lo que sale al fallar 60 veces`);
+  await fallo.cerrar();
+
   // Depósito: las voces, el control y el té.
   const e = await abrirSala('sector-deposito', 'control');
   const nombre = botonDe(e, postura);
@@ -702,28 +763,6 @@ async function sectores(navegador, url, postura) {
   await pulsa(g);
   await g.hasta((s) => s.menu.abierto, 'el montacargas');
   await g.pagina.waitForTimeout(PAUSA);
-  // Fallar de verdad, siempre desde el mismo guardado y ante la misma puerta: no puede salir siempre lo mismo,
-  // y lo que salga ya está guardado sin haber leído nada.
-  const ante = junto(enSala('laberinto-3', ['laberinto-3']), 'puerta-1');
-  const fallo = await movil(navegador, url, ante, postura);
-  await fallo.sitio({ escena: 'mapa', mapa: 'laberinto-3', fase: 'archivo' });
-  await fallo.pagina.waitForTimeout(600);
-  const salen = await fallo.en((s, clave) => {
-    const antes = s.partida;
-    return Array.from({ length: 60 }, () => {
-      s.accion();
-      const { zona, compartido } = JSON.parse(localStorage.getItem(clave));
-      const cual = zona.mapa !== antes.mapa ? 'entrada' : zona.marcas.some((x) => x.startsWith('colado-')) ? 'combate'
-        : compartido.grupo.every((x) => x.cordura === 0) ? 'locura' : 'nada';
-      s.dialogo = null;
-      s.mostrarCajaDialogo(false);
-      s.guardar(antes);
-      return cual;
-    });
-  }, CLAVE_GUARDADO);
-  igual([...new Set(salen)].sort(), ['combate', 'entrada', 'locura'], `${postura}: lo que sale al fallar 60 veces`);
-  await fallo.cerrar();
-
   await g.foto('montacargas');
   await botonDe(g, postura)('Cintas transportadoras', 'Sector 2 de 3');
   await g.sitio({ escena: 'mapa', mapa: 'sector-cintas', fase: 'archivo' });
@@ -826,6 +865,7 @@ await Promise.all(Object.keys(PANTALLAS).map(async (postura) => {
     'el cajón del hueco': () => cajones(navegador, url, postura),
     'los sitios nuevos': () => sitiosNuevos(navegador, url, postura),
     'el traslado': () => traslado(navegador, url, postura),
+    'las rarezas': () => rarezas(navegador, url, postura),
     'los sectores': () => sectores(navegador, url, postura),
     'la familia': () => familia(navegador, url, postura),
     'quien invoca puede': () => invocadorDisponible(navegador, url, postura),

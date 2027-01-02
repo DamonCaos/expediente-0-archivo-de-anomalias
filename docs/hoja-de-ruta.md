@@ -157,13 +157,14 @@ Comisión del 2027-01-02, en tres entregas. Nada se publica hasta que Javi las r
   | **No enterarse** | El padre, ante el torno con dos sillas | Siguen en el campamento. Nadie le atribuye nada al grupo | Igual |
 
 - **El trío, presente en blanco.** El cartel del tren de salida, cuatro comentarios al pasar, tres reacciones según quién firmó, el archivo y la familia, y dos charlas opcionales en el vagón. Cada hueco tiene su momento en `guion-trio.ts`, y lo que esté en blanco no para a nadie.
+- **Dos rarezas más, aprobadas por Javi:** los charcos de los muelles, que enseñan a quien va dentro, y la cuerda de la cola, que tiene pulso. Con el dispensador de turnos de recepción, las tres que pedía la ampliación.
 - **Tiempos.** `npm run simular -- tiempos`, en papel; las cifras, en `diseno.md` §7.
 
 **Decidido por Javi (2027-01-02):** no firmar por la familia cuesta lo que ya costaba: caduca el permiso y se pierde la casa del otro lado. Los castigos del laberinto son imprevisibles, cualquiera en cualquier encrucijada.
 
 **Decide Javi, jugando:** si el castigo de la entrada devuelve al principio, como ahora, o a la sala del sector. Lo que cuesta cada uno está medido en `diseno.md`, al final de los números de la zona.
 
-**De momento:** todo el texto de los vecinos, de la familia y de las tres salas, sus nombres, y el narrador. También lo que cura el té y cuántas rondas hay. Del jefe de estación y de su hija no hay frases nuevas. Las del trío están en blanco, con su sitio puesto, en `src/datos/guion-trio.ts`. La bolsa del equipaje acompañado, los letreros de las bocas y la palanca van por código. El torno desmontado es el torno abierto con un letrero.
+**De momento:** todo el texto de los vecinos, de la familia y de las tres salas, sus nombres, y el narrador. También lo que cura el té y cuántas rondas hay. Del jefe de estación y de su hija no hay frases nuevas. Las del trío están en blanco, con su sitio puesto, en `src/datos/guion-trio.ts`. La bolsa del equipaje acompañado, los letreros de las bocas, la palanca y los reflejos de los charcos van por código. El torno desmontado es el torno abierto con un letrero.
 
 **Falta:** las frases del trío, y medir tiempos con personas.
 

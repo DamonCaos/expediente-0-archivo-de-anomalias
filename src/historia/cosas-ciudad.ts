@@ -2,7 +2,7 @@
  * Qué hay en el campamento, en los muelles y en la cinta, según por dónde va
  * la partida. Qué pasa al tocarlo está en ciudad.ts.
  */
-import { ALTURA_CINTA, FRENTE_PALANCA } from '../datos/ciudad';
+import { ALTURA_CINTA, FRENTE_PALANCA, PULSO } from '../datos/ciudad';
 import type { Puesto } from '../datos/decorado';
 import { CINTA, IBARRA, VECINOS_COLA, type IdBoca, type IdBulto } from '../datos/guion-ciudad';
 import type { Casilla, IdMapa } from '../mapa/tipos';
@@ -49,7 +49,7 @@ const campamento = (p: Partida): Cosa[] => {
       { dibujo: 'tacha-turnos', miradas: ['down', 'down', 'right'], muletilla: '«El jueves, no.»' }),
     cosa('con-prisa', 'vecino', VECINOS_COLA.prisa, 'Hablar', marca('traslado') || fin ? [6, 13] : [27, 11],
       { dibujo: 'con-prisa', miradas: ['right', 'up', 'left', 'down'], pendiente: !fin && !marca('albaranes') }),
-    cosa('cola', 'mueble', 'La cola', 'Mirar', [7, 10]),
+    cosa('cola', 'mueble', 'La cuerda de la cola', 'Coger', [7, 10], { pulso: fin === 'eliminacion' ? PULSO.suelta : PULSO.cogida }),
     cosa('olla', 'mueble', 'La olla', 'Mirar', [7, 15]),
 
     cosa('familia-1987', 'nota', 'Tarjeta de turno', 'Leer', [3, 7], { dibujo: 'nota', pendiente: falta('familias') }),
@@ -80,7 +80,15 @@ const muelles = (p: Partida): Cosa[] => {
     ...BOCAS.map(([id, donde]) => cosa(`boca-${id}`, 'mueble', CINTA.bocas[id].nombre, 'Mirar', donde,
       { dibujo: `boca-${id}`, alza: 8, pendiente: trasladoPendiente(p) && !p.marcas.includes(`boca-${id}`) })),
     cosa('aviso-equipaje', 'nota', 'Aviso de equipaje', 'Leer', [5, 8], { dibujo: 'nota', pendiente: !fin && !p.pistas.includes('equipaje') }),
-    cosa('acompanado', 'mueble', 'Bulto sin acompañar', 'Mirar', [7, 10], { dibujo: fin === 'eliminacion' ? 'bolsa-abierta' : 'bolsa-cerrada', bloquea: true }),
+    cosa('acompanado', 'mueble', 'Bulto sin acompañar', 'Mirar', [7, 10], {
+      dibujo: fin === 'eliminacion' ? 'bolsa-abierta' : 'bolsa-cerrada', bloquea: true,
+      reflejo: fin === 'eliminacion' ? undefined : { dibujo: 'reflejo-uno', x: 73, y: 147 },
+    }),
+    // En el charco grande, delante de la última boca: por detrás de esa pared va la cinta.
+    cosa('charco', 'mueble', 'Charco', 'Mirar', [18, 10], {
+      pendiente: trasladoPendiente(p) && !p.marcas.includes('charco'),
+      reflejo: fin === 'eliminacion' ? undefined : { dibujo: trasladoPendiente(p) ? 'reflejo-fila-varela' : 'reflejo-fila', x: 314, y: 184 },
+    }),
   ];
 };
 

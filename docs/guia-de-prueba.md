@@ -90,7 +90,8 @@ Hace falta una partida con Brumalta cerrada, también de las de antes: en el tí
    (el padre está antes ante el torno, con dos sillas). Con los dos hijos oídos y la
    solicitud leída, hablar con la madre: ¿se entiende lo que cuesta cada salida antes de
    firmar? ¿Y lo que cuesta no firmar? Volver a verlos después del jefe. Por el nordeste, los muelles: los
-   letreros de las tres bocas y la puerta oscura.
+   letreros de las tres bocas, la puerta oscura y el charco grande del final: ¿se deduce qué enseña el agua?
+   En el campamento, coger la cuerda de la cola y soltarla: se tiene que ver latir más deprisa.
 5. Cinta: primer combate con megafonía. Arriba sale a quién nombra y qué le pide; ⚠ marca
    lo que sería contestar. Contestar una vez a propósito (sale la etiqueta), callar a la siguiente (se cae)
    y contestar dos seguidas (falta una ronda entera). Con El Relojero contenido y la barra llena,

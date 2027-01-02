@@ -29,7 +29,13 @@ export const CAMPAMENTO = {
     'La cola empieza en el torno, da la vuelta al almacén y acaba aquí. Hace tiempo que le salieron tejados.',
     'Hay cuerdas para tender, una hoguera y una farola con tres nombres apuntados en la base.',
   ],
-  cola: ['Postes y cuerda, como en un banco. No llega a ninguna parte, pero nadie se cuela.'],
+  /** Aprobado por Javi como rareza sin explicación: nadie la da, ni aquí ni después. */
+  cola: [
+    'Postes y cuerda, como en un banco. No llega a ninguna parte, pero nadie se cuela.',
+    'Cogéis la cuerda. Tiene pulso. Si la soltáis, se acelera. Si la cogéis otra vez, se calma.',
+    'Hay quien duerme atado a ella por la muñeca, para que los demás puedan dormir. A algunos ya no se les quita la marca.',
+    'Chapa de PEC en el primer poste: «Catenaria homologada. Su mantenimiento corre a cargo del usuario».',
+  ],
   olla: ['Una olla al fuego. Cada uno echa lo que tiene. Hoy, el caldo es de cordel de etiqueta.'],
 
   guarda: [
@@ -70,14 +76,14 @@ export const DESPUES_CAMPAMENTO: Record<Desenlace, Record<'guarda' | 'tacha' | '
     tacha: [tacha('Han dejado de cambiar las fechas. He tachado la mía por costumbre.')],
     prisa: [prisa('La cinta está parada. Mañana miro la valla.')],
     buzon: ['El número 14. En el buzón, por primera vez, no hay nada.'],
-    cola: ['Los postes siguen en su sitio. La cola, también. Nadie ha dicho que se pueda soltar la cuerda.'],
+    cola: ['Los postes siguen en su sitio. La cola, también. Nadie ha dicho que se pueda soltar la cuerda.', 'Sigue teniendo pulso. Se han apuntado turnos para esta noche.'],
   },
   eliminacion: {
     guarda: [guarda('Me he quedado sin oficio. Estoy la primera, eso sí.')],
     tacha: [tacha('Uno de los de la pared ha salido y me ha dado las gracias por hablar alto. Yo creía que hablaba solo.')],
     prisa: [prisa('Ahora se puede salir andando. Dos años estudiando la cinta, y andando.')],
     buzon: ['El número 14. Alguien ha dejado una nota: «Si llega algo, que lo abran».'],
-    cola: ['La cuerda está en el suelo. La gente la salta igual, por si acaso.'],
+    cola: ['Ya no la sujeta nadie, y late muy deprisa. La gente da un rodeo para no pasarle al lado.'],
   },
 };
 
@@ -192,7 +198,20 @@ export const MUELLES = {
   acompanado: [
     'Un bulto blando, con la cremallera echada hasta arriba. Etiqueta: EQUIPAJE ACOMPAÑADO.',
     'No hay nadie con él. Está templado.',
+    'En el charco de al lado se ve a alguien pequeño, sentado, con las rodillas en la barbilla.',
   ],
+  /** Aprobado por Javi como rareza que se deduce y sirve: el agua enseña a quien va dentro. Lo que se ve, sin la cuenta hecha. */
+  charco: {
+    agua: 'Un charco, y al lado un aviso de PEC: «Suelo mojado. El agua no es vinculante».',
+    fila: 'En el agua hay más gente que en la calle. Van sentados, en fila. Detrás de esa pared pasa la cinta.',
+    /** Mientras Varela va por ella. */
+    varela: 'Uno lleva sombrero y tiene la mano levantada. En su etiqueta pone «VACÍA».',
+    brocha: 'En el bordillo hay una brocha y una navaja, secas. Aquí se afeitaba alguien, hasta que dejó de verse.',
+  },
+  charcoDespues: {
+    contencion: ['En el agua siguen sentados, en fila. Ninguno mira hacia arriba.'],
+    eliminacion: ['En el agua estáis los tres, y nadie más. La brocha del bordillo está mojada.'],
+  } satisfies Record<Desenlace, string[]>,
   acompanadoDespues: {
     contencion: ['El bulto sigue aquí, con la cremallera echada. Le habéis puesto un abrigo encima.'],
     eliminacion: ['La cremallera está abierta. Dentro queda un zapato pequeño, y fuera, las marcas del otro.'],

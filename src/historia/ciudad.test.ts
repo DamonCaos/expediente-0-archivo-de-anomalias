@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { AL_PASAR, CHARLAS_TREN, ESCENAS_TRIO, REACCIONES, type AlPasar, type EscenaTrio } from '../datos/guion-trio';
 import { ANTES_DE_DECIDIR, SALIDAS } from '../datos/guion-familia';
 import * as FAMILIA from '../datos/guion-familia';
+import { PULSO } from '../datos/ciudad';
 import * as CIUDAD from '../datos/guion-ciudad';
 import { HIJA, JEFE, MEGAFONIA } from '../datos/guion-clasificadora';
 import { MAPAS } from '../datos/mapas';
@@ -115,6 +116,49 @@ describe('la cinta', () => {
       const otra = como === 'derrota' ? seguir(p, 'muelles', 'bajada') : p;
       expect(hay(otra, 'escaleras')?.encuentro).toBe('escaleras');
     }
+  });
+});
+
+describe('las dos rarezas aprobadas por Javi', () => {
+  const enLosMuelles = (p: Partida) => seguir(p, 'campamento', 'con-prisa', 'salida', 'muelles');
+  const todo = (p: Partida, id: string) => texto(tocar(p, id).lineas);
+
+  it('el agua enseña a quien va dentro: se ve en dos charcos, y quien ha vuelto a salir ya no está', () => {
+    const p = enLosMuelles(trasElTorno());
+    expect(todo(p, 'charco')).toMatch(/El agua no es vinculante.*sentados, en fila.*dejó de verse/);
+    expect(todo(p, 'acompanado')).toMatch(/En el charco de al lado se ve a alguien pequeño/);
+    expect(['charco', 'acompanado'].map((id) => hay(p, id)!.reflejo?.dibujo)).toEqual(['reflejo-fila', 'reflejo-uno']);
+    for (const fin of RUTAS) {
+      const q = seguir(llegar(resolver('contencion', fin)), 'muelles');
+      expect(tocar(q, 'charco').lineas).toEqual(MUELLES.charcoDespues[fin]);
+      expect(['charco', 'acompanado'].map((id) => Boolean(hay(q, id)!.reflejo)), fin).toEqual(Array(2).fill(fin === 'contencion'));
+    }
+  });
+
+  it('sirve: con Varela en la cinta descarta la maleta que lleva su nombre, sin decir cuál es ni hacer falta para acertar', () => {
+    const p = enLosMuelles(conLlave());
+    expect([hay(p, 'charco')!.reflejo?.dibujo, hay(p, 'charco')!.pendiente]).toEqual(['reflejo-fila-varela', true]);
+    expect(tocar(p, 'charco').lineas).toContain(MUELLES.charco.varela);
+    // La etiqueta que se ve en el agua la llevan dos de las tres; el resto lo dice el asa.
+    const vacias = Object.values(CINTA.bultos).filter((b) => b.detalle.includes('«VACÍA»'));
+    expect([MUELLES.charco.varela.includes('«VACÍA»'), vacias.length, vacias.includes(CINTA.bultos[BUENA.bulto])]).toEqual([true, 2, true]);
+    const visto = recargar(seguir(p, 'charco'));
+    expect(hay(visto, 'charco')!.pendiente).toBe(false);
+    // Desviado, en la cinta ya no está; y todas las demás pruebas de la cinta aciertan sin haber mirado el agua.
+    const despues = seguir(desviado(conPalanca()), 'muelles');
+    expect([hay(despues, 'charco')!.reflejo?.dibujo, tocar(despues, 'charco').lineas.includes(MUELLES.charco.varela)]).toEqual(['reflejo-fila', false]);
+  });
+
+  it('la cuerda de la cola tiene pulso, suelta va más deprisa, y nadie lo explica', () => {
+    const p = seguir(trasElTorno(), 'campamento');
+    expect(todo(p, 'cola')).toMatch(/Tiene pulso.*se acelera.*se calma.*duerme atado.*Catenaria homologada/);
+    expect(hay(p, 'cola')!.pulso).toBe(PULSO.cogida);
+    for (const fin of RUTAS) {
+      const q = seguir(llegar(resolver('contencion', fin)), 'campamento');
+      expect(hay(q, 'cola')!.pulso, fin).toBe(fin === 'eliminacion' ? PULSO.suelta : PULSO.cogida);
+    }
+    // No es pista de nada: no apunta ni cambia la partida.
+    expect(tocar(p, 'cola').partida).toBe(p);
   });
 });
 

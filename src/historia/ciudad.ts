@@ -47,6 +47,14 @@ const buzon: Hacer = segun(({ partida }) => ({
 /** La escena del torno: el padre, los abuelos y la puerta que solo se abre a uno de los tres. */
 export const urnas: Hacer = ({ partida }) => ({ partida, lineas: FAMILIA_IBARRA.urnas, alLeer: conMarca(partida, 'urnas') });
 
+// ---------- Los muelles ----------
+
+/** El agua enseña a quien va dentro. Con Varela en la cinta, también a él: se apunta que se ha visto. */
+const charco: Hacer = segun(({ partida }) => {
+  const { agua, fila, varela, brocha } = MUELLES.charco;
+  return trasladoPendiente(partida) ? { partida: conMarca(partida, 'charco'), lineas: [agua, fila, varela, brocha] } : { partida, lineas: [agua, fila, brocha] };
+}, (fin) => MUELLES.charcoDespues[fin]);
+
 // ---------- La cinta ----------
 
 const IDS_BULTO = Object.keys(CINTA.bultos) as IdBulto[];
@@ -111,6 +119,7 @@ export const HACER_CIUDAD: Record<MapaCiudad, Record<string, Hacer>> = {
       ({ partida: conMarca(partida, `boca-${id}`), lineas: MUELLES.bocas[id] })])),
     'aviso-equipaje': apuntar('equipaje', MUELLES.aviso),
     acompanado: segun(decir(MUELLES.acompanado), (fin) => MUELLES.acompanadoDespues[fin]),
+    charco,
   },
   cinta: {
     salida: viajar('muelles', FRENTE_BAJADA),

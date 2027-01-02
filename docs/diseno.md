@@ -215,6 +215,7 @@ Un puesto industrial en la frontera que clasifica a quien llega: viajero o bulto
    - **Montacargas:** une el puesto con las salas en las que ya se ha estado.
    - En cada sala puede salir algo andando, una sola vez y hasta que se abre el paso: ir y venir pensando no cuesta combates. En los pasillos, nunca.
 7. **El Burocrático máximo.** Contener o eliminar, con lo que cuesta cada cosa dicho antes de entrar: contenido, el jefe de estación puede irse y los de las maletas se quedan; eliminado, salen todos y queda un hueco en el registro.
+   - **Tres rarezas** por el camino, cada una con algo que se ve, una regla que se puede comprobar, alguien que la paga y PEC lavándose las manos. El **dispensador** de recepción imprime el turno en la uña. Los **charcos** de los muelles enseñan a quien va dentro de una maleta: se deduce y sirve, porque con Varela en la cinta descarta una de las tres, sin hacer falta para acertar. La **cuerda de la cola** tiene pulso y se acelera si se suelta: no se explica, ni aquí ni en ningún documento.
 8. **Salida.** Una lista con tres destinos: dos tachados y uno sellado. En el asiento del tren espera el parte de salida.
 
 ### «No contestes cuando te nombren»
