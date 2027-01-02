@@ -7,15 +7,16 @@
  * promete «Parar el reloj» según quién lo pida, y el precio del permiso
  * premium, lo que queda en el cajón de quien se eliminó y el traslado de la
  * maleta por la cinta, con los golpes a la vista, y lo que se hace en las tres
- * salas del laberinto. También, que la apertura se
- * salta desde el primer fotograma y acaba en la conversación del
- * tren. Deja una captura de cada cosa. Es un navegador que imita un móvil: no
+ * salas del laberinto, y lo que se firma por la familia y dónde queda cada
+ * cual. También, que la apertura se salta desde el primer fotograma y
+ * acaba en la conversación del tren. Deja una captura de cada cosa. Es un navegador que imita un móvil: no
  * sustituye a probarlo en uno.
  *
  *   --dist carpeta       otra compilación (por defecto, dist)
  *   --capturas carpeta   dónde dejar las imágenes (por defecto, capturas)
  *   --solo texto         solo lo que lleve eso en el nombre
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { MAPAS, esSolidoEn } from '../src/datos/mapas';
@@ -54,7 +55,9 @@ const PRECIO = [
 
 let fallos = 0;
 let pruebas = 0;
-const exige = (bien, que) => { pruebas++; if (!bien) { fallos++; console.log(`  FALLA: ${que}`); } };
+/** Las dos posturas van a la vez: cada fallo se apunta en la suya. */
+const caso = new AsyncLocalStorage();
+const exige = (bien, que) => { pruebas++; if (!bien) { fallos++; caso.getStore().mal = true; console.log(`  FALLA: ${que}`); } };
 const igual = (real, esperado, que) => exige(JSON.stringify(real) === JSON.stringify(esperado), `${que}: se esperaba ${JSON.stringify(esperado)} y es ${JSON.stringify(real)}`);
 
 /** Un móvil con el juego abierto. */
@@ -442,6 +445,9 @@ async function cajones(navegador, url, postura) {
   };
   const m = await movil(navegador, url, salida, postura);
   await m.sitio({ escena: 'mapa', mapa: 'vagon', fase: 'salida' });
+  // Al subir se lee antes el cartel de las tres plazas, una sola vez.
+  await m.hasta((s) => s.dialogo, 'el cartel de las tres plazas');
+  await leerHasta(m, LIBRE, 'el final del cartel');
   await m.pagina.waitForTimeout(400);
   const pulsa = async () => { await m.pagina.keyboard.press('e', { delay: 60 }); await m.pagina.waitForTimeout(200); };
   igual(await m.en((s) => s.aviso.text), '[E] Abrir: Cajón de la Clasificadora · histórico', `${postura}: el cajón`);
@@ -791,9 +797,9 @@ await Promise.all(Object.keys(PANTALLAS).map(async (postura) => {
     'quien invoca está en locura y falla': () => invocadorEnLocura(navegador, url, postura, 0.1, false),
     'quien invoca está en locura y acude': () => invocadorEnLocura(navegador, url, postura, 0.9, true),
   }).filter(([que]) => que.includes(opcion('solo') ?? ''))) {
-    const antes = fallos;
-    try { await hacer(); } catch (e) { exige(false, `${que}: ${e.message}`); }
-    console.log(`${postura.padEnd(8)} · ${que}${fallos > antes ? ' · MAL' : ''}`);
+    const este = { mal: false };
+    await caso.run(este, async () => { try { await hacer(); } catch (e) { exige(false, `${que}: ${e.message}`); } });
+    console.log(`${postura.padEnd(8)} · ${que}${este.mal ? ' · MAL' : ''}`);
   }
   await navegador.close();
 }));
