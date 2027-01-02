@@ -108,6 +108,15 @@ Hecho el 2027-01-01 por comisión de Javi, del tren a la lista sellada. Cómo se
 - **Dos desenlaces**, y una lista con el siguiente destino sellado.
 - **Partidas.** El guardado separa lo compartido, la zona en curso y cada caso cerrado. Las de la versión 2 se migran solas.
 
+**Corregido el 2027-01-02, tras la auditoría independiente:**
+
+- **La pausa prometida.** La megafonía solo se da por congelada si quien invoca va a actuar. Quien pierde el turno no puede pedirla ni se la quita a los demás, y con la locura se avisa de que puede fallar.
+- **La llamada que esperaba.** Cuando vuelve el tiempo se comprueba que lo que pedía se puede seguir haciendo; si no, se busca otra.
+- **El precio.** Las dos líneas exactas desde una sola cadena, medio segundo de pausa y segundo y medio de cifras; ni un toque justo al final ni una tecla mantenida lo saltan, y girar no lo corta.
+- **La historia.** Varela da el paso, el tictac se para al abrir el cajón y el hueco de la eliminada tiene su informe histórico.
+- **Dos que salieron al probarlo.** Tras perder o huir en las escaleras, quien guarda la reja no se veía ni se podía volver a tocar; y en vertical el nombre del objetivo salía recortado.
+- **Pruebas.** Las cuatro rutas entre los finales de las dos zonas, a partir de partidas de la versión 2 y con los combates peleados, y las pantallas de la zona en un móvil emulado. El balance no se ha tocado.
+
 **De momento:** los rótulos de las puertas, la narración que no es de Javi ni de Muse, los números de las criaturas y del jefe, los precios, la cordura que cuesta equivocarse en consigna (12) y cada cuánto sale algo. Los dos lados del jefe y de las tres criaturas vienen dibujados; el jefe de estación y su hija, como los demás vecinos, no andan. El torno, la reja, la mesa de las tazas y las notas van por código.
 
 **Falta:** jugarlo en un móvil de verdad y con personas; decidir si el laberinto frustra lo justo; sonido, también el de la megafonía y el tictac del cajón, que se leen; y el siguiente destino. «Devolver al remitente» no espera a él: tras contener y antes de subir al tren siguen saliendo criaturas por los almacenes del puesto, la barra se llena peleando y devuelve, por ejemplo, el mordisco de una Maleta mímico.

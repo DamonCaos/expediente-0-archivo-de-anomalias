@@ -72,19 +72,25 @@ Hace falta una partida con Brumalta cerrada, también de las de antes: en el tí
 «Continuar el viaje». Lo conseguido se conserva y el final de Brumalta se puede releer.
 
 1. Vagón: leer la conversación, que cambia con el final de Brumalta. En la megafonía,
-   tocar mientras sube el precio lo completa. Recargar después no la repite. En el
-   cajón del Relojero se relee el expediente; la maleta de la puerta es un combate.
+   tocar mientras sube el precio lo completa y no lo pasa: hace falta otro toque. Recargar
+   después no la repite. En el cajón del Relojero se relee el expediente;
+   la maleta de la puerta es un combate.
 2. Puesto: cruzar el control, hablar con el jefe de estación y con su hija (en el café),
    golpear las tazas y mirar las tarjetas y los carteles. La sala de maletas se visita.
 3. Consigna: la maleta buena es la que no lleva nombre, y es una persona. Probar antes a
    fallar: se paga con cordura o peleando. Quien firme será el primer nombrado abajo.
 4. Escaleras: primer combate con megafonía. Arriba sale a quién nombra y qué le pide; ⚠ marca
    lo que sería contestar. Contestar una vez a propósito (sale la etiqueta), callar a la siguiente (se cae)
-   y contestar dos seguidas (falta una ronda entera).
+   y contestar dos seguidas (falta una ronda entera). Con El Relojero contenido y la barra llena,
+   pedir «Parar el reloj»: pone «Megafonía congelada» solo si quien llama va a actuar. Con
+   él archivado no se puede pedir; si oye voces, la franja lo pregunta. Huir aquí una vez: quien
+   guarda la reja sigue delante y se le puede volver a tocar.
 5. Laberinto: las respuestas no van aquí, a propósito. Lo que interesa es cuánto cuesta, cuándo
    deja de tener gracia y qué puerta pareció injusta. Si todos oyen voces, café o tónico.
 6. Jefe: contenerlo y eliminarlo dan puestos distintos. Después, volver al andén por el
    torno, leer la etiqueta de la maleta de las tres iniciales y subir al tren.
+   En el vagón, su cajón: si se la eliminó hay un hueco con un informe histórico, y mirarlo
+   no cierra nada.
 
 Para probar los dos finales sin repetir la zona, copiar la partida en el último pasillo, como en el
 apartado 2. Las cuatro combinaciones con los finales de Brumalta cambian la charla, el torno y el parte de salida.

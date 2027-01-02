@@ -44,6 +44,7 @@ npm test         # tests de la lógica pura (Vitest)
 npm run build    # comprobación de tipos + build de producción
 npm run simular  # las dos zonas peleadas por bots, con semillas fijas (balance)
 npm run visual   # ¿se ve igual con y sin WebGL? (tras el build; pide Playwright)
+npm run pantallas # la segunda zona en un móvil emulado, de pie y tumbado, con capturas (igual)
 ```
 
 ## Estructura

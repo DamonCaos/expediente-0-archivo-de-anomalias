@@ -1,0 +1,409 @@
+/**
+ * Lo que tiene que leerse en un móvil, de pie y tumbado: npm run pantallas
+ *
+ * Abre lo compilado en Chromium con pantalla táctil de 390 × 844 y de
+ * 844 × 390, llega a cada momento tocando y comprueba el texto que Phaser ha
+ * pintado: la orden más larga de la megafonía con la etiqueta puesta, lo que
+ * promete «Parar el reloj» según quién lo pida, y el precio del permiso
+ * premium, y lo que queda en el cajón de quien se eliminó. Deja una captura de cada cosa. Es un navegador que imita un móvil:
+ * no sustituye a probarlo en uno.
+ *
+ *   --dist carpeta       otra compilación (por defecto, dist)
+ *   --capturas carpeta   dónde dejar las imágenes (por defecto, capturas)
+ *   --solo texto         solo lo que lleve eso en el nombre
+ */
+import { mkdirSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { MAPAS, esSolidoEn } from '../src/datos/mapas';
+import { cosasDe } from '../src/historia/cosas';
+import { empezarZona, partidaNueva } from '../src/progreso/progreso';
+import { abrir, chromiumDePlaywright, comoTexto, es, identidad, opcion, servir } from './navegador.mjs';
+
+const dist = resolve(opcion('dist') ?? 'dist');
+const capturas = resolve(opcion('capturas') ?? 'capturas');
+const PANTALLAS = { vertical: { width: 390, height: 844 }, apaisado: { width: 844, height: 390 } };
+const PACIENCIA = 8000;
+
+const cerrada = {
+  ...partidaNueva(7), fase: 'cerrada', mapa: 'tren', posicion: { ...MAPAS.tren.entrada }, desenlace: 'contencion', dinero: 165,
+  resueltos: ['recepcion', 'deposito', 'relojero'], expedientes: { relojero: 1, 'burocratico-maximo': 1 },
+  claves: ['clave-nunca-repitas', 'clave-no-contestes'], avisos: ['invocado'],
+};
+const vagon = { ...empezarZona(cerrada, 'clasificadora'), marcas: ['parada'] };
+/** Junto al trajeado de la reja: el primer sitio donde llama la megafonía. */
+const reja = (() => {
+  const p = {
+    ...vagon, fase: 'investigacion', mapa: 'puesto', resueltos: ['maleta-ajena'], pistas: ['reclamar', 'tazas'],
+    marcas: ['parada', 'megafonia', 'informe', 'torno', 'llave', 'reja'],
+  };
+  const { tileX, tileY } = cosasDe(p).find((c) => c.id === 'escaleras' && c.encuentro);
+  const posicion = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([x, y]) => ({ tileX: tileX + x, tileY: tileY + y }))
+    .find((c) => !esSolidoEn(MAPAS.puesto, c.tileX, c.tileY, true));
+  return { ...p, posicion };
+})();
+
+const PRECIO = [
+  '38 148 264 294 719 471 947 294 666 281 937 253 726 382',
+  '462 648 264 628 476 615 552 939 293 626 392 836 263 monedas.',
+];
+
+let fallos = 0;
+let pruebas = 0;
+const exige = (bien, que) => { pruebas++; if (!bien) { fallos++; console.log(`  FALLA: ${que}`); } };
+const igual = (real, esperado, que) => exige(JSON.stringify(real) === JSON.stringify(esperado), `${que}: se esperaba ${JSON.stringify(esperado)} y es ${JSON.stringify(real)}`);
+
+/** Un móvil con el juego abierto. */
+async function movil(navegador, url, partida, postura) {
+  const viewport = PANTALLAS[postura];
+  const pagina = await abrir(navegador, url, partida, { viewport, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
+  const errores = [];
+  pagina.on('pageerror', (e) => errores.push(e.message));
+  const m = {
+    pagina,
+    /** Ejecuta algo sobre la escena que se ve. */
+    en: (hacer, dato) => pagina.evaluate(([texto, d]) => (0, eval)(`(${texto})`)(window.juegoDePrueba.scene.getScenes(true).at(-1), d), [String(hacer), dato]),
+    hasta: async (hacer, que, dato) => {
+      const fin = Date.now() + PACIENCIA;
+      for (;;) {
+        // Ya en la página se reduce a sí o no: una función, por ejemplo, no sabe volver de allí.
+        if (await m.en(`(s, d) => Boolean((${hacer})(s, d))`, dato)) return;
+        if (Date.now() > fin) throw new Error(`${postura}: no llega ${que}; se está en ${comoTexto(await identidad(pagina))}`);
+        await pagina.waitForTimeout(30);
+      }
+    },
+    sitio: async (esperada) => {
+      const fin = Date.now() + PACIENCIA;
+      while (!es(await identidad(pagina), esperada)) {
+        if (Date.now() > fin) throw new Error(`${postura}: se esperaba ${comoTexto(esperada)} y es ${comoTexto(await identidad(pagina))}`);
+        await pagina.waitForTimeout(50);
+      }
+    },
+    /** Un toque en un punto del juego; sin él, en medio de la pantalla. */
+    toca: async (punto) => {
+      const centro = { x: (await pagina.viewportSize()).width / 2, y: (await pagina.viewportSize()).height / 2 };
+      const { x, y } = punto ? await m.en((s, p) => {
+        const caja = s.game.canvas.getBoundingClientRect();
+        const camara = s.camaraInterfaz ?? s.cameras.main;
+        const z = caja.width / s.scale.width;
+        return { x: caja.x + (p.x - camara.scrollX) * z, y: caja.y + (p.y - camara.scrollY) * z };
+      }, punto) : centro;
+      await pagina.touchscreen.tap(x, y);
+    },
+    foto: (nombre) => pagina.screenshot({ path: resolve(capturas, `${postura}-${nombre}.png`) }),
+    cerrar: async () => { igual(errores, [], `${postura}: errores en la consola`); await pagina.close(); },
+  };
+  await m.sitio({ escena: 'arranque' });
+  const seguir = pagina.locator('#girar-seguir');
+  if (await seguir.isVisible()) await seguir.tap();
+  await pagina.waitForTimeout(200);
+  await pagina.keyboard.press('e', { delay: 60 });
+  return m;
+}
+
+// ---------- El permiso premium ----------
+
+const leido = (s) => s.textoDialogo.text;
+/** Hasta la página del precio, recién empezada a escribir. */
+async function hastaElPrecio(m, foto) {
+  await m.sitio({ escena: 'mapa', mapa: 'vagon', fase: 'llegada' });
+  await m.hasta((s) => s.dialogo, 'la megafonía');
+  for (let i = 0; i < 8; i++) {
+    const texto = await m.en(leido);
+    if (texto.includes('permiso premium')) {
+      const lineas = await m.en((s) => s.textoDialogo.getWrappedText());
+      exige(lineas.at(-1).trim().split(' ').length > 1, `«de…» solo en la última línea: ${JSON.stringify(lineas)}`);
+      if (foto) await m.foto('oferta');
+      await m.toca();
+      await m.hasta((s) => s.cifras, 'el precio');
+      return;
+    }
+    await m.toca();
+    await m.hasta((s, antes) => s.textoDialogo.text !== antes, 'la frase siguiente', texto);
+  }
+  throw new Error('no se encuentra la oferta');
+}
+/** Las dos líneas, tal como Phaser las parte, y dentro de la caja. */
+async function precioEntero(m, que) {
+  const { lineas, cabe } = await m.en((s) => ({ lineas: s.textoDialogo.getWrappedText(), cabe: s.textoDialogo.width <= s.cajaObjetos[0].width - 24 }));
+  igual(lineas.map((l) => l.trim()), PRECIO, que);
+  exige(cabe, `${que}: se sale de la caja`);
+}
+const sigueEnPrecio = async (m, que) => igual(await m.en(leido), PRECIO.join('\n'), que);
+const remate = (m) => m.hasta((s) => s.textoDialogo.text === 'IVA no incluido.', 'el remate');
+
+async function precio(navegador, url, postura) {
+  const otra = postura === 'vertical' ? 'apaisado' : 'vertical';
+  // Solo, sin tocar nada: qué se lee y cuándo.
+  const m = await movil(navegador, url, vagon, postura);
+  await hastaElPrecio(m, true);
+  const tiempos = await m.en((s) => new Promise((listo) => {
+    const visto = [];
+    s.events.on('postupdate', function mira() {
+      const { rato } = s.cifras ?? { rato: Infinity };
+      if (visto.at(-1)?.texto !== s.textoDialogo.text) visto.push({ rato, texto: s.textoDialogo.text });
+      if (!s.textoDialogo.text.endsWith('monedas.')) return;
+      s.events.off('postupdate', mira);
+      listo(visto);
+    });
+  }));
+  igual(tiempos[0].texto, '38', `${postura}: con qué empieza`);
+  exige(tiempos[1].rato >= 500, `${postura}: el 38 se queda medio segundo, no ${tiempos[1].rato} ms`);
+  exige(tiempos.at(-1).rato >= 2000 && tiempos.at(-1).rato < 2120, `${postura}: entero a los 2000 ms, no a los ${tiempos.at(-1).rato}`);
+  exige(tiempos.every((t, i) => !i || t.texto.startsWith(tiempos[i - 1].texto)), `${postura}: las cifras se mueven de sitio`);
+  // Un toque en el último momento iba a completarlo: no se lo salta. El siguiente, sí pasa.
+  await m.toca();
+  await m.pagina.waitForTimeout(120);
+  await precioEntero(m, `${postura}: tras un toque al borde del final`);
+  await m.foto('precio');
+  await m.toca();
+  await m.hasta((s, p) => s.textoDialogo.text !== p, 'la frase tras el precio', PRECIO.join('\n'));
+  await m.toca();
+  await remate(m);
+  await m.foto('remate');
+  await m.toca();
+  await m.hasta((s) => !s.dialogo, 'el final de la megafonía');
+  igual(await m.en((s) => s.partida.dinero), cerrada.dinero, `${postura}: el saldo`);
+  await m.cerrar();
+
+  // El primer toque completa, soltar el dedo no cuenta y hace falta otro para pasar.
+  const t = await movil(navegador, url, vagon, postura);
+  await hastaElPrecio(t);
+  await t.pagina.waitForTimeout(500);
+  const { width, height } = PANTALLAS[postura];
+  const dedo = await t.pagina.context().newCDPSession(t.pagina);
+  const toque = (type) => dedo.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: width / 2, y: height / 2 }] });
+  await toque('touchStart');
+  await t.pagina.waitForTimeout(150);
+  await precioEntero(t, `${postura}: con el dedo puesto`);
+  await t.pagina.waitForTimeout(500);
+  await toque('touchEnd');
+  await t.pagina.waitForTimeout(150);
+  await sigueEnPrecio(t, `${postura}: al soltar el dedo`);
+  await t.toca();
+  await t.hasta((s, p) => s.textoDialogo.text !== p, 'la frase tras el precio', PRECIO.join('\n'));
+  await t.cerrar();
+
+  // Mantener la tecla lo completa y no pasa de ahí. Antes, a medias, se gira el móvil: sigue por donde iba.
+  const k = await movil(navegador, url, vagon, postura);
+  await hastaElPrecio(k);
+  await k.hasta((s) => s.cifras?.rato > 800, 'la mitad del precio');
+  const antes = await k.en(leido);
+  await k.pagina.setViewportSize(PANTALLAS[otra]);
+  await k.pagina.waitForTimeout(120);
+  const girado = await k.en((s) => ({ texto: s.textoDialogo.text, rato: s.cifras?.rato ?? Infinity }));
+  exige(girado.texto.startsWith(antes) && girado.rato > 800, `${postura}: al girar, el precio vuelve a empezar`);
+  for (let i = 0; i < 12; i++) { await k.pagina.keyboard.down('e'); await k.pagina.waitForTimeout(40); }
+  await precioEntero(k, `de ${postura} a ${otra}, con la tecla mantenida`);
+  await k.pagina.keyboard.up('e');
+  await k.pagina.waitForTimeout(100);
+  await sigueEnPrecio(k, `${postura}: al soltar la tecla`);
+  await k.pagina.keyboard.press('e', { delay: 50 });
+  await k.hasta((s, p) => s.textoDialogo.text !== p, 'la frase tras el precio', PRECIO.join('\n'));
+  await k.cerrar();
+}
+
+// ---------- La megafonía en combate ----------
+
+const franja = (m) => m.en((s) => [s.franja.quien.text, s.franja.que.text]);
+const celdas = (m) => m.en((s) => s.celdasMenu.map((c, i) => ({ texto: c.texto.text, activa: s.items[i].activo, x: c.fondo.x, y: c.fondo.y })));
+const celda = async (m, texto) => {
+  const todas = await celdas(m);
+  // Entero, aunque vaya en dos líneas.
+  const esa = todas.find((c) => `${c.texto.replace(/^⚠ /, '').replaceAll('\n', ' ')} `.startsWith(`${texto} `));
+  if (!esa) throw new Error(`no hay «${texto}» entre ${JSON.stringify(todas.map((c) => c.texto))}`);
+  return esa;
+};
+const elegir = async (m, texto) => { await m.toca(await celda(m, texto)); await m.pagina.waitForTimeout(120); };
+const leTocaA = (m, quien) => m.hasta((s, q) => s.items.length && !s.ocupado && s.menuContenedor.list[0]?.text.startsWith(`${q} ·`), `el turno de ${quien}`, quien);
+
+/**
+ * Ante el trajeado de la reja, con esa llamada hecha y ese grupo. Solo se
+ * prepara la situación; la llamada tiene que ser legal, o el juego la cambia.
+ */
+async function pelea(navegador, url, postura, { llamada, etiquetados, invocacion = 0, fluxor = {} }) {
+  const m = await movil(navegador, url, reja, postura);
+  await m.sitio({ escena: 'mapa', mapa: 'puesto', fase: 'investigacion' });
+  await m.pagina.waitForTimeout(400);
+  // Quien guarda la reja está ahí y se le ve: no es una puerta con alguien invisible delante.
+  igual(await m.en((s) => s.aviso.text), '[E] Combatir: Burocrático fentanilo', `${postura}: ante la reja`);
+  exige(await m.en((s) => s.fichas.get('escaleras').objetos.some((o) => o.visible && o.texture?.key.includes('burocratico-fentanilo'))), `${postura}: en la reja no se dibuja a nadie`);
+  for (let i = 0; i < 6 && (await identidad(m.pagina)).escena === 'mapa'; i++) {
+    await m.pagina.keyboard.press('e', { delay: 60 });
+    await m.pagina.waitForTimeout(250);
+  }
+  await m.sitio({ escena: 'combate', encuentro: 'escaleras' });
+  await m.hasta((s) => s.avanceMensaje, 'la presentación');
+  await m.en((s, d) => {
+    Object.assign(s.estado.grupo[0], d.fluxor);
+    Object.assign(s.estado, { etiquetados: d.etiquetados, invocacion: d.invocacion, llamada: { ...d.llamada, objetivoId: s.estado.enemigos[0].id, ronda: s.estado.ronda } });
+  }, { llamada, etiquetados, invocacion, fluxor });
+  for (let i = 0; i < 20 && !(await m.en((s) => s.items.length && !s.ocupado)); i++) { await m.toca(); await m.pagina.waitForTimeout(330); }
+  await leTocaA(m, 'Fluxor');
+  await m.pagina.waitForTimeout(700);
+  return m;
+}
+/** Deja que pase la ronda y dice qué ha ido poniendo la franja, con lo que pasaba de verdad. */
+async function ronda(m) {
+  await m.en((s) => {
+    s.vistoEnPrueba = [];
+    s.events.on('postupdate', () => {
+      const foto = [s.franja?.quien.text, s.estado.congelada, s.estado.ronda, s.ocupado];
+      if (JSON.stringify(s.vistoEnPrueba.at(-1)) !== JSON.stringify(foto)) s.vistoEnPrueba.push(foto);
+    });
+  });
+  return async () => {
+    for (let i = 0; i < 60 && !(await m.en((s) => s.estado.ronda > 1 && s.items.length && !s.ocupado)); i++) { await m.toca(); await m.pagina.waitForTimeout(200); }
+    return m.en((s) => ({ visto: s.vistoEnPrueba.filter(([, , r, ocupado]) => r === 1 && ocupado), estado: s.estado }));
+  };
+}
+
+const PARA_PRISTEL = { agente: 'pristel', tipo: 'atacar', clave: 'atacar' };
+const QUE_PRISTEL = 'Atacar → Burocrático fentanilo';
+
+async function ordenLarga(navegador, url, postura) {
+  const m = await pelea(navegador, url, postura, { llamada: { agente: 'fluxor', tipo: 'magia', clave: 'sello' }, etiquetados: ['fluxor'] });
+  const LARGA = ['Megafonía: Fluxor · ETIQUETA PUESTA', 'Sello del Archivo → Burocrático fentanilo'];
+  const entera = async (cuando) => {
+    igual(await franja(m), LARGA, `${postura}, ${cuando}: la orden larga`);
+    exige(await m.en((s) => [s.franja.quien, s.franja.que].every((t) => t.x + t.width <= s.franja.fondo.x + s.franja.fondo.width)), `${postura}, ${cuando}: la franja se corta`);
+    exige(await m.en((s) => (s.etiquetas.get('fluxor') ?? []).some((o) => o.text === 'ETI' && o.visible)), `${postura}, ${cuando}: no se ve la etiqueta`);
+  };
+  await entera('en el menú');
+  await m.foto('orden-larga');
+  await elegir(m, 'Objetos');
+  await entera('con Objetos abierto');
+  await m.foto('orden-larga-objetos');
+  await elegir(m, '← Volver');
+  await elegir(m, 'Magias');
+  exige((await celda(m, 'Sello del Archivo')).texto.startsWith('⚠'), `${postura}: el Sello no avisa`);
+  await elegir(m, 'Sello del Archivo');
+  await entera('eligiendo blanco');
+  exige((await celda(m, 'Burocrático fentanilo')).texto.startsWith('⚠'), `${postura}: el blanco pedido no avisa`);
+  await m.foto('orden-larga-blanco');
+  await m.cerrar();
+}
+
+async function invocadorDisponible(navegador, url, postura) {
+  const m = await pelea(navegador, url, postura, { llamada: PARA_PRISTEL, etiquetados: ['pristel'], invocacion: 100 });
+  await elegir(m, '★ INVOCAR');
+  await elegir(m, 'El Relojero');
+  await leTocaA(m, 'Pristel');
+  igual(await franja(m), ['Megafonía congelada · Pristel', QUE_PRISTEL], `${postura}: la pausa pedida por quien puede`);
+  exige(!(await celda(m, 'Atacar')).texto.startsWith('⚠'), `${postura}: avisa con el tiempo parado`);
+  await m.foto('invocador-disponible');
+  // Volver atrás lo deshace; y se vuelve a pedir.
+  await m.pagina.keyboard.press('Escape', { delay: 50 });
+  await leTocaA(m, 'Fluxor');
+  igual(await franja(m), ['Megafonía: Pristel · ETIQUETA PUESTA', QUE_PRISTEL], `${postura}: al volver atrás`);
+  await elegir(m, '★ INVOCAR');
+  await elegir(m, 'El Relojero');
+  await leTocaA(m, 'Pristel');
+  const pasa = await ronda(m);
+  await elegir(m, 'Atacar');
+  await elegir(m, 'Burocrático fentanilo');
+  await elegir(m, 'Defender');
+  const { visto, estado } = await pasa();
+  exige(visto.length > 0 && visto.every(([texto, congelada]) => texto.startsWith('Megafonía congelada') === congelada), `${postura}: la franja no dice lo que pasa: ${JSON.stringify(visto)}`);
+  igual([estado.etiquetados, estado.rupturas, estado.llamada?.agente, estado.llamada?.clave], [['pristel'], 0, 'pristel', 'atacar'], `${postura}: la marca y la llamada tras la pausa`);
+  await m.cerrar();
+}
+
+async function invocadorArchivado(navegador, url, postura) {
+  const m = await pelea(navegador, url, postura, { llamada: PARA_PRISTEL, etiquetados: ['pristel'], invocacion: 100, fluxor: { estados: { archivado: 1 } } });
+  const invocar = await celda(m, 'Invocar');
+  igual([invocar.texto, invocar.activa], ['Invocar\npierde el turno', false], `${postura}: Fluxor archivado`);
+  await m.foto('invocador-archivado');
+  await elegir(m, 'Invocar');
+  await leTocaA(m, 'Fluxor');
+  await elegir(m, 'Defender');
+  await leTocaA(m, 'Pristel');
+  igual(await franja(m), ['Megafonía: Pristel · ETIQUETA PUESTA', QUE_PRISTEL], `${postura}: con Fluxor archivado`);
+  exige((await celda(m, 'Atacar')).texto.startsWith('⚠'), `${postura}: con Fluxor archivado, Atacar no avisa`);
+  exige((await celda(m, '★ INVOCAR')).activa, `${postura}: Pristel no puede invocar en su lugar`);
+  await m.foto('invocador-archivado-aviso');
+  await m.cerrar();
+}
+
+/** La tirada se decide desde fuera: `azar` bajo, la locura le roba el turno; alto, no. */
+async function invocadorEnLocura(navegador, url, postura, azar, sale) {
+  const m = await pelea(navegador, url, postura, { llamada: PARA_PRISTEL, etiquetados: ['pristel'], invocacion: 100, fluxor: { locura: true, cordura: 0 } });
+  igual((await celda(m, '★ INVOCAR')).texto, '★ INVOCAR\npuede fallar: LOCURA', `${postura}: la invocación incierta`);
+  await elegir(m, '★ INVOCAR');
+  await elegir(m, 'El Relojero');
+  await leTocaA(m, 'Pristel');
+  igual(await franja(m), ['¿Congelada? · Pristel · ETIQUETA PUESTA', QUE_PRISTEL], `${postura}: la pausa incierta`);
+  exige((await celda(m, 'Atacar')).texto.startsWith('⚠'), `${postura}: con la pausa incierta, Atacar no avisa`);
+  if (sale) await m.foto('invocador-en-locura');
+  const pasa = await ronda(m);
+  await elegir(m, 'Defender');
+  await leTocaA(m, 'Crawly');
+  // Solo hasta que se resuelva esa orden, la primera: Phaser también saca de ahí sus identificadores.
+  await m.en((s, valor) => {
+    const [deVerdad, { estado }] = [Math.random, s];
+    Math.random = () => valor;
+    Object.defineProperty(s, 'estado', {
+      configurable: true, get: () => estado,
+      set(nuevo) { Math.random = deVerdad; Object.defineProperty(s, 'estado', { value: nuevo, writable: true, configurable: true }); },
+    });
+  }, azar);
+  await elegir(m, 'Defender');
+  const { visto, estado } = await pasa();
+  exige(visto.length > 0 && visto.every(([texto, congelada]) => texto.startsWith('Megafonía congelada') === congelada && !texto.startsWith('¿')), `${postura}: la franja no dice lo que pasa: ${JSON.stringify(visto)}`);
+  igual([estado.invocada, visto.some(([, congelada]) => congelada)], sale ? ['parar-el-reloj', true] : [null, false], `${postura}: con la locura, tirada de ${azar}`);
+  if (sale) igual(estado.etiquetados, ['pristel'], `${postura}: la marca, tras acudir`);
+  await m.cerrar();
+}
+
+// ---------- El cajón de quien ya no está ----------
+
+async function cajones(navegador, url, postura) {
+  const salida = {
+    ...vagon, fase: 'salida', desenlace: 'eliminacion', posicion: { tileX: 22, tileY: 4 }, expedientes: { relojero: 1 },
+    marcas: ['parada', 'megafonia', 'cajon', 'lista', 'paso', 'despues'], resueltos: ['maleta-ajena', 'escaleras', 'burocratico-maximo'],
+  };
+  const m = await movil(navegador, url, salida, postura);
+  await m.sitio({ escena: 'mapa', mapa: 'vagon', fase: 'salida' });
+  await m.pagina.waitForTimeout(400);
+  const pulsa = async () => { await m.pagina.keyboard.press('e', { delay: 60 }); await m.pagina.waitForTimeout(200); };
+  igual(await m.en((s) => s.aviso.text), '[E] Abrir: Cajón de la Clasificadora · histórico', `${postura}: el cajón`);
+  await pulsa();
+  exige((await m.en(leido)).includes('«Hueco»'), `${postura}: falta «Hueco»`);
+  await pulsa();
+  exige((await m.en(leido)).includes('HISTÓRICO'), `${postura}: falta el informe histórico`);
+  await m.foto('hueco');
+  await pulsa();
+  await pulsa();
+  await m.sitio({ escena: 'expediente' });
+  await m.pagina.waitForTimeout(700);
+  await m.foto('hueco-informe');
+  igual(await m.en((s) => [s.zona, s.volver, s.leido]), ['clasificadora', 'mapa', true], `${postura}: el informe, consultado desde el cajón`);
+  await pulsa();
+  // Mirarlo no ha cerrado nada: la hoja del asiento sigue ahí, y es ella la que cierra.
+  await m.sitio({ escena: 'mapa', mapa: 'vagon', fase: 'salida' });
+  igual(await m.en((s) => [s.partida.dinero, s.partida.expedientes, s.cosaCercana().cosa.id]), [cerrada.dinero, { relojero: 1 }, 'cajon-clasificadora'], `${postura}: al cerrar el cajón`);
+  await m.cerrar();
+}
+
+const chromium = chromiumDePlaywright();
+mkdirSync(capturas, { recursive: true });
+const { url, cerrar } = await servir(dist);
+await Promise.all(Object.keys(PANTALLAS).map(async (postura) => {
+  const navegador = await chromium.launch();
+  for (const [que, hacer] of Object.entries({
+    'el precio premium': () => precio(navegador, url, postura),
+    'la orden larga': () => ordenLarga(navegador, url, postura),
+    'el cajón del hueco': () => cajones(navegador, url, postura),
+    'quien invoca puede': () => invocadorDisponible(navegador, url, postura),
+    'quien invoca está archivado': () => invocadorArchivado(navegador, url, postura),
+    'quien invoca está en locura y falla': () => invocadorEnLocura(navegador, url, postura, 0.1, false),
+    'quien invoca está en locura y acude': () => invocadorEnLocura(navegador, url, postura, 0.9, true),
+  }).filter(([que]) => que.includes(opcion('solo') ?? ''))) {
+    const antes = fallos;
+    try { await hacer(); } catch (e) { exige(false, `${que}: ${e.message}`); }
+    console.log(`${postura.padEnd(8)} · ${que}${fallos > antes ? ' · MAL' : ''}`);
+  }
+  await navegador.close();
+}));
+cerrar();
+console.log(fallos ? `${fallos} fallos de ${pruebas}` : `${pruebas} comprobaciones, todo bien. Capturas en ${capturas}`);
+process.exit(fallos ? 1 : 0);
