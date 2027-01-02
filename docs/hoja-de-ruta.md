@@ -110,7 +110,7 @@ Hecho el 2027-01-01 por comisión de Javi, del tren a la lista sellada. Cómo se
 
 **De momento:** los rótulos de las puertas, la narración que no es de Javi ni de Muse, los números de las criaturas y del jefe, los precios, la cordura que cuesta equivocarse en consigna (12) y cada cuánto sale algo. Los dos lados del jefe y de las tres criaturas vienen dibujados; el jefe de estación y su hija, como los demás vecinos, no andan. El torno, la reja, la mesa de las tazas y las notas van por código.
 
-**Falta:** jugarlo en un móvil de verdad y con personas; decidir si el laberinto frustra lo justo; sonido, también el de la megafonía y el tictac del cajón, que se leen; y el siguiente destino. «Devolver al remitente» no espera a él: tras contener y antes de subir al tren siguen saliendo criaturas en la sala de maletas, la barra se llena peleando y devuelve, por ejemplo, el mordisco de una Maleta mímico.
+**Falta:** jugarlo en un móvil de verdad y con personas; decidir si el laberinto frustra lo justo; sonido, también el de la megafonía y el tictac del cajón, que se leen; y el siguiente destino. «Devolver al remitente» no espera a él: tras contener y antes de subir al tren siguen saliendo criaturas por los almacenes del puesto, la barra se llena peleando y devuelve, por ejemplo, el mordisco de una Maleta mímico.
 
 **Propuesta pendiente de Javi, sin hacer:** el abrazo. El texto lo pone por encima de la barra del café y los dos sprites están en la calle. Con lo que ya hay: durante el silencio, la cámara en la puerta del café, sin nadie en la calle, y los dos salen a donde están ahora al acabar los altavoces. Mismos textos y mismos tiempos.
 **Hecho cuando:** Javi la termina por los dos caminos y da por buena la dificultad del laberinto.
