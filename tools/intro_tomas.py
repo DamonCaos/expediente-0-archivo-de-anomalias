@@ -631,7 +631,7 @@ def pasos(quien, pies, altura, suelo):
 
 
 def fluxor(sombra):
-    """Dentro, a oscuras; dos pasos; y el brazo, hasta apoyar la mano en la hoja. El brazo es el suyo."""
+    """Dentro, a oscuras; dos pasos; y el brazo, hasta agarrar la hoja por encima de la niña. El brazo es el suyo."""
     c = en_lienzo(sombra, 60, 48, 12, 0)
     brazo = poligono(c.size, [(22, 15), (29, 15), (30, 24), (28, 34), (22, 34)])
     suelto, cuerpo = recortar(c, brazo), recortar(c, ImageChops.invert(brazo))
@@ -641,7 +641,7 @@ def fluxor(sombra):
         entera.alpha_composite(pose)
         return entera
     andando = pasos(c, ((25, 34), (35, 45)), 42, 48)
-    return [a_oscuras(c, 0.55), *andando, con(48), con(84)]
+    return [a_oscuras(c, 0.55), *andando, con(62), con(116)]
 
 
 def crawly(sombra):
