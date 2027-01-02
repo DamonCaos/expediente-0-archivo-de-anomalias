@@ -52,6 +52,12 @@ export function cajaDialogo(vista: Vista, lineas = 2): { x: number; y: number; a
 export const lineasDialogo = (texto: string, vista: Vista): number => texto.split('\n')
   .reduce((n, linea) => n + partirEnLineas(linea, caracteresQueCaben(cajaDialogo(vista).ancho - MARGEN_DIALOGO, 11) - 1).length, 0);
 
+/** El título de un botón con detalle debajo, a 9 px: si no cabe y hay alto de sobra, en dos líneas antes que recortado. */
+export function tituloCelda(titulo: string, ancho: number, alto: number): string {
+  const lineas = partirEnLineas(titulo, caracteresQueCaben(ancho, 9));
+  return lineas.length === 2 && alto >= 38 ? lineas.join('\n') : unaLinea(titulo, ancho, 9);
+}
+
 /** El mismo texto, partido detrás de `corte` si en esa pantalla no cabe en una línea. */
 export const conCorte = (texto: string, corte: string, vista: Vista): string =>
   (lineasDialogo(texto, vista) > 1 ? texto.replace(`${corte} `, `${corte}\n`) : texto);

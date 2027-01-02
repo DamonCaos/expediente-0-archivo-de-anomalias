@@ -5,8 +5,9 @@ import {
   detalleAnomalia, etiquetasEstado, estadoPersonaje, jefeDe, paginarMensajes, puestosCombate, siguienteCelda, textoInvocacion,
   tiempoLecturaMensaje,
 } from './interfaz';
-import { caracteresQueCaben, partirEnLineas } from '../interfaz/paneles';
+import { caracteresQueCaben, partirEnLineas, tituloCelda } from '../interfaz/paneles';
 import { INVOCACIONES } from '../datos/invocaciones';
+import { ENCUENTROS } from '../datos/encuentros';
 import { PROTOCOLOS } from '../datos/protocolos';
 import { crearAnomalias, grupoInicial } from './combatientes';
 import { crearCombate } from './motor';
@@ -160,6 +161,22 @@ describe('mensajes de combate', () => {
     const celdas = celdasMenu(g, 7, 3, 1);
     expect(celdas[6].ancho).toBe(g.menu.ancho - 12);
     expect(celdas[6].y).toBeGreaterThan(celdas[5].y);
+  });
+});
+
+describe('a quién se ataca, en pantalla', () => {
+  it('el nombre se lee entero, también con aviso: con dos Burocráticos delante hay que saber a cuál no contestar', () => {
+    for (const { vista } of PANTALLAS) {
+      for (const { anomalias } of Object.values(ENCUENTROS)) {
+        const celdas = celdasMenu(geometriaCombate(vista), anomalias.length + 1);
+        crearAnomalias(anomalias).forEach((a, i) => {
+          const titulo = tituloCelda(`⚠ ${a.nombre}`, celdas[i].ancho - 10, celdas[i].alto);
+          expect(titulo.replace('\n', ' ')).toBe(`⚠ ${a.nombre}`);
+          // Con su detalle debajo, cabe en la celda.
+          expect((titulo.split('\n').length + 1) * 12).toBeLessThanOrEqual(celdas[i].alto);
+        });
+      }
+    }
   });
 });
 

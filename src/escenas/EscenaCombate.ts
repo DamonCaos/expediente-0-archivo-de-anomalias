@@ -37,7 +37,7 @@ import {
 import { sesion } from '../progreso/guardado';
 import {
   PROFUNDIDAD_PANEL, RESULTADOS_LAYOUT, fraccionExperiencia,
-  lineasResumenResultados, lineasSubidaStats, textoBotin, unaLinea, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X,
+  lineasResumenResultados, lineasSubidaStats, textoBotin, tituloCelda, unaLinea, PANEL, PANEL_CONTENIDO_ANCHO, PANEL_CONTENIDO_X,
 } from '../interfaz/paneles';
 import { textoAprendido, textoInvocable } from '../interfaz/archivo';
 import { porPulsacion } from '../entrada/teclado';
@@ -696,7 +696,7 @@ export class EscenaCombate extends Phaser.Scene {
       // Título y detalle recortados a la celda: nada se sale del botón.
       const titulo = item.rompe ? `⚠ ${item.texto}` : item.texto;
       celda.texto.setText(item.detalle
-        ? `${unaLinea(titulo, celda.ancho - 10, 9)}\n${unaLinea(item.detalle, celda.ancho - 10, 9)}`
+        ? `${tituloCelda(titulo, celda.ancho - 10, celda.fondo.height)}\n${unaLinea(item.detalle, celda.ancho - 10, 9)}`
         : unaLinea(titulo, celda.ancho - 10, 11));
       celda.texto.setFontSize(item.detalle ? '9px' : '11px');
       celda.texto.setColor(elegida ? '#14100c' : !item.activo ? '#7d879b' : item.rompe ? '#d98a7a' : item.destaca ? '#ffc46b' : '#e8e3d3');
