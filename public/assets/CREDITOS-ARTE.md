@@ -87,7 +87,11 @@ juego, recortados y a su tamaño con `tools/entornos.py`.
 
 Generada por Javi (DamonCaos) con **PixelLab**, con las mismas condiciones. Son los
 planos de «Gracias por su colaboración» y las piezas que se mueven en ellos,
-preparados con `tools/intro.py`; el ZIP exportado no está. Donde la lámina no
+preparados con `tools/intro.py`; los originales están en `assets-source/pixellab/`.
+Los gestos de las personas, el gato y las manos son 67 poses suyas, también de
+PixelLab; las que faltaban entre una y otra (un paso, un giro de muñeca, la cinta
+que cae, las hojas de la puerta, la cámara del empleado) se han sacado aquí de las
+mismas piezas o dibujado a mano. Donde la lámina no
 contaba lo que dice el guion, el plano se ha montado aquí con sus mismos trozos y
 con personajes sueltos: la boca y el patio, las manos de la vitrina, el vigilante
 que pierde la suya, la familia y su portal, las fichas y la comida de empresa. Los

@@ -27,7 +27,10 @@ Escape vuelve atrás. En combate, R abre el Parte.
 hubiera; dura un minuto y medio. «Saltar» está siempre arriba a la derecha y valen
 también E, Intro, espacio y Escape. Verla una vez sin sonido y preguntar qué es
 PEC, qué les pasa a los vecinos del portal y quiénes son los tres del tren. Al
-volver a entrar con «Continuar» no sale.
+volver a entrar con «Continuar» no sale. En qué fijarse: la mano ficha con su
+tarjeta, el vigilante saluda con el brazo del reloj, la otra mano tira de la
+correa, la niña sigue agarrada a la cinta hasta que su madre la suelta, el dedo
+toca el botón cuando se apaga la tele y el billete sale de debajo del clip.
 
 **Hasta la puerta del Relojero, igual en las dos vías**
 
