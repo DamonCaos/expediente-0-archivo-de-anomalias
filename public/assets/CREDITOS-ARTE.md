@@ -79,6 +79,16 @@ juego, recortados y a su tamaño con `tools/entornos.py`.
   sellado (Grupo › Archivo) y el vagón de pasajeros (cierre). Al título se le ha
   puesto la hora de la torre; al vagón sellado, noche alrededor en vez de gris.
 
+## Apertura (PixelLab) — `public/assets/intro/`
+
+Generada por Javi (DamonCaos) con **PixelLab**, con las mismas condiciones. Son los
+planos de «Gracias por su colaboración» y las piezas que se mueven en ellos,
+preparados con `tools/intro.py`; el ZIP exportado no está. Donde la lámina no
+contaba lo que dice el guion, el plano se ha montado aquí con sus mismos trozos y
+con personajes sueltos: la boca y el patio, las manos de la vitrina, el vigilante
+que pierde la suya, la familia y su portal, las fichas y la comida de empresa. Los
+textos no van dibujados: los escribe el juego.
+
 ## Starter Village (TheTogi) — `public/assets/brumalta/`
 
 Selección curada y mínima del pack **Starter Village — Top-Down RPG Pixel Art Pack**
