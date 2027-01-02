@@ -688,6 +688,90 @@ async function sectores(navegador, url, postura) {
   await g.cerrar();
 }
 
+// ---------- La familia que no quiso pasar ----------
+
+const DECIDIR = ['parada', 'megafonia', 'informe', 'torno', 'llegada-campamento', 'urnas', 'oida-madre', 'oido-hijo', 'oida-hija'];
+const tras = (mapa, desenlace, marcas) => ({
+  ...calle(mapa), fase: 'resuelta', desenlace, resueltos: ['maleta-ajena', 'escaleras', 'burocratico-maximo'],
+  marcas: [...DECIDIR, 'llave', 'retirada', 'traslado', 'despues', ...marcas],
+});
+
+async function familia(navegador, url, postura) {
+  // Sin el aviso de los muelles ni el impreso del hijo, dos salidas se leen pero no se eligen. Lo que cuesta, antes de firmar.
+  const casa = junto(calle('campamento', { marcas: DECIDIR, pistas: ['solicitud'] }), 'madre');
+  const m = await movil(navegador, url, casa, postura);
+  await m.sitio({ escena: 'mapa', mapa: 'campamento', fase: 'investigacion' });
+  await m.pagina.waitForTimeout(600);
+  await m.pagina.keyboard.press('e', { delay: 60 });
+  await leerHasta(m, (s) => s.menu.abierto, 'las salidas');
+  await m.pagina.waitForTimeout(PAUSA);
+  await m.foto('ibarra-salidas');
+  const boton = botonDe(m, postura);
+  await boton('Facturar a los hijos', 'Sin leer el aviso de los muelles, no');
+  igual(await m.en((s) => [s.menu.abierto, Boolean(s.dialogo)]), [true, false], `${postura}: una salida apagada no se elige`);
+  await boton('No pasar', 'Se quedan juntos. La casa de allí se pierde');
+  const antes = await leerHasta(m, (s) => s.menu.abierto, 'lo que cuesta');
+  exige(antes.join().includes('LO QUE CUESTA'), `${postura}: no se lee lo que cuesta antes de firmar`);
+  await m.pagina.waitForTimeout(PAUSA);
+  await m.foto('ibarra-firmar');
+  igual(await m.en((s) => s.menu.items[s.menu.cursor].texto), 'No firmar', `${postura}: lo que no se deshace no sale ya elegido`);
+  await boton('No firmar', 'Volver a pensarlo');
+  igual(await m.en((s) => s.partida.marcas.some((x) => x === 'ibarra-quedarse')), false, `${postura}: sin firmar`);
+  await boton('No pasar', 'Se quedan juntos. La casa de allí se pierde');
+  await leerHasta(m, (s) => s.menu.abierto, 'lo que cuesta, otra vez');
+  await boton('Firmar como testigos', 'No se deshace');
+  await leerHasta(m, LIBRE, 'la firma');
+  await m.pagina.waitForTimeout(PAUSA);
+  igual(await m.en((s) => [s.partida.marcas.includes('ibarra-quedarse'), s.piezas.firma.includes('casa-familia')]), [true, true], `${postura}: firmado, la casa vuelve a tener tejado`);
+  await m.foto('ibarra-casa');
+
+  // Un comentario al pasar no para la marcha, va con quien lo dice y se calla si se abre otra cosa. Las frases de verdad son de Javi.
+  await m.en((s) => s.decirDePaso([{ quien: 'pristel', texto: '(aquí irá una frase de Javi)' }]));
+  const sitio = () => m.en((s) => ({ x: s.lider.x, globo: s.dePaso && Math.round(s.dePaso.globo.x - s.grupo[1].x) }));
+  const [a] = [await sitio(), await m.pagina.keyboard.down('ArrowRight')];
+  await m.pagina.waitForTimeout(700);
+  const b = await sitio();
+  await m.foto('de-paso');
+  await m.pagina.keyboard.up('ArrowRight');
+  exige(b.x > a.x + 20 && Math.abs(b.globo) <= 1, `${postura}: el comentario para la marcha o no va con quien lo dice (${JSON.stringify([a, b])})`);
+  await m.pagina.keyboard.down('ArrowLeft');
+  await m.hasta((s) => s.cosaCercana()?.cosa.id === 'madre', 'volver junto a la madre');
+  await m.pagina.keyboard.up('ArrowLeft');
+  await m.en((s) => { if (!s.dePaso) s.decirDePaso([{ quien: 'pristel', texto: '(prueba)' }]); });
+  await m.pagina.keyboard.press('e', { delay: 60 });
+  await m.hasta((s) => s.dialogo && !s.dePaso, 'que se calle el comentario al hablar con alguien');
+  await m.cerrar();
+
+  // Después del jefe, cada cosa en su sitio; y el hueco del torno, que se cruza sin saltar.
+  for (const [mapa, desenlace, decision, ids, foto] of [
+    ['puesto', 'contencion', 'quedarse', ['padre', 'hijo', 'hija-pequena'], 'ibarra-salida-vecinal'],
+    ['maletas', 'contencion', 'facturar', ['madre', 'maleta-bruno', 'maleta-alma'], 'ibarra-maletas'],
+    ['puesto', 'eliminacion', 'facturar', ['madre', 'padre', 'hijo', 'hija-pequena', 'maletas-hijos'], 'ibarra-salen'],
+  ]) {
+    const partida = tras(mapa, desenlace, [`ibarra-${decision}`]);
+    const d = await movil(navegador, url, mapa === 'puesto' ? { ...partida, posicion: { tileX: decision === 'quedarse' ? 18 : 10, tileY: decision === 'quedarse' ? 18 : 15 } } : partida, postura);
+    await d.sitio({ escena: 'mapa', mapa, fase: 'resuelta' });
+    await d.pagina.waitForTimeout(700);
+    igual(await d.en((s, lista) => lista.filter((id) => !s.fichas.has(id)), ids), [], `${postura}: falta alguien en ${foto}`);
+    await d.foto(foto);
+    if (foto === 'ibarra-salida-vecinal') {
+      await d.pagina.keyboard.press('e', { delay: 60 });
+      exige((await leerHasta(d, LIBRE, 'cruzar el hueco')).join().includes('SALIDA VECINAL'), `${postura}: el torno desmontado se salta`);
+      igual(await marcada(d, 'paso'), true, `${postura}: cruzado`);
+    }
+    await d.cerrar();
+  }
+
+  // En el tren de salida, lo que ya estaba decidido; y detrás sigue el parte.
+  const t = await movil(navegador, url, { ...tras('vagon', 'contencion', ['paso', 'lista']), fase: 'salida', posicion: { tileX: 22, tileY: 4 } }, postura);
+  await t.hasta((s) => s.dialogo, 'el cartel de las tres plazas');
+  await t.pagina.waitForTimeout(400);
+  await t.foto('tren-reservado');
+  await leerHasta(t, LIBRE, 'el final del cartel');
+  exige((await t.en((s) => s.hud.text)).includes('asiento'), `${postura}: tras el cartel, el objetivo no es el parte`);
+  await t.cerrar();
+}
+
 const chromium = chromiumDePlaywright();
 mkdirSync(capturas, { recursive: true });
 const { url, cerrar } = await servir(dist);
@@ -701,6 +785,7 @@ await Promise.all(Object.keys(PANTALLAS).map(async (postura) => {
     'los sitios nuevos': () => sitiosNuevos(navegador, url, postura),
     'el traslado': () => traslado(navegador, url, postura),
     'los sectores': () => sectores(navegador, url, postura),
+    'la familia': () => familia(navegador, url, postura),
     'quien invoca puede': () => invocadorDisponible(navegador, url, postura),
     'quien invoca está archivado': () => invocadorArchivado(navegador, url, postura),
     'quien invoca está en locura y falla': () => invocadorEnLocura(navegador, url, postura, 0.1, false),
