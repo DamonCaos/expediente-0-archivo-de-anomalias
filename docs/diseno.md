@@ -201,11 +201,13 @@ El pueblo de **Brumalta** repite el mismo día desde hace un mes y nadie dentro 
 Un puesto industrial en la frontera que clasifica a quien llega: viajero o bulto. Comisión de Javi del 2027-01-01. Son suyas, literales, la conversación del tren y la megafonía de llegada; lo provisional está en `hoja-de-ruta.md`, hito 7.
 
 1. **Vagón Archivo.** Conversación según cómo acabó Brumalta, parón y megafonía. El permiso premium cuesta 38 y sigue subiendo, con las cifras de tres en tres; un toque lo completa. Una maleta que no es de nadie tapa la puerta: es el primer combate, y empieza con la barra de invocación llena para quien tenga a quién llamar.
-2. **El puesto.** El torno cuenta «VIAJEROS: 4» o «BULTOS: 3» según el final de Brumalta. Hay que oír a las dos partes, el jefe de estación y su hija, y conseguir la llave de las escaleras en la consigna.
+2. **El puesto.** El torno cuenta «VIAJEROS: 4» o «BULTOS: 3» según el final de Brumalta. Hay que oír a las dos partes, el jefe de estación y su hija, conseguir la llave de las escaleras en la consigna y poner a salvo al señor Varela.
 3. **La consigna.** Tres maletas y un impreso: cuál es y si es un objeto o una persona. Solo una contesta al golpear la taza. Equivocarse no cierra nada: se paga con 12 de cordura cada uno o discutiendo en ventanilla, que es un combate. Acertar cuesta un **responsable**: uno de los tres firma, y la megafonía le nombra el primero en el siguiente combate en que la haya.
-4. **El laberinto.** Seis pasillos con un enigma y dos o tres puertas. Las respuestas están en el puesto. Una puerta equivocada tiene tres finales igual de probables: volver al primer pasillo, pelear con quien hace cola o quedarse los tres sin cordura, oyendo voces hasta curarse en el café o con un tónico. Se puede salir andando por donde se vino.
-5. **El Burocrático máximo.** Contener o eliminar, con lo que cuesta cada cosa dicho antes de entrar: contenido, el jefe de estación puede irse y los de las maletas se quedan; eliminado, salen todos y queda un hueco en el registro.
-6. **Salida.** Una lista con tres destinos: dos tachados y uno sellado. En el asiento del tren espera el parte de salida.
+4. **El campamento.** La cola, que ya es un barrio: quien guarda sitios, quien tacha su turno, quien piensa irse por la cinta y una familia que lleva veintisiete años. Cada conversación cuenta una regla, una pista del laberinto o algo que solo pasa aquí.
+5. **El traslado.** Al firmar, PEC se lleva la maleta de Varela por la cinta. Con unos albaranes se entra en los muelles, y desde la calle se ve adónde da cada boca. Junto a la palanca espera el primer combate con megafonía. Después hay tres maletas iguales y una palanca: qué maleta y por qué boca. Se acierta con lo visto, y fallar solo hace que la maleta dé otra vuelta. El ritmo se oye, se ve en el asa y se lee. La cocina del café queda abierta como atajo.
+6. **El laberinto.** Seis pasillos con un enigma y dos o tres puertas. Las respuestas están en el puesto. Una puerta equivocada tiene tres finales igual de probables: volver al primer pasillo, pelear con quien hace cola o quedarse los tres sin cordura, oyendo voces hasta curarse en el café o con un tónico. Se puede salir andando por donde se vino.
+7. **El Burocrático máximo.** Contener o eliminar, con lo que cuesta cada cosa dicho antes de entrar: contenido, el jefe de estación puede irse y los de las maletas se quedan; eliminado, salen todos y queda un hueco en el registro.
+8. **Salida.** Una lista con tres destinos: dos tachados y uno sellado. En el asiento del tren espera el parte de salida.
 
 ### «No contestes cuando te nombren»
 
@@ -467,7 +469,7 @@ Bots, 200 combates por fila, sin objetos (`npm run simular -- clasificadora`). N
 | Tres tickets | 100 %, 81 % de vida, 3 rondas | 100 %, 83 %, 9 rondas |
 | Burocrático fentanilo | 100 %, 87 % de vida, 4 rondas | 100 %, 88 %, 4 rondas |
 | Burocrático fentanilo y dos tickets | 100 %, 79 % de vida, 6 rondas | 100 %, 77 %, 9 rondas |
-| El de las escaleras, con megafonía | 100 %, 88 % de vida, 3 rondas | 100 %, 90 %, 4 rondas |
+| El de la palanca, con megafonía | 100 %, 88 % de vida, 3 rondas | 100 %, 90 %, 4 rondas |
 
 | Burocrático máximo | Ignorando la regla | Eliminando | Conteniendo |
 |---|---|---|---|

@@ -84,16 +84,22 @@ Hace falta una partida con Brumalta cerrada, también de las de antes: en el tí
 2. Puesto: cruzar el control, hablar con el jefe de estación y con su hija (en el café),
    golpear las tazas y mirar las tarjetas y los carteles. La sala de maletas se visita.
 3. Consigna: la maleta buena es la que no lleva nombre, y es una persona. Probar antes a
-   fallar: se paga con cordura o peleando. Quien firme será el primer nombrado abajo.
-4. Escaleras: primer combate con megafonía. Arriba sale a quién nombra y qué le pide; ⚠ marca
+   fallar: se paga con cordura o peleando. Quien firme será el primer nombrado en la cinta.
+4. Al firmar se llevan a Varela. Por el oeste, el campamento: el de la maleta vacía da los
+   albaranes, y conviene hablar con todos, también con la familia de la casa a medio montar
+   (el padre está antes ante el torno, con dos sillas). Por el nordeste, los muelles: los
+   letreros de las tres bocas y la puerta oscura.
+5. Cinta: primer combate con megafonía. Arriba sale a quién nombra y qué le pide; ⚠ marca
    lo que sería contestar. Contestar una vez a propósito (sale la etiqueta), callar a la siguiente (se cae)
    y contestar dos seguidas (falta una ronda entera). Con El Relojero contenido y la barra llena,
    pedir «Parar el reloj»: pone «Megafonía congelada» solo si quien llama va a actuar. Si
    está archivado no puede pedirlo; si oye voces, la franja sale con interrogación. Huir aquí una vez: quien
-   guarda la reja sigue delante y se le puede volver a tocar.
-5. Laberinto: las respuestas no van aquí, a propósito. Lo que interesa es cuánto cuesta, cuándo
+   guarda la palanca sigue delante y se le puede volver a tocar.
+   Después, la palanca: probar antes una maleta o una boca que no sean. ¿Se entiende por qué no?
+   ¿Se ve el asa sin que nadie lo diga? Por la cocina se vuelve al café.
+6. Laberinto: las respuestas no van aquí, a propósito. Lo que interesa es cuánto cuesta, cuándo
    deja de tener gracia y qué puerta pareció injusta. Si todos oyen voces, café o tónico.
-6. Jefe: contenerlo y eliminarlo dan puestos distintos. Después, volver al andén por el
+7. Jefe: contenerlo y eliminarlo dan puestos distintos. Después, volver al andén por el
    torno, leer la etiqueta de la maleta de las tres iniciales y subir al tren.
    En el vagón, su cajón: si se la eliminó hay un hueco con un informe histórico, y mirarlo
    no cierra nada.

@@ -69,6 +69,8 @@ El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa): `npm r
 
 **Cada zona decide lo suyo y comparte lo demás.** `historia.ts` reparte según `partida.zona`; los pasos que valen para todas (leer, apuntar una pista, viajar, pelear una vez) están en `pasos.ts`. Un suceso puede acabar además en una pregunta (`pregunta`, con sus opciones), un `paron` del tren o un `silencio` antes de lo siguiente. `paseo.ts` recorre las zonas en los tests como lo haría quien juega.
 
+**La ciudad de la segunda zona** va aparte: los sitios en `src/datos/ciudad.ts`, lo que se lee en `guion-ciudad.ts`, lo que hay en `src/historia/cosas-ciudad.ts` y lo que pasa en `src/historia/ciudad.ts`. Lo que la historia pone y quita en un mapa (la casa a medio montar, las sillas del torno) sale de `piezasDe` y cuenta para colisiones, guardado y pruebas igual que el decorado fijo. Las frases del trío que faltan por escribir tienen su hueco en `guion-trio.ts`: con algo dentro, salen solas.
+
 **El azar del laberinto** sale de la semilla de la partida, la misma que cuenta los encuentros, y se gasta antes de leer nada: recargar tras una puerta equivocada no cambia el castigo. Las puertas, sus rótulos y cuál es la buena son datos (`ENIGMAS`, en `guion-clasificadora.ts`).
 
 **La megafonía** es un Protocolo con `anuncia`: `anunciar()` (`src/combate/llamada.ts`) elige a quién nombra y qué le pide entre las órdenes que de verdad puede dar, y el motor solo compara. La etiqueta de cada agente va en el estado del combate y no se guarda en la partida; quién firmó en consigna, sí (`responsable`).
@@ -85,7 +87,7 @@ El balance se mide con bots (`src/combate/bots.ts`, que el juego no usa): `npm r
 - **El suelo** es el texto de `MAPA_BRUMALTA` (`brumalta.ts`) y se pinta una vez en un lienzo (`suelo.ts`), con los bordes de cada camino sacados de sus esquinas. **Lo que se levanta del suelo** está en `decorado.ts`: qué dibujo, en qué casilla y cuánto ocupa. De ahí salen a la vez el choque y el orden de pintado, así que no se pueden desajustar; un test comprueba que nada tapa a un vecino, una nota o una anomalía.
 - **Los entornos** salen del ZIP de PixelLab con `python3 tools/entornos.py <zip>`, que recorta, limpia nieblas y halos, endereza lo que viene en isométrico y separa lo que cambia con la historia (la hora de la torre). Cada carpeta de `public/assets/entornos/` tiene su tabla, y un test que avisa si falta o sobra un fichero:
   - `pueblo/`, en `DIBUJOS` (`decorado.ts`). Con `eje`, el dibujo es de PixelLab y puede ser más ancho o más alto que su huella: el choque sigue saliendo solo de la huella. Los demás se oscurecen al cargarlos, porque los nuevos ya son de noche.
-  - `clasificadora/`, las salas enteras en `DE_MAPA` (`salas.ts`) y las piezas del puesto en `decorado.ts`. Sale de su ZIP con `python3 tools/clasificadora.py <zip>`.
+  - `clasificadora/`, las salas enteras en `DE_MAPA` (`salas.ts`) y las piezas del puesto en `decorado.ts`. Sale de sus ZIP con `python3 tools/clasificadora.py <zip>` y, lo de la ampliación, `python3 tools/ampliacion.py <zip>`.
   - `interiores/`, en `PIEZAS_INTERIOR` (`interiores.ts`). Lo que asoma por encima de la primera fila va en `SOBRE_EL_MAPA`, y la cámara lo tiene en cuenta.
   - `batalla/`, en `FONDOS` (`fondos.ts`): uno por sitio y postura. El centro se ensancha repitiendo tejas, sin estirar; la hora de la torre va en una pieza aparte.
   - `telones/`, en `TELONES` (`telones.ts`): escenas enteras detrás de un menú o de un texto, a tamaño entero y con un punto que nunca se recorta.

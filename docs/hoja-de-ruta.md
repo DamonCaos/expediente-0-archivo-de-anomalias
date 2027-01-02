@@ -124,6 +124,21 @@ Hecho el 2027-01-01 por comisión de Javi, del tren a la lista sellada. Cómo se
 **Propuesta pendiente de Javi, sin hacer:** el abrazo. El texto lo pone por encima de la barra del café y los dos sprites están en la calle. Con lo que ya hay: durante el silencio, la cámara en la puerta del café, sin nadie en la calle, y los dos salen a donde están ahora al acabar los altavoces. Mismos textos y mismos tiempos.
 **Hecho cuando:** Javi la termina por los dos caminos y da por buena la dificultad del laberinto.
 
+## Ampliación de La Clasificadora (en curso, pendiente de Javi)
+
+Comisión del 2027-01-02, en tres entregas. Nada se publica hasta que Javi las revise juntas.
+
+**Primera, hecha: del campamento al traslado de Varela.**
+
+- **Tres sitios nuevos:** el campamento de la cola, la calle de los muelles y el pasillo de la cinta, con el café como atajo de vuelta.
+- **El traslado.** Firmar en la consigna tiene una consecuencia a la vista, y el primer combate con megafonía pasa de la reja a la palanca de la cinta. Mismos números y misma recompensa.
+- **La familia que no quiso pasar,** presente: sus escenas del torno y de la casa. Todavía no se decide nada sobre ellos.
+- **Partidas de antes.** Quien ya había firmado ve el traslado sin firmar otra vez; quien ya había ganado en la reja baja como antes.
+
+**De momento:** todo el texto de los vecinos y de la familia, sus nombres, y el narrador. Del jefe de estación y de su hija no hay frases nuevas. Las del trío están en blanco, con su sitio puesto, en `src/datos/guion-trio.ts`. La bolsa del equipaje acompañado, los letreros de las bocas y la palanca van por código.
+
+**Falta:** el laberinto en tres sectores; lo que se decide con la familia y sus consecuencias; y medir tiempos con personas.
+
 ## Apertura — «Gracias por su colaboración» (hecha, pendiente de Javi)
 
 Hecha el 2027-01-02 con el guion de Javi, sin cambiarle una letra. Noventa segundos, de la consulta del dentista al título, y de ahí a la conversación del tren, que no se ha tocado.

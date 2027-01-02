@@ -63,6 +63,14 @@ const SITIOS = {
   regreso: { partida: en('brumalta', { ...despues, marcas: [...VISTO, 'despues'] }), otraVez: 'brumalta', es: enMapa('brumalta', 'resuelta') },
   vagon: { partida: { ...otra, marcas: ['parada', 'megafonia'] }, es: enMapa('vagon', 'llegada') },
   puesto: { partida: enPuesto('puesto', { fase: 'investigacion' }), es: enMapa('puesto', 'investigacion') },
+  campamento: {
+    partida: enPuesto('campamento', { fase: 'investigacion', marcas: [...LEIDO, 'llegada-campamento'] }), es: enMapa('campamento', 'investigacion'),
+  },
+  muelles: { partida: enPuesto('muelles', { fase: 'investigacion' }), es: enMapa('muelles', 'investigacion') },
+  // Parada, que en marcha no para quieta: con las tres maletas por mirar.
+  cinta: {
+    partida: enPuesto('cinta', { fase: 'investigacion', marcas: [...LEIDO, 'retirada', 'cinta-parada'] }), es: enMapa('cinta', 'investigacion'),
+  },
   maletas: { partida: enPuesto('maletas', { fase: 'investigacion' }), es: enMapa('maletas', 'investigacion') },
   laberinto: { partida: enPuesto('laberinto-1'), es: enMapa('laberinto-1', 'archivo') },
   maquina: { partida: enPuesto('clasificadora'), es: enMapa('clasificadora', 'archivo') },
