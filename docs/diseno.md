@@ -215,8 +215,9 @@ Un puesto industrial en la frontera que clasifica a quien llega: viajero o bulto
    - **Montacargas:** une el puesto con las salas en las que ya se ha estado.
    - En cada sala puede salir algo andando, una sola vez y hasta que se abre el paso: ir y venir pensando no cuesta combates. En los pasillos, nunca.
 7. **El Burocrático máximo.** Contener o eliminar, con lo que cuesta cada cosa dicho antes de entrar: contenido, el jefe de estación puede irse y los de las maletas se quedan; eliminado, salen todos y queda un hueco en el registro.
-   - **Tres rarezas** por el camino, cada una con algo que se ve, una regla que se puede comprobar, alguien que la paga y PEC lavándose las manos. El **dispensador** de recepción imprime el turno en la uña. Los **charcos** de los muelles enseñan a quien va dentro de una maleta: se deduce y sirve, porque con Varela en la cinta descarta una de las tres, sin hacer falta para acertar. La **cuerda de la cola** tiene pulso y se acelera si se suelta: no se explica, ni aquí ni en ningún documento.
 8. **Salida.** Una lista con tres destinos: dos tachados y uno sellado. En el asiento del tren espera el parte de salida.
+
+**Tres rarezas** por el camino, cada una con algo que se ve, una regla que se puede comprobar, alguien que la paga y PEC lavándose las manos. El **dispensador** de recepción imprime el turno en la uña. Los **charcos** de los muelles enseñan a quien va dentro de una maleta: se deduce y sirve, porque con Varela en la cinta descarta una de las tres, sin hacer falta para acertar. La **cuerda de la cola** tiene pulso y se acelera si se suelta: no se explica, ni aquí ni en ningún documento.
 
 ### «No contestes cuando te nombren»
 
@@ -505,12 +506,12 @@ cuenta los menús de Grupo ni la apertura. Objetivo de la ficha: 35 a 40 minutos
 |---|---|---|---|---|---|---|---|
 | Derecho, sabiéndosela | 15,8 | 4,0 | 1,6 | 1,6 | 0,8 | 7,9 | 0 |
 | Derecho, a ritmo normal | 31,5 | 8,8 | 3,6 | 1,8 | 4,5 | 12,7 | 0,1 |
-| Igual, fallando una vez cada cosa | 35,6 | 8,6 | 3,6 | 1,7 | 4,3 | 12,7 | 4,8 |
+| Igual, fallando una vez cada cosa | 35,2 | 8,6 | 3,6 | 1,7 | 4,3 | 12,6 | 4,5 |
 | Derecho, leyendo despacio | 45,0 | 12,6 | 5,1 | 2,2 | 9,4 | 15,6 | 0,1 |
-| Con todos los desvíos, a ritmo normal | 60,7 | 16,5 | 7,3 | 4,4 | 5,9 | 26,5 | 0 |
+| Con todos los desvíos, a ritmo normal | 61,6 | 17,3 | 7,3 | 4,4 | 5,9 | 26,5 | 0 |
 
 - **El único dato real:** la versión anterior a la ampliación llevó unos 10 minutos sabiéndosela. Las mismas cuentas le dan 9,0.
-- Quien va derecho a ritmo normal se queda corto, entre 30 y 33 minutos; fallando alguna cosa, entre 33 y 39. No se ha rellenado para llegar.
+- Quien va derecho a ritmo normal se queda corto, entre 30 y 33 minutos; fallando alguna cosa, entre 32 y 38. No se ha rellenado para llegar.
 - El campamento y los muelles son casi todo desvío: por ellos se pasa en un minuto si no se habla con nadie.
 - Con todos los desvíos, más de dos quintas partes son combates: cada paseo por el puesto trae los suyos.
 
