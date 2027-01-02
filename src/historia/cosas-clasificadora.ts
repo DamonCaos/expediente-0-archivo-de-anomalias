@@ -80,8 +80,9 @@ const puesto = (p: Partida): Cosa[] => {
     cosa('familia-manana', 'nota', 'Tarjeta de turno', 'Leer', [14, 16], { dibujo: 'nota' }),
     cosa('familia-pendiente', 'nota', 'Tarjeta de turno', 'Leer', [28, 15], { dibujo: 'nota' }),
     cosa('puerta-maletas', 'puerta', 'Sala de maletas', 'Entrar', en(PUERTA_MALETAS), { pendiente: falta('manana') }),
-    cosa('escaleras', 'puerta', 'Escaleras de la máquina', fin ? 'Mirar' : 'Bajar', en(ESCALERAS)),
-    ...(!fin && marca('reja') && !p.resueltos.includes('escaleras') ? [anomalia('escaleras', [19, 7])] : []),
+    // Quien guarda la reja está delante de la puerta: mientras siga ahí, lo que se toca es a él.
+    !fin && marca('reja') && !p.resueltos.includes('escaleras') ? anomalia('escaleras', [19, 7])
+      : cosa('escaleras', 'puerta', 'Escaleras de la máquina', fin ? 'Mirar' : 'Bajar', en(ESCALERAS)),
     ...(fin ? [
       cosa('maleta-iniciales', 'mueble', 'Maleta con tres iniciales', 'Abrir', [14, 21], { dibujo: 'maleta-alta', pendiente: !marca('lista') }),
       cosa('tren', 'puerta', 'Tren nocturno', 'Subir', [9, 22], { pendiente: marca('lista') }),

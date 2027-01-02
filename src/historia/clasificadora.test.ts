@@ -70,7 +70,7 @@ function pelear(p: Partida, encuentro: string, fin: 'contenida' | 'eliminada' | 
   if (fin === 'derrota') for (const c of e.grupo) c.pv = 0;
   return recargar(trasCombate(aplicarResultadoCombate(p, e, nivelZona).partida, encuentro, e));
 }
-const pelearCon = (p: Partida, id: string, encuentro: string, fin: 'contenida' | 'eliminada' = 'contenida'): Partida => {
+const pelearCon = (p: Partida, id: string, encuentro: string, fin: Parameters<typeof pelear>[2] = 'contenida'): Partida => {
   const s = tocar(p, id);
   expect(s.despues).toEqual({ tipo: 'combate', encuentro });
   return pelear(s.partida, encuentro, fin);
@@ -148,6 +148,18 @@ describe('el vagón Archivo', () => {
     const hayMaleta = (q: Partida) => cosasDe(q).some((c) => c.id === 'maleta-ajena');
     expect([charla.partida, parado!.partida].map(hayMaleta)).toEqual([false, true]);
     expect(alLlegar(recargar(partida))).toBeNull();
+  });
+
+  it('si se pierde o se huye en la reja, quien la guarda sigue delante: se ve, no se pasa y se le puede volver a tocar', () => {
+    for (const fin of ['derrota', 'huida'] as const) {
+      const p = pelearCon(alPie(), 'escaleras', 'escaleras', fin);
+      // La escena guarda cada cosa por su id: con dos iguales, la segunda no se dibujaba.
+      const ids = cosasDe(p).map((c) => c.id);
+      expect(new Set(ids).size).toBe(ids.length);
+      expect(cosasDe(p).find((c) => c.id === 'escaleras')).toMatchObject({ tipo: 'anomalia', encuentro: 'escaleras', bloquea: true, dibujo: 'burocratico-fentanilo' });
+      const ganada = pelearCon(p, 'escaleras', 'escaleras');
+      expect(cosasDe(ganada).find((c) => c.id === 'escaleras')).toMatchObject({ tipo: 'puerta', verbo: 'Bajar' });
+    }
   });
 
   it('a Varela lo archiva hacer lo que le piden: levanta la mano, da el paso, y entonces desaparece', () => {
