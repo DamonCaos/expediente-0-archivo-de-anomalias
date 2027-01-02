@@ -154,8 +154,12 @@ const vidaEnfrente = (estado: EstadoMotor): number => vivos(estado.enemigos).red
 /**
  * Juega un combate entero con las mismas piezas que la escena. Si se llega a
  * `maxRondas` vuelve sin acabar: mirar `finDe` antes de darlo por perdido.
+ * `ver` recibe lo que la escena contaría tras cada orden y al cerrar la ronda.
  */
-export function jugar(inicial: EstadoMotor, estilo: Estilo, rng: () => number, maxRondas = MAX_RONDAS): EstadoMotor {
+export function jugar(
+  inicial: EstadoMotor, estilo: Estilo, rng: () => number, maxRondas = MAX_RONDAS,
+  ver: (antes: EstadoMotor, despues: EstadoMotor, mensajes: string[]) => void = () => {},
+): EstadoMotor {
   let estado = inicial;
   let parados = 0;
   /** Lo más que ha llegado a haber de Contención desde el último sello. */
@@ -164,9 +168,13 @@ export function jugar(inicial: EstadoMotor, estilo: Estilo, rng: () => number, m
     estado = anunciar(estado, rng);
     const antes = estado;
     for (const orden of planificarRonda(estado, ordenar(estado, estilo, Math.floor(parados / PACIENCIA)), rng)) {
-      ({ estado } = ejecutarOrden(estado, orden, rng));
+      const hecha = ejecutarOrden(estado, orden, rng);
+      ver(estado, hecha.estado, hecha.mensajes);
+      ({ estado } = hecha);
     }
-    ({ estado } = cerrarRonda(estado));
+    const cierre = cerrarRonda(estado);
+    ver(estado, cierre.estado, cierre.mensajes);
+    ({ estado } = cierre);
     // Avanzar es quitarles vida o acercarse al sello; recuperar la Contención
     // que se perdió al romper la regla, no. Cada ronda que avanza perdona una
     // que no: pegar poco y curarse mucho también es atascarse.

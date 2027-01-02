@@ -1,10 +1,10 @@
 /**
  * Simula los combates con bots y semillas fijas: npm run simular
- * O una sola parte, para lanzarlas a la vez: npm run simular -- vista | andando | sueltos | regreso | clasificadora
+ * O una sola parte, para lanzarlas a la vez: npm run simular -- vista | andando | sueltos | regreso | clasificadora | tiempos
  *
  * Saca las tablas de docs/diseno.md §7. Mide bots, no personas: no dice
- * cuánto dura una zona ni si se entiende, ni si el laberinto desespera. Las cuentas, en simulador.ts; lo que
- * sale al paso andando de tren a tren, en recorridos.ts.
+ * si una zona se entiende, ni si el laberinto desespera; y lo que dura, solo en papel (tiempos.ts).
+ * Las cuentas, en simulador.ts; lo que sale al paso andando de tren a tren, en recorridos.ts.
  */
 import { finDe, type Estilo } from '../src/combate/bots';
 import type { EstadoMotor } from '../src/combate/tipos';
@@ -15,6 +15,7 @@ import { TRAMOS } from '../src/datos/clasificadora';
 import { CASILLAS_POR_SEGUNDO, volver } from './laberinto';
 import { PLANES, percentil, recorrer, type Recorrido } from './recorridos';
 import { conBot, semillaDe, simularSuelto, simularVuelta } from './simulador';
+import { ETAPAS, PARTES as DE_QUE, RITMOS, promediar, type Ruta } from './tiempos';
 
 const VUELTAS = 200;
 const semillas = Array.from({ length: VUELTAS }, (_, i) => semillaDe(i));
@@ -137,6 +138,29 @@ const PARTES: Record<string, () => void> = {
       const { puertas, casillas } = volver(n, hasta);
       fila([`Pasillo ${n + 1}`, hasta === 'sector' ? 'el inicio del sector' : 'el inicio del laberinto', puertas, casillas.toFixed(0), `${(casillas / CASILLAS_POR_SEGUNDO).toFixed(0)} s`]);
     }));
+  },
+
+  /** Cuánto puede durar la segunda zona. En papel: lo que se lee y se duda es supuesto. */
+  tiempos: () => {
+    const minutos = (s: number) => (s / 60).toFixed(1).replace('.', ',');
+    const filas: [string, Ruta, keyof typeof RITMOS, Estilo][] = [
+      ['Derecho, sabiéndosela', 'directa', 'sabido', 'contener'],
+      ['Derecho, leyendo a ritmo normal', 'directa', 'normal', 'contener'],
+      ['Igual, fallando una vez cada cosa', 'con-fallos', 'normal', 'contener'],
+      ['Derecho, leyendo despacio', 'directa', 'tranquilo', 'contener'],
+      ['Con todos los desvíos, a ritmo normal', 'con-desvios', 'normal', 'contener'],
+      ['Igual, eliminando en vez de contener', 'con-desvios', 'normal', 'eliminar'],
+    ];
+    const todos = filas.map(([nombre, ruta, ritmo, estilo]) => ({ nombre, ...promediar(ruta, RITMOS[ritmo], semillas.slice(0, 24), estilo) }));
+    console.log('SIMULACIÓN EN PAPEL, en minutos: 24 partidas de bots por fila. Lo que se tarda en leer y en decidir es una suposición.\n');
+    cabecera(['La Clasificadora', 'Total', '8 de cada 10', ...DE_QUE, 'Combates', 'Rondas', 'Letras leídas', 'Casillas']);
+    for (const t of todos) {
+      fila([t.nombre, minutos(t.total), `${minutos(t.de)} a ${minutos(t.a)}`, ...DE_QUE.map((x) => minutos(t.partes[x])),
+        t.combates.toFixed(1), t.rondas.toFixed(0), t.letras.toFixed(0), t.casillas.toFixed(0)]);
+    }
+    console.log('');
+    cabecera(['Por etapas', ...Object.entries(ETAPAS).map(([x, [base, mas]]) => `${x} (${base}${mas ? ` + ${mas}` : ''})`)]);
+    for (const t of todos) fila([t.nombre, ...Object.values(t.etapas).map(minutos)]);
   },
 
   clasificadora: () => {
