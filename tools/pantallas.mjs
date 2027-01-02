@@ -570,6 +570,19 @@ async function traslado(navegador, url, postura) {
   igual(await m.en((s) => [s.partida.marcas.includes('traslado'), s.fichas.has('bulto-centro'), s.bultos.every((b) => b.visible)]), [true, false, true], `${postura}: desviada, la cinta vuelve a andar`);
   await m.pagina.waitForTimeout(600);
   await m.foto('cinta-en-marcha');
+  // Ninguna asoma por fuera de la sala, ni al entrar ni al salir, en lo que dura una vuelta.
+  const asoma = await m.en(async (s) => {
+    const ancho = 21 * 16;
+    let peor = 0;
+    for (const b of s.bultos) for (const x of [-20, -8, 0, 10, ancho - 10, ancho, ancho + 12]) {
+      b.x = x;
+      s.pasarBultos(0);
+      const desde = b.x - b.width / 2 + b._crop.x;
+      if (b._crop.width > 0) peor = Math.max(peor, -desde, desde + b._crop.width - ancho);
+    }
+    return peor;
+  });
+  exige(asoma <= 0.01, `${postura}: una maleta asoma ${asoma} px por fuera de la sala`);
   await m.cerrar();
 }
 

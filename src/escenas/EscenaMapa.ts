@@ -1120,7 +1120,14 @@ export class EscenaMapa extends Phaser.Scene {
 
   private pasarBultos(delta: number): void {
     if (!this.cintaAnda) return;
-    for (const b of this.bultos) b.x = b.x > LAMINA_SALA.ancho + 20 ? b.x - LAMINA_SALA.ancho - 40 : b.x + delta * VELOCIDAD_CINTA;
+    const { ancho } = LAMINA_SALA;
+    for (const b of this.bultos) {
+      b.x = b.x > ancho + 20 ? b.x - ancho - 40 : b.x + delta * VELOCIDAD_CINTA;
+      // Son más anchos que el muro que los tapa: lo que sobresale de la sala no se ve.
+      const izq = Math.max(0, b.width / 2 - b.x);
+      const der = Math.max(0, b.x + b.width / 2 - ancho);
+      b.setCrop(izq, 0, Math.max(0, b.width - izq - der), b.height);
+    }
   }
 
   /** Vagón o sala: suelo y paredes, muebles por filas y, si hay, el agua. */
